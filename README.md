@@ -6,9 +6,7 @@ Create a repository from this template, open it in the devcontainer, and run:
 ./init.sh
 ```
 
-The initializer derives the site name from the Git origin, prepares the package
-metadata and starter README, removes the default Astro favicon, and commits the
-initialized scaffold. Rebuild the devcontainer afterward.
+The initializer derives the site name from the Git origin, prepares the package metadata and starter README, removes the default Astro favicon, and commits the initialized scaffold. Rebuild the devcontainer afterward.
 
 ## Design workflow
 
@@ -18,8 +16,7 @@ initialized scaffold. Rebuild the devcontainer afterward.
 
 ## Deployment configuration
 
-Set the `DEPLOY_TARGET` repository variable to `cf_pages` or `gh_pages`. Leaving
-it unset skips deployment.
+Set the `DEPLOY_TARGET` repository variable to `cf_pages` or `gh_pages`. Leaving it unset skips deployment.
 
 Cloudflare Pages deployments require these repository secrets:
 
