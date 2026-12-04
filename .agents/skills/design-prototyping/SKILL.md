@@ -11,9 +11,7 @@ You are creating design prototypes for a marketing/landing page site.
 
 If this is a new repo:
 
-- Read `concept.md` in this repository. It describes the product or concept this
-  site will market. Internalize the key value propositions, features, and
-  positioning before proceeding.
+- Read `concept.md` in this repository. It describes the product or concept this site will market. Internalize the key value propositions, features, and positioning before proceeding.
 
 If this is an existing website:
 

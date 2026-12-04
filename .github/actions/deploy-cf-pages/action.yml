@@ -1,7 +1,6 @@
 name: Deploy to Cloudflare Pages
 description: >-
-  Build the Astro site with pnpm and upload dist/ to a Cloudflare Pages project
-  via wrangler.
+  Build the Astro site with pnpm and upload dist/ to a Cloudflare Pages project via wrangler.
 
 inputs:
   cloudflare-api-token:
@@ -50,6 +49,4 @@ runs:
         apiToken: ${{ inputs.cloudflare-api-token }}
         accountId: ${{ inputs.cloudflare-account-id }}
         command: >-
-          pages deploy ./dist
-          --project-name=${{ inputs.cloudflare-project-id }}
-          ${{ inputs.preview == 'true' && '--branch=preview' || '' }}
+          pages deploy ./dist --project-name=${{ inputs.cloudflare-project-id }} ${{ inputs.preview == 'true' && '--branch=preview' || '' }}
