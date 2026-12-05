@@ -32,10 +32,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { onProblems } from "../src/rig/kinds.ts";
-import { loadFrames } from "../src/rig/frames-store.ts";
-import { wireShot } from "../src/rig/shots.ts";
+import { stepMark, wireShot } from "../src/rig/shots.ts";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
-import { registry } from "../src/scene/registry.js";
+import { registry, unknownDefinitions } from "../src/scene/registry.js";
 import { addressesIn, bySource, linkProblems, readLinks, sourceNamed } from "../src/rig/links.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,20 +67,26 @@ for (const [slug, place] of Object.entries(places)) {
 }
 const stepsByShot = new Map();
 for (const [slug, wire] of Object.entries(wires)) {
-  stepsByShot.set(wireShot(slug), new Set(wire.steps.map((_, i) => `${slug}/${i + 1}`)));
+  stepsByShot.set(wireShot(slug), new Set(wire.steps.map((_, i) => stepMark(slug, i + 1))));
   for (const s of wire.steps) if (s.at !== "visitor" && !parts[s.at]) problems.push(`${slug}'s step ${s.title} is at ${s.at}, which is not a part`);
   if (wire.gap && !parts[wire.gap.part]) problems.push(`${slug}'s gap names ${wire.gap.part}, which is not a part`);
 }
 // The registry can be checked before any frames have been rendered.
 if (args.includes("--frames") || existsSync(framesDir)) {
-  const { records } = loadFrames(framesDir);
-  for (const [set, shots] of Object.entries(records)) {
-    for (const [shot, record] of Object.entries(shots)) {
-      const steps = stepsByShot.get(shot);
-      for (const key of Object.keys(record.parts)) {
-        if (key !== "visitor" && !Object.hasOwn(parts, key) && !steps?.has(key))
-          problems.push(`${set} ${shot}: unknown frame key ${key}`);
-      }
+  const index = JSON.parse(readFileSync(join(framesDir, "index.json"), "utf8"));
+  for (const [name, item] of Object.entries(index)) {
+    if (name === "flight" && typeof item === "string") continue;
+    const match = /^(.+)\.(phone|desk)\.\d+$/.exec(name);
+    if (!match || !item?.record) {
+      problems.push("Invalid indexed frame: " + name);
+      continue;
+    }
+    const [, shot, set] = match;
+    const record = JSON.parse(readFileSync(join(framesDir, item.record), "utf8"));
+    const steps = stepsByShot.get(shot);
+    for (const key of Object.keys(record.parts)) {
+      if (key !== "visitor" && !Object.hasOwn(parts, key) && !steps?.has(key))
+        problems.push(`${set} ${shot}: unknown frame key ${key}`);
     }
   }
 }
@@ -101,10 +106,11 @@ const rows = Object.values(parts).flatMap((p) => p.source_repo);
 const rowsOf = (name) => rows.filter((r) => r.split(" · ")[0] === name).length;
 const unlistedRows = [...new Set(rows.map((r) => r.split(" · ")[0]))].filter((n) => !sourceNamed(links, n));
 
-const registered = registry(parts, await sceneDefinitions());
+const defs = await sceneDefinitions();
+const registered = registry(parts, defs);
 const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
-const strangers = [...registered.keys()].filter(slug => !parts[slug]);
-if (strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
+const strangers = unknownDefinitions(parts, defs);
+if (args.includes("--strict") && strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
 if (args.includes("--strict") && unregistered.length)
   problems.push("Missing scene registrations: " + unregistered.join(", "));
 

@@ -44,6 +44,11 @@ export function definitions(modules) {
   };
 }
 
+export function unknownDefinitions(parts, defs) {
+  const explicit = new Set([...defs.bodies.keys(), ...defs.placements.keys(), ...defs.fallbacks.keys()]);
+  return [...explicit].filter(slug => !Object.hasOwn(parts, slug));
+}
+
 // The renderer and the build check enumerate exactly the same instances.
 // Indices belong to slugs, including when two carriers mount the same part.
 export function registry(parts, defs) {

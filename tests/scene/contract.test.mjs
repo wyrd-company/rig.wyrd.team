@@ -13,7 +13,7 @@ import { assemble, location } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { fittingNames } from "../../src/scene/defaults.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { definitions, registry } from "../../src/scene/registry.js";
+import { definitions, registry, unknownDefinitions } from "../../src/scene/registry.js";
 
 const root = new URL("../../", import.meta.url);
 const defs = await sceneDefinitions(),
@@ -102,6 +102,16 @@ test("registered builders can anchor and wire a moving joint", () => {
   assert.deepEqual(location(part), location(part, "mount"));
 });
 
+test("an explicit definition with a typo survives the strict check's comparison", () => {
+  const d = definitions([({ include, defineBody }) => {
+    include(() => true);
+    defineBody("misspelled-rigging-body", defs.defaults.get("pennant"));
+  }]);
+  const list = { pennant: { kind: "pennant", level: "04" } };
+  assert.equal(registry(list, d).get("pennant").body, d.defaults.get("pennant"));
+  assert.deepEqual(unknownDefinitions(list, d), ["misspelled-rigging-body"]);
+});
+
 test("the registration check reports partial levels and strict mode names missing slugs", () => {
   const options = { cwd: fileURLToPath(root), encoding: "utf8" };
   const report = execFileSync(
@@ -151,7 +161,7 @@ test("frame records accept part slugs and only their own wire's written steps", 
   await write("index.json", {
     [`wire-events.phone.${WIDTH.phone}`]: { record: "events.json" },
     [`wire-ingress.desk.${WIDTH.desk}`]: { record: "ingress.json" },
-    [`legs.desk.${WIDTH.desk}`]: { record: "legs.json" },
+    [`leg01.desk.${WIDTH.desk}`]: { record: "legs.json" },
   });
   await write("events.json", { parts: recordParts(["nats", "events/1", "events/2", "events/5"]) });
   await write("ingress.json", { parts: recordParts(["visitor", "ingress/1"]) });
@@ -167,7 +177,7 @@ test("frame records accept part slugs and only their own wire's written steps", 
   const diagnostics = rejected.stderr.trim().split("\n");
   for (const key of invalid)
     assert.ok(diagnostics.includes(`phone wire-events: unknown frame key ${key}`), rejected.stderr);
-  assert.ok(diagnostics.includes("desk legs: unknown frame key events/2"), rejected.stderr);
+  assert.ok(diagnostics.includes("desk leg01: unknown frame key events/2"), rejected.stderr);
 });
 
 async function checkImports(files, readSource) {
