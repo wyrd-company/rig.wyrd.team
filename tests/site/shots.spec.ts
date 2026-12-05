@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel } from "../../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel, draftAllows } from "../../src/rig/shots.ts";
 import type { ShotData } from "../../src/rig/shots.ts";
 import { loadFrames } from "../../src/rig/frames-store.ts";
 import { markersIn } from "../../src/rig/site.ts";
@@ -59,7 +59,7 @@ test("nothing is unresolved, unseen or shown by a carrier that the committed lis
   for (const set of ["phone", "desk"] as const) {
     const results = Object.fromEntries([...addresses, ...steps].map((a) => [a, shotFor(a, set, data)]));
     const unresolved = Object.keys(results).filter((a) => results[a].problem);
-    expect(unresolved.filter((a) => !known[set].addresses.includes(a)), `newly unresolved (${set})`).toEqual([]);
+    expect(unresolved.filter((a) => !draftAllows(a, set, data, known[set].addresses)), `unresolved and not excused (${set})`).toEqual([]);
     expect(unlistedStandins(results, standins[set]), `stand-ins not on the list (${set})`).toEqual([]);
     expect(calloutProblems(places, set, data).filter((c) => !known[set].callouts.includes(c)), `callouts newly unseen (${set})`).toEqual([]);
   }
@@ -141,6 +141,26 @@ test("a wire's marks are its steps, read from the record's entry for each step",
   expect(shotFor("/wires/events/", "phone", { ...wireFixture(covered), parts })).toMatchObject({
     problem: { reason: "mark-covered", detail: "events/4 is covered in wire-events" },
   });
+});
+
+test("the draft list excuses a wire only until its shot records fittings: a covered or missing one then fails", () => {
+  const listed = ["/wires/events/", "/wires/events/#step-2", "/parts/xolotl/"];
+  const covered = { ...bodies, ...fittings, "events/4": [0.6, 0.55, 0] as [number, number, 0 | 1] };
+  const { "events/5": _, ...missing } = { ...bodies, ...fittings };
+  for (const address of ["/wires/events/", "/wires/events/#step-2"]) {
+    // The proof's records: no fittings yet, so the listed entry excuses it.
+    expect(draftAllows(address, "phone", { ...wireFixture(bodies), parts }, listed), address).toBe(true);
+    // Fittings recorded, one covered or one missing: the entry no longer does.
+    const c = { ...wireFixture(covered), parts };
+    expect(shotFor(address, "phone", c).problem?.reason).toBe("mark-covered");
+    expect(draftAllows(address, "phone", c, listed), address).toBe(false);
+    const m = { ...wireFixture(missing), parts };
+    expect(shotFor(address, "phone", m).problem?.reason).toBe("mark-not-in-record");
+    expect(draftAllows(address, "phone", m, listed), address).toBe(false);
+  }
+  // An address not on the list is never excused; one that is not a wire's is, while listed.
+  expect(draftAllows("/wires/events/#step-3", "phone", { ...wireFixture(bodies), parts }, listed)).toBe(false);
+  expect(draftAllows("/parts/xolotl/", "phone", { ...wireFixture(bodies), parts }, listed)).toBe(true);
 });
 
 test("a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out", () => {
