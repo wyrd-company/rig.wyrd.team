@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { Group, Vector3 } from "three";
 import { load } from "js-yaml";
 import { KINDS } from "../../src/rig/kinds.ts";
+import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { fittingNames } from "../../src/scene/defaults.js";
@@ -132,6 +135,39 @@ test("the registration check reports partial levels and strict mode names missin
         "Missing scene registrations: " + missing.join(", "),
       ),
     );
+});
+
+test("frame records accept part slugs and only their own wire's written steps", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "rig-frame-keys-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const write = (file, data) => writeFile(join(dir, file), JSON.stringify(data));
+  const recordParts = (names) => Object.fromEntries(names.map((name) => [name, [0.5, 0.5, 1]]));
+  const check = () =>
+    spawnSync(process.execPath, ["scripts/check-rig.mjs", "--frames", dir], {
+      cwd: fileURLToPath(root),
+      encoding: "utf8",
+    });
+
+  await write("index.json", {
+    [`wire-events.phone.${WIDTH.phone}`]: { record: "events.json" },
+    [`wire-ingress.desk.${WIDTH.desk}`]: { record: "ingress.json" },
+    [`legs.desk.${WIDTH.desk}`]: { record: "legs.json" },
+  });
+  await write("events.json", { parts: recordParts(["nats", "events/1", "events/2", "events/5"]) });
+  await write("ingress.json", { parts: recordParts(["visitor", "ingress/1"]) });
+  await write("legs.json", { parts: recordParts(["leg-02-worker"]) });
+  const valid = check();
+  assert.equal(valid.status, 0, valid.stderr);
+
+  const invalid = ["events/0", "events/6", "events/02", "events/two", "missing-wire/1", "missing-part", "ingress/1"];
+  await write("events.json", { parts: recordParts(invalid) });
+  await write("legs.json", { parts: recordParts(["events/2"]) });
+  const rejected = check();
+  assert.equal(rejected.status, 1, rejected.stderr);
+  const diagnostics = rejected.stderr.trim().split("\n");
+  for (const key of invalid)
+    assert.ok(diagnostics.includes(`phone wire-events: unknown frame key ${key}`), rejected.stderr);
+  assert.ok(diagnostics.includes("desk legs: unknown frame key events/2"), rejected.stderr);
 });
 
 async function checkImports(files, readSource) {
