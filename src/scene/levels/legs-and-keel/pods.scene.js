@@ -1,26 +1,21 @@
 import { Group, Vector3 } from "three";
 import { C, box } from "../../../proof/primitives.js";
-import {
-  buildLeg,
-  buildPodHousing,
-  legDefs,
-  mountPod,
-  poseLeg,
-} from "../../../proof/leg.js";
-import {
-  buildSocketProxy,
-  finishPod,
-  finishWorkerLeg,
-} from "../../../proof/finish.js";
-import { buildTrunk } from "../../../proof/fittings.js";
-import { tag } from "../../../proof/catalog.js";
+import { buildPodHousing, mountPod } from "../../../proof/leg.js";
+import { buildSocketProxy, finishPod } from "../../../proof/finish.js";
 import { defaultBodies } from "../../defaults.js";
 import { location, mountAt, surveyed } from "../../fittings.js";
 
-const worker = "leg-02-worker",
-  second = "leg-04-menagerie";
+const worker = "leg-02-worker";
 const v = (x, y, z) => new Vector3(x, y, z);
 const podStyles = {
+  "swarm-manager": ["box", C.slate, 1, 0.95],
+  "caddy-gate": ["gate", C.oxide, 1, 2.8],
+  "pocket-id": ["box", C.mustard, 0.85, 0.95],
+  "wyrwood-controller": ["box", C.leaf, 0.9, 0.95],
+  "actions-runner": ["box", C.bone2, 0.85, 0.95],
+  postgresql: ["tank", C.teal, 1.5, 1.4],
+  "menagerie-pod": ["box", C.oxide, 0.8, 0.95],
+  "docker-agent-project": ["box", C.slate, 0.8, 0.95],
   nats: ["drum", C.oxide, 1, 1.3],
   "trowel-pod": ["dish", C.bone, 1, 2.9],
   "deck-pod": ["dish", C.slate, 0.9, 2.9],
@@ -31,51 +26,16 @@ const podStyles = {
   "arcane-agent": ["box", C.tealD, 0.72, 0.95],
 };
 
-function legBody(def, index) {
-  return {
-    anchor: "shin-plate",
-    fittings: { hip: v(0, 0, 0), thigh: "thigh", knee: "knee", foot: "foot" },
-    build({ frame, joint, onPose }) {
-      const rig = new Group();
-      frame.add(rig);
-      const leg = buildLeg(def, index, rig, rig);
-      rig.position.copy(leg.hipLocal).negate();
-      poseLeg(leg, leg.hipLocal);
-      if (def.id === "worker") finishWorkerLeg(leg);
-      tag(
-        leg.foot,
-        def.id === "menagerie" ? "MENAGERIE" : "ANSIBLE",
-        2.1,
-        0.5,
-        0,
-        0.56,
-        3.52,
-      );
-      joint("thigh", leg.thigh);
-      joint("knee", leg.thigh, v(0, 0, leg.L1));
-      joint("shin-plate", leg.shin, v(0, 1.5, 9));
-      joint("foot", leg.foot, v(0, 1, 0));
-      onPose(({ stride }) =>
-        poseLeg(leg, leg.hipLocal, stride, Number(stride !== 0)),
-      );
-    },
-  };
-}
-
 function servicePod([style, color, scale, height]) {
   return {
     anchor: v(0, height * scale, style === "lamp" ? 0.3 : 0),
     fittings: { in: v(0, 2.2 * scale, 0), out: v(0, 2.2 * scale, 0.15) },
-    build({ part, siblings }) {
-      const { side } = podBay(part, siblings);
+    build({ frame, part }) {
+      const side = Math.sign(frame.position.x);
       const g = new Group();
       buildPodHousing(g, style, color, scale, side);
-      finishPod(
-        g,
-        part.name,
-        side,
-        part.slug === "otel-gateway",
-      );
+      if (part.on === worker && side !== 0)
+        finishPod(g, part.name, side, part.slug === "otel-gateway");
       return [g];
     },
     shadow() {
@@ -108,14 +68,32 @@ const bays = [
   [0.93, 1],
   [0.93, -1],
 ];
-function podBay(part, siblings) {
+function podBay(part, siblings, carrier) {
   const isProxy = part.slug === "docker-socket-proxy";
   const services = siblings.filter((p) => p.slug !== "docker-socket-proxy");
   const neighbour = isProxy
     ? services.findIndex((p) => p.slug === "arcane-agent")
     : services.indexOf(part);
   const bay = neighbour < 0 ? services.length : neighbour;
-  const slot = (i) => bays[i] ?? [i, i % 2 ? -1 : 1];
+  if (carrier !== worker && carrier !== "leg-01-infra") {
+    return {
+      u: (bay + 1) / (services.length + 1),
+      side: 0,
+      sharesBracket: isProxy && neighbour >= 0,
+    };
+  }
+  const layout =
+    carrier === worker
+      ? bays
+      : [
+          [0.2, -1],
+          [0.76, 1],
+          [0.47, 1],
+          [0.47, -1],
+          [0.74, -1],
+          [0.2, 1],
+        ];
+  const slot = (i) => layout[i] ?? [i, i % 2 ? -1 : 1];
   const [original, side] = slot(bay);
   const rail = services
     .map((_, i) => slot(i))
@@ -130,44 +108,35 @@ function podBay(part, siblings) {
 }
 
 function alongThigh({ frame, part, carrier, siblings }) {
-  const { u, side, sharesBracket } = podBay(part, siblings);
+  const { u, side, sharesBracket } = podBay(part, siblings, carrier.part.slug);
   mountAt(frame, carrier, "thigh", part.slug);
-  const start = location(carrier, "thigh"), end = location(carrier, "knee");
-  mountPod(frame, start, end, u, side, carrier.part.slug === worker, !sharesBracket);
+  const start = location(carrier, "thigh"),
+    end = location(carrier, "knee");
+  mountPod(
+    frame,
+    start,
+    end,
+    u,
+    side,
+    carrier.part.slug === worker,
+    !sharesBracket,
+  );
   if (sharesBracket) {
     frame.translateX(0.6);
-    frame.translateY(1.9);
+    frame.translateY(carrier.part.slug === worker ? 1.9 : 1.55);
   }
 }
 
 export default function install({
   include,
   defineBody,
+  defineDefault,
   placePart,
   definePlacement,
 }) {
-  include(
-    (p) =>
-      p.slug === worker ||
-      p.slug === second ||
-      p.slug === "nats-trunk" ||
-      (p.kind === "pod" && (p.on === worker || p.also_on?.includes(worker))),
-  );
-  for (const [slug, index] of [
-    [worker, 1],
-    [second, 3],
-  ]) {
-    const def = legDefs[index],
-      radians = (def.th * Math.PI) / 180;
-    defineBody(slug, legBody(def, index));
-    placePart(slug, ({ frame }) =>
-      frame.position.set(
-        Math.cos(radians) * 15.6,
-        20.5,
-        Math.sin(radians) * 9.4,
-      ),
-    );
-  }
+  include((p) => p.level === "01" && p.kind === "pod");
+  defineDefault("pod", { ...defaultBodies.pod, anchor: v(0, 0.95, 0) });
+  placePart("wyrwood-agent", surveyed(-9, 0, -10));
   definePlacement("pod", alongThigh);
   for (const [slug, style] of Object.entries(podStyles))
     defineBody(slug, servicePod(style));
@@ -178,13 +147,4 @@ export default function install({
       buildSocketProxy(frame);
     },
   });
-  const tap = v(4, 0.1, -8.8);
-  defineBody("nats-trunk", {
-    anchor: tap,
-    fittings: { ...defaultBodies.structure.fittings, in: tap, out: tap },
-    build({ frame }) {
-      buildTrunk(frame, 0);
-    },
-  });
-  placePart("nats-trunk", surveyed(0, 19.9, 0));
 }
