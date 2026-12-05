@@ -190,4 +190,3 @@ export function figure(parent, x, y, z, color = C.dark, head = C.pale, s = 1) {
   sph(g, 0.22, head, 0, 1.3, 0, 1);
   return g;
 }
-
