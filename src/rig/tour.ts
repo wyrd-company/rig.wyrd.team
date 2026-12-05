@@ -13,6 +13,7 @@ import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice } from "./host.ts";
 import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
+import { stepOf, markLabel } from "./shots.ts";
 
 export type RigData = {
   build: string;
@@ -192,25 +193,27 @@ export class Tour {
   }
 
   /** The marks `shotFor` gives the address: a marker on each that is seen,
-   * an edge marker toward each that is out; a wire's are numbered links to
-   * its steps, the chosen one filled. */
+   * an edge marker toward each that is out; a wire's are its steps, each
+   * placed from the record's entry for that step (its fitting), as numbered
+   * links to the steps, the chosen one filled. */
   private layoutMarks(stage: FramesStage, tag: (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement) {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
     marks.forEach((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return;
-      const label = name === "visitor" ? "Visitor" : (this.data.parts[name]?.name ?? name);
+      const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
       const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
+      const step = place.at === "wire" ? stepOf(name) : null;
       let el: HTMLElement;
-      if (place.at === "wire") {
-        const href = this.routes.addressOf({ wire: place.wire }, `step-${i + 1}`);
-        el = tag(`marker-step-${i + 1}`, () => {
+      if (step) {
+        const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
+        el = tag(`marker-step-${step.n}`, () => {
           const a = document.createElement("a");
           a.className = "marker step-marker";
           a.href = href;
-          a.textContent = String(i + 1);
-          a.setAttribute("aria-label", `Step ${i + 1}: ${label}`);
+          a.textContent = String(step.n);
+          a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
           return a;
         });
         el.classList.toggle("filled", filled === i);

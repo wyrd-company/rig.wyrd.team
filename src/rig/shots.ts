@@ -57,7 +57,8 @@ export type PartInfo = {
 };
 export type ShotData = {
   parts: Record<string, PartInfo>;
-  /** Each wire's steps, as their `at`. */
+  /** Each wire's steps, as their `at`. A wire's marks are its steps by
+   * number; this gives how many, and the part at each for a marker's label. */
   wires: Record<string, string[]>;
   /** Each set's records, by shot key. */
   records: Record<FrameSet, Record<string, FrameRecord | undefined>>;
@@ -76,7 +77,7 @@ export type Reason =
 
 export type Shot = {
   shot: string;
-  /** What to mark, in order: part slugs, or `visitor`. */
+  /** What to mark, in order: part slugs, or a wire's steps as `events/2`. */
   marks: string[];
   /** The step the address names, as an index into `marks` (a wire), or null. */
   filled: number | null;
@@ -86,6 +87,31 @@ export type Shot = {
    * so a page still has a picture, and the build reports it. */
   problem: { reason: Reason; detail: string } | null;
 };
+
+// --- Marks -----------------------------------------------------------------------
+
+/** A wire's step as a mark, and as a wire's shot records its fitting:
+ * `events/2`. A step is marked at its fitting, not at its part's anchor. */
+export const stepMark = (wire: string, n: number) => `${wire}/${n}`;
+
+/** The wire and step a mark names, or null for a part's slug. */
+export function stepOf(mark: string): { wire: string; n: number } | null {
+  const m = /^([a-z0-9-]+)\/([1-9][0-9]*)$/.exec(mark);
+  return m ? { wire: m[1], n: Number(m[2]) } : null;
+}
+
+/** A marker's label: the part's name, or for a step the name of the part at
+ * that step; the visitor, where the ingress wire starts, has no part. */
+export function markLabel(
+  mark: string,
+  stepsOf: (wire: string) => string[] | undefined,
+  nameOf: (slug: string) => string | undefined,
+): string {
+  const step = stepOf(mark);
+  const part = step ? stepsOf(step.wire)?.[step.n - 1] : mark;
+  if (!part) return mark;
+  return part === "visitor" ? "Visitor" : (nameOf(part) ?? part);
+}
 
 // --- shotFor ---------------------------------------------------------------------
 
@@ -202,8 +228,11 @@ export function shotFor(address: string, set: FrameSet, data: ShotData): Shot {
     case "wire": {
       const steps = data.wires[place.wire];
       if (!steps) return fail(STOPS[0], [], "not-an-address", address);
+      // Each step by number, in order, read from the record's entry for that
+      // step: the fitting where the step's cable ends.
       const filled = place.step && place.step <= steps.length ? place.step - 1 : null;
-      return checkMarks(ok(wireShot(place.wire), [...steps], filled), records[wireShot(place.wire)]);
+      const marks = steps.map((_, i) => stepMark(place.wire, i + 1));
+      return checkMarks(ok(wireShot(place.wire), marks, filled), records[wireShot(place.wire)]);
     }
     case "part": {
       const part = data.parts[place.part];
