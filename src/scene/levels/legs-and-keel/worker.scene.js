@@ -140,8 +140,8 @@ function alongThigh(ctx) {
 export default function install({
   include,
   defineBody,
-  place,
-  fallback,
+  placePart,
+  placeUntilCarried,
   definePlacement,
 }) {
   include(
@@ -158,7 +158,7 @@ export default function install({
     const def = legDefs[index],
       radians = (def.th * Math.PI) / 180;
     defineBody(slug, legBody(def, index));
-    place(slug, ({ frame }) =>
+    placePart(slug, ({ frame }) =>
       frame.position.set(
         Math.cos(radians) * 15.6,
         20.5,
@@ -187,5 +187,5 @@ export default function install({
       frame.add(ring);
     },
   });
-  fallback("nats-trunk", ({ frame }) => frame.position.set(0, 19.9, 0));
+  placeUntilCarried("nats-trunk", ({ frame }) => frame.position.set(0, 19.9, 0));
 }

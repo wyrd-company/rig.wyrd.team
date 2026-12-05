@@ -1,6 +1,13 @@
 import { KINDS } from "../rig/kinds.ts";
 import { defaultBodies, defaultPlacements, fittingNames } from "./defaults.js";
 
+const kindOwner = {
+  leg: "legs-and-keel", pod: "legs-and-keel", light: "horizon",
+  group: "cabins", module: "cabins", crate: "cabins", key: "cabins",
+  rack: "workbench", tool: "workbench", hoist: "workbench", extension: "workbench",
+  landing: "rigging", lantern: "rigging", pennant: "rigging",
+};
+
 export function definitions(modules) {
   const includes = [],
     bodies = new Map(),
@@ -18,15 +25,22 @@ export function definitions(modules) {
   const api = {
     include: (matches) => includes.push(matches),
     defineBody: define(bodies),
-    place: define(placements),
-    fallback: define(fallbacks),
-    defineDefault: define(defaults),
-    definePlacement: define(rules),
+    placePart: define(placements),
+    placeUntilCarried: define(fallbacks),
     defineRoute: define(routes),
     defineView: define(views),
     definePoint: define(points),
   };
-  for (const install of modules) install(api);
+  for (const [path, install] of Object.entries(modules)) {
+    const defineKind = (table) => (kind, value) => {
+      if (kind === "structure" || kind === "landmark")
+        throw Error(kind + " spans levels; define its body and placement by slug");
+      if (!kindOwner[kind] || !path.startsWith("./levels/" + kindOwner[kind] + "/"))
+        throw Error(kind + " belongs in levels/" + kindOwner[kind]);
+      define(table)(kind, value);
+    };
+    install({ ...api, defineDefault: defineKind(defaults), definePlacement: defineKind(rules) });
+  }
   for (const kind of KINDS) {
     if (!defaults.has(kind)) defaults.set(kind, defaultBodies[kind]);
     if (!rules.has(kind)) rules.set(kind, defaultPlacements[kind]);

@@ -81,8 +81,8 @@ export type Installer = (api: {
   defineBody(slug: string, body: Body): void;
   defineDefault(kind: Kind, body: Body): void;
   definePlacement(kind: Kind, rule: Placement): void;
-  place(slug: string, rule: Placement): void;
-  fallback(slug: string, rule: Placement): void;
+  placePart(slug: string, rule: Placement): void;
+  placeUntilCarried(slug: string, rule: Placement): void;
   defineView(name: string, view: View): void;
   defineRoute(name: string, route: Route): void;
   definePoint(name: string, point: Vector3 | Coordinates): void;

@@ -11,5 +11,5 @@ export async function sceneDefinitions() {
   const modules = await Promise.all(
     files.map((name) => import(new URL(name, root))),
   );
-  return definitions(modules.map((module) => module.default));
+  return definitions(Object.fromEntries(files.map((path, i) => ["./" + path, modules[i].default])));
 }

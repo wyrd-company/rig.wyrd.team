@@ -1,4 +1,4 @@
-export default function install({ include, place }) {
+export default function install({ include, placePart }) {
   include((p) => p.slug === "horizon-github");
-  place("horizon-github", ({ frame }) => frame.position.set(-72, 70, 354));
+  placePart("horizon-github", ({ frame }) => frame.position.set(-72, 70, 354));
 }

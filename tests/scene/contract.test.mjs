@@ -31,6 +31,17 @@ test("every kind supplies a body, a shadow and the fittings known to route autho
   }
 });
 
+test("only the owning level can replace a single-level kind's body or placement", () => {
+  const path = "./levels/cabins/parts.scene.js";
+  for (const method of ["defineDefault", "definePlacement"]) {
+    const set = kind => ({ [path]: api => api[method](kind, () => {}) });
+    for (const kind of ["structure", "landmark"])
+      assert.throws(() => definitions(set(kind)), /define its body and placement by slug/);
+    assert.throws(() => definitions(set("leg")), /belongs in levels\/legs-and-keel/);
+    assert.doesNotThrow(() => definitions(set("module")));
+  }
+});
+
 test("events follows the five written steps through real fittings", async () => {
   const entries = registry(parts, defs);
   const route = defs.routes.get("events");

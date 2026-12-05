@@ -31,7 +31,9 @@ export default function install({ include }) {
 }
 ```
 
-An included slug gets its kind’s default body and placement. Add `defineBody(slug, body)` to use a part’s own geometry. The body declares all the [fittings for its kind](./defaults.js). The placement rule receives the carrier instance and all included siblings of the same kind on that carrier, in parts-list order. The instance frame starts attached to its carrier. A rule may move it onto a joint. Use `place(slug, rule)` for an individual placement or `definePlacement(kind, rule)` for a kind. During partial assembly a `fallback(slug, rule)` provides a surveyed position when a carrier has yet to be built. A part marked `on_unknown` needs a named placement.
+Each level owns the kind-wide definitions for its single-level kinds. Legs and keel owns leg and pod, horizon owns light, cabins owns group, module, crate and key, workbench owns rack, tool, hoist and extension, and rigging owns landing, lantern and pennant. Structure and landmark span levels. Give either a body with `defineBody(slug, body)` and a placement with `placePart(slug, rule)`. Installers cannot replace their built-in defaults by kind.
+
+An included slug gets its kind’s default body and placement. Add `defineBody(slug, body)` to use a part’s own geometry. The body declares all the [fittings for its kind](./defaults.js). The placement rule receives the carrier instance and all included siblings of the same kind on that carrier, in parts-list order. The instance frame starts attached to its carrier. A rule may move it onto a joint. Use `placePart(slug, rule)` for an individual placement or `definePlacement(kind, rule)` for a kind. During partial assembly a `placeUntilCarried(slug, rule)` provides a surveyed position when a carrier has yet to be built. A part marked `on_unknown` needs a named placement.
 
 Each `also_on` adds an instance with the same picking index. The primary carrier answers first. A visible secondary takes precedence over a hidden primary. `where` and `fixAll` report CSS pixels through the same clear-area decoder as the frames stage.
 

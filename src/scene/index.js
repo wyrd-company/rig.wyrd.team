@@ -9,7 +9,7 @@ const installers = import.meta.glob(
   ["./levels/**/*.scene.js", "./wires/**/*.scene.js", "./views/**/*.scene.js"],
   { eager: true, import: "default" },
 );
-export const scene = definitions(Object.values(installers));
+export const scene = definitions(installers);
 
 export { standing } from "./stage.js";
 export { fittingNames } from "./defaults.js";
