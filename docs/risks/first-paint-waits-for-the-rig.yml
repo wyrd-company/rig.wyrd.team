@@ -1,0 +1,22 @@
+$schema: https://refinery.systems/ontology/risk
+slug: first-paint-waits-for-the-rig
+title: First paint waits for the Rig
+description: >-
+  A page that shows nothing until a 3D scene arrives makes its visitor wait.
+  The spike `rig-in-the-browser` paints a still in 0.4 s and has an
+  interactive scene in 0.7 s on a local production build, transferring about
+  310 kB, with the whole Rig built in code and no model files. That is with
+  four parts developed and the rest at sketch detail; a fully finished Rig is
+  several times the geometry code.
+categories:
+  - technical
+likelihood: 2
+impact: 3
+response-strategy: mitigate
+response: >-
+  The arrival view is a still painted by the static page, which the live scene
+  replaces when it is ready. The Rig stays code-built, so its weight grows
+  with script and not with model files. The budget for the finished desktop
+  page is 1 MB transferred before the scene is interactive, measured on the
+  production build in each round.
+status: open

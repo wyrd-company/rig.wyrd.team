@@ -1,0 +1,114 @@
+// Question 5: one decoder, one marker. A marker stays on its part through a
+// sheet pulled up, a window cropped narrower and a stage replaced. The test
+// does not use the stage's own arithmetic: it reads the part's fractions
+// from the record file and the picture's rectangle from the screen, and
+// checks the marker is at that point of the picture (or, for a part the
+// sheet covers, at the clear area's edge toward it). And `fixFrom` is the
+// only code that reads a record's entry.
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { ready, settledOn, shotOf, stage } from "./helpers.ts";
+
+const PART = "/parts/xolotl/";
+const NAME = "xolotl";
+
+/** Where the marker is, where its part is in the picture on screen, and the
+ * clear area, in CSS pixels of the page. */
+const measure = (page: Page) =>
+  page.evaluate(async (name) => {
+    const el = document.querySelector<HTMLElement>("the-rig")! as HTMLElement & { host: { stage: { set: string; status: { shot: string } }; box(): { width: number; height: number; clear: Record<string, number> } } };
+    const data = await (await fetch(el.dataset.rig!)).json();
+    const st = el.host.stage;
+    const record = await (await fetch(data.frames.base + data.frames.files[st.set][st.status.shot][1])).json();
+    const [u, v] = record.parts[name];
+    const pic = document.querySelector(".frames-stage .frame-picture")!.getBoundingClientRect();
+    const frame = document.querySelector("[data-frame]")!.getBoundingClientRect();
+    const marker = document.querySelector<HTMLElement>(`#marker-${name}`);
+    const m = marker?.getBoundingClientRect();
+    const box = el.host.box();
+    return {
+      seen: marker?.dataset.seen ?? null,
+      marker: m ? [m.left + m.width / 2, m.top + m.height / 2] : null,
+      part: [pic.left + u * pic.width, pic.top + v * pic.height],
+      picture: [pic.left, pic.top, pic.width, pic.height],
+      clear: [frame.left + box.clear.left, frame.top + box.clear.top, frame.right - box.clear.right, frame.bottom - box.clear.bottom],
+    };
+  }, NAME);
+
+type M = Awaited<ReturnType<typeof measure>>;
+function onItsPart(m: M) {
+  expect(m.marker, "a marker is shown").not.toBeNull();
+  const [mx, my] = m.marker!;
+  if (m.seen === "seen") {
+    expect(Math.abs(mx - m.part[0])).toBeLessThan(1);
+    expect(Math.abs(my - m.part[1])).toBeLessThan(1);
+  } else {
+    // Off: on the clear area's border, on the line from its centre to the part.
+    const [l, t, r, b] = m.clear;
+    const onBorder = Math.min(Math.abs(mx - l), Math.abs(mx - r), Math.abs(my - t), Math.abs(my - b)) < 1;
+    expect(onBorder).toBe(true);
+    const cx = (l + r) / 2, cy = (t + b) / 2;
+    const cross = (mx - cx) * (m.part[1] - cy) - (my - cy) * (m.part[0] - cx);
+    expect(Math.abs(cross) / Math.hypot(m.part[0] - cx, m.part[1] - cy)).toBeLessThan(1);
+  }
+}
+
+test("one marker stays on its part through a sheet pulled up, a crop and a stage replaced", async ({ page }) => {
+  await page.goto(PART);
+  await ready(page);
+  const shot = await shotOf(page, PART);
+  await settledOn(page, shot);
+  await expect(page.locator(`#marker-${NAME}`)).toHaveCount(1);
+  const panel = page.locator(".panel");
+  const phone = (page.viewportSize()?.width ?? 1280) <= 700;
+
+  // At rest, with the sheet low.
+  if (phone) await panel.evaluate((p) => { p.style.maxHeight = "none"; p.style.height = "30vh"; });
+  await page.waitForTimeout(200);
+  const rest = await measure(page);
+  onItsPart(rest);
+  expect(rest.seen).toBe("seen");
+
+  // A sheet pulled up: the clear area shrinks, the picture and its marker move as one.
+  if (phone) {
+    await panel.evaluate((p) => { p.style.height = "45vh"; });
+    await page.waitForTimeout(200);
+    const pulled = await measure(page);
+    onItsPart(pulled);
+    expect(pulled.picture[1]).not.toBeCloseTo(rest.picture[1], 0);
+    if (pulled.seen === "seen" && rest.seen === "seen")
+      expect(pulled.marker![1] - rest.marker![1]).toBeCloseTo(pulled.picture[1] - rest.picture[1], 0);
+  }
+
+  // A window cropped narrower.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: Math.round(size.width * (phone ? 0.85 : 0.8)), height: size.height });
+  await page.waitForTimeout(300);
+  const cropped = await measure(page);
+  onItsPart(cropped);
+  expect(cropped.picture[2]).not.toBeCloseTo(rest.picture[2], 0);
+
+  // The stage replaced: a new stage, the same address, the marker back on its part.
+  const before = (await stage(page))!.created;
+  await page.evaluate(() => (document.querySelector("the-rig") as unknown as { host: { evaluate(w: string, f: boolean): void } }).host.evaluate("asked", true));
+  expect((await stage(page))!.created).toBe(before + 1);
+  await settledOn(page, shot);
+  await expect(page.locator(`#marker-${NAME}`)).toHaveCount(1);
+  onItsPart(await measure(page));
+  expect(await page.evaluate(() => location.pathname)).toBe(PART);
+});
+
+test("fixFrom is the only code that reads a record's entry", () => {
+  const dir = join(process.cwd(), "src/rig");
+  const offenders: string[] = [];
+  for (const file of readdirSync(dir).filter((f: string) => /\.(ts|astro)$/.test(f) && f !== "frame-fit.ts")) {
+    const text = readFileSync(join(dir, file), "utf8");
+    text.split("\n").forEach((line: string, i: number) => {
+      // An entry's parts read directly: indexing it, or destructuring it.
+      if (/(entry|parts\[[^\]]+\])\s*\[\s*[0-2]\s*\]/.test(line) || /\[\s*u\s*,\s*v\b/.test(line) || /\.parts\[[^\]]+\]\.(x|y)\b/.test(line))
+        offenders.push(`${file}:${i + 1}: ${line.trim()}`);
+    });
+  }
+  expect(offenders).toEqual([]);
+});

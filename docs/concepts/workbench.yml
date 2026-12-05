@@ -1,0 +1,75 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  builds-on:
+    - the-rig
+description: >-
+  Level 03 of the Rig, at 34 m: the tools every agent finds in a workspace. An
+  open deck above the cabins holds the catalog in `docs/foundation/tools.md`,
+  one object for each tool.
+properties:
+  bench-deck: >-
+    The open deck above the cabin rack, railed, with the mast rising from its
+    centre.
+  hoists: >-
+    Four hoists at the bench deck's edge, one for each installer that stocks the
+    bench: Homebrew, which runs `brew bundle` from the workspace Brewfile;
+    npm, which installs the declared global packages and links their
+    commands; uv, which installs each Python tool in its own environment; and
+    the vendor script that installs Boat. chezmoi works all four.
+  tool-rack: >-
+    A frame with a rail and a shelf, holding one group of the catalog. There
+    are five tool racks, named as the catalog names its groups.
+  rack-plan-build-release: >-
+    Planning, build and release. Thirteen tools: beholder, gh, gitpr,
+    intentional, kanban-md, lefthook, pipx, prettier, rumdl, go-task, toha, uv
+    and boat.
+  rack-agents-search-comms: >-
+    Agent tools, search and communication. Nine tools: deck, ntfy, opencode,
+    seek-cli, skate, agent-browser, the mnemonic MCP server, t3c and discli.
+  rack-evidence-publishing: >-
+    Evidence and publishing. Eight tools: agent-svgtools, awscli, freeze,
+    gifsicle, glow, imagemagick, vhs and postplan. The line from the
+    Cloudflare R2 light ends at awscli.
+  rack-shell-data-infra: >-
+    Shell, data and infrastructure. Ten tools: dotenvx, envconsul, gum, jq,
+    `bao` from the openbao package, otel-cli, ripgrep (`rg`), usql, yq and
+    zellij.
+  rack-workspace-commands: >-
+    Workspace commands. Four commands the dotfiles install directly: the `git`
+    shim that commits as the thread's operator, the `gh` shim that selects a
+    GitHub App, `ledger`, and `skills sync`.
+  gh-extensions: >-
+    Five attachments hanging from gh: `gh download`, `gh poi`, `gh pr-review`,
+    `gh stack` and `gh vault-agent-app-token`.
+  tool: >-
+    One fitting on a tool rack: a plate cut to its own profile, with the
+    tool's name on a tag beneath it. The name identifies the tool; the profile
+    makes the rack countable and gives the eye something to find again. In the
+    rack's own view the tag is HTML, set at the tool with no leader, so every
+    name on the rack is read, selected and reached by keyboard where it
+    stands. Seen from farther off the tag is painted. Every tool is an entry
+    in the manifest. Its plate says what the tool does and which installer
+    stocks it.
+  boat: >-
+    Boat: three lifeboats on davits at the bench deck's side. Each is a disposable
+    machine: lowered to prove a clean install, then cut loose.
+  beholder: >-
+    Beholder: an eye on a stalk at the bench deck's corner, turned on the cabins. It
+    indexes code structure, complexity and risk in a proposed change.
+  deck-horn: >-
+    The Deck horn: the `deck` command, a signal horn turned toward the Discord
+    light. It speaks through the Deck pod on leg 02.
+  seek-light: >-
+    The Seek light: the `seek` command, a searchlight. It works through the
+    Seek pod on leg 02.
+features:
+  show-the-bench: >-
+    In focus, seven callouts name the five tool racks, Boat and Beholder. The
+    Deck horn and the Seek light are reached from their rack and from the
+    manifest.
+  show-a-rack: >-
+    Selecting a tool rack frames it square-on with every tool's name set
+    beneath it, all at once.
+  name-a-tool: >-
+    Selecting a tool opens its plate and, where the tool speaks to a service,
+    lights the line to that service's pod.

@@ -1,0 +1,45 @@
+$schema: https://refinery.systems/ontology/risk
+slug: the-look-does-not-hold-in-real-time
+title: The look does not hold in real time
+description: >-
+  The look has to be drawn in 16 to 20 ms a frame, and the finish depends on
+  the contour ink line. First readings exist from one of the operator's
+  machines, an AMD Radeon 610M, a small integrated chip, in a window of
+  3756 by 1931 pixels. With the original line the whole fixed run averaged
+  19.7 ms a frame, with the slowest twentieth at 33.4 ms. With the contour
+  line, two five-second windows of the live meter showed nineteen frames in
+  twenty at the display's 16.8 ms, with a few long stalls. Those contour
+  readings are not the fixed run, and all three were taken on the development
+  address while its files were changing. After the crease rule the contour
+  line draws 242,546 triangles at arrival, down from 355,338. Both of the
+  operator's machines have since been read on the frozen production build
+  under the contour line, with the part index and without, at up to four
+  times the proof's triangles. His laptop, an Apple M3, held all of it at the
+  display's interval in a window of 4.4 megapixels. The Radeon 610M, at the
+  load a fifth over the allowance and with the index, printed phase means of
+  16.7 to 20.1 ms at seven megapixels; at four times the proof's triangles it
+  printed 16.8 to 19.4 ms at six megapixels. That load is copies of three
+  bodies at a third to three quarters of their size. It raises the triangle
+  count. It does not raise what the finished Rig will: how much of the frame
+  is covered, how deep bodies overlap, how dense the edges are, how much
+  moves. So the readings say the triangle allowance need not be cut. They do
+  not say the finished look holds, which is what this risk is about.
+categories:
+  - technical
+likelihood: 2
+impact: 5
+response-strategy: mitigate
+response: >-
+  The spike `frame-time-on-the-laptop` read the fixed run on the frozen
+  production copy under the contour line, at four buffer caps and with the
+  proof's geometry copied up to four times, holding the opened cabin and the
+  mast, with the part index and without. The limits in `the-scene.yml` are
+  working limits set from it. The likelihood stays where it was until the
+  scene itself is read on the Radeon 610M: once when the first milestone has
+  assembled it from default bodies, which is a baseline, and again as the
+  bodies and views that drive the cost are finished, which is what verifies
+  the look. If the look falls short, the drawing
+  buffer is capped by pixel count and the line's edges are thinned by
+  distance before the look is changed. The site always paints a still first,
+  so a browser that cannot hold the scene still shows the Rig.
+status: open

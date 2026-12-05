@@ -1,0 +1,31 @@
+Fixed run, 30 s · original ink
+Mean 17.0 ms
+95th percentile 16.8 ms
+1762 frame intervals
+55 draw calls · 137,758 triangles
+3756 × 1931 pixels · DPR 1
+ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)
+
+Ink: original · MSAA: 0 samples · Reduced motion: false
+Renderer: ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)
+Part index: skipped (0 Hz)
+Build: 63d2e741a29091805f74012ebb2b1da664d084f8
+Buffer: 3756 × 1931 pixels · 7.253 MP · device DPR 1 (run 1)
+
+Frame intervals in ms · P95 is the 95th percentile
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	    	climb	    	xolotl	    	events	    	cabin	    	mast	
+   	    	    	      	           	Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean	P95
+1  	1   	none	window	none       	16.9   	16.8	16.7 	16.7	18.2  	16.8	16.7  	16.8	16.7 	16.7	16.7	16.8
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 1 · cap none
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink  	wires     	index	Index draws
+arrival	355      	66.7      	275974 / 100	132816 / 38	132816 / 38	2 / 1	10340 / 23	0 / 0	0
+climb  	659      	33.4      	275976 / 101	132816 / 38	132816 / 38	2 / 1	10342 / 24	0 / 0	0
+xolotl 	330      	516.6     	274086 / 82 	131880 / 31	131880 / 31	2 / 1	10336 / 21	0 / 0	0
+events 	419      	33.3      	275402 / 89 	132538 / 36	132538 / 36	2 / 1	10324 / 18	0 / 0	0
+cabin  	360      	16.8      	268576 / 57 	129134 / 25	129134 / 25	2 / 1	10306 / 6 	0 / 0	0
+mast   	360      	16.8      	271726 / 78 	130694 / 28	130694 / 28	2 / 1	10336 / 21	0 / 0	0
+
+FYI - this one their are strange lines that render along surfaces as it animates.

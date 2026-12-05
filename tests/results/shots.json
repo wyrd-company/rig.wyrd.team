@@ -1,0 +1,1584 @@
+{
+  "addresses": 185,
+  "steps": 33,
+  "files": 126,
+  "sets": {
+    "phone": {
+      "resolved": 163,
+      "byCarrier": [
+        {
+          "address": "/parts/swarm-manager/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/caddy-gate/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/pocket-id/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/wyrwood-controller/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/actions-runner/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/nats/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/trowel-pod/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/deck-pod/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/seek-pod/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/clickhouse/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/arcane-agent/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/docker-socket-proxy/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/menagerie-pod/",
+          "carrier": "leg-05-workstation",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/docker-agent-project/",
+          "carrier": "leg-05-workstation",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/feet/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/configuration-owners/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/registry-line/",
+          "carrier": "new-cabin",
+          "shot": "cabin-step-5"
+        },
+        {
+          "address": "/parts/crates/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/menagerie-backup/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/identity-keys/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/telemetry-loose-end/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-setup-access/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-agent-sessions/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-toolchains/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/ansible-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/chezmoi/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/sshd/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/caddy-door/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/caddy-header-auth/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/t3-code/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/codex-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/claude-code-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/grok-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/antigravity-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/pi/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/vector/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/otel-collector/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/trowel-dish/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/homebrew-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/node-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/optional-toolchains/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/docker-in-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/docker-outside-of-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/local-build-feature/",
+          "carrier": "group-local-build",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-operator/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-harness-app/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-automation-app/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/ntfy/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/opencode/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/skate/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/agent-browser/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/mnemonic-mcp/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/t3c/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/discli/",
+          "carrier": "rack-agents-search-comms",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/agent-svgtools/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/awscli/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/freeze/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gifsicle/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/glow/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/imagemagick/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/vhs/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/postplan/",
+          "carrier": "rack-evidence-publishing",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/dotenvx/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/envconsul/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gum/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/jq/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/bao/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/otel-cli/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/ripgrep/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/usql/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/yq/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/zellij/",
+          "carrier": "rack-shell-data-infra",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/git-shim/",
+          "carrier": "rack-workspace-commands",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-shim/",
+          "carrier": "rack-workspace-commands",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/ledger/",
+          "carrier": "rack-workspace-commands",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/skills-sync/",
+          "carrier": "rack-workspace-commands",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-download/",
+          "carrier": "gh",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-poi/",
+          "carrier": "gh",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-pr-review/",
+          "carrier": "gh",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-stack/",
+          "carrier": "gh",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/gh-vault-agent-app-token/",
+          "carrier": "gh",
+          "shot": "bench"
+        },
+        {
+          "address": "/parts/lantern-lines/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/workspace-overlay/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/project-overlays/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-designing/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-task-authoring/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-task-ownership/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-epic-planning/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-epic-orchestration/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-executing/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-boat/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-public-assets/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-review/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-standards/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-upstream/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-reporting/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        },
+        {
+          "address": "/parts/lantern-contact/",
+          "carrier": "skills-repository",
+          "shot": "mast"
+        }
+      ],
+      "unresolved": {
+        "not-seen": [
+          {
+            "address": "/parts/wyrwood-agent/",
+            "detail": "wyrwood-agent and its carriers are covered or outside every candidate (legs)"
+          },
+          {
+            "address": "/parts/hoist-homebrew/",
+            "detail": "hoist-homebrew and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/hoist-uv/",
+            "detail": "hoist-uv and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/plumb-line/",
+            "detail": "plumb-line and its carriers are covered or outside every candidate (mast)"
+          },
+          {
+            "address": "/parts/kaizen-locker/",
+            "detail": "kaizen-locker and its carriers are covered or outside every candidate (mast)"
+          },
+          {
+            "address": "/parts/operators-and-agents/",
+            "detail": "operators-and-agents and its carriers are covered or outside every candidate (mast)"
+          }
+        ],
+        "not-in-scene": [
+          {
+            "address": "/parts/keel/",
+            "detail": "the scene names neither keel nor its carriers (none)"
+          },
+          {
+            "address": "/parts/owner-marks/",
+            "detail": "the scene names neither owner-marks nor its carriers (none)"
+          },
+          {
+            "address": "/parts/overlay-deck/",
+            "detail": "the scene names neither overlay-deck nor its carriers (keel)"
+          },
+          {
+            "address": "/parts/cabin-rack/",
+            "detail": "the scene names neither cabin-rack nor its carriers (overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/bench-deck/",
+            "detail": "the scene names neither bench-deck nor its carriers (cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/mast/",
+            "detail": "the scene names neither mast nor its carriers (bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/instruction-pennants/",
+            "detail": "the scene names neither instruction-pennants nor its carriers (mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-core/",
+            "detail": "the scene names neither pennant-core nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-harness/",
+            "detail": "the scene names neither pennant-harness nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-workspace/",
+            "detail": "the scene names neither pennant-workspace nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-repository/",
+            "detail": "the scene names neither pennant-repository nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          }
+        ],
+        "light-target-not-seen": [
+          {
+            "address": "/parts/horizon-github/",
+            "detail": "trowel-pod, which horizon-github's line reaches, is not seen in legs"
+          },
+          {
+            "address": "/parts/horizon-discord/",
+            "detail": "deck-pod, which horizon-discord's line reaches, is not seen in legs"
+          },
+          {
+            "address": "/parts/horizon-r2/",
+            "detail": "awscli, which horizon-r2's line reaches, is not seen in bench"
+          }
+        ],
+        "mark-not-in-record": [
+          {
+            "address": "/parts/horizon-registry/",
+            "detail": "horizon-registry is not in cabin-step-5's record"
+          },
+          {
+            "address": "/wires/ingress/",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/credentials/",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/skills/",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/ingress/#step-1",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-2",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-3",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-4",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-5",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/credentials/#step-1",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-2",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-3",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-4",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-5",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/skills/#step-1",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-2",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-3",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-4",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-5",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          }
+        ],
+        "mark-covered": [
+          {
+            "address": "/wires/events/",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/model-exchanges/",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/telemetry/",
+            "detail": "otel-gateway is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/events/#step-1",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-2",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-3",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-4",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-5",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-1",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-2",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-3",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-4",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-5",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/telemetry/#step-1",
+            "detail": "otel-gateway is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/telemetry/#step-2",
+            "detail": "otel-gateway is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/telemetry/#step-3",
+            "detail": "otel-gateway is covered in wire-telemetry"
+          }
+        ]
+      },
+      "callouts": [
+        "cabins: callout crates is not in the record in cabins (phone)",
+        "cabins: callout identity-keys is not in the record in cabins (phone)",
+        "workbench: callout boat is covered in bench (phone)",
+        "workbench: callout beholder is out in bench (phone)",
+        "rigging: callout landing-frame is covered in mast (phone)",
+        "rigging: callout plumb-line is covered in mast (phone)",
+        "rigging: callout lantern-lines is not in the record in mast (phone)",
+        "rigging: callout instruction-pennants is not in the record in mast (phone)",
+        "rigging: callout kaizen-locker is covered in mast (phone)",
+        "rigging: callout operators-and-agents is not in the record in mast (phone)"
+      ]
+    },
+    "desk": {
+      "resolved": 129,
+      "byCarrier": [
+        {
+          "address": "/parts/swarm-manager/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/caddy-gate/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/wyrwood-controller/",
+          "carrier": "leg-01-infra",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/nats/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/arcane-agent/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/docker-socket-proxy/",
+          "carrier": "leg-02-worker",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/menagerie-pod/",
+          "carrier": "leg-05-workstation",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/docker-agent-project/",
+          "carrier": "leg-05-workstation",
+          "shot": "legs"
+        },
+        {
+          "address": "/parts/feet/",
+          "carrier": "leg-01-infra",
+          "shot": "leg02"
+        },
+        {
+          "address": "/parts/configuration-owners/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/registry-line/",
+          "carrier": "new-cabin",
+          "shot": "cabin-step-5"
+        },
+        {
+          "address": "/parts/crates/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/menagerie-backup/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/identity-keys/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/telemetry-loose-end/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-setup-access/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-agent-sessions/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-toolchains/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/group-local-build/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/ansible-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/chezmoi/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/sshd/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/caddy-door/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/caddy-header-auth/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/t3-code/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/codex-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/claude-code-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/grok-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/antigravity-cli/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/pi/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/vector/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/otel-collector/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/trowel-dish/",
+          "carrier": "group-workflows-events",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/homebrew-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/node-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/optional-toolchains/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/docker-in-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/docker-outside-of-docker/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/local-build-feature/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-operator/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-harness-app/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/key-automation-app/",
+          "carrier": "cabin",
+          "shot": "cabins"
+        },
+        {
+          "address": "/parts/gh-download/",
+          "carrier": "gh",
+          "shot": "rack"
+        },
+        {
+          "address": "/parts/gh-poi/",
+          "carrier": "gh",
+          "shot": "rack"
+        },
+        {
+          "address": "/parts/gh-pr-review/",
+          "carrier": "gh",
+          "shot": "rack"
+        },
+        {
+          "address": "/parts/gh-stack/",
+          "carrier": "gh",
+          "shot": "rack"
+        },
+        {
+          "address": "/parts/gh-vault-agent-app-token/",
+          "carrier": "gh",
+          "shot": "rack"
+        },
+        {
+          "address": "/parts/lantern-lines/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/workspace-overlay/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/project-overlays/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-designing/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-task-authoring/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-task-ownership/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-epic-planning/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-epic-orchestration/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-executing/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-boat/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-public-assets/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-review/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-standards/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-upstream/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-reporting/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        },
+        {
+          "address": "/parts/lantern-contact/",
+          "carrier": "skills-repository",
+          "shot": "masthead"
+        }
+      ],
+      "unresolved": {
+        "not-seen": [
+          {
+            "address": "/parts/wyrwood-agent/",
+            "detail": "wyrwood-agent and its carriers are covered or outside every candidate (legs)"
+          },
+          {
+            "address": "/parts/hoist-npm/",
+            "detail": "hoist-npm and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/hoist-uv/",
+            "detail": "hoist-uv and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/hoist-vendor-script/",
+            "detail": "hoist-vendor-script and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/rack-agents-search-comms/",
+            "detail": "rack-agents-search-comms and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/rack-evidence-publishing/",
+            "detail": "rack-evidence-publishing and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/rack-shell-data-infra/",
+            "detail": "rack-shell-data-infra and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/rack-workspace-commands/",
+            "detail": "rack-workspace-commands and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/ntfy/",
+            "detail": "ntfy and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/opencode/",
+            "detail": "opencode and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/skate/",
+            "detail": "skate and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/agent-browser/",
+            "detail": "agent-browser and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/mnemonic-mcp/",
+            "detail": "mnemonic-mcp and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/t3c/",
+            "detail": "t3c and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/discli/",
+            "detail": "discli and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/agent-svgtools/",
+            "detail": "agent-svgtools and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/awscli/",
+            "detail": "awscli and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/freeze/",
+            "detail": "freeze and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/gifsicle/",
+            "detail": "gifsicle and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/glow/",
+            "detail": "glow and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/imagemagick/",
+            "detail": "imagemagick and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/vhs/",
+            "detail": "vhs and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/postplan/",
+            "detail": "postplan and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/dotenvx/",
+            "detail": "dotenvx and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/envconsul/",
+            "detail": "envconsul and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/gum/",
+            "detail": "gum and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/jq/",
+            "detail": "jq and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/bao/",
+            "detail": "bao and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/otel-cli/",
+            "detail": "otel-cli and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/ripgrep/",
+            "detail": "ripgrep and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/usql/",
+            "detail": "usql and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/yq/",
+            "detail": "yq and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/zellij/",
+            "detail": "zellij and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/git-shim/",
+            "detail": "git-shim and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/gh-shim/",
+            "detail": "gh-shim and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/ledger/",
+            "detail": "ledger and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/skills-sync/",
+            "detail": "skills-sync and its carriers are covered or outside every candidate (bench)"
+          },
+          {
+            "address": "/parts/plumb-line/",
+            "detail": "plumb-line and its carriers are covered or outside every candidate (mast)"
+          },
+          {
+            "address": "/parts/kaizen-locker/",
+            "detail": "kaizen-locker and its carriers are covered or outside every candidate (mast)"
+          },
+          {
+            "address": "/parts/operators-and-agents/",
+            "detail": "operators-and-agents and its carriers are covered or outside every candidate (mast)"
+          }
+        ],
+        "not-in-scene": [
+          {
+            "address": "/parts/keel/",
+            "detail": "the scene names neither keel nor its carriers (none)"
+          },
+          {
+            "address": "/parts/owner-marks/",
+            "detail": "the scene names neither owner-marks nor its carriers (none)"
+          },
+          {
+            "address": "/parts/overlay-deck/",
+            "detail": "the scene names neither overlay-deck nor its carriers (keel)"
+          },
+          {
+            "address": "/parts/cabin-rack/",
+            "detail": "the scene names neither cabin-rack nor its carriers (overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/bench-deck/",
+            "detail": "the scene names neither bench-deck nor its carriers (cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/mast/",
+            "detail": "the scene names neither mast nor its carriers (bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/instruction-pennants/",
+            "detail": "the scene names neither instruction-pennants nor its carriers (mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-core/",
+            "detail": "the scene names neither pennant-core nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-harness/",
+            "detail": "the scene names neither pennant-harness nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-workspace/",
+            "detail": "the scene names neither pennant-workspace nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          },
+          {
+            "address": "/parts/pennant-repository/",
+            "detail": "the scene names neither pennant-repository nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
+          }
+        ],
+        "mark-not-in-record": [
+          {
+            "address": "/parts/horizon-models/",
+            "detail": "horizon-models is not in part-xolotl's record"
+          },
+          {
+            "address": "/parts/horizon-discord/",
+            "detail": "horizon-discord is not in leg02's record"
+          },
+          {
+            "address": "/parts/horizon-registry/",
+            "detail": "horizon-registry is not in cabin-step-5's record"
+          },
+          {
+            "address": "/wires/ingress/",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/credentials/",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/skills/",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/ingress/#step-1",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-2",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-3",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-4",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-5",
+            "detail": "visitor is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/credentials/#step-1",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-2",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-3",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-4",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-5",
+            "detail": "identity-keys is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/skills/#step-1",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-2",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-3",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-4",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-5",
+            "detail": "workspace-overlay is not in wire-skills's record"
+          }
+        ],
+        "light-target-not-seen": [
+          {
+            "address": "/parts/horizon-r2/",
+            "detail": "awscli, which horizon-r2's line reaches, is not seen in bench"
+          }
+        ],
+        "mark-covered": [
+          {
+            "address": "/wires/events/",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/model-exchanges/",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/telemetry/",
+            "detail": "clickhouse is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/events/#step-1",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-2",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-3",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-4",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/events/#step-5",
+            "detail": "trowel-pod is covered in wire-events"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-1",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-2",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-3",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-4",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-5",
+            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+          },
+          {
+            "address": "/wires/telemetry/#step-1",
+            "detail": "clickhouse is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/telemetry/#step-2",
+            "detail": "clickhouse is covered in wire-telemetry"
+          },
+          {
+            "address": "/wires/telemetry/#step-3",
+            "detail": "clickhouse is covered in wire-telemetry"
+          }
+        ]
+      },
+      "callouts": [
+        "cabins: callout menagerie-crane is out in cabins (desk)",
+        "cabins: callout crates is not in the record in cabins (desk)",
+        "cabins: callout identity-keys is not in the record in cabins (desk)",
+        "workbench: callout rack-agents-search-comms is covered in bench (desk)",
+        "workbench: callout rack-evidence-publishing is covered in bench (desk)",
+        "workbench: callout rack-shell-data-infra is covered in bench (desk)",
+        "workbench: callout rack-workspace-commands is covered in bench (desk)",
+        "workbench: callout boat is covered in bench (desk)",
+        "rigging: callout skills-repository is out in mast (desk)",
+        "rigging: callout landing-frame is covered in mast (desk)",
+        "rigging: callout plumb-line is covered in mast (desk)",
+        "rigging: callout lantern-lines is not in the record in mast (desk)",
+        "rigging: callout instruction-pennants is not in the record in mast (desk)",
+        "rigging: callout kaizen-locker is covered in mast (desk)",
+        "rigging: callout operators-and-agents is not in the record in mast (desk)"
+      ]
+    }
+  },
+  "used": [
+    "Frame.desk.1920.77b30c7b4313.webp",
+    "Frame.desk.1920.7d95c3f402d3.json",
+    "Frame.phone.780.1a22dc56f111.webp",
+    "Frame.phone.780.af305a0258d1.json",
+    "Merge.desk.1920.4f7462d5150c.webp",
+    "Merge.desk.1920.80e382e70a8a.json",
+    "Merge.phone.780.ee49eb07b216.webp",
+    "Merge.phone.780.f0782c270512.json",
+    "Own.desk.1920.a76cb98d43b8.json",
+    "Own.desk.1920.e3321cf9edd2.webp",
+    "Own.phone.780.4f5bd31a9bd3.json",
+    "Own.phone.780.a28ba0e75a66.webp",
+    "Prove.desk.1920.a7e7a5a865fc.webp",
+    "Prove.desk.1920.a87174d2bdac.json",
+    "Prove.phone.780.1a56bc51dc89.json",
+    "Prove.phone.780.f5439be2b27d.webp",
+    "Review.desk.1920.8e8e6916d448.webp",
+    "Review.desk.1920.e1783de504ad.json",
+    "Review.phone.780.1f59594ec42d.json",
+    "Review.phone.780.9d9ad3d8ad8c.webp",
+    "bench.desk.1920.17d03b043854.json",
+    "bench.desk.1920.3af0680fa7db.webp",
+    "bench.phone.780.8567fff7d2da.webp",
+    "bench.phone.780.bba1c75572fb.json",
+    "cabin-step-1.desk.1920.5786c9ac359a.webp",
+    "cabin-step-1.desk.1920.e2aad14533f7.json",
+    "cabin-step-1.phone.780.a50915959453.json",
+    "cabin-step-1.phone.780.e8897fd23c27.webp",
+    "cabin-step-2.desk.1920.188397a82998.webp",
+    "cabin-step-2.desk.1920.4a67838296c9.json",
+    "cabin-step-2.phone.780.3ac08b62877c.webp",
+    "cabin-step-2.phone.780.8d2a4bbceb8f.json",
+    "cabin-step-3.desk.1920.2be271f464fb.webp",
+    "cabin-step-3.desk.1920.5fe5e2ce17b2.json",
+    "cabin-step-3.phone.780.858e2782dd8e.json",
+    "cabin-step-3.phone.780.aa975bb5fd71.webp",
+    "cabin-step-4.desk.1920.42910d934715.webp",
+    "cabin-step-4.desk.1920.94c2d0157d73.json",
+    "cabin-step-4.phone.780.2a03bb116345.webp",
+    "cabin-step-4.phone.780.d807c5976d4a.json",
+    "cabin-step-5.desk.1920.d1f18296e46c.json",
+    "cabin-step-5.desk.1920.dc5080402c0b.webp",
+    "cabin-step-5.phone.780.89ea3d4a2d18.webp",
+    "cabin-step-5.phone.780.ec1ff042261f.json",
+    "cabins.desk.1920.35d2ec6f9261.webp",
+    "cabins.desk.1920.535412af4508.json",
+    "cabins.phone.780.7206e4ed580e.webp",
+    "cabins.phone.780.cfd26cb65041.json",
+    "ground.desk.1920.82a2e463e621.webp",
+    "ground.desk.1920.cf6537801e70.json",
+    "ground.phone.780.0f13c803a42b.webp",
+    "ground.phone.780.d8e3461b4c39.json",
+    "leg02.desk.1920.33c545ed95c2.webp",
+    "leg02.desk.1920.93588f5b974b.json",
+    "legs.desk.1920.7f6352dd92c2.webp",
+    "legs.desk.1920.8cff1fc701b5.json",
+    "legs.phone.780.2d9bdc3fff1d.webp",
+    "legs.phone.780.cb9e62b940bc.json",
+    "manifest.desk.1920.c5a311dfc3b0.json",
+    "manifest.desk.1920.d2c632d016b3.webp",
+    "manifest.phone.780.3622dfa9de2e.json",
+    "manifest.phone.780.75101b3cda57.webp",
+    "mast.desk.1920.1d4859340e2f.webp",
+    "mast.desk.1920.a6958dc39204.json",
+    "mast.phone.780.0f97262340f0.json",
+    "mast.phone.780.8420b98c46e1.webp",
+    "masthead.desk.1920.4e334b511247.json",
+    "masthead.desk.1920.67459d833075.webp",
+    "part-beholder.desk.1920.4c74be4b53e4.json",
+    "part-beholder.desk.1920.b7c09f1f5ce8.webp",
+    "part-beholder.phone.780.3bef8728d11a.json",
+    "part-beholder.phone.780.774e51a46dcc.webp",
+    "part-boat.desk.1920.92eccd51208b.json",
+    "part-boat.desk.1920.e160daf7d393.webp",
+    "part-boat.phone.780.70af12824c75.webp",
+    "part-boat.phone.780.a9ad896e8c72.json",
+    "part-crane.desk.1920.99b757857dd4.json",
+    "part-crane.desk.1920.c3c6cc36b11e.webp",
+    "part-crane.phone.780.259fe086843b.json",
+    "part-crane.phone.780.74d5a7378614.webp",
+    "part-deckHorn.desk.1920.906e92de5524.webp",
+    "part-deckHorn.desk.1920.fac314bc486a.json",
+    "part-deckHorn.phone.780.5a7b1bbe9a19.webp",
+    "part-deckHorn.phone.780.fdebc3706993.json",
+    "part-seek.desk.1920.1bb07857edb9.webp",
+    "part-seek.desk.1920.cf6154222aa3.json",
+    "part-seek.phone.780.463c2acc25ad.webp",
+    "part-seek.phone.780.7b1e6490590b.json",
+    "part-toha.desk.1920.08b1aea8e141.webp",
+    "part-toha.desk.1920.3c8ae2907008.json",
+    "part-toha.phone.780.19f27f38c2d6.json",
+    "part-toha.phone.780.6557c31649a9.webp",
+    "part-treeTop.desk.1920.1c7a9e4fd53c.webp",
+    "part-treeTop.desk.1920.f7159be9745d.json",
+    "part-treeTop.phone.780.4028f6bc07ab.webp",
+    "part-treeTop.phone.780.4a8eaa87ebf8.json",
+    "part-xolotl.desk.1920.611b803e74a1.webp",
+    "part-xolotl.desk.1920.a3031a231d2d.json",
+    "part-xolotl.phone.780.39ad6b8452a0.json",
+    "part-xolotl.phone.780.4f9044fdc24a.webp",
+    "rack.desk.1920.55c8aea4c238.json",
+    "rack.desk.1920.56da6d5736ac.webp",
+    "wire-credentials.desk.1920.34cb056e743e.webp",
+    "wire-credentials.desk.1920.d2a5e840d9d5.json",
+    "wire-credentials.phone.780.948a94cc4e5e.json",
+    "wire-credentials.phone.780.e70f69c7987f.webp",
+    "wire-events.desk.1920.9073372d071a.json",
+    "wire-events.desk.1920.c932e2f63786.webp",
+    "wire-events.phone.780.67be320fa3b4.webp",
+    "wire-events.phone.780.799b8214ee4d.json",
+    "wire-ingress.desk.1920.0a0455c83cda.json",
+    "wire-ingress.desk.1920.7cfec2dfcf38.webp",
+    "wire-ingress.phone.780.04b299cd86ee.json",
+    "wire-ingress.phone.780.f7e75e82bdbc.webp",
+    "wire-model-exchanges.desk.1920.bcf573307749.webp",
+    "wire-model-exchanges.desk.1920.e157644cb2fe.json",
+    "wire-model-exchanges.phone.780.9de214d7ead0.json",
+    "wire-model-exchanges.phone.780.fdd3e4b043d8.webp",
+    "wire-skills.desk.1920.22197fe97b46.webp",
+    "wire-skills.desk.1920.b504ad940435.json",
+    "wire-skills.phone.780.251b63a1d358.json",
+    "wire-skills.phone.780.adc1c57b738e.webp",
+    "wire-telemetry.desk.1920.c398027e3860.json",
+    "wire-telemetry.desk.1920.ef23a10ca2ec.webp",
+    "wire-telemetry.phone.780.6137039fba40.webp",
+    "wire-telemetry.phone.780.97dcd0fcd4b0.json"
+  ]
+}

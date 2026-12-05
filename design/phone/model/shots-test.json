@@ -1,0 +1,4 @@
+[
+ {"name":"arrive","from":"arrive","cam":{"pos":[6,3,-150],"tgt":[0,30,0],"fov":38},"anchors":["mastTop","foot:infra","xolotl"]},
+ {"name":"mast","from":"mast","cam":{"pos":[30,52,38],"tgt":[2,49,0],"fov":40},"anchors":["landing:frame","landing:own","landing:prove","landing:review","landing:merge"]}
+]

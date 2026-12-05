@@ -1,0 +1,24 @@
+$schema: https://refinery.systems/ontology/risk
+slug: the-rig-hides-the-words
+title: The Rig hides the words
+description: >-
+  An engineer who wants one fact, a search engine, a screen reader and a
+  browser without WebGL all need the words without the machine. If the words
+  live only in plates drawn over a canvas, they are unreachable to all four,
+  and the site fails WCAG 2.2 AA.
+categories:
+  - compliance
+  - technical
+likelihood: 1
+impact: 4
+response-strategy: mitigate
+response: >-
+  Every level, landing, wire and part has an address whose page carries its
+  words as HTML (`the-rig`, property `addresses`), and the foundation notes
+  are published as reading pages (`reading-layer`). The spike
+  `rig-in-the-browser` proves the mechanism for one part: the plate's text is
+  identical with the scene running, with script off and with WebGL failing.
+  `design/copy/copy.yml` holds a plate for each of 166 parts. What remains is
+  generating a page for each from that file, and giving the tools on a rack
+  their HTML names in the scene.
+status: open

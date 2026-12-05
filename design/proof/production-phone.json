@@ -1,0 +1,143 @@
+{
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "loads": [
+    {
+      "path": "/proof/fonts/syne-latin-800-normal.woff2",
+      "transfer": 13984,
+      "encoded": 13684
+    },
+    {
+      "path": "/_astro/proof.yJzCEgEL.css",
+      "transfer": 3631,
+      "encoded": 3331
+    },
+    {
+      "path": "/proof/ground-phone.webp",
+      "transfer": 26162,
+      "encoded": 25862
+    },
+    {
+      "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BrAnMHyB.js",
+      "transfer": 8086,
+      "encoded": 7786
+    },
+    {
+      "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+      "transfer": 17532,
+      "encoded": 17232
+    },
+    {
+      "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+      "transfer": 10900,
+      "encoded": 10600
+    },
+    {
+      "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+      "transfer": 10652,
+      "encoded": 10352
+    },
+    {
+      "path": "/_astro/machine.CAFMpq6R.js",
+      "transfer": 168596,
+      "encoded": 168296
+    }
+  ],
+  "transferred": {
+    "scripts": 176682,
+    "models": 0,
+    "fonts": 53068,
+    "images": 26162,
+    "styles": 3631
+  },
+  "html": 3384,
+  "paint": [
+    {
+      "name": "rig-still",
+      "start": 356,
+      "render": 356
+    }
+  ],
+  "interactiveMs": 655,
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "partCosts": {
+    "1": {
+      "triangles": 7770,
+      "sourceMeshes": 293,
+      "motionBatches": 14
+    },
+    "2": {
+      "triangles": 7486,
+      "sourceMeshes": 550,
+      "motionBatches": 2
+    },
+    "3": {
+      "triangles": 3562,
+      "sourceMeshes": 203,
+      "motionBatches": 1
+    },
+    "4": {
+      "triangles": 4616,
+      "sourceMeshes": 327,
+      "motionBatches": 1
+    },
+    "5": {
+      "triangles": 3274,
+      "sourceMeshes": 94,
+      "motionBatches": 1
+    },
+    "6": {
+      "triangles": 5644,
+      "sourceMeshes": 192,
+      "motionBatches": 3
+    },
+    "7": {
+      "triangles": 3988,
+      "sourceMeshes": 237,
+      "motionBatches": 24
+    },
+    "8": {
+      "triangles": 1650,
+      "sourceMeshes": 78,
+      "motionBatches": 1
+    }
+  },
+  "frame": {
+    "calls": 66,
+    "triangles": 42750,
+    "dpr": 1,
+    "width": 390,
+    "height": 844
+  },
+  "interactive": 655.0999999046326,
+  "benchmark": {
+    "seconds": 30.065478,
+    "frames": 1055,
+    "readings": "Fixed run · 30.1 s\nMean 28.4 ms\n95th percentile 83.2 ms\n1055 frame intervals\n66 draw calls · 42,750 triangles\n390 × 844 pixels · DPR 1\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "phases": {
+      "arrival": {
+        "intervals": 224,
+        "timing": "Mean 26.8 ms\n95th percentile 50.0 ms",
+        "peakDrawCalls": 113,
+        "peakTriangles": 81270
+      },
+      "climb": {
+        "intervals": 307,
+        "timing": "Mean 35.6 ms\n95th percentile 66.6 ms",
+        "peakDrawCalls": 113,
+        "peakTriangles": 81270
+      },
+      "xolotl": {
+        "intervals": 237,
+        "timing": "Mean 25.6 ms\n95th percentile 83.3 ms",
+        "peakDrawCalls": 96,
+        "peakTriangles": 78824
+      },
+      "events": {
+        "intervals": 287,
+        "timing": "Mean 24.3 ms\n95th percentile 100.0 ms",
+        "peakDrawCalls": 106,
+        "peakTriangles": 80362
+      }
+    }
+  }
+}

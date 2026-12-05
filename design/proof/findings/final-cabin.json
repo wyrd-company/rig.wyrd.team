@@ -1,0 +1,62 @@
+{
+  "view": "cabin",
+  "lines": 22713,
+  "calls": 78,
+  "triangles": 314000,
+  "dpr": 2,
+  "width": 2880,
+  "height": 1800,
+  "cabinProgress": 1,
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "bounds": {
+    ".altimeter": {
+      "left": 54.71875,
+      "top": 144,
+      "right": 273.9375,
+      "bottom": 364
+    },
+    ".caption": {
+      "left": 54.71875,
+      "top": 518.6875,
+      "right": 319.71875,
+      "bottom": 800
+    },
+    ".callout:nth-child(1)": {
+      "left": 332,
+      "top": 312,
+      "right": 526.484375,
+      "bottom": 348
+    },
+    ".callout:nth-child(2)": {
+      "left": 332,
+      "top": 208,
+      "right": 504.921875,
+      "bottom": 244
+    },
+    ".callout:nth-child(3)": {
+      "left": 1140,
+      "top": 291,
+      "right": 1377.609375,
+      "bottom": 327
+    },
+    ".callout:nth-child(4)": {
+      "left": 332,
+      "top": 533,
+      "right": 461.8125,
+      "bottom": 569
+    },
+    ".callout:nth-child(5)": {
+      "left": 1291,
+      "top": 398,
+      "right": 1377.6875,
+      "bottom": 434
+    },
+    ".callout:nth-child(6)": {
+      "left": 1237,
+      "top": 484,
+      "right": 1377.59375,
+      "bottom": 520
+    }
+  },
+  "errors": []
+}

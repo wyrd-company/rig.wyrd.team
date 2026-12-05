@@ -1,0 +1,35 @@
+{
+  "before": {
+    "scripts": [
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.oLx6BaD8.js",
+        "encodedBodyBytes": 7881,
+        "transferredBytes": 8181
+      },
+      {
+        "path": "/_astro/machine.B96j0lq0.js",
+        "encodedBodyBytes": 169937,
+        "transferredBytes": 170237
+      }
+    ],
+    "totalScriptBodyBytes": 177818,
+    "totalScriptTransferBytes": 178418
+  },
+  "after": {
+    "scripts": [
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.DtZH68HP.js",
+        "encodedBodyBytes": 7890,
+        "transferredBytes": 8190
+      },
+      {
+        "path": "/_astro/machine.DJC9D3Qm.js",
+        "encodedBodyBytes": 175598,
+        "transferredBytes": 175898
+      }
+    ],
+    "totalScriptBodyBytes": 183488,
+    "totalScriptTransferBytes": 184088
+  },
+  "increment": 5670
+}

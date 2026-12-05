@@ -1,0 +1,26 @@
+{
+  "view": "xolotl",
+  "lines": 31250,
+  "calls": 82,
+  "triangles": 327260,
+  "dpr": 2,
+  "width": 2880,
+  "height": 1800,
+  "cabinProgress": 0,
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "bounds": {
+    ".altimeter": {
+      "left": 0,
+      "top": 0,
+      "right": 0,
+      "bottom": 0
+    },
+    ".caption": {
+      "left": 0,
+      "top": 0,
+      "right": 0,
+      "bottom": 0
+    }
+  },
+  "errors": []
+}

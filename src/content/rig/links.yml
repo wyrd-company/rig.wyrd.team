@@ -1,0 +1,47 @@
+# The sources the site may link to, kept by hand. Edit only to record the
+# operator's answer. A link out of a page is shown as a link only where its
+# address is under a source here that is marked `public`; any other is shown as
+# its text, with no address in the page. A source not listed here is treated as
+# not public. See docs/technical-designs/content-and-pages.yml, `links-out`.
+#
+# For each source:
+#   name       the name a plate's source row gives it (`source_repo`)
+#   prefix     the address every link to it begins with: no query, no fragment,
+#              no trailing slash
+#   public     true once the operator has said this source may be linked from
+#              the public site; false until then
+#   confirmed  who said so and when ({ who: <handle>, when: <YYYY-MM-DD> }),
+#              or null while `public` is false. `public: true` needs it.
+#
+# Nothing in the build asks the network whether an address answers: that an
+# address answers today is not the operator choosing to cite it.
+devcontainers:
+  name: Dev Containers
+  prefix: https://github.com/wyrd-company/devcontainers
+  public: false
+  confirmed: null
+skills:
+  name: Skills
+  prefix: https://github.com/wyrd-company/skills
+  public: false
+  confirmed: null
+workflows:
+  name: Workflows
+  prefix: https://github.com/wyrd-company/workflows
+  public: false
+  confirmed: null
+workspace-ansible:
+  name: Workspace Ansible
+  prefix: https://github.com/wyrd-company/workspace-ansible
+  public: false
+  confirmed: null
+workspace-dotfiles:
+  name: Workspace dotfiles
+  prefix: https://github.com/wyrd-company/workspace-dotfiles
+  public: false
+  confirmed: null
+workspace-template:
+  name: Workspace template
+  prefix: https://github.com/wyrd-company/workspace-template
+  public: false
+  confirmed: null

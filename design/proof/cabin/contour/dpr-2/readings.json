@@ -1,0 +1,54 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frame": {
+    "calls": 81,
+    "triangles": 347888,
+    "dpr": 2,
+    "width": 2880,
+    "height": 1800
+  },
+  "cabin": {
+    "triangles": 60552,
+    "sourceMeshes": 317,
+    "motionBatches": 15
+  },
+  "openedCabinGeometryPasses": {
+    "calls": 45,
+    "triangles": 219072
+  },
+  "ink": "contour",
+  "dpr": 2,
+  "transfer": {
+    "url": "/src/proof/cabin.js",
+    "transferBytes": 234377,
+    "encodedBodyBytes": 234077,
+    "decodedBodyBytes": 234077
+  },
+  "wireEndPixels": {
+    "Ingress": [
+      1126,
+      586
+    ],
+    "Credentials": [
+      1141,
+      1362
+    ],
+    "Events": [
+      2106,
+      532
+    ],
+    "Model exchanges": [
+      1416,
+      807
+    ],
+    "Skills": [
+      1249,
+      116
+    ],
+    "Telemetry": [
+      1137,
+      959
+    ]
+  },
+  "meter": "Mean 958.3 ms\n95th percentile 1000.0 ms\n6 frame intervals\n81 draw calls · 347,888 triangles\n2880 × 1800 pixels · DPR 2\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+}

@@ -1,0 +1,11 @@
+---
+// The manifest: every part, grouped by level, as links.
+import Page from "../../rig/Page.astro";
+import Words from "../../rig/Words.astro";
+import { sitePage } from "../../rig/site-pages.ts";
+
+const { rig, address, page } = await sitePage("manifest");
+---
+<Page {...page}>
+  <Words rig={rig} type="manifest" slug="manifest" address={address} />
+</Page>

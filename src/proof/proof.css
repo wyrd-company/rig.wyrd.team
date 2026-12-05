@@ -1,0 +1,885 @@
+@font-face {
+  font-family: Syne;
+  src: url("/proof/fonts/syne-latin-800-normal.woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/proof/fonts/instrument-sans-latin-500-normal.woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/proof/fonts/martian-mono-latin-400-normal.woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/proof/fonts/martian-mono-latin-700-normal.woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--primary);
+  background: var(--surface);
+  font:
+    500 17px/1.5 "Instrument Sans",
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+summary {
+  touch-action: manipulation;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  min-height: 44px;
+  border: 0;
+  background: var(--surface);
+  color: var(--primary);
+  padding: 6px 12px;
+}
+button:hover,
+a:hover {
+  color: var(--accent-text);
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+rig-proof {
+  display: block;
+  --gutter: clamp(16px, 3.8vw, 56px);
+  --mono: "Martian Mono", monospace;
+  --display: Syne, sans-serif;
+  --paper: var(--surface);
+  --ink: var(--primary);
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 460px;
+  height: 100svh;
+  background: var(--sky-dusk-ground);
+  overflow: hidden;
+}
+.poster,
+.poster img,
+.field,
+.leaders,
+.labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster img {
+  object-fit: cover;
+}
+.poster {
+  z-index: -2;
+}
+.field {
+  opacity: 0;
+  z-index: -1;
+  touch-action: pan-y;
+  outline-offset: -4px !important;
+}
+.live .field {
+  opacity: 1;
+}
+.live .poster {
+  visibility: hidden;
+}
+header {
+  position: absolute;
+  inset: 0 var(--gutter) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: clamp(16px, 3.6vh, 36px);
+}
+.brand {
+  font: 800 clamp(26px, 2.7vw, 40px)/1 var(--display);
+  letter-spacing: -0.075em;
+  text-decoration: none;
+  color: var(--ink);
+}
+.brand,
+.caption h1,
+.altimeter button,
+.caption .eyebrow {
+  text-shadow:
+    0 0 5px var(--paper),
+    0 0 11px var(--paper),
+    0 1px 17px var(--paper);
+}
+.modes,
+.controls,
+.altimeter,
+.field,
+.labels,
+.leaders {
+  display: none;
+}
+.live :is(.modes, .controls, .altimeter, .field, .labels, .leaders) {
+  display: flex;
+}
+.modes {
+  border-block: 1px solid var(--ink);
+  background: var(--paper);
+  align-items: center;
+}
+.modes button,
+.controls button,
+.controls span,
+.eyebrow,
+.altimeter button,
+.callout,
+.place-actions,
+.meter button,
+.panel :is([data-close], [data-dismiss]),
+.index-group button,
+.panel dt,
+.meter pre {
+  font: 400 14px/1.4 var(--mono);
+}
+.modes button {
+  background: transparent;
+  position: relative;
+}
+.modes button[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: var(--accent);
+}
+.altimeter {
+  position: absolute;
+  top: 16%;
+  left: var(--gutter);
+  align-items: flex-start;
+  flex-direction: column;
+  border-left: 1px solid var(--ink);
+}
+.altimeter button {
+  background: transparent;
+  padding: 0 8px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.altimeter i {
+  width: 8px;
+  border-top: 1px solid;
+}
+.altimeter [aria-current="true"] i {
+  width: 22px;
+  border-width: 3px;
+  color: var(--accent-text);
+}
+.altimeter small {
+  font-size: inherit;
+}
+.altimeter [aria-current="true"] {
+  font-weight: 700;
+}
+.caption {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 100px;
+  max-width: min(510px, 45vw);
+  pointer-events: none;
+}
+.caption > * {
+  width: fit-content;
+}
+.eyebrow {
+  margin: 0 0 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 700;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(48px, 5.5vw, 86px);
+  line-height: 0.92;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+[data-view="ground"] h1,
+rig-proof:not(.live) h1 {
+  font-size: clamp(84px, 12.2vw, 190px);
+  line-height: 0.84;
+  max-width: 4em;
+}
+[data-view="ground"] .caption {
+  max-width: min(48vw, 580px);
+}
+.summary {
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.42;
+  max-width: 33ch;
+  margin: 0;
+  background: var(--paper);
+  padding: 4px 8px;
+  box-decoration-break: clone;
+}
+.place-actions {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.place-actions button,
+.place-actions a {
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.controls {
+  position: absolute;
+  bottom: 0;
+  inset-inline: var(--gutter);
+  min-height: 62px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.wire-key,
+.instruments {
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  border-block: 1px solid var(--ink);
+}
+.wire-key span,
+.wire-key button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-height: 44px;
+}
+.wire-key span {
+  text-transform: capitalize;
+}
+.wire-key i {
+  display: inline-block;
+  width: 16px;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--swatch);
+  outline: 1px solid var(--ink);
+}
+[data-view="events"] .wire-key button {
+  font-weight: 700;
+}
+.instruments button {
+  white-space: nowrap;
+}
+kbd {
+  font: inherit;
+  border: 1px solid;
+  padding: 1px 3px;
+}
+.leaders,
+.labels {
+  pointer-events: none;
+  overflow: visible;
+}
+.leaders path {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  fill: none;
+}
+.leaders circle {
+  fill: var(--ink);
+}
+.callout {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  max-width: 240px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  padding: 6px 10px;
+  text-decoration: none;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+}
+.callout:is(button, a) {
+  min-height: 44px;
+}
+.callout:is(button, a)::after {
+  content: "↗";
+  padding-left: 8px;
+}
+.callout:focus-visible {
+  outline-offset: 2px;
+}
+.panel,
+.meter {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  padding: clamp(16px, 2vw, 28px);
+  z-index: 3;
+}
+.panel {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(32vw, 430px);
+  max-height: calc(100% - 196px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.panel h2,
+.meter h2 {
+  margin: 0;
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.02;
+}
+.panel p,
+.panel dl {
+  margin: 14px 0;
+}
+.panel .eyebrow {
+  margin: 0 0 10px;
+}
+.panel dt,
+.panel h3 {
+  border-top: 1px solid var(--ink);
+  margin: 0;
+  padding-top: 8px;
+}
+.panel dt {
+  text-transform: uppercase;
+}
+.panel dd {
+  margin: 2px 0 10px;
+}
+.panel a[data-close],
+.panel button:is([data-close], [data-dismiss]),
+.meter button {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  padding: 12px;
+  min-height: 44px;
+  border: 1px solid var(--ink);
+}
+.panel :is([data-close], [data-dismiss]) {
+  margin-top: 10px;
+}
+[data-view="events"] {
+  --paper: var(--blueprint-surface);
+  --ink: var(--blueprint-on-surface);
+}
+[data-view="events"] :is(button, input) {
+  color: var(--ink);
+  background: var(--paper);
+}
+[data-view="events"] :focus-visible {
+  outline-color: var(--blueprint-on-surface);
+}
+[data-view="events"] .modes button[aria-current="true"]::after {
+  background: var(--wire-events);
+}
+.panel ol {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.panel li button {
+  width: 100%;
+  background: transparent;
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-top: 1px solid var(--blueprint-line);
+  font: 500 15px/1.4 "Instrument Sans";
+}
+.panel li button b,
+.step-dot {
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font: 700 14px var(--mono);
+}
+.panel li strong {
+  display: block;
+}
+.panel li [aria-current="true"] b {
+  background: var(--wire-events);
+  color: var(--blueprint-surface);
+}
+.step-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: var(--blueprint-on-surface);
+}
+.panel details {
+  font-size: 15px;
+}
+.panel summary {
+  min-height: 44px;
+  padding: 8px 0;
+}
+.panel table {
+  border-collapse: collapse;
+}
+.panel th,
+.panel td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px;
+  border-top: 1px solid var(--blueprint-line);
+}
+.index-group button {
+  display: block;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+}
+.index-group h3 {
+  margin-top: 14px;
+}
+.panel input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid;
+  background: var(--paper);
+}
+.meter {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 72px;
+  width: min(450px, calc(100% - 32px));
+  max-height: 80%;
+  overflow: auto;
+  z-index: 5;
+}
+.meter h2 {
+  font-size: 24px;
+}
+.meter pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.meter button {
+  margin: 2px;
+}
+rig-proof[data-benchmark="complete"] .meter {
+  width: min(74rem, calc(100% - 2 * var(--gutter)));
+}
+rig-proof[data-benchmark="complete"] .meter pre {
+  max-height: min(42vh, 30rem);
+  overflow: auto;
+  white-space: pre;
+  tab-size: 2;
+  overscroll-behavior: contain;
+}
+.copy-status {
+  display: block;
+}
+.drawing {
+  position: absolute;
+  right: 16px;
+  bottom: 4px;
+  background: var(--surface);
+  padding: 4px 8px;
+  font: 14px var(--mono);
+}
+.live .drawing,
+.live .plain {
+  display: none;
+}
+.plain {
+  max-width: 34em;
+  margin: 30px auto;
+  padding: 0 16px 36px;
+}
+.live {
+  height: calc(var(--places, 10) * 100svh);
+}
+.live .stage {
+  position: sticky;
+  top: 0;
+}
+.live[data-panel="true"] .caption,
+.live[data-panel="true"] .altimeter {
+  display: none;
+}
+rig-proof:not(.live)[data-direct="true"] .stage {
+  height: auto;
+  background: var(--surface);
+  overflow: visible;
+  padding-top: min(48vh, 480px);
+}
+rig-proof:not(.live)[data-direct="true"] .poster {
+  height: min(48vh, 480px);
+  z-index: 0;
+}
+rig-proof:not(.live)[data-direct="true"] header {
+  z-index: 1;
+}
+rig-proof:not(.live)[data-direct="true"] .panel {
+  position: static;
+  transform: none;
+  margin: 24px auto;
+  width: min(100% - 32px, 34em);
+  max-height: none;
+}
+rig-proof:not(.live)[data-direct="true"] .caption {
+  display: none;
+}
+@media (min-width: 701px) {
+  [data-view="cabin"] .caption {
+    max-width: min(19vw, 265px);
+  }
+  [data-view="cabin"] h1 {
+    font-size: clamp(44px, 4.55vw, 68px);
+  }
+  [data-view="rack"] .caption {
+    max-width: 80vw;
+    bottom: 75px;
+  }
+  [data-view="rack"] .caption {
+    width: calc(100% - 2 * var(--gutter));
+  }
+  [data-view="rack"] .caption h1 {
+    font-size: clamp(32px, 3.5vw, 56px);
+  }
+  [data-view="rack"] .caption .summary {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .wire-key span {
+    display: none;
+  }
+  .altimeter small {
+    display: none;
+  }
+  .altimeter {
+    top: 15%;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    padding-top: 12px;
+  }
+  .modes button {
+    padding-inline: 8px;
+  }
+  .modes {
+    background: var(--paper);
+  }
+  .brand {
+    font-size: 29px;
+  }
+  .altimeter {
+    top: 70px;
+    left: 16px;
+    right: 16px;
+    flex-direction: row;
+    border-left: 0;
+    border-top: 1px solid var(--ink);
+    justify-content: space-between;
+  }
+  .altimeter button {
+    font-size: 14px;
+    gap: 0;
+    padding: 0 2px;
+    min-height: 44px;
+  }
+  .altimeter i {
+    display: none;
+  }
+  .altimeter [aria-current="true"] {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .altimeter span {
+    max-width: 5.3em;
+  }
+  .altimeter button:nth-child(2) span {
+    font-size: 0;
+  }
+  .altimeter button:nth-child(2) span:after {
+    content: "Legs";
+    font-size: 14px;
+  }
+  .caption,
+  [data-view="ground"] .caption {
+    bottom: 76px;
+    max-width: calc(100% - 32px);
+  }
+  .caption .eyebrow {
+    margin: 0 0 4px;
+  }
+  .caption h1 {
+    font-size: clamp(38px, 10.5vw, 54px);
+    margin: 0 0 7px;
+  }
+  .summary {
+    font-size: 15px;
+    max-width: 36ch;
+    padding: 3px 5px;
+  }
+  [data-view="ground"] h1,
+  rig-proof:not(.live) h1 {
+    font-size: clamp(68px, 19vw, 92px);
+  }
+  .controls {
+    bottom: 8px;
+    min-height: 44px;
+  }
+  .controls button {
+    padding: 4px 9px;
+  }
+  .place-actions {
+    margin-top: 4px;
+  }
+  .panel {
+    top: auto;
+    bottom: 72px;
+    right: 16px;
+    width: calc(100% - 32px);
+    transform: none;
+    max-height: 38svh;
+    padding: 16px;
+  }
+  .panel h2 {
+    font-size: 28px;
+  }
+  .panel .eyebrow {
+    font-size: 14px;
+  }
+  .callout {
+    padding: 4px 5px;
+    max-width: calc(50vw - 22px);
+    font-size: 14px;
+    min-height: 27px;
+    letter-spacing: 0;
+  }
+  .callout:is(button, a) {
+    min-height: 44px;
+  }
+  .leaders {
+    opacity: 0.8;
+  }
+  .meter {
+    bottom: 64px;
+    max-height: 65%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .callout {
+    animation: tag-in 0.3s both;
+    animation-delay: var(--delay, 0ms);
+  }
+  .live .panel:not([hidden]) {
+    animation: tag-in 0.28s both;
+  }
+  @keyframes tag-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-height: 600px) {
+  .stage {
+    min-height: 0;
+  }
+  .altimeter button {
+    min-height: 34px;
+  }
+  .panel {
+    max-height: 64svh;
+  }
+  .caption {
+    bottom: 64px;
+  }
+  .caption h1 {
+    font-size: 48px;
+  }
+  .summary {
+    font-size: 15px;
+  }
+}
+
+.quality {
+  display: block;
+  font: 400 14px/1.4 var(--mono);
+  padding: 6px 0 14px;
+}
+.quality input {
+  width: 18px;
+  height: 18px;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
+}
+.meter [hidden] {
+  display: none;
+}
+.sequence {
+  align-self: center;
+  background: var(--paper);
+  padding: 3px 7px;
+}
+.panel h2[tabindex="-1"]:focus {
+  outline: none;
+}
+button.step-dot {
+  padding: 0;
+  min-height: 30px;
+  color: var(--blueprint-surface);
+  background: var(--blueprint-on-surface);
+  border: 2px solid var(--blueprint-surface);
+  pointer-events: auto;
+}
+button.step-dot[aria-current="true"] {
+  background: var(--wire-events);
+}
+@media (min-width: 701px) {
+  [data-view="ground"] h1 {
+    margin-bottom: 24px;
+  }
+  [data-view="ground"] .altimeter {
+    top: min(11%, 100px);
+  }
+}
+@media (max-width: 700px) {
+  .altimeter button:nth-child(2) span {
+    max-width: none;
+  }
+  .altimeter button {
+    flex: 0 1 auto;
+  }
+}
+
+.live:not([data-ready]) .poster {
+  visibility: visible;
+}
+.live:not([data-ready]) .field {
+  opacity: 0;
+}
+
+.ink-mode {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  font: 400 14px/1.4 var(--mono);
+}
+.ink-mode select {
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+
+/* The development toolbar otherwise covers the proof's phone controls. */
+body:has(> rig-proof) astro-dev-toolbar {
+  display: none;
+}
+
+.tool-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  min-width: 24px;
+  min-height: 26px;
+  padding: 3px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.015em;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 14px/1.15 var(--mono);
+}
+.tool-tag:hover,
+.tool-tag:focus-visible {
+  color: var(--accent-text);
+}
+.tool-plate {
+  left: auto;
+  bottom: auto;
+  margin: 0;
+}
+.tool-plate::backdrop {
+  background: transparent;
+}
+@media (max-width: 700px) {
+  .tool-tag {
+    padding: 2px;
+  }
+  .tool-plate {
+    bottom: 72px;
+  }
+}

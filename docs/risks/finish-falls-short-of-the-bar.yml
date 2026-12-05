@@ -1,0 +1,27 @@
+$schema: https://refinery.systems/ontology/risk
+slug: finish-falls-short-of-the-bar
+title: The Rig's finish falls short of the bar
+description: >-
+  The operator set Signal Moth's finish as the bar. The opened cabin reaches
+  it under the contour ink line, and Xolotl, the curves, the plain and the
+  cabin's view have been brought to the cabin's standard. The method, geometry
+  built in code with drawn engraving, has reached the bar for the parts that
+  were developed. The rest of the Rig is still at sketch detail: the crane,
+  the tree, the other four legs' pods, four tool racks, the mast and its
+  lanterns, the cabins on the rack. Each needs the care the cabin took, about
+  60,000 triangles and a round of review for a part of its size. The operator
+  has not yet said whether the cabin meets his bar.
+categories:
+  - technical
+  - reputational
+likelihood: 2
+impact: 5
+response-strategy: mitigate
+response: >-
+  `DESIGN.md`, Shapes, states finish as six checks, and the opened cabin is
+  the worked example every other part is held to. The remaining parts are
+  finished when the site is built, by the same method, one brief for each part
+  of the cabin's size, each scored against the six checks beside the cabin.
+  The operator judges the cabin at `/proof/?view=cabin`. The fallback of
+  giving hero parts to Signal Moth's maker is not triggered.
+status: open

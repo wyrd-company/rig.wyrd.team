@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const [,, out, w='1440'] = process.argv;
+const browser = await puppeteer.launch({ executablePath: process.env.HOME + '/.agent-browser/browsers/chrome-158.0.8127.36/chrome', headless: 'new', args: ['--no-sandbox','--ignore-certificate-errors'] });
+const page = await browser.newPage(); await page.setViewport({ width: +w, height: 900 });
+const fails = []; page.on('requestfailed', r => fails.push(r.url())); page.on('response', r => { if (r.status() >= 400) fails.push(r.status() + ' ' + r.url()); });
+await page.goto((process.env.BASE ?? 'http://127.0.0.1:4321') + '/storyboards/i/', { waitUntil: 'networkidle0', timeout: 120000 });
+await page.evaluate(async () => { document.querySelectorAll('img').forEach(i => i.loading = 'eager'); await Promise.all([...document.images].map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))); await document.fonts.ready; });
+const info = await page.evaluate(() => ({ imgs: [...document.images].map(i => i.naturalWidth), fonts: [...document.fonts].filter(f => f.status === 'loaded').length, video: (() => { const v = document.querySelector('video'); return v ? [v.readyState, v.duration, v.videoWidth] : null; })(), h: document.documentElement.scrollHeight }));
+console.log(JSON.stringify(info), 'fails', JSON.stringify(fails));
+await page.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 80 });
+await browser.close();

@@ -1,0 +1,63 @@
+/proof/?bench=1&index=1
+
+Fixed run, 30 s · contour ink
+Mean 336.5 ms
+95th percentile 483.3 ms
+89 frame intervals
+128 draw calls · 330,632 triangles
+960 × 610 pixels · DPR 1
+ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Part index: drawn at a target of 10 Hz · 7 points per draw
+Build: 6e94c208f1a1b3ae37678a8aaf7c00d6e1effcf3-dirty
+Buffer: 960 × 610 pixels · 0.586 MP · device DPR 1 (run 1)
+
+Frame intervals in ms · P95 is the 95th percentile
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	     	climb	     	xolotl	     	events	     	cabin	     	mast
+   	    	    	      	           	Mean   	P95  	Mean 	P95  	Mean  	P95  	Mean  	P95  	Mean 	P95  	Mean 	P95
+1  	1   	none	window	none       	326.3  	716.7	362.8	633.3	303.3 	333.3	338.9 	383.3	246.5	266.7	284.1	300.0
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 1 · cap none · measured index rate 3.16 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	19       	716.7     	466796 / 177	132818 / 39	132816 / 38	58002 / 37	10340 / 23	132820 / 40	17
+climb  	30       	800.0     	468564 / 178	132818 / 39	132816 / 38	61604 / 37	10340 / 23	132822 / 41	30
+xolotl 	20       	350.0     	462622 / 118	130322 / 29	130320 / 28	61432 / 27	10306 / 6 	130320 / 28	20
+events 	21       	483.3     	467086 / 157	132366 / 36	132364 / 35	59664 / 34	10324 / 18	133826 / 40	21
+cabin  	24       	349.9     	442518 / 105	129136 / 26	129134 / 25	44810 / 24	10304 / 5 	129134 / 25	24
+mast   	21       	300.1     	461746 / 134	130696 / 29	130694 / 28	59324 / 27	10336 / 21	130696 / 29	21
+
+/proof/?bench=1&index=1&load=4
+
+Fixed run, 30 s · contour ink
+Mean 1075.3 ms
+95th percentile 1333.2 ms
+27 frame intervals
+155 draw calls · 1,362,958 triangles
+960 × 610 pixels · DPR 1
+ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Part index: drawn at a target of 10 Hz · 7 points per draw
+Build: 6e94c208f1a1b3ae37678a8aaf7c00d6e1effcf3-dirty
+Buffer: 960 × 610 pixels · 0.586 MP · device DPR 1 (run 1)
+
+Frame intervals in ms · P95 is the 95th percentile
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	      	climb 	      	xolotl	      	events	      	cabin	      	mast
+   	    	    	      	           	Mean   	P95   	Mean  	P95   	Mean  	P95   	Mean  	P95   	Mean 	P95   	Mean 	P95
+1  	4   	none	window	none       	1077.7 	1133.3	1198.1	1333.2	895.2 	1016.6	1097.2	1949.9	942.8	1166.6	963.9	1000.0
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 4 · cap none · measured index rate 0.97 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	6        	1133.3    	1933856 / 213	570422 / 48	570420 / 47	212250 / 46	10340 / 23	570424 / 49	6
+climb  	9        	1333.2    	1941874 / 213	570422 / 48	570420 / 47	223478 / 46	10340 / 23	570426 / 50	9
+xolotl 	7        	1016.6    	1841606 / 147	540162 / 36	540160 / 35	210818 / 35	10306 / 6 	540160 / 35	7
+events 	6        	1949.9    	1362958 / 155	569970 / 45	0 / 0      	216340 / 43	5218 / 18 	571430 / 49	6
+cabin  	7        	1166.6    	1683716 / 125	498828 / 31	498826 / 30	176932 / 29	10304 / 5 	498826 / 30	7
+mast   	6        	1000.0    	1725446 / 158	508196 / 35	508194 / 34	190524 / 33	10336 / 21	508196 / 35	6

@@ -1,0 +1,38 @@
+---
+// A foundation note: a Read surface with no frame and no Rig element. Its
+// links to other notes were rewritten through the routes when it was loaded,
+// as the site's addresses; a note rendered under the navigation spike's
+// /spike has them moved to the spike's.
+import "./rig.css";
+import type { CollectionEntry } from "astro:content";
+import { routesFor } from "./routes.ts";
+
+type Props = { note: CollectionEntry<"notes">; survey: string };
+const { note, survey } = Astro.props;
+const routes = routesFor(Astro.url.pathname);
+// A note's link to another note, in either base's form, at this page's base.
+const html = (note.rendered?.html ?? "").replace(
+  /href="(?:\/spike)?\/notes\/(?:([a-z0-9-]+)\/)?(#[^"]*)?"/g,
+  (_, id: string | undefined, hash: string | undefined) =>
+    `href="${routes.addressOf({ note: id ?? "readme" })}${hash ?? ""}"`,
+);
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{note.data.title} — The Rig</title>
+  </head>
+  <body class="note-page">
+    <a class="skip" href="#main">Skip to the note</a>
+    <header class="bar">
+      <a class="wordmark" href={routes.addressOf({ ground: true })}>WYRD</a>
+      <span class="bar-title">Foundation notes</span>
+    </header>
+    <main id="main" class="note" tabindex="-1">
+      <article class="prose" data-note={note.id} set:html={html} />
+      <p class="survey">{survey}</p>
+    </main>
+  </body>
+</html>

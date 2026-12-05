@@ -1,0 +1,491 @@
+rig-proof.framed {
+  height: calc(var(--holds) * 100svh);
+  display: block;
+}
+.framed .plain {
+  display: none;
+}
+.frame-screen {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--sky-dusk-ground);
+  color: var(--ink);
+  font:
+    500 17px/1.4 "Instrument Sans",
+    sans-serif;
+}
+.frame-screen button,
+.frame-screen a[data-go],
+.frame-screen a[data-part],
+.frame-xolotl a[data-close] {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.frame-list a, a.frame-tag {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.frame-screen button:focus-visible,
+.frame-screen a:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: -3px;
+}
+.frame-pictures,
+.rig-frame,
+.flight-video,
+.frame-leaders,
+.frame-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.frame-pictures {
+  overflow: hidden;
+  z-index: -2;
+}
+.rig-frame {
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  transform-origin: 0 0;
+}
+.flight-video {
+  width: 100%;
+  height: calc(100% - var(--dock-h));
+  object-fit: cover;
+  z-index: -1;
+}
+.frame-brand {
+  position: absolute;
+  left: 16px;
+  top: max(12px, env(safe-area-inset-top));
+  background: var(--paper);
+  padding: 3px 8px;
+  font:
+    800 24px/0.98 Syne,
+    sans-serif;
+  letter-spacing: -0.07em;
+}
+.frame-brand small {
+  font:
+    400 14px/1 "Martian Mono",
+    monospace;
+  letter-spacing: 0;
+}
+.frame-caption {
+  position: absolute;
+  left: 16px;
+  top: 64px;
+  width: calc(100% - 32px);
+  max-width: 420px;
+}
+.frame-caption p,
+.frame-caption h1,
+.frame-caption div {
+  background: var(--paper);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.frame-caption p {
+  width: fit-content;
+  margin: 0;
+  padding: 2px 6px;
+  font: 700 14px/1.5 var(--mono);
+}
+rig-proof.framed .frame-caption h1 {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px 0 !important;
+  padding: 2px 6px;
+  font: 800 clamp(27px, 9vw, 36px)/1.08 var(--display);
+  letter-spacing: -0.055em;
+}
+.frame-caption div {
+  width: fit-content;
+  padding: 4px 6px;
+  max-width: 36ch;
+  font-size: 17px;
+}
+.framed[data-layout="phone"]:not([data-check="true"]):where([data-view="ground"], [data-view="legs"], [data-view="cabins"], [data-view="bench"], [data-view="mast"]) .frame-caption > * {
+  background: transparent;
+  text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper),
+    0 0 4px var(--paper), 0 0 5px var(--paper), 0 0 7px var(--paper),
+    0 0 10px var(--paper), 0 0 14px var(--paper), 0 0 20px var(--paper);
+}
+rig-proof.framed[data-layout="phone"][data-view="ground"] .frame-caption h1 {
+  font-size: clamp(44px, 16vw, 72px);
+  line-height: 0.95;
+  text-shadow: 0 0 2px var(--paper), 0 0 5px var(--paper), 0 0 10px var(--paper),
+    0 0 18px var(--paper), 0 0 24px var(--paper), 0 0 32px var(--paper),
+    0 0 42px var(--paper), 0 0 60px var(--paper);
+}
+.frame-dock,
+.frame-check {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.frame-dock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.frame-dock button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 64px;
+  border-inline-end: 1px solid var(--ink);
+  font: 700 14px/1.25 var(--mono);
+}
+.frame-dock i {
+  font: normal 21px/1 var(--mono);
+  height: 18px;
+}
+.frame-dock button[aria-current="true"],
+.frame-alt button[aria-current="true"],
+.frame-chips button[aria-current="true"],
+.frame-tag[aria-current="true"],
+.frame-step[aria-current="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.wire-colours {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.wire-colours b {
+  display: block;
+  width: 5px;
+  height: 13px;
+  transform: skew(-12deg);
+}
+.framed .frame-alt {
+  position: absolute;
+  inset: clamp(242px, 38%, 420px) 12px auto auto;
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  transform: none;
+  width: auto;
+  z-index: 2;
+}
+.framed .frame-alt button {
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  font: 700 14px var(--mono);
+}
+.frame-actions {
+  position: absolute;
+  bottom: calc(var(--dock-h) + 10px);
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.frame-actions button,
+.frame-list a,
+.frame-check button,
+.frame-chips button,
+.sheet-bar button,
+.frame-tag,
+.frame-step {
+  border: 1.5px solid var(--ink);
+  font: 700 14px/1.3 var(--mono);
+}
+.framed .frame-tags {
+  display: block;
+  pointer-events: none;
+}
+.frame-tag,
+.frame-step {
+  pointer-events: auto;
+  position: absolute;
+  max-width: min(300px, calc(100vw - 84px));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 5px 9px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.frame-step {
+  border-radius: 50%;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+}
+.frame-step.edge {
+  border-radius: 2px;
+  width: auto;
+  padding: 0 5px;
+}
+.frame-leaders {
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 1px var(--paper));
+}
+.frame-leaders path {
+  fill: none;
+}
+.frame-sheet {
+  position: absolute;
+  bottom: var(--dock-h);
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--paper);
+  padding: 0 16px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sheet-bar {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.sheet-bar button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+}
+.sheet-bar .grip {
+  touch-action: none;
+  border: 0;
+  width: 72px;
+  display: grid;
+  place-items: center;
+}
+.grip i {
+  height: 4px;
+  width: 34px;
+  background: currentColor;
+  border-radius: 5px;
+}
+.sheet-bar [data-close] {
+  position: absolute;
+  right: 0;
+  top: 4px;
+}
+.sheet-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+.frame-kicker,
+.frame-xolotl .eyebrow {
+  margin: 0 46px 5px 0;
+  font: 700 14px/1.4 var(--mono);
+}
+.sheet-body h2 {
+  margin: 0 0 12px;
+  font: 800 clamp(23px, 7vw, 31px)/1.12 var(--display);
+  letter-spacing: -0.04em;
+}
+.sheet-body p {
+  margin: 8px 0;
+}
+.sheet-body h3,
+.sheet-body dt {
+  font: 700 14px/1.5 var(--mono);
+  margin: 18px 0 4px;
+}
+.sheet-body dd {
+  margin: 0 0 10px;
+}
+.frame-chips,
+.frame-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.frame-chips button {
+  padding: 3px 8px;
+}
+.frame-list {
+  display: grid;
+  gap: 0;
+}
+.frame-list a {
+  text-align: left;
+  border-width: 0 0 1px;
+  padding: 4px 8px;
+}
+.frame-xolotl a[data-close] {
+  display: inline-flex;
+  align-items: center;
+}
+.framed[data-blueprint="true"] .frame-sheet {
+  background: var(--blueprint-surface);
+  color: var(--blueprint-on-surface);
+}
+.framed[data-blueprint="true"] .frame-leaders {
+  stroke: var(--blueprint-on-surface);
+  fill: var(--blueprint-on-surface);
+}
+.frame-screen .drawing {
+  position: absolute;
+  left: 16px;
+  bottom: calc(var(--dock-h) + 68px);
+  font-size: 14px;
+  background: var(--paper);
+  pointer-events: none;
+}
+.frame-screen .drawing:empty {
+  display: none;
+}
+.frame-check {
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  font-size: 15px;
+}
+.frame-check p {
+  margin: 4px 0;
+}
+.frame-check div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.frame-check button {
+  padding: 4px 6px;
+}
+.frame-check output {
+  display: block;
+  font: 400 14px/1.25 var(--mono);
+  margin-top: 4px;
+}
+rig-proof[data-layout="reading"].framed {
+  height: 100svh;
+}
+[data-layout="desk"] .frame-sheet {
+  inset: 16px 16px calc(var(--dock-h) + 16px) auto;
+  width: min(38vw, 460px);
+  border: 1.5px solid var(--ink);
+}
+[data-layout="reading"] .frame-screen {
+  background: var(--paper);
+}
+[data-layout="reading"] .frame-pictures {
+  inset: 0 52% 0 0;
+}
+[data-layout="reading"] .frame-brand {
+  font-size: 18px;
+}
+[data-layout="reading"] .frame-caption {
+  left: 50%;
+  top: 12px;
+  width: 48%;
+}
+[data-layout="reading"] .frame-alt,
+[data-layout="reading"] .frame-dock,
+[data-layout="reading"] .frame-tags {
+  display: none !important;
+}
+[data-layout="reading"] .frame-actions {
+  left: 50%;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+[data-layout="reading"] .frame-actions p {
+  width: 100%;
+  margin: 0;
+}
+[data-layout="reading"] .frame-sheet {
+  left: 48%;
+  bottom: var(--dock-h);
+  top: 0;
+  border: 0;
+  height: auto;
+}
+[data-layout="reading"] .frame-sheet:after {
+  content: "Turn upright to climb.";
+  font-size: 14px;
+}
+[data-layout="reading"] .frame-check {
+  max-width: 48%;
+  font-size: 14px;
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  .framed .frame-alt {
+    inset: 30% 6px auto auto;
+    gap: 1px;
+  }
+  .frame-caption {
+    top: 44px;
+  }
+}
+
+.framed .frame-alt button {
+  background: var(--paper);
+  color: var(--ink);
+  text-shadow: none;
+}
+.framed .frame-alt button[aria-current="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.frame-xolotl dt {
+  text-transform: uppercase;
+}
+
+.frame-check details {
+  font-size: 14px;
+}
+.frame-check summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.all-readings {
+  max-height: 15svh;
+  overflow: auto;
+  margin: 0;
+  font: 14px/1.4 var(--mono);
+}
+
+.frame-tags span {
+  pointer-events: none;
+  font: 700 14px/1.3 var(--mono);
+  border: 1.5px solid var(--ink);
+}
+.frame-tags span.frame-step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.frame-tags span.edge {
+  width: auto;
+  padding: 0 8px;
+}
+.frame-tags span.frame-tag {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}

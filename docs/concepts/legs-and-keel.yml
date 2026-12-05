@@ -1,0 +1,79 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  builds-on:
+    - the-rig
+description: >-
+  Level 01 of the Rig, from the ground to 22 m: the host roles. Five legs are the
+  five kinds of host the system uses, and the keel that joins them carries the shared services every
+  workspace depends on. It holds what `docs/foundation/homelab.md` describes.
+properties:
+  leg: >-
+    One host role. A leg has a foot, a shin painted with its number and role, a
+    knee and a thigh, and carries a pod for each service the role runs. The
+    legs stand for kinds of host, not for particular machines.
+  leg-01-infra: >-
+    The core services role. Its pods are the Swarm manager, the Caddy gate,
+    Pocket ID, the Wyrwood controller and the Actions runner. Xolotl is
+    mounted where this leg meets the prow.
+  leg-02-worker: >-
+    The shared services role. Its pods are NATS, the Trowel pod, the Deck pod, the Seek
+    pod, ClickHouse, the OpenTelemetry gateway and Grafana.
+  leg-03-postgres: >-
+    The data role: PostgreSQL, as one tank.
+  leg-04-menagerie: >-
+    The workspace provisioning role, which runs Menagerie. The Menagerie crane's tower stands on
+    this leg's shoulder.
+  leg-05-workstation: >-
+    The workstation role, a slimmer leg configured on its own. Its pods are Wyrwood,
+    the Menagerie pod and the Docker agent project.
+  pod: >-
+    A housing bolted to a leg's thigh: one service. A pod's shape says what
+    kind of service it is: a banded drum for NATS, stacked discs for
+    ClickHouse and PostgreSQL, a dish for the Trowel pod, a gate for the Caddy
+    gate, a screen for Grafana, a plain housing otherwise. A wire runs to a
+    pod only where the foundation notes describe the connection.
+  arcane-agent: >-
+    A small pod on each worker leg: the Arcane agent, which manages sandbox
+    Compose projects, beside the socket proxy that gives ingress a read-only
+    Docker API.
+  feet: >-
+    What plants the Rig: the infrastructure code, Ansible. A foot's plate holds
+    the roles, the playbook that orders the plays, and the Apply workflow that runs on a self-hosted runner after
+    deployment changes reach main, with its scheduled edge certificate check
+    and manual check-mode preview.
+  keel: >-
+    The hull that joins the five legs, painted WYRD: the infrastructure code,
+    which defines the hosts and shared services. Its plate names the three
+    owners of what runs: Ansible for host configuration and core services,
+    Arcane for sandbox Compose projects, Menagerie for the workspaces.
+  owner-marks: >-
+    A stencilled mark on each part of levels 01 and 02 naming which of the
+    three owners manages it.
+  openbao-vault: >-
+    OpenBao, a brass sphere slung under the keel: key-value secrets,
+    certificate issuance and Transit signing. It hangs from the keel and from
+    no leg, since the survey records it as configured in another system and
+    names no role for it.
+  nats-trunk: >-
+    The ring pipe around the hull: the NATS JetStream stream. It leaves the
+    NATS pod on leg 02 and passes under every cabin.
+  caddy-gate: >-
+    The edge ingress pod on leg 01, shaped as a gate: edge Caddy. The ingress
+    wire climbs leg 01 from the ground and passes through it.
+  xolotl: >-
+    The dog-headed figurehead at the prow: Xolotl, the proxy that gives
+    harnesses their model gateway and tool gateway. Model and tool traffic
+    leaves through its mouth toward the models on the horizon.
+  external-dependencies: >-
+    What the infrastructure code's external-dependencies record lists as configured
+    in other systems: OpenBao, Wyrwood and Pocket ID. Their plates say so.
+features:
+  name-the-hosts: >-
+    In focus, seven callouts name the five legs, each with its number, its
+    role and the services it carries, the OpenBao vault and Xolotl.
+  show-a-leg-close: >-
+    Selecting a leg frames it from the side so its pods stand in a row, each
+    called out by name.
+  show-what-carries-what: >-
+    Every plate on the Rig names the leg that carries its part, and selecting
+    that name takes the visitor to the leg.

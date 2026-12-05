@@ -1,0 +1,398 @@
+[
+  {
+    "view": "ground",
+    "bytes": 148299,
+    "network": [
+      {
+        "url": "/_astro/frames-tour.BijxWgBV.css",
+        "bytes": 2810
+      },
+      {
+        "url": "/proof/",
+        "bytes": 11518
+      },
+      {
+        "url": "/_astro/proof.eT_wkrqP.css",
+        "bytes": 4063
+      },
+      {
+        "url": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "bytes": 47744
+      },
+      {
+        "url": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "bytes": 9798
+      },
+      {
+        "url": "/proof/fonts/syne-latin-800-normal.woff2",
+        "bytes": 13921
+      },
+      {
+        "url": "/_astro/preload-helper.CVfkMyKi.js",
+        "bytes": 967
+      },
+      {
+        "url": "/_astro/places.dGuBL0dE.js",
+        "bytes": 2381
+      },
+      {
+        "url": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "bytes": 10837
+      },
+      {
+        "url": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "bytes": 10589
+      },
+      {
+        "url": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "bytes": 17469
+      },
+      {
+        "url": "/_astro/frames-tour.u1NxarKd.js",
+        "bytes": 8833
+      },
+      {
+        "url": "/_astro/shots.DChj1Ey_.js",
+        "bytes": 2127
+      },
+      {
+        "url": "/frames/index.json",
+        "bytes": 3394
+      },
+      {
+        "url": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "bytes": 0
+      },
+      {
+        "url": "/frames/ground.phone.780.7d05426eb6a6.json",
+        "bytes": 1848
+      }
+    ],
+    "resourceTimingBytes": 148788,
+    "requests": [
+      {
+        "url": "/proof/",
+        "transfer": 11507,
+        "encoded": 11207
+      },
+      {
+        "url": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 13984,
+        "encoded": 13684
+      },
+      {
+        "url": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 2829,
+        "encoded": 2529
+      },
+      {
+        "url": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 4082,
+        "encoded": 3782
+      },
+      {
+        "url": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 9789,
+        "encoded": 9489
+      },
+      {
+        "url": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 47806,
+        "encoded": 47506
+      },
+      {
+        "url": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 1006,
+        "encoded": 706
+      },
+      {
+        "url": "/_astro/places.dGuBL0dE.js",
+        "transfer": 2394,
+        "encoded": 2094
+      },
+      {
+        "url": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 17532,
+        "encoded": 17232
+      },
+      {
+        "url": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 10900,
+        "encoded": 10600
+      },
+      {
+        "url": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 10652,
+        "encoded": 10352
+      },
+      {
+        "url": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 8824,
+        "encoded": 8524
+      },
+      {
+        "url": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 2164,
+        "encoded": 1864
+      },
+      {
+        "url": "/frames/index.json",
+        "transfer": 3420,
+        "encoded": 3120
+      },
+      {
+        "url": "/frames/ground.phone.780.7d05426eb6a6.json",
+        "transfer": 1899,
+        "encoded": 1599
+      },
+      {
+        "url": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 0,
+        "encoded": 47506
+      }
+    ]
+  },
+  {
+    "view": "legs",
+    "bytes": 54307,
+    "network": [
+      {
+        "url": "/frames/legs.phone.780.2d9bdc3fff1d.webp",
+        "bytes": 52430
+      },
+      {
+        "url": "/frames/legs.phone.780.0e339c604d14.json",
+        "bytes": 1877
+      }
+    ],
+    "resourceTimingBytes": 54420,
+    "requests": [
+      {
+        "url": "/frames/legs.phone.780.0e339c604d14.json",
+        "transfer": 1928,
+        "encoded": 1628
+      },
+      {
+        "url": "/frames/legs.phone.780.2d9bdc3fff1d.webp",
+        "transfer": 52492,
+        "encoded": 52192
+      }
+    ]
+  },
+  {
+    "view": "cabins",
+    "bytes": 95218,
+    "network": [
+      {
+        "url": "/frames/cabins.phone.780.1c45dfb4b0b2.json",
+        "bytes": 1900
+      },
+      {
+        "url": "/frames/cabins.phone.780.7206e4ed580e.webp",
+        "bytes": 93318
+      }
+    ],
+    "resourceTimingBytes": 95331,
+    "requests": [
+      {
+        "url": "/frames/cabins.phone.780.1c45dfb4b0b2.json",
+        "transfer": 1951,
+        "encoded": 1651
+      },
+      {
+        "url": "/frames/cabins.phone.780.7206e4ed580e.webp",
+        "transfer": 93380,
+        "encoded": 93080
+      }
+    ]
+  },
+  {
+    "view": "bench",
+    "bytes": 94696,
+    "network": [
+      {
+        "url": "/frames/bench.phone.780.8567fff7d2da.webp",
+        "bytes": 92772
+      },
+      {
+        "url": "/frames/bench.phone.780.bba1c75572fb.json",
+        "bytes": 1924
+      }
+    ],
+    "resourceTimingBytes": 94809,
+    "requests": [
+      {
+        "url": "/frames/bench.phone.780.bba1c75572fb.json",
+        "transfer": 1975,
+        "encoded": 1675
+      },
+      {
+        "url": "/frames/bench.phone.780.8567fff7d2da.webp",
+        "transfer": 92834,
+        "encoded": 92534
+      }
+    ]
+  },
+  {
+    "view": "mast",
+    "bytes": 79008,
+    "network": [
+      {
+        "url": "/frames/mast.phone.780.0f97262340f0.json",
+        "bytes": 1858
+      },
+      {
+        "url": "/frames/mast.phone.780.8420b98c46e1.webp",
+        "bytes": 77150
+      }
+    ],
+    "resourceTimingBytes": 79121,
+    "requests": [
+      {
+        "url": "/frames/mast.phone.780.0f97262340f0.json",
+        "transfer": 1909,
+        "encoded": 1609
+      },
+      {
+        "url": "/frames/mast.phone.780.8420b98c46e1.webp",
+        "transfer": 77212,
+        "encoded": 76912
+      }
+    ]
+  },
+  {
+    "view": "Frame",
+    "bytes": 92154,
+    "network": [
+      {
+        "url": "/frames/Frame.phone.780.af305a0258d1.json",
+        "bytes": 1866
+      },
+      {
+        "url": "/frames/Frame.phone.780.1a22dc56f111.webp",
+        "bytes": 90288
+      }
+    ],
+    "resourceTimingBytes": 92267,
+    "requests": [
+      {
+        "url": "/frames/Frame.phone.780.af305a0258d1.json",
+        "transfer": 1917,
+        "encoded": 1617
+      },
+      {
+        "url": "/frames/Frame.phone.780.1a22dc56f111.webp",
+        "transfer": 90350,
+        "encoded": 90050
+      }
+    ]
+  },
+  {
+    "view": "Own",
+    "bytes": 77085,
+    "network": [
+      {
+        "url": "/frames/Own.phone.780.4f5bd31a9bd3.json",
+        "bytes": 1833
+      },
+      {
+        "url": "/frames/Own.phone.780.a28ba0e75a66.webp",
+        "bytes": 75252
+      }
+    ],
+    "resourceTimingBytes": 77198,
+    "requests": [
+      {
+        "url": "/frames/Own.phone.780.4f5bd31a9bd3.json",
+        "transfer": 1884,
+        "encoded": 1584
+      },
+      {
+        "url": "/frames/Own.phone.780.a28ba0e75a66.webp",
+        "transfer": 75314,
+        "encoded": 75014
+      }
+    ]
+  },
+  {
+    "view": "Prove",
+    "bytes": 90041,
+    "network": [
+      {
+        "url": "/frames/Prove.phone.780.1a56bc51dc89.json",
+        "bytes": 1907
+      },
+      {
+        "url": "/frames/Prove.phone.780.f5439be2b27d.webp",
+        "bytes": 88134
+      }
+    ],
+    "resourceTimingBytes": 90154,
+    "requests": [
+      {
+        "url": "/frames/Prove.phone.780.1a56bc51dc89.json",
+        "transfer": 1958,
+        "encoded": 1658
+      },
+      {
+        "url": "/frames/Prove.phone.780.f5439be2b27d.webp",
+        "transfer": 88196,
+        "encoded": 87896
+      }
+    ]
+  },
+  {
+    "view": "Review",
+    "bytes": 96094,
+    "network": [
+      {
+        "url": "/frames/Review.phone.780.1f59594ec42d.json",
+        "bytes": 1894
+      },
+      {
+        "url": "/frames/Review.phone.780.9d9ad3d8ad8c.webp",
+        "bytes": 94200
+      }
+    ],
+    "resourceTimingBytes": 96207,
+    "requests": [
+      {
+        "url": "/frames/Review.phone.780.1f59594ec42d.json",
+        "transfer": 1945,
+        "encoded": 1645
+      },
+      {
+        "url": "/frames/Review.phone.780.9d9ad3d8ad8c.webp",
+        "transfer": 94262,
+        "encoded": 93962
+      }
+    ]
+  },
+  {
+    "view": "Merge",
+    "bytes": 77646,
+    "network": [
+      {
+        "url": "/frames/Merge.phone.780.f0782c270512.json",
+        "bytes": 1916
+      },
+      {
+        "url": "/frames/Merge.phone.780.ee49eb07b216.webp",
+        "bytes": 75730
+      }
+    ],
+    "resourceTimingBytes": 77759,
+    "requests": [
+      {
+        "url": "/frames/Merge.phone.780.f0782c270512.json",
+        "transfer": 1967,
+        "encoded": 1667
+      },
+      {
+        "url": "/frames/Merge.phone.780.ee49eb07b216.webp",
+        "transfer": 75792,
+        "encoded": 75492
+      }
+    ]
+  }
+]

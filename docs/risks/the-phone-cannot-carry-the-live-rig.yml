@@ -1,0 +1,22 @@
+$schema: https://refinery.systems/ontology/risk
+slug: the-phone-cannot-carry-the-live-rig
+title: A phone cannot carry the live Rig
+description: >-
+  The Rig was composed for a wide screen with a pointer: callouts in two
+  columns, a plate at the side, hover and drag. A phone is narrow, upright and
+  touched with one thumb, and its GPU and battery may not hold the scene. A
+  scaled-down desktop stage fails the interface standard.
+categories:
+  - technical
+  - project
+likelihood: 2
+impact: 2
+response-strategy: mitigate
+response: >-
+  A phone does not draw the live Rig. It shows an abbreviated Rig from
+  authored frames (`the-rig`, property `viewports`), designed in
+  `design/phone/notes.md` and held to the byte budget in `DESIGN.md`, Layout.
+  What remains is building it: rendering those frames from the same model as
+  the desktop scene, with each part's screen position exported beside every
+  frame so tags and touch targets can be laid in HTML.
+status: mitigated

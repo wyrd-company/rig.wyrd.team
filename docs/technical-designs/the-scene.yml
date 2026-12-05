@@ -1,0 +1,578 @@
+$schema: https://refinery.systems/ontology/technical-design
+relationships:
+  mitigates:
+    - the-look-does-not-hold-in-real-time
+    - finish-falls-short-of-the-bar
+    - interaction-is-unproven
+    - the-site-drifts-from-the-stack
+    - first-paint-waits-for-the-rig
+  related-to:
+    - content-and-pages
+    - frames
+  assumes:
+    - one-scene-holds-fifty-frames-a-second
+    - native-scroll-drives-the-climb
+objective: >-
+  The Rig is drawn live in a desktop browser as one scene that is a function
+  of where the visitor is. Every part in the parts list is in it, can be
+  focused and selected, and can be taken to its finish without touching any
+  other part. The same code draws any named pose on demand, so the frames a
+  phone shows are this scene's own pictures. The whole stays inside budgets
+  of bytes, triangles and frame time that are measured on real hardware
+  before they are relied on.
+background:
+  current-design: >-
+    The proof in `src/proof/` draws the whole Rig with plain three.js inside
+    a custom element. `machine.js` exposes a small interface: `frame(state)`
+    draws, `project(key)` gives a named anchor's screen position, `pick(x,
+    y)` returns what is under a point. Geometry is batched by how it moves.
+    The look is one geometry pass writing paint, normals and a focus weight,
+    a shadow pass, and the contour ink line drawn as one instanced quad for
+    each precomputed edge, with the silhouette and crease test on the GPU.
+    `places.js` holds a camera for each view and `tour.js` turns scroll and
+    input into the state the machine draws. Four parts are at their finish:
+    the opened cabin, Xolotl, leg 02 and one tool rack.
+  problems:
+    - Focus is ten fixed weights, one for each of ten hand-assigned groups of geometry. It cannot single out any one of 173 parts.
+    - Parts and their anchors are registered under names typed into the scripts, with no tie to the parts list.
+    - The page's state is spread over several variables in `tour.js` that must agree (the place, a detail, a step, a label page), and the address is derived from them in more than one place.
+    - "`project()` calls a part visible whenever it is between the camera's near and far planes. A part behind the hull, or off the side of the frame, is reported visible."
+    - "`pick()` recognises one part, Xolotl."
+    - What the scene draws is reached only through eased, time-driven state. The cabin's opening and a camera in flight cannot be asked for by name, so they cannot be captured as pictures.
+    - The drawing buffer grows with the window without limit. The first hardware reading was taken at seven megapixels.
+    - A phone and a browser without WebGL share nothing with the live scene but a still.
+design-challenges:
+  any-part-in-focus: >-
+    Selecting any part turns every other part to line drawing, and a wire's
+    view keeps only its route's parts in paint. The set in focus is data
+    that changes with the state, for any subset of the parts.
+  a-stack-change-is-a-line-of-data: >-
+    A new pod, tool, cabin or skill appears on the Rig, in its place and on
+    its wires, when it is added to the parts list, before anyone models it.
+  the-finish-arrives-part-by-part: >-
+    The cabin took one round of work and 60,552 triangles. The rest of the
+    Rig is finished the same way, one part at a time by different hands, so
+    a part's body is isolated from every other part's and from the look.
+  one-interface-two-ways-of-drawing: >-
+    The callouts, plates, route panels, manifest and history behave the same
+    whether the Rig is drawn live or shown from frames, so that layer cannot
+    know which it is talking to. That holds only if both ways agree, to the
+    pixel, on where a part is and whether it can be seen.
+  a-pose-on-demand: >-
+    A picture of the cabin at its third step, or of the camera a third of
+    the way between two levels, has to be drawable without playing the
+    animation that leads to it.
+  small-chips-and-large-windows: >-
+    The frame budget has to hold on a small integrated chip, in a window
+    that may be seven megapixels or more.
+proposed-design:
+  high-level-overview: >-
+    The `<the-rig>` element holds four things. The state is one value that
+    says where the visitor is, derived from the address and the scroll
+    position and changed only through one function. A pose is everything
+    the picture depends on, derived from the state. The stage draws; it has
+    two implementations behind one interface, the live scene described here
+    and the frames stage described in `frames`, and a host that owns which
+    of them is running. The tour is the page furniture: it reads input,
+    changes the state, asks the stage where parts are, and lays out
+    callouts, plates and panels in HTML. The live scene is built from the
+    parts list: each part is registered by its slug, placed by a rule for
+    its kind, and drawn by its own builder or its kind's default body.
+  who-owns-what: |
+    | Fact | Owner | Form |
+    |---|---|---|
+    | What parts exist, their names and words | The parts list | `parts.yml` |
+    | What carries what | The parts list | `on` |
+    | What a part connects to | The parts list | `speaks_to`, and the wires' steps |
+    | Where a kind sits on its carrier | The scene | A placement rule for each kind |
+    | What a part looks like, and where it can be wired | The scene | A body, with its anchor and its fittings |
+    | The path a cable takes | The scene | A route for each wire, through named fittings |
+    | Where the camera stands, and which parts have a close view | The scene | Views, and a table of close views for each frame set |
+    | Which frame an address shows | `frames` | `shotFor` |
+
+    The content check in `content-and-pages` fails when the two sides
+    disagree. Nothing in the scene parses a sentence.
+  state: |
+    ```ts
+    type Place =
+      | { at: "climb"; station: number }               // 0 the ground, 1 to 4 the levels, 5 to 9 the landings; fractional between
+      | { at: "part"; part: string; step: number | null }
+      | { at: "wire"; wire: string; step: number | null }
+      | { at: "manifest"; filter: string };
+
+    type State = {
+      place: Place;
+      yaw: number;            // look-round, bounded, eased back to 0 when the climb moves
+      walking: boolean;       // the idle night walk; false when stood still
+      reducedMotion: boolean;
+    };
+
+    function placeFromAddress(url: URL): Place;
+    function addressFromPlace(place: Place): string;
+    function reduce(state: State, event: TourEvent): State;
+    ```
+
+    The climb has ten stops. The fifth landing, Merge, is at the masthead
+    and is the top; there is no stop above it. `placeFromAddress` and
+    `addressFromPlace` use the routes module of `content-and-pages` and are
+    the only code that turns an address into a place. `reduce` is the only
+    code that changes the state. A place holds no memory of where the
+    visitor came from: the browser's history is that record, and the
+    navigator in `content-and-pages` reads it. Scroll position maps to
+    `station` on the climb's pages and nowhere else.
+  the-pose: |
+    ```ts
+    type Pose = {
+      set: "desk" | "phone";       // which of a view's two cameras
+      camera: string | { from: string; to: string; t: number };   // a view, or a point between two
+      yaw: number;
+      focus: { level: string } | { parts: string[] } | { wire: string; step: number | null } | null;
+      ground: "dusk" | "blueprint" | "night";
+      cabin: number;               // 0 closed to 1 open; the five steps are named values
+      pulse: number | null;        // how far along the wire's route, 0 to 1
+      apart: number;               // the manifest's pull-apart, 0 to 1
+      stride: number;              // the walk's phase; 0 with all five feet planted
+    };
+
+    function poseOf(state: State, eased: Eased): Pose;
+    ```
+
+    A pose is a plain value with no clock in it. The live stage keeps the
+    eased quantities, advances them by the frame's time, and draws
+    `poseOf(state, eased)`. The frame renderer builds poses directly: the
+    cabin at its third step is `cabin: 0.6`, and a flight's seventh frame
+    is `camera: { from, to, t: 7 / 23 }`. Both go through the same
+    `drawPose`, so a frame cannot differ from what the live stage would
+    show at that moment. Reduced motion changes how the eased values move,
+    not what a pose can say.
+  the-stage: |
+    ```ts
+    type Fix = {
+      x: number; y: number;                  // CSS pixels in the element
+      seen: "seen" | "covered" | "off";
+      edge: [number, number] | null;         // where on the frame's edge an off part lies
+    };
+    type Box = {
+      width: number; height: number;         // the element, in CSS pixels
+      clear: { top: number; right: number; bottom: number; left: number };
+    };                                       // insets a sheet or panel covers
+
+    interface Stage {
+      readonly kind: "live" | "frames";
+      ready: Promise<void>;
+      show(state: State, dtSeconds: number): { settled: boolean; failed?: boolean; stats?: FrameStats };
+      onsettle: (() => void) | null;         // called when a picture still decoding has been swapped in
+      where(part: string): Fix | null;       // null when what is shown has no such part
+      partAt(x: number, y: number): string | null;
+      resize(box: Box): void;
+      dispose(): void;
+    }
+
+    interface LiveStage extends Stage {
+      drawPose(pose: Pose): FrameStats;      // what show() calls, and what the frame renderer calls
+      fixAll(): Record<string, Fix>;         // every part, read at once; the renderer's record
+    }
+    ```
+
+    The tour holds a `Stage` and never imports either implementation's
+    internals. `settled` is false while the picture is moving or a frame is
+    still decoding; the tour shows callouts and tags only when it is true.
+  where-a-part-is: |
+    Both stages answer `where()` from one definition, in one module that
+    both import.
+
+    - A part's position is its body's anchor: a point on the body's own
+      surface, facing the view the part stands in.
+    - It is **off** when that point lies outside the box's clear area. Its
+      `edge` is then the point on the clear area's border toward it, which
+      is where the tour puts a marker such as "GitHub →".
+    - It is **covered** when the point is inside the clear area and
+      something that is not the part, or a part standing on it, is drawn
+      over it.
+    - Otherwise it is **seen**. The tour gives a callout, a tag or a step
+      marker only to a part that is seen.
+
+    Cover is read from a part index, not from depth and not from a second
+    model. Every vertex carries the index of the part it belongs to. The
+    index is drawn by replaying the same batched geometry into a target
+    of its own, one sample to the pixel, with each fragment's part index
+    as its colour. It is a pass of its own, not a channel beside the
+    paint, because the contour line paints into the multisampled canvas,
+    where an index would be averaged. Things with no geometry of their
+    own that can be pointed at write into the same target: a horizon
+    light writes its own index, and a lit route's fitting writes the index
+    of the part its step is at, so a step is read where its cable ends
+    and not where its part's body may be hidden behind that cable. A part's cover is
+    the majority index in the three by three pixels at its anchor.
+
+    The index is drawn only when something asks: when a view settles, at
+    most ten times a second while the view is turned or moving and has
+    callouts, and on a pointer press. The live stage reads the few pixels
+    it needs back through a pixel buffer without stalling the frame, and
+    its answers are a frame or two old. `partAt` returns the part read
+    under the pointer. The frame renderer reads the whole target at the
+    moment it saves the picture, and that is what a frame's record holds.
+    The spike built this in the proof: turning the Rig hides a callout
+    whose part goes behind the hull, and a press on any indexed part
+    selects it. What the extra pass costs has been read on the Radeon
+    610M with the benchmark's copies as the load: at the load standing
+    for the limit the run's thirty-second mean rises from 18.4 to 18.7
+    ms, and the slowest frames that draw the index take up to four
+    display intervals. `budgets` has the figures
+    and what they do not show.
+
+    An anchor has four possible readings, and they are kept apart: no
+    reading, when the part is behind the camera or not in the scene; off,
+    when it lies outside the clear area, where cover cannot be sampled
+    and is not claimed; covered; and seen.
+
+    The box's clear area is the second half of the definition. A view names
+    its subject's focal point. One function, `fit(view, box)`, scales the
+    view to cover the clear area, places the focal point at the centre of
+    that area, and limits the shift so that the view's edge never shows
+    inside it. What lies outside the clear area is under a sheet or a
+    panel and is not fitted to. This is the fit the frames spike built
+    and measured. The live stage applies it to the camera, the frames stage applies
+    it to the picture, and both apply it to every position they report. A
+    sheet rising on a phone changes the box, so the Rig and its tags move
+    together.
+  the-host: |
+    One object, the stage host, creates the stage, replaces it, and is the
+    only code that knows which is running.
+
+    | Condition | What runs |
+    |---|---|
+    | A phone on its side: landscape and at most 500 CSS pixels tall | No stage. The reading layout: the page's frame beside its words. |
+    | At most 700 CSS pixels wide | The frames stage, phone set |
+    | Wider, and a WebGL 2 context is given | The live stage |
+    | Wider, and the context is refused, or the live stage fails to start | The frames stage, desk set |
+
+    The host re-evaluates when the window crosses a threshold, when the
+    device turns, and when the browser reports the WebGL context lost. On
+    a change it disposes the old stage, creates the new one and shows the
+    present state on it. The state lives outside the stage, so the address,
+    the open plate and the scroll position survive a replacement. A context
+    that is lost is not waited for: the frames stage takes over, the status
+    line says the Rig is shown from pictures, and the live stage returns on
+    the next page load.
+  parts-from-the-list: |
+    The live scene imports the parts list's slugs, kinds and `on` relations
+    at build. For each part it finds a body and a place.
+
+    ```ts
+    type Body = {
+      build(ctx: BuildContext): Mesh[];      // geometry in the part's own frame
+      shadow?(ctx: BuildContext): Mesh[];    // a low-detail stand-in for the shadow pass
+      anchor: Vector3;                       // where its callout points
+      fittings: Record<string, Vector3>;     // where a cable or another part attaches
+    };
+
+    defineBody("xolotl", xolotlBody);            // a part's own body
+    defineDefault("pod", podHousing);            // a kind's default body
+    definePlacement("pod", alongThigh);          // where a kind sits on what carries it
+    ```
+
+    A placement rule receives the part, the part it is `on`, and the part's
+    position among its siblings in the list: legs around the hull by their
+    count, pods along a leg's thigh, cabins in the rack's slots, modules on
+    their group's machine, tools along a rack's two rails, lanterns down
+    their lines, landings up the mast. A part without a body of its own is
+    drawn with its kind's default, which declares the fittings its kind
+    needs, so the Rig is whole and wired at every commit and is finished
+    progressively. A body sees only `BuildContext`: the paint tokens, the
+    engraving helpers, and its own frame.
+
+    A part the parts list puts on several carriers, by `also_on`, is one
+    part drawn once on each: the Arcane agent on each worker leg, a foot
+    on each leg. Every instance carries the part's one index, so any of
+    them selects the part's one address. `where()` answers for the
+    instance on `on`, and where that one is not seen, for the first of
+    the others that is; a frame's record does the same. A part with
+    `on_unknown` has no carrier to be placed on, and the scene places it
+    by name.
+  wires: |
+    A wire is one or more cables, each a physical run the scene draws,
+    and a list of steps, each standing at a fitting on one of them.
+
+    ```ts
+    type Waypoint =
+      | { at: string; fitting: string }      // a part, and one of its body's fittings
+      | { ground: string }                   // a named point on the ground: the visitor
+      | { through: Vector3 }                 // a bend, belonging to no part
+      | { open: string };                    // a cable end that plugs into nothing
+
+    defineRoute("telemetry", {
+      cables: [
+        [ { at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" } ],
+        [ { at: "cabin", fitting: "collector" }, { open: "loose-end" } ],
+      ],
+      steps: [ [0, 0], [0, 1], [1, 1] ],     // step n stands at waypoint [cable, index]
+      cabin: 3,                              // the step that stands at the cabin
+    });
+    ```
+
+    A wire's cables are not joined to one another. Telemetry has two: the
+    gateway's to ClickHouse, and the cabin's, which ends in the air. Drawn
+    as one line through three steps it would join the loose end to
+    ClickHouse, which is the one connection the stack does not have. The
+    pulse runs along a cable and stops where the cable does; the pose's
+    `pulse` is its place along the cables taken in order.
+
+    Each step names its waypoint outright. Steps follow one another along
+    a cable, and from one cable to the next, in the order the words give
+    them. The content check binds the route to the words: every step of
+    the wire in `wires.yml` has a waypoint; the part at that waypoint is
+    the step's `at`; every fitting exists on its part's body; and a wire
+    has a `gap` exactly when one of its cables ends open.
+
+    `cabin` names the step that stands at the cabin, for each of the six,
+    since each touches the cabin at one fitting its body declares: ingress
+    at the Caddy door, step 5; credentials at the Wyrwood roots, step 4;
+    events at the Trowel dish, step 4; model exchanges at the agent
+    sessions, step 1; telemetry at the loose end, step 3; skills at the
+    agent sessions, step 5. These are the wire ends the cabins concept
+    names. Each is named and not worked out, because more than one of a
+    wire's steps can stand on something the cabin carries: credentials
+    has the roots and then the identity keys, and events the dish and
+    then Dagu.
+
+    The visitor, where the ingress wire starts, is the first waypoint of
+    that route: a point on the ground the scene registers by name. The
+    stage can say where it is and a frame can record it, and it has no
+    plate and no address.
+  focus: >-
+    Each part has an index from its position in the scene's registry; index
+    0 is everything that is not a part. Geometry carries its part's index
+    as a vertex attribute, which is also what the part-index buffer
+    records. A texture one pixel high holds one focus weight for each
+    index. Its width is the next power of two above the registry's size,
+    at least 256, and the check fails above 4,096 parts. A change of state
+    writes the weights: every part of the level in focus on the climb; in
+    a part's view the part and whatever stands on it, and nothing else; a
+    route's parts and its cable in a wire's view. The shaders read a
+    fragment's weight from the texture to mix paint with the line drawing
+    or the blueprint, and the contour line reads it for its strength.
+    Easing the weights over `focus-change` in `DESIGN.md` gives the
+    cross-fade.
+  the-look: >-
+    The look is the proof's, moved into one module that owns it: three flat
+    tones from the angle to the sun, one cast shadow, haze, unlit lights,
+    and the contour ink line with the crease rule of `DESIGN.md`. Colours
+    come from a token module generated from `DESIGN.md`; no body names a
+    colour literal. The scene is drawn into the canvas's own multisampled
+    buffer, which is the path the proof draws by and the only one any
+    reading has been taken on. A page cannot choose that buffer's sample
+    count, so the meter reports the count the browser gave: four in every
+    run so far. A render target that asks for four samples by name is the
+    alternative where a browser gives fewer; it is a different path with
+    a different cost, and is measured before it is adopted. The buffer's
+    size is the element's size times the device pixel ratio, capped as
+    the budgets say.
+  views: >-
+    A view is a named camera for each frame set: an eye, a target, a field
+    of view, the width of scene that must fit, and the subject's focal
+    point. The climb is an ordered list of ten views, and the camera
+    between two stops is the blend the proof uses, addressed by `t`. Close
+    views exist for the landmarks, the legs, the tool racks, the opened
+    cabin, the wires and the manifest. A horizon light has none: it is
+    shown from the view of the fitting its line reaches. A part with no
+    close view is shown in the view of the nearest part that carries it,
+    or its level's, by the `shotFor` rule in `frames`. A view that has a
+    subject places the camera so that sky or open ground is behind it, as
+    `DESIGN.md` requires.
+  the-tour: >-
+    The tour is HTML over the stage. For a place it lays out that place's
+    callouts, at most seven, each a link named by its part, in the column
+    on its part's side, using `where()` for the leader's end; a callout
+    whose part is not seen is not shown. A callout that loses sight of its
+    part while the view turns is hidden where it stands, after two
+    readings in a row say so, and the other callouts do not move to fill
+    its place. It opens a plate or a route panel
+    with the words the navigator supplies, runs a wire's pulse by stepping
+    the state, filters the manifest, and owns the keyboard. The rack's
+    view shows each tool's name as a tag at `where()` with no leader.
+    Every part a view holds is also listed as links behind the control
+    that says how many more there are, so a part too small or too crowded
+    to touch is always reachable by name. The tour's HTML always stands
+    above the stage, and its layer lets the pointer through everywhere
+    but on its own controls: a stage laid over a callout would leave it
+    reachable by keyboard and not by pointer. What the pointer finds in
+    the picture itself is `partAt`'s to answer. The tour is the same code over
+    either stage, with the phone layout of `DESIGN.md` applied by CSS and
+    by a layout table that gives the callout limit, the plate's form and
+    the box's clear area for each width.
+  loading: >-
+    The page paints its frame and its words from static HTML. The
+    element's script is a separate chunk imported when the browser is idle
+    after first paint. It builds the scene, draws the page's place once
+    behind the frame, then fades the frame out. Geometry builds in order
+    of distance from the place the page opened on, so the subject is ready
+    first. Until the scene is ready the status line says the Rig is being
+    drawn, and every link on the page works as a link.
+  budgets: |
+    | Budget | Limit | Where it stands | Standing |
+    |---|---|---|---|
+    | Transferred before the frame paints | 150 kB | 133 kB in the proof | Held |
+    | Transferred before the scene is interactive | 1 MB, of which script 450 kB | 312 kB and 184 kB, with four parts finished | Held; grows with each body |
+    | Source triangles, whole Rig | 350,000 | About 133,000 drawn at arrival; the cabin is 60,552. The benchmark's copies took the paint pass to 424,554 and to 570,422 on the Radeon 610M | Working limit: the readings give no reason to cut it. Verified when finished bodies are read |
+    | Submitted for one frame | 1,000,000 triangles without the part index, 1,450,000 with it, and 250 draw calls | 334,266 and 137 at arrival | A planning figure, not what decides. The benchmark does not yet report the peak for each kind of frame |
+    | Frame time in each phase of the fixed run, as the benchmark prints it, with the buffer at its cap, on the Radeon 610M at sixty frames a second | 20 ms mean and 33.4 ms at the 95th percentile. Frames that draw the part index are read apart and held to the same two | On the benchmark's copies at 6 megapixels, with the index, at four times the proof's triangles: means of 16.8 to 19.4 ms and a 95th percentile of 33.3 ms or less | Working limit. Verified on the finished scene |
+    | Drawing buffer | 6 megapixels, and a device pixel ratio of 2 | Uncapped in the proof; the benchmark caps it by a switch | Working limit |
+    | A desk frame | 120 kB | 73 kB in the proof | Held |
+
+    The four limits on drawing are working limits: numbers to build to,
+    which a reading of the finished scene verifies. They were candidates
+    until the weaker of the operator's machines, an AMD Radeon 610M, was
+    read on the frozen production build under the contour line: the
+    fixed run at four buffer caps, at the proof's geometry and at two,
+    three and four times it, holding the opened cabin and the mast as
+    well as the arrival, without the part index and with it. His laptop,
+    an Apple M3, held all of it at the display's interval in a window of
+    4.4 megapixels; it was not read at 6. The readings are in
+    `docs/spikes/frame-time-on-the-laptop.yml`.
+
+    What those readings are evidence of. The load is copies of a head, a
+    leg section and a machine shelf at 0.37, 0.55 and 0.72 of their
+    size. They add triangles and ink. They leave how much of the frame
+    is covered, how deep the bodies overlap, how dense the edges are and
+    how much moves at once much as the proof has them. So the readings
+    are good evidence against cutting the allowance on a count of
+    triangles, and they are not evidence that the finished look holds.
+    The scene is read on the same machine twice more: when it is first
+    assembled, mostly from default bodies, which gives a baseline; and
+    as the bodies and views that drive the cost are finished, which is
+    the reading that verifies.
+
+    How the frame-time limits are read. They apply to each of the six
+    phases of the fixed run, on the figures the benchmark prints, with
+    the buffer at its cap. On a display of sixty frames a second a frame
+    takes a whole number of intervals of 16.7 ms. Where frames take one
+    or two, a mean of 20 ms is one frame in five at two; a longer frame
+    or a stall raises the mean as well. A 95th percentile of 33.4 ms
+    says only that fewer than one frame in twenty took more than two
+    intervals: in these readings frames of 50 to 67 ms and stalls of
+    half a second sat under it, and the benchmark's worst-frame column
+    is where they show. And a phase that reads 16.7 ms holds; the
+    display's interval hides by how much.
+
+    The two triangle limits are one budget seen twice, and the proof's
+    benchmark counts each pass. At arrival the proof submits 132,818
+    triangles for paint, the same again for the shadow, 58,292 as ink
+    quads (0.44 of paint, after the crease rule) and 10,340 for the
+    wires: 334,266 in all. At those ratios 350,000 source triangles
+    submit about 860,000 with every body casting its own shadow, and the
+    limit of 1,000,000 is reached at about 405,000. A body's low-detail
+    stand-in for the shadow pass is a reserve, not a requirement: it
+    would bring 350,000 source triangles down to about 600,000 submitted.
+    The source limit is shared out so that no part's finish spends
+    another's: 90,000 for the legs and keel, 120,000 for the cabins
+    including the opened one, 80,000 for the workbench, 40,000 for the
+    rigging and 20,000 for the plain and the horizon.
+
+    The part index submits the paint pass's triangles again, to within a
+    handful, in every phase and at every load: at the allowance of
+    350,000 a frame that draws it submits about 1,210,000. This design
+    had held such a frame to a limit of its own, two display intervals
+    and no more, and had left the allowance to it: 350,000 if the
+    machine held that at the load standing for the limit, and otherwise
+    a cut toward 290,000. Read as written, that rule was not met. At
+    that load, at the full window, the slowest frame that drew the index
+    took 66.6 ms in three phases and 49.9 ms in a fourth. It was not met
+    at the load standing for 290,000 either, where the slowest took 66.6
+    and 133.3 ms, so the cut would not have bought it.
+
+    The rule is changed, and this is the change. Frames that draw the
+    index are held to the same mean and 95th percentile as the rest,
+    they are read apart from the rest, and their slowest is reported. On
+    those terms they pass where the others pass: at the load standing
+    for the limit, at the full window, their phase means are 16.7 to
+    19.8 ms against 16.7 to 20.2 ms for the others, and their 95th
+    percentile is 33.4 ms or less. They are not always as fast: at four
+    times the proof's triangles and 6 megapixels, in the mast phase,
+    they read 17.3 ms with a slowest of 50.0 where the others read 16.7
+    with 33.2. What the cut would have bought is small: with the index,
+    the run's thirty-second mean is 18.7 ms at the load standing for the
+    limit and 17.9 ms at the load standing for 290,000. So the allowance
+    is not cut,
+    the submitted limit becomes two planning figures, 1,000,000 without
+    the index and 1,450,000 with it, and the index is not drawn from
+    stand-ins.
+
+    The triangle figures are a stand-in for frame time, and frame time
+    is what decides. On the Radeon 610M it moved with the paint side's
+    triangles and with the buffer. With the index, at four times the
+    proof's triangles, the phases print 16.8 to 20.9 ms at the full 7.25
+    megapixels, 16.8 to 19.4 ms at 6, 16.7 to 18.4 ms at 4 and 16.7 to
+    17.7 ms at 2. Those figures include a stall of a quarter to half a
+    second that this machine has every thirty seconds whatever is
+    drawn. So the cap of 6 megapixels is what brings a load above the
+    allowance inside the limit, and it is the first thing lowered if the
+    finished scene does not hold.
+
+    When a frame cannot be held, the buffer's cap is lowered before any
+    rule of the look is changed. The phone's budgets are in `frames`.
+  the-first-milestone: |
+    The first piece of the build is the scene made from the parts list,
+    and both frame sets rendered from it. It finishes no part. It is done
+    when all of these hold, and registering the parts is not enough to
+    show any of them:
+
+    1. Every one of the 173 parts is registered from the parts list and
+       drawn with its own body or its kind's default, placed by rule on
+       what carries it, each of its instances where it has several. The
+       one part with no known carrier is placed by name. The content
+       check finds the scene's registry and the parts list the same.
+    2. All six wires are defined as cables and steps, every step at a
+       fitting, the telemetry wire's loose end drawn loose, and each
+       wire's step at the cabin named.
+    3. Both frame sets are rendered from that scene with the pinned
+       renderer: 40 desk shots and 30 phone shots, the close views of
+       the five legs and five tool racks among the desk's.
+    4. The strict build, with no allowance for what does not resolve,
+       gives a frame and its marks to all 218 destinations, the 185
+       addresses and 33 steps, in each set.
+    5. Every callout of every place is seen in that place's own shot, in
+       each set. Where one is not, the camera moves or the place names
+       another part; either is recorded.
+    6. Every destination shown by a carrier and not by its own part is
+       on a list that is committed, with the carrier that stands in. The
+       check fails on a stand-in that is not on the list, so the list
+       can only be shortened on purpose.
+    7. The benchmark still runs on the new scene and reports what it
+       submits, so the registry's cost is known before any body is
+       finished.
+
+    Not in it: the finish of any part, the phone's scroll-driven climb,
+    the look of the pages, and the live scene mounted in the site's
+    pages, which the proof goes on serving.
+  verification: >-
+    Five checks run on every change. The content check of
+    `content-and-pages` fails when the scene and the parts list disagree.
+    The interaction suite the proof began drives the climb, selection, a
+    wire, the manifest, reduced motion and script off, under the live
+    stage and the frames stage. A navigation suite drives history: Back
+    and Forward, a reload, a direct link to each kind of address, a fetch
+    that fails, selections made faster than pages arrive, a WebGL context
+    refused and one lost mid-visit. The frames rendered by `frames` are
+    compared view by view with the accepted set, and a view that differs
+    is shown beside its predecessor for a person to accept. The fixed run
+    reports frame time, draw calls and triangles for each pass through the
+    meter, which says whether it is showing the live window or the fixed
+    run.
+  the-element-and-the-stack: >-
+    `<the-rig>` is a custom element written in TypeScript with three.js as
+    its one runtime dependency, and no component framework. This is an
+    exception to the stack standard, which makes an interactive part a
+    React island, and it is scoped to this one element. The reason is what
+    the element is. It owns a WebGL context and a frame loop whose lifetime
+    is the page's, and it replaces its own stage when the context is lost
+    or the window changes. Its panels are not rendered by it: they are the
+    page's own HTML, the words element Astro wrote, moved into place, so
+    that a plate is the same markup with script on and off. A component
+    framework would render that markup a second time and would own a
+    lifecycle the element has to own itself. Everything around the element
+    stays Astro and Tailwind, whose theme is generated from `DESIGN.md`
+    together with the scene's token module. The drawing code (poses,
+    bodies, the look, the stages) does not depend on the element or the
+    tour, so if a later interactive part of the site is a React island it
+    can mount the same stage.

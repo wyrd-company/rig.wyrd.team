@@ -1,0 +1,48 @@
+// Question 4: does `pnpm build` produce a dist that holds the site's
+// addresses and nothing else, with its links and anchors checked and the
+// proof and the spike left out? Reads the suite's own build, made by
+// scripts/build.mjs, and asks check-dist to refuse a dist that holds the
+// spike. Node only; runs once, in the phone project.
+import { test, expect } from "@playwright/test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const dist = join(root, "node_modules/.rigsite/dist");
+
+test("the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike", () => {
+  const out = join(root, "tests/results/dist.json");
+  execFileSync("node", [join(root, "scripts/check-dist.mjs"), dist, "--json", out], { stdio: "pipe" });
+  const report = JSON.parse(readFileSync(out, "utf8"));
+  expect(report.failures).toEqual([]);
+  expect(report.pages).toBe(192);
+  expect(report.links).toBeGreaterThan(2000);
+  const files = execFileSync("find", [dist, "-type", "f"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  expect(files.filter((f: string) => /\/(proof|spike|storyboards)\//.test(f))).toEqual([]);
+});
+
+test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty build in a deployment", () => {
+  const copy = join(root, "node_modules/.rigsite/dist-tampered");
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(dist, copy, { recursive: true });
+  mkdirSync(join(copy, "spike"), { recursive: true });
+  writeFileSync(join(copy, "spike/index.html"), "<!doctype html><title>spike</title>");
+  const page = join(copy, "parts/nats/index.html");
+  writeFileSync(page, readFileSync(page, "utf8").replace('href="/levels/legs-and-keel/"', 'href="/levels/legs-and-keel/#no-such-id"'));
+  const run = spawnSync("node", [join(root, "scripts/check-dist.mjs"), copy, "--deploy"], { encoding: "utf8" });
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain("dist holds 1 files under /spike/, the spike's: spike/index.html");
+  expect(run.stderr).toContain("has no id no-such-id");
+  expect(run.stderr).toMatch(/is not from a clean checkout/);
+  rmSync(copy, { recursive: true, force: true });
+});
+
+test("asked to build the spike's routes, the build fails its check of dist", () => {
+  test.setTimeout(120_000);
+  const out = join(root, "node_modules/.rigsite/dist-with-spike");
+  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--with", "spike", "--out", out], { encoding: "utf8" });
+  expect(run.status).toBe(1);
+  expect(run.stderr).toMatch(/dist holds \d+ files under \/spike\/, the spike's/);
+  rmSync(out, { recursive: true, force: true });
+});

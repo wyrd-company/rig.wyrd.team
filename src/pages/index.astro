@@ -1,15 +1,11 @@
 ---
+// The ground: the arrival, and the first stop of the climb.
+import Page from "../rig/Page.astro";
+import Words from "../rig/Words.astro";
+import { sitePage } from "../rig/site-pages.ts";
 
+const { rig, address, page } = await sitePage("ground");
 ---
-
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>&lt;site name&gt;</title>
-	</head>
-	<body>
-		<h1>&lt;site name&gt;</h1>
-	</body>
-</html>
+<Page {...page}>
+  <Words rig={rig} type="ground" slug="ground" address={address} />
+</Page>

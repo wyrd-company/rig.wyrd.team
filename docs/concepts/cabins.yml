@@ -1,0 +1,110 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  builds-on:
+    - the-rig
+description: >-
+  Level 02 of the Rig, from 22 to 34 m: the workspaces, and the Dev Container
+  images and Features a workspace is built from. Its subject is how a
+  workspace works, and the cabin that opens is where it is shown. It holds what
+  `docs/foundation/workspaces.md` and `docs/foundation/devcontainers.md`
+  describe, and the identities and session tools from
+  `docs/foundation/development.md`.
+properties:
+  overlay-deck: >-
+    The deck the cabin rack stands on: the shared overlay network, across
+    which the Caddy gate reaches every workspace.
+  cabin-rack: >-
+    The scaffold on the overlay deck that holds the cabins.
+  cabin: >-
+    One workspace: a long-running Dev Container for one product or theme,
+    holding several projects and repositories. A cabin is a container-sized
+    box with lit windows. It carries its workspace's real name where the parts
+    list gives one, and is unmarked otherwise.
+  menagerie-crane: >-
+    Menagerie: the crane whose tower stands on leg 04's shoulder and whose jib
+    reaches over the cabin rack. It creates and manages the workspace containers.
+    Before a cabin's first start it selects the Wyrwood policies, binds the
+    container and issues its Xolotl client key.
+  toha-template: >-
+    The stencil board on the crane's tower: the Toha workspace template, which
+    renders `devcontainer.json`, `config.yml` and the workspace instructions
+    from an interview covering organisation, network, SDK selections and
+    Docker support.
+  new-cabin: >-
+    The cabin on the crane's hook. It is the one that opens.
+  cabin-shell: >-
+    The base image: the Wyrd Ubuntu `resolute` image, derived from Microsoft's
+    Ubuntu Dev Container base, with s6-overlay as PID 1 and the `vscode`
+    account.
+  caddy-door: >-
+    The door of a cabin: Caddy inside the workspace. It sends the T3 Code host
+    to its server, a wildcard subdomain on to a development server, and the
+    Dagu route to loopback Dagu after verifying the client certificate the
+    Caddy gate presents.
+  feature-modules: >-
+    The modules bolted inside a cabin. Each is a Dev Container Feature, and
+    they stand in six groups by purpose. Each group is one machine, a part
+    with its own name and silhouette, and its Features are the modules fitted
+    to it. Setup and access: Ansible, chezmoi, SSHD, the Caddy door and Caddy
+    Header Auth. Agent sessions: T3 Code Server and the five harness CLIs,
+    Codex, Claude Code, Grok, Antigravity and Pi. Workflows and events: Dagu,
+    Vector, the OpenTelemetry Collector and the Trowel dish. Toolchains:
+    Homebrew and Node, with optional Features such as Go, Rust, Python, .NET,
+    Bun, Dart and Flutter. Docker: Docker-in-Docker, Docker-outside-of-Docker,
+    or none. Local build: the Feature shipped with the workspace definition.
+  start-order: >-
+    The order the opened cabin sets itself out in, which is the order a
+    workspace starts. Define: the Toha stencil. Provision: the crane, the key
+    and the binding. Build: the shell, then the modules. Configure: s6-overlay
+    runs `ansible-setup`, whose playbook applies root-owned settings and runs
+    chezmoi as `vscode`. Serve: T3 Code, Dagu, Caddy and Vector come up after
+    setup succeeds.
+  configuration-owners: >-
+    Three colours of fitting inside a cabin, one for each place a setting
+    belongs: the workspace definition, root-owned configuration applied by the
+    workspace playbook, and user-owned configuration applied by chezmoi. A
+    workspace on forks adds its overlays to the last two.
+  crates: >-
+    Four crates slung under a cabin: what persists when the cabin is rebuilt.
+    Host-backed `workspace/`, host-backed `state/`, the host-wide shared
+    mounts including the organisation's Mnemonic vault, and the Git
+    repositories under `/repos` that back the task and workflow worktrees. A
+    tag on the crates is Menagerie's workspace Git backup.
+  wyrwood: >-
+    Wyrwood: a tree whose trunk rises from the OpenBao vault through the cabin
+    rack. Two roots enter every cabin: a Vault socket and an SSH agent socket.
+    Its controller is a pod on leg 01, and a root reaches each leg that hosts
+    containers.
+  identity-keys: >-
+    Three keys on a rack by a cabin's door, one for each identity a session
+    acts as: the operator registered to the thread, for Git commits and
+    pushes; the harness's GitHub App, for `gh` calls; the organisation's
+    automation App, for Ansible checkouts and Dagu's repository work.
+  agents: >-
+    Small visored figures in the cabins: harness sessions at work.
+  wire-ends: >-
+    Where each of the six wires meets a cabin, each a named fitting on the
+    opened cabin: ingress at the Caddy door; credentials as the two roots at
+    the side; events at the Trowel dish on the roof; model exchanges leaving
+    the harness seats toward Xolotl; skills arriving on the roof from a
+    lantern line; telemetry as the loose end below the door.
+  registry-line: >-
+    The line from the container registry on the horizon to the new cabin: the
+    workspace definition selects its image and Features from the registry. The
+    `devcontainers` repository publishes them there, each its own release unit
+    with its own changelog and tag, tested in build and runtime scenarios
+    before it is published.
+features:
+  show-the-rack: >-
+    In focus, the cabin rack, the crane, the stencil and the tree keep their
+    colour,
+    and a cabin's callout names its workspace.
+  open-the-new-cabin: >-
+    The new cabin lifts off its shell and sets out its modules in start
+    order, its crates below and its two roots at the side.
+  show-a-workspace-working: >-
+    With the cabin open, each wire's end is called out at its fitting, and
+    choosing one traces that wire starting from the cabin.
+  name-a-module: >-
+    Selecting a module opens its plate: what the Feature installs, what
+    starts it, and which of the three owners configures it.

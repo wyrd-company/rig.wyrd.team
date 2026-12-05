@@ -1,0 +1,60 @@
+{
+  "boxes": [
+    {
+      "name": "altimeter",
+      "left": 54.71875,
+      "top": 144,
+      "width": 237,
+      "height": 220
+    },
+    {
+      "name": "Leg 02",
+      "left": 274,
+      "top": 198,
+      "width": 108.875,
+      "height": 44
+    },
+    {
+      "name": "Xolotl",
+      "left": 274,
+      "top": 252,
+      "width": 108.875,
+      "height": 44
+    },
+    {
+      "name": "Leg 01",
+      "left": 274,
+      "top": 306,
+      "width": 87.890625,
+      "height": 36
+    },
+    {
+      "name": "Vault",
+      "left": 1279,
+      "top": 499,
+      "width": 76.90625,
+      "height": 36
+    },
+    {
+      "name": "Leg 03",
+      "left": 1268,
+      "top": 198,
+      "width": 87.890625,
+      "height": 36
+    },
+    {
+      "name": "caption",
+      "left": 54.71875,
+      "top": 464.640625,
+      "width": 510,
+      "height": 335.359375
+    }
+  ],
+  "frame": {
+    "calls": 103,
+    "triangles": 81250,
+    "dpr": 1,
+    "width": 1440,
+    "height": 900
+  }
+}

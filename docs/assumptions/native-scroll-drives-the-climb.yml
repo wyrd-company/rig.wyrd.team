@@ -1,0 +1,10 @@
+$schema: https://refinery.systems/ontology/assumption
+description: >-
+  A tall page scrolled with the browser's own physics, with the camera's place
+  on one authored path taken from the scroll position, feels like climbing
+  the Rig, on a wheel, a trackpad and a touch screen.
+end-descendant-type: spike
+evidence:
+  - "The storyboard video shows the path as a scripted camera; nobody has scrolled it."
+  - "The marketing UX standard requires scroll-driven sections to read the native scroll position without taking over wheel or touch physics."
+  - "The spike `rig-in-the-browser` drives the camera from the native scroll position through the four levels and the five landings, and its scripted tests pass by wheel, keyboard and emulated touch. Nobody has yet judged the feel by hand."

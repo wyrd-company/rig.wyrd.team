@@ -1,0 +1,264 @@
+{
+  "cabin": {
+    "pictures": 5
+  },
+  "events": {
+    "markers": [
+      [
+        [
+          "← GitHub",
+          "true"
+        ],
+        [
+          "4",
+          "false"
+        ],
+        [
+          "5",
+          "false"
+        ],
+        [
+          "2",
+          "false"
+        ],
+        [
+          "3",
+          "false"
+        ]
+      ],
+      [
+        [
+          "← GitHub",
+          "false"
+        ],
+        [
+          "4",
+          "false"
+        ],
+        [
+          "5",
+          "false"
+        ],
+        [
+          "2",
+          "true"
+        ],
+        [
+          "3",
+          "false"
+        ]
+      ],
+      [
+        [
+          "← GitHub",
+          "false"
+        ],
+        [
+          "4",
+          "false"
+        ],
+        [
+          "5",
+          "false"
+        ],
+        [
+          "2",
+          "false"
+        ],
+        [
+          "3",
+          "true"
+        ]
+      ],
+      [
+        [
+          "← GitHub",
+          "false"
+        ],
+        [
+          "4",
+          "true"
+        ],
+        [
+          "5",
+          "false"
+        ],
+        [
+          "2",
+          "false"
+        ],
+        [
+          "3",
+          "false"
+        ]
+      ],
+      [
+        [
+          "← GitHub",
+          "false"
+        ],
+        [
+          "4",
+          "false"
+        ],
+        [
+          "5",
+          "true"
+        ],
+        [
+          "2",
+          "false"
+        ],
+        [
+          "3",
+          "false"
+        ]
+      ]
+    ]
+  },
+  "crowded-and-sheet": {
+    "selected": "gh",
+    "before": {
+      "pictureY": -214.4600067138672,
+      "tagY": 240.13460479999995,
+      "scale": 0.5,
+      "sheet": 363
+    },
+    "after": {
+      "pictureY": -304.4599914550781,
+      "tagY": 150.13460479999992,
+      "scale": 0.5,
+      "sheet": 543
+    },
+    "url": "/proof/?view=bench&part=tool%3Agh"
+  },
+  "landscape-reading": {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  },
+  "desktop-replacement": [
+    {
+      "name": "ground",
+      "reason": "refused",
+      "path": "/proof/?view=ground",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    },
+    {
+      "name": "xolotl",
+      "reason": "refused",
+      "path": "/proof/parts/xolotl/",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    },
+    {
+      "name": "cabin",
+      "reason": "refused",
+      "path": "/proof/?view=cabin",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    },
+    {
+      "name": "ground",
+      "reason": "lost",
+      "path": "/proof/?view=ground",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    },
+    {
+      "name": "xolotl",
+      "reason": "lost",
+      "path": "/proof/parts/xolotl/",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    },
+    {
+      "name": "cabin",
+      "reason": "lost",
+      "path": "/proof/?view=cabin",
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    }
+  ],
+  "physical-check-page": {
+    "seeks": 7,
+    "decodes": 4,
+    "orientations": [
+      {
+        "width": 390,
+        "height": 844,
+        "mode": "phone"
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "mode": "reading"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "mode": "phone"
+      }
+    ]
+  },
+  "larger-phone-check": [
+    {
+      "key": "cabins",
+      "width": 1170,
+      "bytes": 149720,
+      "ms": 37.2
+    }
+  ],
+  "selected-plate-replacement": {
+    "address": "/proof/parts/xolotl/",
+    "scrollBeforeAndAfter": 800,
+    "plate": "Xolotl"
+  },
+  "climb-transfer": {
+    "total": 904548,
+    "views": [
+      {
+        "view": "ground",
+        "bytes": 148299
+      },
+      {
+        "view": "legs",
+        "bytes": 54307
+      },
+      {
+        "view": "cabins",
+        "bytes": 95218
+      },
+      {
+        "view": "bench",
+        "bytes": 94696
+      },
+      {
+        "view": "mast",
+        "bytes": 79008
+      },
+      {
+        "view": "Frame",
+        "bytes": 92154
+      },
+      {
+        "view": "Own",
+        "bytes": 77085
+      },
+      {
+        "view": "Prove",
+        "bytes": 90041
+      },
+      {
+        "view": "Review",
+        "bytes": 96094
+      },
+      {
+        "view": "Merge",
+        "bytes": 77646
+      }
+    ]
+  }
+}

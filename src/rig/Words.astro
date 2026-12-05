@@ -1,0 +1,222 @@
+---
+// The only template that renders a plate, a place or a route. Its article is
+// what the navigator takes from a fetched page and moves into the Rig, so
+// everything a visitor needs to go on from it is inside it, its neighbour
+// links included. Every address in it comes from the routes the Rig was
+// loaded at: the site's at the root, the navigation spike's under /spike.
+import type { Rig } from "./content.ts";
+import { passages } from "./content.ts";
+import { stepId, LEVELS, LANDINGS } from "./routes.ts";
+import { BUILD } from "./build.ts";
+import type { Still } from "./site.ts";
+import Stills from "./Stills.astro";
+import { mayLink, sourceNamed } from "./links.ts";
+
+type Props = {
+  rig: Rig;
+  type: "part" | "level" | "landing" | "wire" | "ground" | "manifest";
+  slug: string;
+  address: string;
+  /** The site's pages give each of the new cabin's steps its own picture. */
+  stepStills?: Still[][];
+};
+const { rig, type, slug, address, stepStills } = Astro.props;
+const { addressOf } = rig.routes;
+const scope = `${type}-${slug}`;
+const headingId = `${scope}-heading`;
+const { parts, places, wires, site, links } = rig;
+// A plate's source row names a repository and a revision. It is a link to the
+// repository only where `links.yml` marks that source public; otherwise it is
+// those words alone, with no address in the page.
+const sourceLink = (row: string) => {
+  const source = sourceNamed(links, row.split(" · ")[0]);
+  return source && source.public ? source.prefix : null;
+};
+
+const place = type === "level" || type === "landing" || type === "ground" ? places[slug] : null;
+const partSlug = type === "part" ? slug : type === "landing" ? place!.part! : null;
+const part = partSlug ? parts[partSlug] : null;
+const wire = type === "wire" ? wires[slug] : null;
+
+// Neighbours: the level it is on, what carries it, what it speaks to, and the
+// stops either side on the climb.
+type Link = { href: string; text: string; key: string };
+// A control's label may be a pattern with a name's place in braces.
+const fill = (pattern: string, names: Record<string, string | undefined>) =>
+  pattern.replace(/\{(\w+)\}/g, (_, key) => names[key] ?? "");
+const climbNames = ["ground", ...LEVELS, ...LANDINGS].map((s) => places[s]?.rig_name);
+const neighbours: Link[] = [];
+const add = (href: string, text: string, key: string) => {
+  if (href !== address && !neighbours.some((n) => n.href === href)) neighbours.push({ href, text, key });
+};
+if (part && partSlug) {
+  const level = rig.levelByNumber[part.level];
+  if (level && type === "part") add(addressOf({ level }), fill(site.controls.on_level.label, places[level]), `level-${level}`);
+  if (part.on) add(rig.partAddress(part.on), fill(site.controls.carried_by.label, { name: parts[part.on].name }), `on-${part.on}`);
+  for (const s of part.speaks_to ?? []) add(rig.thingAddress(s), rig.thingName(s), s);
+  for (const n of part.page?.neighbours ?? []) add(rig.thingAddress(n.slug), n.label, `page-${n.slug}`);
+}
+if (wire) for (const s of wire.steps) if (s.at !== "visitor") add(rig.partAddress(s.at), s.title, s.at);
+if (type === "ground") {
+  for (const level of LEVELS) add(addressOf({ level }), fill(site.controls.on_level.label, places[level]), level);
+  for (const w of rig.wireList) add(addressOf({ wire: w.id }), w.data.title, w.id);
+  add(addressOf({ manifest: true }), site.manifest.title, "manifest");
+}
+if (place) {
+  const climb = rig.routes.climb;
+  const i = climb.indexOf(address);
+  if (i > 0) add(climb[i - 1], fill(site.controls.climb_down.label, { name: climbNames[i - 1] }), "down");
+  if (i >= 0 && i < climb.length - 1) add(climb[i + 1], fill(site.controls.climb_up.label, { name: climbNames[i + 1] }), "up");
+}
+if (type === "manifest") add(addressOf({ ground: true }), site.controls.return_to_ground.label, "ground");
+const title = type === "manifest" ? site.manifest.title
+  : type === "ground" ? site.arrive.title
+  : part?.name ?? place?.rig_name ?? wire?.title ?? slug;
+
+// The manifest: every part, grouped by level, as links.
+const levelGroups = type === "manifest"
+  ? [...LEVELS.map((l) => ({ key: places[l].number!, name: `${places[l].rig_name} · ${places[l].stack_name}` })), { key: "horizon", name: "Horizon" }]
+      .map((g) => ({ ...g, parts: rig.partList.filter((p) => p.data.level === g.key).map((p) => ({ slug: p.id, name: p.data.name, kicker: p.data.kicker })) }))
+  : [];
+---
+<article
+  class="words"
+  data-words
+  data-address={address}
+  data-build={BUILD}
+  data-type={type}
+  data-title={title}
+  aria-labelledby={headingId}
+>
+  {type === "ground" && (
+    <header>
+      <p class="kicker">{site.arrive.kicker}</p>
+      <h1 id={headingId} tabindex="-1">{site.arrive.title}</h1>
+      <p class="sentence">{site.arrive.sentence}</p>
+    </header>
+  )}
+  {type === "manifest" && (
+    <header>
+      <h1 id={headingId} tabindex="-1">{site.manifest.title}</h1>
+      <p class="sentence">{site.manifest.sentence}</p>
+    </header>
+  )}
+  {levelGroups.map((g) => (
+    <section aria-labelledby={`${scope}-${g.key}`}>
+      <h2 id={`${scope}-${g.key}`} class="label">{g.name}</h2>
+      <ul class="manifest-list">
+        {g.parts.map((p) => <li><a id={`${scope}-p-${p.slug}`} href={rig.partAddress(p.slug)}>{p.name}</a></li>)}
+      </ul>
+    </section>
+  ))}
+  {place && type !== "ground" && (
+    <header>
+      <p class="kicker">{place.number ? `Level ${place.number} · ${place.altitude}` : `Landing · ${place.altitude}`}</p>
+      <h1 id={headingId} tabindex="-1">{place.rig_name}{place.stack_name && <span class="stack-name"> · {place.stack_name}</span>}</h1>
+      <p class="sentence">{place.sentence}</p>
+      {place.who_acts && (
+        <dl class="rows">
+          <dt>Who acts</dt><dd>{place.who_acts}</dd>
+          <dt>Leaves behind</dt><dd>{place.leaves_behind}</dd>
+        </dl>
+      )}
+    </header>
+  )}
+  {place && place.callouts.length > 0 && (
+    <section aria-labelledby={`${scope}-callouts`}>
+      <h2 id={`${scope}-callouts`} class="label">On this level</h2>
+      <ul class="callout-list" data-callout-list>
+        {place.callouts.map((c) => (
+          <li>
+            <a id={`${scope}-c-${c.part}`} href={rig.partAddress(c.part)} data-part={c.part}>{c.label ?? parts[c.part].name}</a>
+            <span class="caption">{c.line}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+  {part && partSlug && (
+    <section class="plate" aria-labelledby={place ? undefined : headingId}>
+      <p class="kicker">{part.kicker}</p>
+      {place ? <h2 class="plate-name">{part.name}</h2> : <h1 id={headingId} tabindex="-1">{part.name}</h1>}
+      <p class="sentence">{part.sentence}</p>
+      <dl class="rows">
+        {part.what_it_is && (<><dt>What it is</dt><dd>{part.what_it_is}</dd></>)}
+        <dt>Carried by</dt><dd>{part.carried_by}</dd>
+        {part.wired_to && (<><dt>Wired to</dt><dd>{part.wired_to}</dd></>)}
+        <dt>Source</dt>
+        <dd>
+          <ul class="sources">
+            {part.source_repo.map((r) => <li>{sourceLink(r) ? <a href={sourceLink(r)}>{r}</a> : r}</li>)}
+            {passages(part.source, rig.routes).map((p, i) => (
+              <li>{p.address ? <a id={`${scope}-src-${i}`} href={p.address}>{p.text}</a> : p.text}</li>
+            ))}
+            {part.docs && mayLink(links, part.docs) && <li><a href={part.docs}>Documentation</a></li>}
+          </ul>
+        </dd>
+      </dl>
+      {part.steps && (
+        <ol class="steps">
+          {part.steps.map((s, i) => (
+            <li id={stepId(i + 1)}>
+              <a id={`${scope}-s-${i + 1}`} href={addressOf({ part: partSlug, kind: part.kind }, stepId(i + 1))}>{s.title}</a> <span>{s.line}</span>
+              {stepStills?.[i] && <Stills stills={stepStills[i]} alt={`${part.name} at ${s.title}`} small />}
+            </li>
+          ))}
+        </ol>
+      )}
+      {part.page && (
+        <section class="longer" aria-labelledby={`${scope}-page`}>
+          <p class="kicker">{part.page.kicker}</p>
+          <h2 id={`${scope}-page`}>{part.page.heading}</h2>
+          {part.page.body.split(/\n\s*\n/).map((para) => <p>{para}</p>)}
+          <ul class="sources">
+            {part.page.foundation.map((f, i) => {
+              const [p] = passages(f.source, rig.routes);
+              return <li><a id={`${scope}-f-${i}`} href={p.address!}>{f.label}</a></li>;
+            })}
+          </ul>
+        </section>
+      )}
+    </section>
+  )}
+  {wire && (
+    <header>
+      <p class="kicker">{wire.name} wire</p>
+      <h1 id={headingId} tabindex="-1">{wire.title}</h1>
+      <p class="sentence">{wire.sentence}</p>
+    </header>
+  )}
+  {wire && (
+    <ol class="steps">
+      {wire.steps.map((s, i) => (
+        <li id={stepId(i + 1)}>
+          <a id={`${scope}-s-${i + 1}`} href={addressOf({ wire: slug }, stepId(i + 1))} class="step-link">
+            <span class="step-number" aria-hidden="true">{i + 1}</span>
+            <span class="step-title">{s.title}</span>
+          </a>
+          <p>{s.line}</p>
+          {s.at !== "visitor" && <a id={`${scope}-p-${i + 1}`} class="step-part" href={rig.partAddress(s.at)}>{site.controls.open_plate.label}: {parts[s.at].name}</a>}
+        </li>
+      ))}
+    </ol>
+  )}
+  {wire?.gap && (
+    <p class="gap"><strong>{wire.gap.label}</strong> {wire.gap.line}</p>
+  )}
+  {wire?.table && (
+    <table class="table">
+      {wire.table_headings && <caption>{wire.table_headings.caption}</caption>}
+      <thead><tr><th scope="col">{wire.table_headings?.repository ?? "Repository"}</th><th scope="col">{wire.table_headings?.action ?? "Action"}</th></tr></thead>
+      <tbody>{wire.table.map((r) => <tr><th scope="row">{r.repository}</th><td>{r.action}</td></tr>)}</tbody>
+    </table>
+  )}
+  {neighbours.length > 0 && (
+    <nav class="neighbours" aria-label={`Neighbours of ${title}`}>
+      <ul>
+        {neighbours.map((n) => <li><a id={`${scope}-n-${n.key}`} href={n.href}>{n.text}</a></li>)}
+      </ul>
+    </nav>
+  )}
+  <p class="survey">{site.states.survey_date.text}</p>
+</article>

@@ -1,0 +1,416 @@
+# What carries each part (`on`) and what its `wired_to` sentence names
+# (`speaks_to`), as data. The copy in design/copy/copy.yml has neither, so
+# they are written here by hand and merged into src/content/rig/parts.yml by
+# scripts/copy-to-collections.mjs.
+#
+# `on` follows each plate's `carried_by` sentence, and where that sentence
+# names a level and no part, the concept in docs/concepts/. It is checked
+# against the table of kinds in src/rig/kinds.ts and for cycles.
+#
+#   on: <slug>      the part that carries it
+#   on: null        nothing on the Rig carries it: a leg, the keel, a light on
+#                   the horizon, or a mark spread across many parts
+#   also_on: [...]  the other parts that carry one of it, where the notes put
+#                   it on several: the Arcane agent on each worker leg
+#   on_unknown: ..  the notes do not say what carries it. Nothing is invented;
+#                   the sentence says what the notes do say
+#   reaches: <slug> for a light on the horizon: the part its line reaches,
+#                   which is the part `shotFor` shows the light from
+#
+# A part that is one of a set stands on the set: a crate on the crates, a key
+# on the identity keys, a pennant on the instruction pennants.
+#
+# `speaks_to` follows each plate's `wired_to` sentence and lists only the
+# parts and wires it names by name. It is written for 18 parts so far.
+
+# Level 01 · Legs and keel
+leg-01-infra:
+  on: null
+leg-02-worker:
+  on: null
+leg-03-postgres:
+  on: null
+leg-04-menagerie:
+  on: null
+leg-05-workstation:
+  on: null
+swarm-manager:
+  on: leg-01-infra
+caddy-gate:
+  on: leg-01-infra
+pocket-id:
+  on: leg-01-infra
+wyrwood-controller:
+  on: leg-01-infra
+actions-runner:
+  on: leg-01-infra
+nats:
+  on: leg-02-worker
+  speaks_to: [nats-trunk, trowel-pod, xolotl, clickhouse, trowel-dish, events, model-exchanges]
+trowel-pod:
+  on: leg-02-worker
+  speaks_to: [horizon-github, nats-trunk, events]
+deck-pod:
+  on: leg-02-worker
+seek-pod:
+  on: leg-02-worker
+clickhouse:
+  on: leg-02-worker
+otel-gateway:
+  on: leg-02-worker
+grafana:
+  on: leg-02-worker
+postgresql:
+  on: leg-03-postgres
+# The plates of legs 02 and 04 each name it. Whether the data role,
+# leg 03, is one of the notes' workers is not said.
+arcane-agent:
+  on: leg-02-worker
+  also_on: [leg-04-menagerie]
+# As the Arcane agent.
+docker-socket-proxy:
+  on: leg-02-worker
+  also_on: [leg-04-menagerie]
+wyrwood-agent:
+  on_unknown: "The notes put a Wyrwood agent on Docker hosts and name none of them."
+menagerie-pod:
+  on: leg-05-workstation
+docker-agent-project:
+  on: leg-05-workstation
+# One foot to each leg.
+feet:
+  on: leg-01-infra
+  also_on: [leg-02-worker, leg-03-postgres, leg-04-menagerie, leg-05-workstation]
+keel:
+  on: null
+# Stencilled across the parts of levels 01 and 02: no one part carries it.
+owner-marks:
+  on: null
+openbao-vault:
+  on: keel
+nats-trunk:
+  on: keel
+  speaks_to: [trowel-pod, xolotl, clickhouse, trowel-dish, events, model-exchanges]
+xolotl:
+  on: leg-01-infra
+
+# The horizon
+horizon-github:
+  on: null
+  reaches: trowel-pod
+  speaks_to: [trowel-pod, actions-runner, git-shim, gh-shim, events]
+horizon-models:
+  on: null
+  reaches: xolotl
+  speaks_to: [xolotl, model-exchanges]
+horizon-discord:
+  on: null
+  reaches: deck-pod
+  speaks_to: [deck-pod, deck-horn, t3-code]
+horizon-registry:
+  on: null
+  reaches: new-cabin
+  speaks_to: [registry-line, new-cabin]
+horizon-r2:
+  on: null
+  reaches: awscli
+  speaks_to: [awscli, rack-evidence-publishing]
+
+# Level 02 · Cabins
+overlay-deck:
+  on: keel
+cabin-rack:
+  on: overlay-deck
+cabin:
+  on: cabin-rack
+  speaks_to: [caddy-door, wyrwood-roots, trowel-dish, ingress, credentials, events, model-exchanges, telemetry, skills]
+new-cabin:
+  on: menagerie-crane
+  speaks_to: [registry-line, toha-template, menagerie-crane, cabin-shell, crates]
+cabin-shell:
+  on: cabin
+configuration-owners:
+  on: cabin
+# Runs from the registry's light and is made fast at the new cabin.
+registry-line:
+  on: new-cabin
+crates:
+  on: cabin
+  speaks_to: [t3-code, dagu, menagerie-backup]
+menagerie-backup:
+  on: crates
+identity-keys:
+  on: cabin
+  speaks_to: [credentials, wyrwood-roots, git-shim, gh-shim, dagu]
+wyrwood-roots:
+  on: cabin
+telemetry-loose-end:
+  on: cabin
+menagerie-crane:
+  on: leg-04-menagerie
+  speaks_to: [toha-template, new-cabin, wyrwood, xolotl, menagerie-backup, credentials]
+toha-template:
+  on: menagerie-crane
+  speaks_to: [new-cabin]
+# The tree rises from the OpenBao vault; its controller is a pod of its own
+# on leg 01.
+wyrwood:
+  on: openbao-vault
+  speaks_to: [openbao-vault, menagerie-crane, wyrwood-roots]
+group-setup-access:
+  on: cabin
+group-agent-sessions:
+  on: cabin
+group-workflows-events:
+  on: cabin
+group-toolchains:
+  on: cabin
+group-docker:
+  on: cabin
+group-local-build:
+  on: cabin
+ansible-feature:
+  on: group-setup-access
+chezmoi:
+  on: group-setup-access
+sshd:
+  on: group-setup-access
+caddy-door:
+  on: group-setup-access
+caddy-header-auth:
+  on: group-setup-access
+t3-code:
+  on: group-agent-sessions
+codex-cli:
+  on: group-agent-sessions
+claude-code-cli:
+  on: group-agent-sessions
+grok-cli:
+  on: group-agent-sessions
+antigravity-cli:
+  on: group-agent-sessions
+pi:
+  on: group-agent-sessions
+dagu:
+  on: group-workflows-events
+  speaks_to: [caddy-door, trowel-dish, t3-code, events]
+vector:
+  on: group-workflows-events
+otel-collector:
+  on: group-workflows-events
+trowel-dish:
+  on: group-workflows-events
+  speaks_to: [nats-trunk, dagu, events]
+homebrew-feature:
+  on: group-toolchains
+node-feature:
+  on: group-toolchains
+optional-toolchains:
+  on: group-toolchains
+docker-in-docker:
+  on: group-docker
+docker-outside-of-docker:
+  on: group-docker
+local-build-feature:
+  on: group-local-build
+crate-workspace:
+  on: crates
+crate-state:
+  on: crates
+crate-shared-mounts:
+  on: crates
+crate-repos:
+  on: crates
+key-operator:
+  on: identity-keys
+key-harness-app:
+  on: identity-keys
+key-automation-app:
+  on: identity-keys
+
+# Level 03 · Workbench
+bench-deck:
+  on: cabin-rack
+hoist-homebrew:
+  on: bench-deck
+hoist-npm:
+  on: bench-deck
+hoist-uv:
+  on: bench-deck
+hoist-vendor-script:
+  on: bench-deck
+rack-plan-build-release:
+  on: bench-deck
+rack-agents-search-comms:
+  on: bench-deck
+rack-evidence-publishing:
+  on: bench-deck
+rack-shell-data-infra:
+  on: bench-deck
+rack-workspace-commands:
+  on: bench-deck
+beholder:
+  on: rack-plan-build-release
+boat:
+  on: rack-plan-build-release
+deck-horn:
+  on: rack-agents-search-comms
+seek-light:
+  on: rack-agents-search-comms
+gh:
+  on: rack-plan-build-release
+gitpr:
+  on: rack-plan-build-release
+intentional:
+  on: rack-plan-build-release
+kanban-md:
+  on: rack-plan-build-release
+lefthook:
+  on: rack-plan-build-release
+pipx:
+  on: rack-plan-build-release
+prettier:
+  on: rack-plan-build-release
+rumdl:
+  on: rack-plan-build-release
+go-task:
+  on: rack-plan-build-release
+toha:
+  on: rack-plan-build-release
+uv:
+  on: rack-plan-build-release
+ntfy:
+  on: rack-agents-search-comms
+opencode:
+  on: rack-agents-search-comms
+skate:
+  on: rack-agents-search-comms
+agent-browser:
+  on: rack-agents-search-comms
+mnemonic-mcp:
+  on: rack-agents-search-comms
+t3c:
+  on: rack-agents-search-comms
+discli:
+  on: rack-agents-search-comms
+agent-svgtools:
+  on: rack-evidence-publishing
+awscli:
+  on: rack-evidence-publishing
+freeze:
+  on: rack-evidence-publishing
+gifsicle:
+  on: rack-evidence-publishing
+glow:
+  on: rack-evidence-publishing
+imagemagick:
+  on: rack-evidence-publishing
+vhs:
+  on: rack-evidence-publishing
+postplan:
+  on: rack-evidence-publishing
+dotenvx:
+  on: rack-shell-data-infra
+envconsul:
+  on: rack-shell-data-infra
+gum:
+  on: rack-shell-data-infra
+jq:
+  on: rack-shell-data-infra
+bao:
+  on: rack-shell-data-infra
+otel-cli:
+  on: rack-shell-data-infra
+ripgrep:
+  on: rack-shell-data-infra
+usql:
+  on: rack-shell-data-infra
+yq:
+  on: rack-shell-data-infra
+zellij:
+  on: rack-shell-data-infra
+git-shim:
+  on: rack-workspace-commands
+gh-shim:
+  on: rack-workspace-commands
+ledger:
+  on: rack-workspace-commands
+skills-sync:
+  on: rack-workspace-commands
+gh-download:
+  on: gh
+gh-poi:
+  on: gh
+gh-pr-review:
+  on: gh
+gh-stack:
+  on: gh
+gh-vault-agent-app-token:
+  on: gh
+
+# Level 04 · Rigging
+mast:
+  on: bench-deck
+lantern-lines:
+  on: skills-repository
+workspace-overlay:
+  on: lantern-lines
+project-overlays:
+  on: lantern-lines
+skills-repository:
+  on: mast
+plumb-line:
+  on: landing-review
+kaizen-locker:
+  on: mast
+# Figures on the five landings and inside the cabins.
+operators-and-agents:
+  on: landing-frame
+  also_on: [landing-own, landing-prove, landing-review, landing-merge, cabin]
+instruction-pennants:
+  on: mast
+landing-frame:
+  on: mast
+landing-own:
+  on: mast
+landing-prove:
+  on: mast
+landing-review:
+  on: mast
+  speaks_to: [plumb-line, lantern-review, lantern-standards, gh-pr-review, gitpr]
+landing-merge:
+  on: mast
+lantern-designing:
+  on: lantern-lines
+lantern-task-authoring:
+  on: lantern-lines
+lantern-task-ownership:
+  on: lantern-lines
+lantern-epic-planning:
+  on: lantern-lines
+lantern-epic-orchestration:
+  on: lantern-lines
+lantern-executing:
+  on: lantern-lines
+lantern-boat:
+  on: lantern-lines
+lantern-public-assets:
+  on: lantern-lines
+lantern-review:
+  on: lantern-lines
+lantern-standards:
+  on: lantern-lines
+lantern-upstream:
+  on: lantern-lines
+lantern-reporting:
+  on: lantern-lines
+lantern-contact:
+  on: lantern-lines
+pennant-core:
+  on: instruction-pennants
+pennant-harness:
+  on: instruction-pennants
+pennant-workspace:
+  on: instruction-pennants
+pennant-repository:
+  on: instruction-pennants

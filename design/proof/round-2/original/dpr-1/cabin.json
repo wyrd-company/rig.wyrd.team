@@ -1,0 +1,67 @@
+{
+  "boxes": [
+    {
+      "name": "altimeter",
+      "left": 54.71875,
+      "top": 144,
+      "width": 223,
+      "height": 220
+    },
+    {
+      "name": "Base image",
+      "left": 274,
+      "top": 396,
+      "width": 131.8125,
+      "height": 36
+    },
+    {
+      "name": "s6-overlay",
+      "left": 274,
+      "top": 442,
+      "width": 131.8125,
+      "height": 36
+    },
+    {
+      "name": "ansible-setup",
+      "left": 274,
+      "top": 488,
+      "width": 164.75,
+      "height": 36
+    },
+    {
+      "name": "T3 Code",
+      "left": 1257,
+      "top": 463,
+      "width": 98.875,
+      "height": 36
+    },
+    {
+      "name": "Dagu",
+      "left": 1290,
+      "top": 417,
+      "width": 65.921875,
+      "height": 36
+    },
+    {
+      "name": "Persistent crates",
+      "left": 1147,
+      "top": 621,
+      "width": 208.671875,
+      "height": 36
+    },
+    {
+      "name": "caption",
+      "left": 54.71875,
+      "top": 521.09375,
+      "width": 510,
+      "height": 278.90625
+    }
+  ],
+  "frame": {
+    "calls": 88,
+    "triangles": 79640,
+    "dpr": 1,
+    "width": 1440,
+    "height": 900
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "keyboard": "Native wheel, Enter on Xolotl, selected address, heading focus, Escape, scroll restoration, trigger focus and browser Forward/Back passed.",
+  "pointer": "Clicked the painted Xolotl muzzle in the canvas, dispatched drag and arrow inputs, selected and restored leg 02, stepped the five stops, switched pixel density, filtered the manifest and opened the rack.",
+  "touch": "Chromium emulated touch opened a level and part and returned through the plate. No physical touchscreen was used.",
+  "fallback": "Both viewports returned identical plate innerText with JavaScript disabled and a decoded still. Reduced-motion trace started fully lit and kept the chosen step.",
+  "webgl": "Forced WebGL context creation failure retained the same HTML plate and the still."
+}

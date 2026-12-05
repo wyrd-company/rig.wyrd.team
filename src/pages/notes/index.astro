@@ -1,0 +1,9 @@
+---
+// The notes' own front page, docs/foundation/README.md.
+import Note from "../../rig/Note.astro";
+import { getEntry } from "astro:content";
+
+const note = (await getEntry("notes", "readme"))!;
+const site = await getEntry("interface", "site");
+---
+<Note note={note} survey={site!.data.states.survey_date.text} />

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "landscape",
+  "from": "cabins",
+  "cam": {
+   "pos": [
+    70.2,
+    45,
+    -74.3
+   ],
+   "tgt": [
+    10.2,
+    30.5,
+    8.7
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "crane",
+   "toha",
+   "hero:top",
+   "treeTop",
+   "xolotlTop",
+   "cab0:roof"
+  ]
+ }
+]

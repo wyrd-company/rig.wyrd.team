@@ -1,0 +1,20 @@
+{
+  "780": {
+    "pictures": 35,
+    "total": 2143240,
+    "largest": 101080,
+    "over": []
+  },
+  "1170": {
+    "pictures": 35,
+    "total": 3527300,
+    "largest": 166182,
+    "over": [
+      "part-treeTop"
+    ]
+  },
+  "flight": {
+    "bytes": 904498,
+    "candidateLimit": 200000
+  }
+}

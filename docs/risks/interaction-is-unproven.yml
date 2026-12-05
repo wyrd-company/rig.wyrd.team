@@ -1,0 +1,24 @@
+$schema: https://refinery.systems/ontology/risk
+slug: interaction-is-unproven
+title: The Rig's interaction is described and not proven
+description: >-
+  Climbing by native scroll, looking round, selecting a part, leaving a view,
+  tracing a wire and climbing the mast's landings all work in the spike
+  `rig-in-the-browser`, by pointer, keyboard and emulated touch, with focus
+  restored and the browser's Back and Forward working. They have been
+  exercised by scripts and by the design lead in a headless browser. Nobody
+  has yet used them by hand on a trackpad, where the feel of the climb is
+  decided.
+categories:
+  - technical
+  - project
+likelihood: 2
+impact: 4
+response-strategy: mitigate
+response: >-
+  The operator climbs the proof by hand on his laptop and says where it fights
+  him. The interaction then lands as one feature document for each view.
+  Moving between generated pages (history, focus, failure, a stage replaced
+  mid-visit) is designed in `content-and-pages` and is proven by the spike
+  `navigation-end-to-end` before a build is planned.
+status: open

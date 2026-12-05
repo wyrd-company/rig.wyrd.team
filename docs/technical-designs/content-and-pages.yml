@@ -1,0 +1,539 @@
+$schema: https://refinery.systems/ontology/technical-design
+relationships:
+  mitigates:
+    - the-rig-hides-the-words
+    - the-site-drifts-from-the-stack
+    - private-material-reaches-a-public-site
+    - first-paint-waits-for-the-rig
+  related-to:
+    - the-scene
+    - frames
+  assumes:
+    - cloudflare-pages-hosts-the-site
+objective: >-
+  Every level, landing, wire and part of the Rig has one address whose page
+  carries its words as HTML, generated from one parts list. The Rig, drawn
+  live or from frames, opens on any of those pages and reads its words from
+  them, so the site has one copy of every sentence. Moving between addresses
+  inside the Rig behaves as the browser does: links are links, Back and
+  Forward restore what was on screen, and a selection that fails leaves the
+  visitor somewhere that works.
+background:
+  current-design: >-
+    The words exist in `design/copy/copy.yml`: 173 plates, four levels, five
+    landings, six wires, one longer reading page (Xolotl's) and the
+    interface's own text, each sentence naming the passage of
+    `docs/foundation/` it rests on. `design/copy/check.mjs` checks the
+    file's limits and sources. The proof in `src/proof/` serves one part's
+    page, `/proof/parts/xolotl/`, with its plate written by hand into
+    `Proof.astro`, and keeps the names of its other parts in three script
+    modules. The repository builds with `pnpm build`, which the deployment
+    action calls directly.
+  problems:
+    - The proof's names and words are typed into its scripts, apart from the parts list, so the two can disagree.
+    - One part has a page. A page for each part cannot be written by hand.
+    - The foundation notes, which are the site's reading layer, are not published, and they link to each other as files.
+    - The proof's navigation is written for one part's page. Its history, focus and failure handling have not met a second kind of address.
+    - Nothing but `astro build` runs before a deployment, so a check or a generated file that a build needs has nowhere to run.
+design-challenges:
+  one-copy-of-every-sentence: >-
+    A plate is read in three places: on its part's own page, in the panel the
+    Rig opens when the part is selected, and on a phone's sheet. If each
+    place renders the words itself, three templates drift. The design renders
+    the words once, as the static page, and the Rig takes them from that
+    page.
+  navigation-without-reloading-the-scene: >-
+    Each address is a real page, and moving between pages by a full load
+    would rebuild the scene on every selection. The Rig moves between
+    addresses itself and keeps the scene alive, while every address still
+    works when opened directly or with script off.
+  a-selection-can-fail-or-be-overtaken: >-
+    A page fetched for a selection can be missing, can arrive after the
+    visitor has chosen something else, or can come from a newer deployment
+    than the one the open tab was built from. Each has one defined outcome,
+    and none leaves the address, the words and the picture disagreeing.
+  a-refresh-is-one-piece-of-work: >-
+    When the stack changes, the survey is re-run and the parts list
+    regenerated. Nothing else may need a hand edit for a new pod, tool or
+    skill to appear with its page, its callout and its place in the manifest.
+proposed-design:
+  high-level-overview: >-
+    The site is a static Astro build. Its content is four collections under
+    `src/content/rig/` and the foundation notes under `docs/foundation/`.
+    Astro generates one page for each address from those collections. Each
+    Rig page holds the words for its thing inside one marked element, the
+    frame `frames` assigns to that address, and the Rig's element, which
+    takes over the frame when it can. One object in the Rig, the navigator,
+    owns the address bar: it fetches the next page, takes its words from the
+    marked element, and writes history. One command, `pnpm build`, runs the
+    content check, obtains the frames, builds the pages and checks what was
+    built; the deployment runs that command and nothing else.
+  content: |
+    The words in `design/copy/copy.yml` move to `src/content/rig/` as four
+    YAML files, one for each collection, loaded by Astro's content layer and
+    validated by the schemas in `src/content.config.ts`. That file is the
+    definition of the parts list's shape. Every field the accepted copy has
+    is carried; none is dropped in the move.
+
+    ```ts
+    // src/content/rig/parts.yml — keyed by slug
+    type Part = {
+      level: "01" | "02" | "03" | "04" | "horizon";
+      kind: "leg" | "pod" | "landmark" | "structure" | "group" | "module"
+          | "crate" | "key" | "hoist" | "rack" | "tool" | "extension"
+          | "landing" | "lantern" | "pennant" | "light";
+      kicker: string;
+      name: string;            // unique across parts
+      sentence: string;        // <= 26 words
+      what_it_is?: string;     // <= 16 words; left out where the notes are silent
+      carried_by: string;      // <= 16 words
+      wired_to?: string;       // <= 16 words; the sentence a visitor reads
+      speaks_to?: string[];    // the parts and wires that sentence names, as slugs
+      source_repo: string[];   // "<Repository> · <short revision>", main one first
+      source: string;          // "docs/foundation/<note>.md#<heading>; ..."
+      on: string | null;       // the part that carries it; null only where its kind allows
+      also_on?: string[];      // the other parts that carry one of it, where it stands on several
+      on_unknown?: string;     // in place of `on`, where the notes do not say what carries it
+      reaches?: string;        // for a light on the horizon: the part its line reaches
+      docs?: string;           // a wyrd.foo address, where the product has documentation
+      steps?: Step[];          // the new cabin's five steps of opening
+      page?: {                 // a longer reading page; Xolotl has one
+        kicker: string;        // its own, which may say more than the plate's
+        heading: string;
+        body: string;          // Markdown paragraphs
+        neighbours: { slug: string; label: string }[];   // parts and wires, each with its link's text
+        foundation: { label: string; source: string }[];
+        source: string;
+      };
+    };
+
+    // src/content/rig/places.yml — the ground, the levels and the landings, keyed by slug
+    type Place = {
+      kind: "ground" | "level" | "landing";
+      number?: string; rig_name: string; stack_name?: string; altitude: string;
+      who_acts?: string; leaves_behind?: string;
+      sentence: string; sentence_short: string;
+      part?: string;           // a landing names the part whose plate its page also carries
+      callouts: Callout[];     // at most seven
+      source: string;
+    };
+    type Callout = {
+      part: string;            // the part the callout selects
+      label?: string;          // only where the callout says more than the part's name
+      line: string;            // the caption under the name
+      source: string;
+    };
+
+    // src/content/rig/wires.yml — keyed by slug
+    type Wire = {
+      name: string; title: string; sentence: string; source: string;
+      steps: (Step & { at: string })[];   // a part's slug, or the literal "visitor"
+      gap?: Callout;           // the one drawn gap: telemetry's "Not connected", at the loose end
+      table?: { repository: string; action: string; source: string }[];
+      table_headings?: { caption: string; repository: string; action: string; source: string };
+    };
+    type Step = { title: string; line: string; source: string };
+
+    // src/content/rig/interface.yml — one entry, under the key `site`
+    type Interface = { page; arrive; manifest; controls; states; not_found; survey };
+    ```
+
+    A control's label may be a pattern, with the place of a name marked
+    in braces: `Carried by {name}`, `Climb up: {name}`. The schema lists
+    the names each pattern may use and the check fails on any other. The
+    two climb links take the `rig_name` of the place they lead to, not
+    its two names joined, so the link stays short. The ground is a place
+    like a level, with no callouts.
+
+    A callout's text is its `label`, or its part's `name` where it has none.
+    Legs carry labels ("Leg 01 · Core services") and the rigging's
+    callout for the five landings is labelled "The landings". `visitor` is
+    the one step that is not a part: it has no plate and no address, and
+    the content check accepts it by name. `speaks_to` is what the page's
+    neighbour links, the manifest and the scene's checks read; `wired_to`
+    is prose and no program parses it. `interface.yml` holds one entry
+    under an explicit key because Astro's file loader reads a bare map as
+    one entry for each of its keys. The survey's date and the seven source
+    revisions are the `survey` block of that entry, read by every page.
+
+    The new cabin's five steps of opening are its `steps`.
+
+    `on` is required. Which kinds may stand on which is one table in
+    `src/content.config.ts`, and the check enforces it:
+
+    | Kind | `on` is |
+    |---|---|
+    | leg, light | null |
+    | structure | null, or a structure, leg, landmark or landing |
+    | landmark | null, or a structure, leg, landmark or rack |
+    | pod | a leg |
+    | group | a structure (the cabin) |
+    | module | a group |
+    | crate, key | a structure |
+    | hoist, rack | a structure (the bench deck) |
+    | tool | a rack |
+    | extension | a tool |
+    | landing, lantern, pennant | a structure (the mast, a lantern line) |
+
+    The check also fails on an `on` that names no part and on a chain of
+    `on` that returns to where it started. `on` is written for 172 of the
+    173 parts, from each plate's `carried_by` sentence, and all 172 pass
+    the table. Writing them corrected the table twice: the plumb line
+    hangs from a landing, and four landmarks hang on tool racks.
+
+    Three cases the single field could not hold are now part of the
+    shape. A part that is one of a set stands on the set: a crate on the
+    crates, a key on the identity keys, a pennant on the instruction
+    pennants. A part the notes put on several carriers names the others
+    in `also_on`, each held to the same table: the Arcane agent on each
+    worker leg, a foot on each leg. And a part whose carrier the notes do
+    not name has `on_unknown` in place of `on`, with what the notes do
+    say; one part has it, the Wyrwood agent. The generator fails when a
+    part has neither.
+
+    The collection files are generated from `design/copy/copy.yml` by
+    `scripts/copy-to-collections.mjs`, which also reads `on` and
+    `speaks_to` from `src/content/relations.yml` and fails when any value
+    of the copy is not carried. That arrangement lasts while the copy is
+    still being added to. When it is settled the collection files become
+    the source and the generator and the copy file are retired, so there
+    is again one copy of every sentence.
+  addresses: |
+    Every thing has exactly one address.
+
+    | Address | Thing | Count |
+    |---|---|---:|
+    | `/` | The ground: the arrival | 1 |
+    | `/levels/<slug>/` | A level | 4 |
+    | `/landings/<slug>/` | A landing on the mast: its place and its plate together | 5 |
+    | `/parts/<slug>/` | A part that is not a landing | 168 |
+    | `/wires/<slug>/` | A wire | 6 |
+    | `/manifest/` | Every part, grouped by level, as links | 1 |
+    | `/notes/` | The notes' own front page, `docs/foundation/README.md` | 1 |
+    | `/notes/<note>/` | A foundation note | 6 |
+    | | | 192 |
+
+    A landing is both a place on the climb and one of the 173 parts. Its
+    place is keyed by its short slug (`review`) and names its part
+    (`landing-review`). It has one page, at `/landings/review/`, and no
+    page under `/parts/`. One
+    function, `addressOf(thing)`, in `src/rig/routes.ts`, gives the address
+    of a part, place, wire or note, and every link on the site is written
+    through it. The same module is imported by the page templates, the
+    Rig's element and the checks, so there is one copy of the scheme.
+
+    A step is a fragment of its thing's address: `/wires/events/#step-3`,
+    `/parts/new-cabin/#step-2`. The page renders its steps as an ordered
+    list whose items carry those ids. With script off the browser scrolls
+    to the step and the `:target` rule marks it; with script on the Rig
+    reads the fragment and lights the step. A query string is not used for
+    state, because a static host answers every query string with the same
+    page and nothing on the page would say which step was meant.
+
+    Addresses end in a slash and are lower-case slugs. The manifest page is
+    the site's own list of every address and the source of `sitemap.xml`.
+  pages: |
+    One layout, `Page.astro`, serves every Rig address (all but the notes).
+    It renders, in order:
+
+    1. the frame `frames` assigns to the address by `shotFor`, as the
+       page's largest image, with its size given so nothing shifts, and
+       for a part an ink marker at the part's recorded position;
+    2. `<article data-words data-address="…" data-build="…">`, rendered by
+       `Words.astro` from the thing's entry: a plate for a part, followed
+       by its longer page where it has one; the two names, the sentence
+       and the callouts with their captions for a level; the same with who
+       acts and what is left behind, and the plate, for a landing; the
+       question, sentence, steps and gap for a wire. Its last block is
+       the links onward: the level the thing is on, the part that carries
+       it, the parts and wires in `speaks_to`, and for a place the stops
+       above and below it on the climb;
+    3. the `<the-rig>` element, empty, which upgrades when script runs.
+
+    The links onward are inside the words element because that element is
+    what the Rig moves into a plate or a panel. Left outside it, a plate
+    opened in the Rig would have no way on to its neighbours.
+
+    `data-build` is one value for a whole build: the commit it was built
+    from. Any new deployment therefore changes it, whether or not the
+    words changed, which is the safe side: a tab left open never mixes
+    one build's script with another's pages or asks for a file the host
+    no longer has. A commit identifies one artifact because everything a
+    build reads is in the commit: the sources, the dependency lockfile,
+    and `frames.lock.json`, which names every picture by its hash. A
+    deployment builds only from a clean checkout of a commit. A build
+    from a tree with uncommitted changes marks its id as such, and the
+    check of the built site refuses it in a deployment.
+
+    With script off the page is a Read surface: the frame, the words, the
+    links. `Words.astro` is the only template that renders a plate, a place
+    or a route.
+
+    A foundation note is rendered by `Note.astro`: a Read surface with no
+    frame and no Rig element. A link from a plate to a note, or from a note
+    to a part, is an ordinary page load.
+  navigation: |
+    One object, the navigator, owns `history`, the address bar, the fetch of
+    words, and the restoring of scroll and focus. Nothing else in the Rig
+    calls `history` or `fetch` for a page.
+
+    ```ts
+    type Entry = {                 // what history.state holds for each entry
+      place: Place;                // as in the-scene
+      scrollY: number;
+      focus: string | null;        // the id of the control that had focus
+      inside: boolean;             // reached from within the Rig, so Close may go back
+    };
+
+    interface Navigator {
+      start(): void;
+      go(address: string): Promise<"shown" | "overtaken" | "offline">;
+      close(): void;
+    }
+    ```
+
+    - **Every control that goes somewhere is a link.** Callouts, altimeter
+      chips, the wire legend, manifest rows, step markers and the plate's
+      neighbours are `<a href>` written by `addressOf`. One listener on the
+      document handles a plain primary click on a link whose address
+      `placeFromAddress` recognises. A modified click, a middle click, a
+      link with a target, a note and an outside address are left to the
+      browser.
+    - **`start`** runs once when the element upgrades. It sets
+      `history.scrollRestoration` to `manual`. Where the entry the page
+      loaded on already holds an `Entry`, as it does after a reload, it
+      keeps it and restores its scroll position and focus. Otherwise it
+      replaces the entry with one derived from the address, so the first
+      entry can be returned to like any other.
+    - **The current entry is kept up to date.** The navigator writes the
+      scroll position and the focused control into the current entry as
+      they change: once scrolling has been still for a moment, when focus
+      moves, and when the page is hidden. Writing only before a push is
+      not enough, because Back and Forward arrive after the entry has
+      already changed, and the entry being left would have no record of
+      where the visitor was. Writes are coalesced, and a write the
+      browser refuses is dropped: browsers limit how often history may be
+      written.
+    - **`go`** numbers the request and aborts the one before it. It then
+      takes the page from what was fetched ahead or fetches
+      it, and accepts it only when the response is a success, its
+      `article[data-words]` exists, and that element's `data-address` is
+      the address asked for. If a newer request has started meanwhile, the
+      result is dropped and nothing changes. Otherwise, in one step, it
+      pushes the entry, gives the place to `reduce`, moves the words into
+      the plate or panel, sets the document's title and moves focus to the
+      words' heading.
+    - **A request that cannot be shown** has two outcomes. Where the fetch
+      itself fails (no network), nothing is pushed, the visitor stays where
+      they were, and the status line gives the failed state's message with
+      the link beside it. Where the host answers with an error, a page
+      without the words element, or words whose `data-build` is not the
+      build the open tab came from, the navigator loads the address in
+      full: a missing page then shows the site's 404 page, and a tab left
+      open across a deployment picks up the new build.
+    - **Back and Forward** arrive as `popstate`. The navigator reads the
+      entry, shows its place through the same numbered request, and when
+      the words are in place restores its scroll position and returns
+      focus to its control. Words already accepted in this tab are kept
+      in memory and shown without a fetch. An entry with no state, such
+      as one made by a fragment link, is derived from its address. Where
+      the words must be fetched and cannot be shown, for any reason
+      including no network, the navigator loads the address in full: the
+      address has already changed, so the visitor cannot be left where
+      they were. With no network that is the browser's own error page,
+      as it would be for any page.
+    - **A destination is its words, and its picture follows.** When `go`
+      accepts a page it commits the address, the title, the words and the
+      focus in one step, and gives the place to the stage in that same
+      step. The live stage flies to it. The frames stage veils the
+      picture it is showing at once and swaps the new one in when it has
+      decoded, as `frames` describes. So the words never wait on a
+      picture, and an old picture is never left standing as the new
+      destination's. Where the picture cannot be shown the words stay,
+      the stage stays veiled, and the status line says so with a link
+      that loads the address in full.
+    - **Focus** goes to the words' heading when they commit. Where an
+      entry being restored had its focus on a control that exists only
+      once the picture has settled, a tag over the picture, focus goes
+      to the heading first and moves to that control when the stage
+      settles, unless the visitor has moved it meanwhile.
+    - **`close`** leaves a plate, a trace or the manifest. It leaves the
+      thing, not its last step. Each entry counts the steps taken within
+      its address, and where the entry's `inside` is set Close goes back
+      past all of them to the entry the visitor came from, which is
+      restored exactly. Where the visitor arrived on the address
+      directly it goes to the address's default: a part's level, the
+      ground for a wire and the manifest. Back and Forward still move
+      one entry at a time, steps included. History is the only record of
+      where the visitor came from; the state keeps no copy.
+    - **A step** changes the fragment only. It pushes an entry and fetches
+      nothing. It takes a request number like every other navigation, so
+      a page still arriving for an earlier selection is dropped when it
+      lands. Pushing an entry does not move the browser's `:target`, so a
+      step chosen in the Rig is marked with `aria-current="step"`, and
+      one style rule serves both marks.
+    - **A step lights; it does not open a plate.** Choosing a step lights
+      it on the route and shows its line. The step carries a link to its
+      part's plate. Following that link is an ordinary selection, and
+      Back returns to the wire at that step.
+    - **From the cabin into a wire.** Each of the six wire ends on the
+      opened cabin is a link to its wire at the step that stands at the
+      cabin: `/wires/events/#step-4`. Which step that is, each wire's
+      route names outright, as `the-scene` gives them; it is not worked
+      out from what the cabin carries, since credentials and events each
+      have two steps there and the concept names one. Back returns to
+      the cabin.
+    - **Scrolling the climb** replaces the current entry's address as each
+      stop is passed. It never pushes.
+    - **Fetching ahead.** Over the live stage the pages of the callouts
+      in view are fetched when the browser is idle. Over the frames stage
+      no page is fetched ahead; the stage fetches the next stop's picture
+      and nothing else. Neither is done where the visitor has asked for
+      reduced data. What is fetched ahead counts toward the visit's
+      budget in `frames`.
+
+    For what it needs before any selection, names and addresses, the Rig
+    loads one data file generated by the same build and named with a hash
+    of its contents: for each part its slug, name, level, kind, `on` and
+    address; for each place its callouts; for each wire its steps; and
+    for every address and step the frame and marks `shotFor` gave it in
+    each set, as `frames` describes. The file's address is written into the page as an attribute of
+    `<the-rig>`, so a page and its data always come from one build.
+  notes: >-
+    The seven files in `docs/foundation/` are a fifth collection, rendered
+    with the Read surface's type and measure: `README.md` at `/notes/`
+    and each of the other six at `/notes/<note>/`. The notes
+    link to each other as files, 29 times across the seven. The notes'
+    own loader rewrites each relative link through `addressOf` as it
+    renders a note: `homelab.md#x` becomes `/notes/homelab/#x`, and a link
+    to `README.md` becomes `/notes/`. The rule lives with the collection
+    and touches no other Markdown on the site. A relative link to anything that is not a
+    note fails the build, since it would lead nowhere on the site. The
+    notes' 248 links out, most of them to the source repositories, follow
+    the rule in `links-out`.
+  links-out: >-
+    The site is public and some of what the notes and plates cite may not
+    be. Every address outside the site that a page would link to belongs
+    to a source: a repository, or a documentation host. Today that is the
+    248 links in the foundation notes and each plate's source row, all to
+    seven repositories, and whatever `docs` addresses are added.
+    `src/content/rig/links.yml` lists by hand the sources that may be
+    linked: for each its address prefix, whether it is public, and who
+    confirmed that and when. A link is rendered as a link only where its
+    address falls under a source the file marks public. Any other is
+    rendered as its text alone, with no address in the page: for a source
+    repository, its name and revision. An address falls under a source
+    when its origin is the source's and its path is the source's path or
+    continues it past a slash, compared as parsed addresses and not as
+    text, so a repository whose name merely begins the same way does not
+    pass. Where a link's own text is the address being withheld, the
+    text shown is the source's name. A source not in the file is
+    treated as not public, so the default is to show nothing. Nothing in
+    the build asks an outside service whether an address answers: that an
+    address answers today is not the same as the operator choosing to
+    cite it, and a probe would send private addresses to an outside
+    service. The check lists every outside address by source, so a
+    refresh of the survey shows what is new. It fails on a `docs` address
+    that is not under a public source, since that was added by hand to be
+    followed, and on any page of the built site that holds an address
+    under a source not marked public.
+  the-check: |
+    Two checks, both run by `pnpm build` and available alone as
+    `pnpm check`.
+
+    `scripts/check-rig.mjs` replaces `design/copy/check.mjs` and reads the
+    source. It fails when:
+
+    - an entry breaks a length limit or lacks a required field;
+    - two parts share a name;
+    - a callout, a `speaks_to`, a neighbour or a wire's step names a slug
+      that is not a part or a wire, `visitor` excepted;
+    - `on` breaks the table of kinds, names no part, or forms a cycle;
+    - a part in the parts list has no registration in the scene, or the
+      scene registers a part that is not in the list;
+    - a wire's steps do not match the route the scene defines for it, as
+      `the-scene` describes;
+    - a `docs` address is not under a source `links.yml` marks public.
+
+    `scripts/check-dist.mjs` reads what was built. It parses every HTML
+    file in `dist`, and fails when a link inside the site names a page
+    that was not built, or a fragment that is not an id on that page. A
+    plate's `source` is therefore checked against the heading ids Astro
+    actually rendered, not against a second copy of its slug rule. It also
+    fails when a Rig page lacks its words element, its frame or its data
+    attribute, and when a page or a frame is over its byte budget.
+
+    The first check warns, without failing, for each part drawn with its
+    kind's default body, so a refresh shows which new parts have no body
+    of their own yet.
+  build-and-deploy: |
+    `pnpm build` is the one way the site is built, on a laptop and in the
+    deployment, and it is strict: a destination without a frame, a
+    callout not seen, or a stand-in not on its list fails it. It runs
+    `scripts/build.mjs`, which does four things in order and stops at
+    the first that fails:
+
+    1. `check-rig`: the content, the scene's registry and the routes agree.
+    2. `frames`: the frames named by `frames.lock.json` are present, and
+       `shotFor` finds a frame for every Rig address and every step in
+       both frame sets, as `frames` describes. A deployment never renders
+       a frame that has not been accepted.
+    3. `astro build`.
+    4. `check-dist`: every link and anchor in what was built, the byte
+       limits on a page (10 kB compressed; the largest built is 5 kB) and
+       a picture, and that nothing is in `dist` that should not be.
+
+    The build is a Node script and needs no tool on a runner but Node
+    and pnpm. `task build` is a convenience that calls it.
+
+    While the scene cannot yet resolve every destination there is a
+    second command for a laptop, `pnpm build:draft`. It allows only the
+    destinations and callouts that a committed list,
+    `frames.unresolved.json`, already names, so a draft cannot get worse
+    unnoticed, and it says what it allowed. It is never what a
+    deployment runs, and it and its list go when the first milestone is
+    done.
+
+    A deployment is three steps, and both of the repository's deployment
+    actions, for Cloudflare Pages and for GitHub Pages, run the same
+    three and upload only if all pass:
+
+    1. The accepted frames are fetched by the names in `frames.lock.json`
+       and checked against their hashes. A fresh checkout holds no
+       frames, and a deployment renders none.
+    2. `pnpm build:deploy`: the strict build, which also refuses a tree
+       with uncommitted changes and a build that cannot name its commit.
+    3. `pnpm test`: the site's suite in a browser, the visit budgets of
+       `frames` among it, against what step 2 built.
+
+    Both actions now run these three steps, and the check refuses a
+    build that cannot name a clean commit. The first step fails today,
+    as it should: there is no lock and no store to fetch from, because
+    no frames have been accepted and where they are kept awaits the
+    operator. No deployment target is set either, so nothing is
+    published.
+
+    What the build hands to the host is `dist/`, containing these and
+    nothing else:
+
+    | Path | Is | Cached as |
+    |---|---|---|
+    | `/**/index.html` | A page for each of the 192 addresses | Revalidated on every request |
+    | `/404.html` | The page for an address that does not exist, served with a 404 status | Revalidated |
+    | `/_astro/*` | Script, style and fonts, named by hash | Immutable, one year |
+    | `/frames/*` | Frames and their records, named by hash | Immutable, one year |
+    | `/rig.<hash>.json` | The Rig's data file | Immutable, one year |
+    | `/sitemap.xml`, `/_headers` | The site's list of addresses; the host's cache rules | Revalidated |
+    | `/favicon.ico`, `/favicon.svg` | The site's icon | Revalidated |
+
+    The proof under `/proof/`, with its render page and its phone check
+    page, and the navigation spike under `/spike/` are in the repository
+    and are not part of the site. Their routes are built only when the
+    build is asked for them, as the development address and the frozen
+    copy do, and `check-dist` fails a deployment whose `dist` holds any
+    path outside the table above.
+
+    `public/_headers` states those cache rules in Cloudflare Pages' form.
+    The host is Cloudflare Pages, which awaits the operator's confirmation;
+    another static host needs the same rules in its own form and the same
+    404 behaviour.

@@ -1,0 +1,1108 @@
+[
+  {
+    "view": "First view",
+    "bytes": 148788,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 13984
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 2829
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 4082
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 9789
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 47806
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 1006
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 2394
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 17532
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 10900
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 10652
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 8824
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 2164
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 3420
+      },
+      {
+        "path": "/frames/ground.phone.780.7d05426eb6a6.json",
+        "transfer": 1899
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 0
+      }
+    ]
+  },
+  {
+    "view": "Cabins",
+    "bytes": 95331,
+    "requests": [
+      {
+        "path": "/frames/cabins.phone.780.1c45dfb4b0b2.json",
+        "transfer": 1951
+      },
+      {
+        "path": "/frames/cabins.phone.780.7206e4ed580e.webp",
+        "transfer": 93380
+      }
+    ]
+  },
+  {
+    "view": "Serve",
+    "bytes": 59477,
+    "requests": [
+      {
+        "path": "/frames/cabin-step-5.phone.780.ec1ff042261f.json",
+        "transfer": 1465
+      },
+      {
+        "path": "/frames/cabin-step-5.phone.780.89ea3d4a2d18.webp",
+        "transfer": 58012
+      }
+    ]
+  },
+  {
+    "view": "Define",
+    "bytes": 35394,
+    "requests": [
+      {
+        "path": "/frames/cabin-step-1.phone.780.a50915959453.json",
+        "transfer": 1474
+      },
+      {
+        "path": "/frames/cabin-step-1.phone.780.e8897fd23c27.webp",
+        "transfer": 33920
+      }
+    ]
+  },
+  {
+    "view": "Provision",
+    "bytes": 34314,
+    "requests": [
+      {
+        "path": "/frames/cabin-step-2.phone.780.8d2a4bbceb8f.json",
+        "transfer": 1466
+      },
+      {
+        "path": "/frames/cabin-step-2.phone.780.3ac08b62877c.webp",
+        "transfer": 32848
+      }
+    ]
+  },
+  {
+    "view": "Build",
+    "bytes": 50031,
+    "requests": [
+      {
+        "path": "/frames/cabin-step-3.phone.780.858e2782dd8e.json",
+        "transfer": 1463
+      },
+      {
+        "path": "/frames/cabin-step-3.phone.780.aa975bb5fd71.webp",
+        "transfer": 48568
+      }
+    ]
+  },
+  {
+    "view": "Configure",
+    "bytes": 54117,
+    "requests": [
+      {
+        "path": "/frames/cabin-step-4.phone.780.d807c5976d4a.json",
+        "transfer": 1463
+      },
+      {
+        "path": "/frames/cabin-step-4.phone.780.2a03bb116345.webp",
+        "transfer": 52654
+      }
+    ]
+  },
+  {
+    "view": "events",
+    "bytes": 77471,
+    "requests": [
+      {
+        "path": "/frames/wire-events.phone.780.5bf1b689ab62.json",
+        "transfer": 1935
+      },
+      {
+        "path": "/frames/wire-events.phone.780.67be320fa3b4.webp",
+        "transfer": 75536
+      }
+    ]
+  },
+  {
+    "view": "ingress",
+    "bytes": 75985,
+    "requests": [
+      {
+        "path": "/frames/wire-ingress.phone.780.0a527772d846.json",
+        "transfer": 1939
+      },
+      {
+        "path": "/frames/wire-ingress.phone.780.f7e75e82bdbc.webp",
+        "transfer": 74046
+      }
+    ]
+  },
+  {
+    "view": "credentials",
+    "bytes": 82467,
+    "requests": [
+      {
+        "path": "/frames/wire-credentials.phone.780.e70f69c7987f.webp",
+        "transfer": 80526
+      },
+      {
+        "path": "/frames/wire-credentials.phone.780.d85a3bc9014c.json",
+        "transfer": 1941
+      }
+    ]
+  },
+  {
+    "view": "model-exchanges",
+    "bytes": 75891,
+    "requests": [
+      {
+        "path": "/frames/wire-model-exchanges.phone.780.120076146ee7.json",
+        "transfer": 1945
+      },
+      {
+        "path": "/frames/wire-model-exchanges.phone.780.fdd3e4b043d8.webp",
+        "transfer": 73946
+      }
+    ]
+  },
+  {
+    "view": "telemetry",
+    "bytes": 75895,
+    "requests": [
+      {
+        "path": "/frames/wire-telemetry.phone.780.8a02b896c4b6.json",
+        "transfer": 1937
+      },
+      {
+        "path": "/frames/wire-telemetry.phone.780.6137039fba40.webp",
+        "transfer": 73958
+      }
+    ]
+  },
+  {
+    "view": "skills",
+    "bytes": 84074,
+    "requests": [
+      {
+        "path": "/frames/wire-skills.phone.780.73f3a5dc42e4.json",
+        "transfer": 1934
+      },
+      {
+        "path": "/frames/wire-skills.phone.780.adc1c57b738e.webp",
+        "transfer": 82140
+      }
+    ]
+  },
+  {
+    "view": "Manifest",
+    "bytes": 75409,
+    "requests": [
+      {
+        "path": "/frames/manifest.phone.780.9b6584426f77.json",
+        "transfer": 1911
+      },
+      {
+        "path": "/frames/manifest.phone.780.75101b3cda57.webp",
+        "transfer": 73498
+      }
+    ]
+  },
+  {
+    "view": "Xolotl",
+    "bytes": 50697,
+    "requests": [
+      {
+        "path": "/frames/part-xolotl.phone.780.39ad6b8452a0.json",
+        "transfer": 1905
+      },
+      {
+        "path": "/frames/part-xolotl.phone.780.4f9044fdc24a.webp",
+        "transfer": 48792
+      }
+    ]
+  },
+  {
+    "view": "part-treeTop",
+    "bytes": 118739,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/part-treeTop.phone.780.4a8eaa87ebf8.json",
+        "transfer": 1952
+      },
+      {
+        "path": "/frames/part-treeTop.phone.780.4028f6bc07ab.webp",
+        "transfer": 101380
+      }
+    ]
+  },
+  {
+    "view": "part-crane",
+    "bytes": 84727,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-crane.phone.780.1b62ce9df010.json",
+        "transfer": 1950
+      },
+      {
+        "path": "/frames/part-crane.phone.780.74d5a7378614.webp",
+        "transfer": 70970
+      }
+    ]
+  },
+  {
+    "view": "part-beholder",
+    "bytes": 76299,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-beholder.phone.780.3bef8728d11a.json",
+        "transfer": 1942
+      },
+      {
+        "path": "/frames/part-beholder.phone.780.774e51a46dcc.webp",
+        "transfer": 62550
+      }
+    ]
+  },
+  {
+    "view": "part-boat",
+    "bytes": 90981,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-boat.phone.780.a9ad896e8c72.json",
+        "transfer": 1894
+      },
+      {
+        "path": "/frames/part-boat.phone.780.70af12824c75.webp",
+        "transfer": 77280
+      }
+    ]
+  },
+  {
+    "view": "part-deckHorn",
+    "bytes": 79008,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-deckHorn.phone.780.f58360dfa6eb.json",
+        "transfer": 1929
+      },
+      {
+        "path": "/frames/part-deckHorn.phone.780.5a7b1bbe9a19.webp",
+        "transfer": 65272
+      }
+    ]
+  },
+  {
+    "view": "part-seek",
+    "bytes": 92357,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-seek.phone.780.7b1e6490590b.json",
+        "transfer": 1952
+      },
+      {
+        "path": "/frames/part-seek.phone.780.463c2acc25ad.webp",
+        "transfer": 78598
+      }
+    ]
+  },
+  {
+    "view": "part-toha",
+    "bytes": 48330,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/part-toha.phone.780.19f27f38c2d6.json",
+        "transfer": 1847
+      },
+      {
+        "path": "/frames/part-toha.phone.780.6557c31649a9.webp",
+        "transfer": 34676
+      }
+    ]
+  },
+  {
+    "view": "light-github",
+    "bytes": 27716,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/light-github.phone.780.0d4ad6fb9a3e.json",
+        "transfer": 1851
+      },
+      {
+        "path": "/frames/light-github.phone.780.2e67e71a1b3a.webp",
+        "transfer": 14058
+      }
+    ]
+  },
+  {
+    "view": "light-models",
+    "bytes": 26799,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/light-models.phone.780.d8c2cf3c5815.json",
+        "transfer": 1848
+      },
+      {
+        "path": "/frames/light-models.phone.780.63b84adde5e3.webp",
+        "transfer": 13144
+      }
+    ]
+  },
+  {
+    "view": "light-discord",
+    "bytes": 26121,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/light-discord.phone.780.731eeb2405f1.json",
+        "transfer": 1842
+      },
+      {
+        "path": "/frames/light-discord.phone.780.66be21fab996.webp",
+        "transfer": 12472
+      }
+    ]
+  },
+  {
+    "view": "light-registry",
+    "bytes": 29935,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/light-registry.phone.780.21b7674ef52a.json",
+        "transfer": 1852
+      },
+      {
+        "path": "/frames/light-registry.phone.780.bb9c6e7fdcab.webp",
+        "transfer": 13876
+      }
+    ]
+  },
+  {
+    "view": "light-r2",
+    "bytes": 27921,
+    "requests": [
+      {
+        "path": "/proof/",
+        "transfer": 11507
+      },
+      {
+        "path": "/proof/fonts/syne-latin-800-normal.woff2",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/frames-tour.BijxWgBV.css",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/proof.eT_wkrqP.css",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.BVp0mrbj.js",
+        "transfer": 300
+      },
+      {
+        "path": "/frames/ground.phone.780.0f13c803a42b.webp",
+        "transfer": 300
+      },
+      {
+        "path": "/_astro/preload-helper.CVfkMyKi.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/places.dGuBL0dE.js",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/frames-tour.u1NxarKd.js",
+        "transfer": 0
+      },
+      {
+        "path": "/_astro/shots.DChj1Ey_.js",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/index.json",
+        "transfer": 0
+      },
+      {
+        "path": "/frames/light-r2.phone.780.6d475d11cf11.json",
+        "transfer": 1832
+      },
+      {
+        "path": "/frames/light-r2.phone.780.b9d131c5d757.webp",
+        "transfer": 13382
+      }
+    ]
+  }
+]

@@ -23,3 +23,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# frames rendered from the scene (see docs/technical-designs/frames.yml)
+public/frames/
+tests/results/site-last-run.json

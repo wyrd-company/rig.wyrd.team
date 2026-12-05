@@ -1,0 +1,77 @@
+[
+  {
+    "from": "GitHub light",
+    "to": "Trowel pod",
+    "connected": true,
+    "worldStart": [
+      -72,
+      70,
+      354
+    ],
+    "worldEnd": [
+      11.365644156986079,
+      25.041169604086424,
+      -8.745801487884085
+    ]
+  },
+  {
+    "from": "Models light",
+    "to": "Xolotl",
+    "connected": true,
+    "worldStart": [
+      360,
+      135,
+      70
+    ],
+    "worldEnd": [
+      24.44576924480964,
+      26.63257276915932,
+      0
+    ]
+  },
+  {
+    "from": "Discord light",
+    "to": "Deck pod",
+    "connected": true,
+    "worldStart": [
+      -330,
+      42,
+      -210
+    ],
+    "worldEnd": [
+      15.843930202984764,
+      28.36766129964126,
+      -14.100822565673976
+    ]
+  },
+  {
+    "from": "Container registry light",
+    "to": "New cabin roof lug",
+    "connected": true,
+    "worldStart": [
+      -205,
+      62,
+      320
+    ],
+    "worldEnd": [
+      -1.6562501247694377,
+      32.79,
+      -17.04604731015319
+    ]
+  },
+  {
+    "from": "Cloudflare R2 light",
+    "to": "awscli",
+    "connected": true,
+    "worldStart": [
+      -335,
+      42,
+      230
+    ],
+    "worldEnd": [
+      0.5999999999999999,
+      37.82,
+      4.92
+    ]
+  }
+]

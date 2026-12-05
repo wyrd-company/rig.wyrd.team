@@ -1,0 +1,13 @@
+$schema: https://refinery.systems/ontology/assumption
+description: >-
+  One WebGL scene holding the finished Rig, drawn in the look `DESIGN.md`
+  sets, holds 50 frames a second at a device pixel ratio clamped to 2 on a
+  mid-range laptop with an integrated GPU.
+end-descendant-type: spike
+evidence:
+  - "The storyboard scene, unbatched and drawn in three passes, rendered at roughly one second a frame in software rendering; that says nothing about a GPU."
+  - "The marketing UX standard sets 50 frames a second on mid-range hardware as the floor below which an effect is simplified."
+  - "The spike `rig-in-the-browser` submits 59 to 113 draw calls and 42,000 to 81,000 triangles a frame, and measured 77 ms a frame on a software renderer. No GPU has run it."
+  - "First hardware readings, 2026-12-03, AMD Radeon 610M, window 3756 by 1931 at device pixel ratio 1, development address with files changing: original line, fixed run of 30.0 s, mean 19.7 ms, 95th percentile 33.4 ms; contour line, two live five-second windows, 95th percentile 16.8 ms with means of 18.1 and 22.6 ms. A clean fixed run under the contour line on a production build was still to come then; the readings of 2026-12-04, below, are it."
+  - "The proof submits about 240,000 triangles a frame with four parts finished. A finished Rig is planned to submit up to 1,000,000 without the part index and 1,450,000 with it. `docs/spikes/frame-time-on-the-laptop.yml` has read those counts, made of copies of finished parts; see below."
+  - "Readings of 2026-12-04 on the frozen production build under the contour line, in `docs/spikes/frame-time-on-the-laptop.yml`: an Apple M3 holds 16.7 ms at up to 1,946,692 triangles a frame with the part index, in its window of 4.4 megapixels and at 4 and 2. An AMD Radeon 610M at 7.25 megapixels holds the proof's own load at 16.7 to 17.5 ms and four times it, 1,961,000 triangles with the index, at 16.8 to 20.6 ms; at 6 megapixels that load reads 16.8 to 18.3 ms and at 4 it misses nothing. Those means are the printed ones with one stall set aside where a phase had one, so they are estimates. Fifty frames a second is a mean of 20 ms. The load is copies of finished parts at a third to three quarters of their size, not a finished Rig: it tests the triangle count and not how much of the frame the finished Rig fills."

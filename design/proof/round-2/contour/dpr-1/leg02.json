@@ -1,0 +1,74 @@
+{
+  "boxes": [
+    {
+      "name": "altimeter",
+      "left": 54.71875,
+      "top": 144,
+      "width": 237,
+      "height": 220
+    },
+    {
+      "name": "NATS",
+      "left": 1290,
+      "top": 263,
+      "width": 65.921875,
+      "height": 36
+    },
+    {
+      "name": "Trowel",
+      "left": 1268,
+      "top": 367,
+      "width": 87.890625,
+      "height": 36
+    },
+    {
+      "name": "Deck service",
+      "left": 274,
+      "top": 336,
+      "width": 153.765625,
+      "height": 36
+    },
+    {
+      "name": "Seek service",
+      "left": 274,
+      "top": 198,
+      "width": 153.765625,
+      "height": 36
+    },
+    {
+      "name": "ClickHouse",
+      "left": 274,
+      "top": 290,
+      "width": 131.8125,
+      "height": 36
+    },
+    {
+      "name": "OpenTelemetry gateway",
+      "left": 1116,
+      "top": 309,
+      "width": 240,
+      "height": 47.59375
+    },
+    {
+      "name": "Grafana",
+      "left": 274,
+      "top": 244,
+      "width": 98.875,
+      "height": 36
+    },
+    {
+      "name": "caption",
+      "left": 54.71875,
+      "top": 566.359375,
+      "width": 429,
+      "height": 233.640625
+    }
+  ],
+  "frame": {
+    "calls": 60,
+    "triangles": 119124,
+    "dpr": 1,
+    "width": 1440,
+    "height": 900
+  }
+}

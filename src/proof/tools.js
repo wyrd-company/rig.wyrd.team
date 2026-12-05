@@ -1,0 +1,15 @@
+export const toolNames = [
+  "Beholder",
+  "gh",
+  "gitpr",
+  "intentional",
+  "kanban-md",
+  "lefthook",
+  "pipx",
+  "prettier",
+  "rumdl",
+  "go-task",
+  "toha",
+  "uv",
+  "Boat",
+];

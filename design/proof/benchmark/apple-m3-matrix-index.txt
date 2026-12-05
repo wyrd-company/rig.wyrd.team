@@ -1,0 +1,186 @@
+Benchmark matrix · 10 runs × 42 s
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)
+Part index: drawn at a target of 10 Hz · 7 points per draw
+Build: 63d2e741a29091805f74012ebb2b1da664d084f8
+Buffer: 2846 × 1552 pixels · 4.417 MP · device DPR 2 (run 1, 2, 3, 6, 7, 8)
+Buffer: 2708 × 1476 pixels · 3.997 MP · device DPR 2 (run 4, 9)
+Buffer: 1915 × 1044 pixels · 1.999 MP · device DPR 2 (run 5, 10)
+
+Frame intervals in ms · P95 is the 95th percentile
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	    	climb	    	xolotl	    	events	    	cabin	    	mast  	
+   	    	    	      	           	Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean  	P95
+1  	1   	none	window	none       	30.9   	16.8	16.7 	16.8	16.7  	16.8	16.7  	16.8	16.7 	17.6	16.7  	17.6
+2  	1   	8   	window	none       	16.7   	17.6	16.7 	17.6	16.7  	17.6	16.7  	17.6	16.7 	17.6	16.7  	17.6
+3  	1   	6   	window	none       	16.7   	17.5	16.7 	17.0	16.7  	16.8	16.7  	16.9	16.7 	17.6	16.7  	17.6
+4  	1   	4   	4     	none       	16.7   	17.2	16.7 	16.8	16.7  	16.8	16.7  	16.8	16.7 	17.4	322.0 	17.4
+5  	1   	2   	2     	none       	16.7   	16.8	16.7 	16.8	16.7  	17.2	16.7  	16.7	16.7 	17.7	16.7  	17.6
+6  	4   	none	window	none       	17.0   	17.6	16.7 	17.6	16.7  	17.6	16.7  	17.6	16.7 	17.6	1198.3	17.6
+7  	4   	8   	window	none       	17.2   	17.6	16.7 	16.8	16.7  	17.2	16.7  	17.0	16.7 	17.4	16.7  	17.5
+8  	4   	6   	window	none       	16.7   	16.9	16.7 	17.1	16.7  	16.8	16.7  	17.1	16.7 	17.3	16.7  	17.4
+9  	4   	4   	4     	none       	16.7   	16.9	16.7 	17.2	16.7  	17.0	16.7  	17.6	16.7 	17.7	16.7  	17.7
+10 	4   	2   	2     	none       	16.7   	17.6	16.7 	17.6	16.7  	17.1	16.7  	17.6	16.7 	17.6	16.7  	17.6
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 1 · cap none · measured index rate 9.19 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	243      	3450.3    	467346 / 177	132818 / 39	132816 / 38	58560 / 37	10340 / 23	132820 / 40	41
+climb  	568      	33.4      	469944 / 179	132818 / 39	132816 / 38	63236 / 37	10342 / 24	132822 / 41	95
+xolotl 	360      	17.6      	467824 / 142	131882 / 32	131880 / 31	62956 / 30	10336 / 21	131708 / 31	60
+events 	420      	33.3      	469836 / 163	132540 / 37	132538 / 36	62750 / 35	10324 / 18	134000 / 41	70
+cabin  	360      	17.8      	417408 / 101	121328 / 25	121326 / 24	43124 / 23	10304 / 5 	121326 / 24	60
+mast   	359      	17.7      	459266 / 130	129552 / 28	129550 / 27	60276 / 26	10336 / 21	129552 / 28	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	41          	17.0	16.7	33.3 	202         	33.8	16.8	3450.3
+climb  	95          	16.6	16.8	16.8 	473         	16.7	16.8	33.4
+xolotl 	60          	16.5	16.7	16.8 	300         	16.7	16.9	17.6
+events 	70          	16.8	16.7	33.3 	350         	16.7	16.8	17.7
+cabin  	60          	16.5	16.8	17.7 	300         	16.7	17.6	17.8
+mast   	60          	16.5	17.5	17.7 	299         	16.7	17.6	17.7
+Run 2 · load 1 · cap 8 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	360      	17.7      	467346 / 177	132818 / 39	132816 / 38	58560 / 37	10340 / 23	132820 / 40	60
+climb  	661      	17.7      	469826 / 179	132818 / 39	132816 / 38	63218 / 37	10342 / 24	132822 / 41	110
+xolotl 	359      	17.7      	467566 / 138	131882 / 32	131880 / 31	62896 / 30	10336 / 21	131708 / 31	60
+events 	420      	17.7      	469176 / 163	132540 / 37	132538 / 36	62706 / 35	10324 / 18	134000 / 41	70
+cabin  	360      	17.7      	442854 / 105	129136 / 26	129134 / 25	45146 / 24	10304 / 5 	129134 / 25	60
+mast   	360      	17.7      	462918 / 134	130696 / 29	130694 / 28	60496 / 27	10336 / 21	130696 / 29	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.6	16.8	17.6 	300         	16.7	17.7	17.7
+climb  	110         	16.6	16.8	17.5 	551         	16.7	17.6	17.7
+xolotl 	60          	16.6	16.8	17.7 	299         	16.7	17.6	17.7
+events 	70          	16.5	16.7	17.5 	350         	16.7	17.6	17.7
+cabin  	60          	16.5	17.5	17.6 	300         	16.7	17.6	17.7
+mast   	60          	16.5	16.8	17.6 	300         	16.7	17.6	17.7
+Run 3 · load 1 · cap 6 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	361      	17.7      	467346 / 177	132818 / 39	132816 / 38	58560 / 37	10340 / 23	132820 / 40	60
+climb  	659      	17.7      	469842 / 179	132818 / 39	132816 / 38	63216 / 37	10342 / 24	132822 / 41	110
+xolotl 	360      	17.7      	467590 / 138	131882 / 32	131880 / 31	62896 / 30	10336 / 21	131708 / 31	60
+events 	421      	17.6      	469176 / 163	132540 / 37	132538 / 36	62706 / 35	10324 / 18	134000 / 41	70
+cabin  	360      	17.7      	442854 / 105	129136 / 26	129134 / 25	45146 / 24	10304 / 5 	129134 / 25	60
+mast   	359      	17.8      	462918 / 134	130696 / 29	130694 / 28	60496 / 27	10336 / 21	130696 / 29	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.4	16.7	16.8 	301         	16.7	17.5	17.7
+climb  	110         	16.5	16.7	17.6 	549         	16.7	17.3	17.7
+xolotl 	60          	16.5	16.7	16.8 	300         	16.7	17.1	17.7
+events 	70          	16.5	16.7	17.0 	351         	16.7	17.2	17.6
+cabin  	60          	16.4	16.7	17.6 	300         	16.7	17.6	17.7
+mast   	60          	16.5	16.8	17.7 	299         	16.7	17.6	17.8
+Run 4 · load 1 · cap 4 · measured index rate 3.18 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	360      	17.6      	467346 / 177	132818 / 39	132816 / 38	58560 / 37	10340 / 23	132820 / 40	60
+climb  	660      	17.5      	469842 / 179	132818 / 39	132816 / 38	63218 / 37	10342 / 24	132822 / 41	110
+xolotl 	360      	17.5      	467590 / 138	131882 / 32	131880 / 31	62896 / 30	10336 / 21	131708 / 31	60
+events 	420      	17.5      	469176 / 163	132540 / 37	132538 / 36	62708 / 35	10324 / 18	134000 / 41	70
+cabin  	360      	17.7      	442854 / 105	129136 / 26	129134 / 25	45146 / 24	10304 / 5 	129134 / 25	60
+mast   	288      	87946.9   	462918 / 134	130696 / 29	130694 / 28	60496 / 27	10336 / 21	130696 / 29	49
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean  	P95 	Worst  	Other frames	Mean	P95 	Worst
+arrival	60          	16.6  	16.8	17.1   	300         	16.7	17.2	17.6
+climb  	110         	16.6  	16.8	16.8   	550         	16.7	16.8	17.5
+xolotl 	60          	16.6  	16.7	16.7   	300         	16.7	16.8	17.5
+events 	70          	16.6  	16.7	16.7   	350         	16.7	16.8	17.5
+cabin  	60          	16.6  	17.0	17.1   	300         	16.7	17.5	17.7
+mast   	49          	1811.0	17.1	87946.9	239         	16.8	17.5	33.3
+Run 5 · load 1 · cap 2 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink       	wires     	index      	Index draws
+arrival	360      	17.6      	467346 / 177	132818 / 39	132816 / 38	58560 / 37	10340 / 23	132820 / 40	60
+climb  	660      	17.6      	469822 / 179	132818 / 39	132816 / 38	63220 / 37	10342 / 24	132822 / 41	110
+xolotl 	360      	17.7      	467590 / 138	131882 / 32	131880 / 31	62896 / 30	10336 / 21	131708 / 31	60
+events 	420      	17.7      	469168 / 163	132540 / 37	132538 / 36	62706 / 35	10324 / 18	134000 / 41	70
+cabin  	360      	17.8      	442854 / 105	129136 / 26	129134 / 25	45146 / 24	10304 / 5 	129134 / 25	60
+mast   	360      	17.7      	462918 / 134	130696 / 29	130694 / 28	60496 / 27	10336 / 21	130696 / 29	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.7	16.7	17.6 	300         	16.7	16.8	17.5
+climb  	110         	16.6	16.7	17.5 	550         	16.7	16.8	17.6
+xolotl 	60          	16.6	17.2	17.3 	300         	16.7	17.0	17.7
+events 	70          	16.6	16.8	17.3 	350         	16.7	16.7	17.7
+cabin  	60          	16.7	17.7	17.7 	300         	16.6	17.7	17.8
+mast   	60          	16.7	17.6	17.7 	300         	16.7	17.7	17.7
+Run 6 · load 4 · cap none · measured index rate 3.13 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	352      	83.3      	1936446 / 213	570422 / 48	570420 / 47	214840 / 46	10340 / 23	570424 / 49	60
+climb  	660      	17.7      	1946688 / 215	570422 / 48	570420 / 47	227686 / 46	10342 / 24	570426 / 50	110
+xolotl 	360      	17.7      	1941760 / 173	569486 / 41	569484 / 40	227570 / 39	10336 / 21	569312 / 40	60
+events 	420      	17.7      	1939940 / 199	570144 / 46	570142 / 45	223322 / 44	10324 / 18	571604 / 50	70
+cabin  	361      	17.7      	1686126 / 125	498828 / 31	498826 / 30	179342 / 29	10304 / 5 	498826 / 30	60
+mast   	69       	81530.0   	1727654 / 158	508196 / 35	508194 / 34	192732 / 33	10336 / 21	508196 / 35	12
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean  	P95 	Worst
+arrival	60          	18.2	16.7	83.3 	292         	16.8  	17.6	33.4
+climb  	110         	16.4	16.7	16.8 	550         	16.7  	17.6	17.7
+xolotl 	60          	16.5	16.8	17.5 	300         	16.7  	17.6	17.7
+events 	70          	16.4	16.8	17.6 	350         	16.7  	17.6	17.7
+cabin  	60          	16.5	16.8	17.7 	301         	16.7  	17.6	17.7
+mast   	12          	17.7	33.1	33.1 	57          	1446.8	17.6	81530.0
+Run 7 · load 4 · cap 8 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	349      	100.1     	1936452 / 213	570422 / 48	570420 / 47	214846 / 46	10340 / 23	570424 / 49	60
+climb  	660      	17.8      	1946672 / 215	570422 / 48	570420 / 47	227680 / 46	10342 / 24	570426 / 50	110
+xolotl 	360      	17.6      	1941760 / 173	569486 / 41	569484 / 40	227570 / 39	10336 / 21	569312 / 40	60
+events 	420      	17.5      	1939936 / 199	570144 / 46	570142 / 45	223322 / 44	10324 / 18	571604 / 50	70
+cabin  	360      	17.6      	1686126 / 125	498828 / 31	498826 / 30	179342 / 29	10304 / 5 	498826 / 30	60
+mast   	360      	17.7      	1727654 / 158	508196 / 35	508194 / 34	192732 / 33	10336 / 21	508196 / 35	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	18.0	17.5	65.9 	289         	17.0	17.6	100.1
+climb  	110         	16.5	16.7	17.2 	550         	16.7	17.0	17.8
+xolotl 	60          	16.6	17.0	17.5 	300         	16.7	17.2	17.6
+events 	70          	16.5	17.0	17.4 	350         	16.7	17.1	17.5
+cabin  	60          	16.7	17.3	17.6 	300         	16.7	17.4	17.6
+mast   	60          	16.7	17.6	17.7 	300         	16.7	17.4	17.7
+Run 8 · load 4 · cap 6 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	360      	33.3      	1936446 / 213	570422 / 48	570420 / 47	214840 / 46	10340 / 23	570424 / 49	60
+climb  	659      	17.6      	1946686 / 215	570422 / 48	570420 / 47	227686 / 46	10342 / 24	570426 / 50	110
+xolotl 	360      	17.7      	1941760 / 173	569486 / 41	569484 / 40	227568 / 39	10336 / 21	569312 / 40	60
+events 	420      	17.7      	1939942 / 199	570144 / 46	570142 / 45	223322 / 44	10324 / 18	571604 / 50	70
+cabin  	360      	17.7      	1686126 / 125	498828 / 31	498826 / 30	179342 / 29	10304 / 5 	498826 / 30	60
+mast   	360      	17.6      	1727654 / 158	508196 / 35	508194 / 34	192732 / 33	10336 / 21	508196 / 35	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.6	16.7	16.7 	300         	16.7	17.0	33.3
+climb  	110         	16.5	16.7	16.7 	549         	16.7	17.2	17.6
+xolotl 	60          	16.5	16.7	16.7 	300         	16.7	17.0	17.7
+events 	70          	16.5	16.7	16.7 	350         	16.7	17.2	17.7
+cabin  	60          	16.6	16.7	17.3 	300         	16.7	17.4	17.7
+mast   	60          	16.6	16.7	17.6 	300         	16.7	17.4	17.6
+Run 9 · load 4 · cap 4 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	359      	33.3      	1936440 / 213	570422 / 48	570420 / 47	214834 / 46	10340 / 23	570424 / 49	60
+climb  	660      	17.7      	1946692 / 215	570422 / 48	570420 / 47	227682 / 46	10342 / 24	570426 / 50	110
+xolotl 	360      	17.6      	1941760 / 173	569486 / 41	569484 / 40	227570 / 39	10336 / 21	569312 / 40	60
+events 	420      	17.7      	1939936 / 199	570144 / 46	570142 / 45	223332 / 44	10324 / 18	571604 / 50	70
+cabin  	361      	17.7      	1686126 / 125	498828 / 31	498826 / 30	179342 / 29	10304 / 5 	498826 / 30	60
+mast   	359      	33.3      	1727654 / 158	508196 / 35	508194 / 34	192732 / 33	10336 / 21	508196 / 35	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.6	16.7	16.8 	299         	16.7	17.0	33.3
+climb  	110         	16.4	16.7	16.8 	550         	16.7	17.2	17.7
+xolotl 	60          	16.5	16.7	16.7 	300         	16.7	17.1	17.6
+events 	70          	16.3	16.7	16.7 	350         	16.7	17.6	17.7
+cabin  	60          	16.5	17.5	17.7 	301         	16.7	17.7	17.7
+mast   	60          	16.7	17.6	33.3 	299         	16.7	17.7	17.7
+Run 10 · load 4 · cap 2 · measured index rate 10.00 Hz
+Phase  	Intervals	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	360      	17.8      	1936446 / 213	570422 / 48	570420 / 47	214840 / 46	10340 / 23	570424 / 49	60
+climb  	660      	17.7      	1946412 / 215	570422 / 48	570420 / 47	227694 / 46	10342 / 24	570426 / 50	110
+xolotl 	360      	17.7      	1941760 / 173	569486 / 41	569484 / 40	227570 / 39	10336 / 21	569312 / 40	60
+events 	420      	17.7      	1939942 / 199	570144 / 46	570142 / 45	223322 / 44	10324 / 18	571604 / 50	70
+cabin  	360      	17.7      	1686126 / 125	498828 / 31	498826 / 30	179342 / 29	10304 / 5 	498826 / 30	60
+mast   	360      	17.8      	1727654 / 158	508196 / 35	508194 / 34	192732 / 33	10336 / 21	508196 / 35	60
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	16.6	16.7	17.7 	300         	16.7	17.6	17.8
+climb  	110         	16.5	16.8	16.8 	550         	16.7	17.6	17.7
+xolotl 	60          	16.6	16.7	17.6 	300         	16.7	17.3	17.7
+events 	70          	16.3	16.7	16.7 	350         	16.7	17.6	17.7
+cabin  	60          	16.5	17.6	17.7 	300         	16.7	17.6	17.7
+mast   	60          	16.5	16.9	17.4 	300         	16.7	17.6	17.8

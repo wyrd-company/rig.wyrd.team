@@ -1,0 +1,26 @@
+{
+  "view": "ground",
+  "lines": 22234,
+  "calls": 128,
+  "triangles": 242546,
+  "dpr": 2,
+  "width": 2880,
+  "height": 1800,
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "bounds": {
+    ".altimeter": {
+      "left": 54.71875,
+      "top": 126,
+      "right": 273.9375,
+      "bottom": 346
+    },
+    ".caption": {
+      "left": 54.71875,
+      "top": 334.09375,
+      "right": 634.71875,
+      "bottom": 800
+    }
+  },
+  "meter": "Mean 425.0 ms\n95th percentile 583.3 ms\n12 frame intervals\n128 draw calls · 242,546 triangles\n2880 × 1800 pixels · DPR 2\nANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "errors": []
+}

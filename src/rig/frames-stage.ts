@@ -1,0 +1,285 @@
+// The frames stage: the second implementation of the-scene's `Stage`, which
+// shows rendered pictures and answers where parts are from their records,
+// as docs/technical-designs/frames.yml, `the-frames-stage`, describes it.
+//
+// - `show` looks the place's address up in the shots the build computed
+//   with `shotFor` (the same function the page was built with). When the
+//   shot changes it veils the picture at once, fetches the picture and its
+//   record, decodes the picture, and only then swaps both in together.
+//   `settled` is false from the request until the swap.
+// - A picture or record that fails, or has not come within eight seconds,
+//   leaves the stage veiled, settled and failed. A request overtaken by a
+//   newer one is dropped. Every request ends in a picture or that state.
+// - `where` reads the record through `fixFrom`, with the picture placed by
+//   the same `fit`, so a sheet that rises moves the picture and its tags as one.
+// - It fetches ahead only the next stop of the climb, when the browser is
+//   idle and the visitor has not asked for reduced data.
+
+import type { Place, Routes } from "./routes.ts";
+import type { Stage, State, Box, Fix } from "./stage.ts";
+import { fit, fixFrom } from "./frame-fit.ts";
+import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
+
+export type FramesData = {
+  frames: { base: string; files: Record<FrameSet, Record<string, [string, string]>> };
+  /** For each address and step: in each set, [shot, marks, filled step index]. */
+  shots: Record<string, Record<FrameSet, [string, string[], number | null]>>;
+};
+
+type Loaded = { key: string; img: HTMLImageElement; record: FrameRecord };
+
+/** How long a picture may take before the stage says it failed. */
+export const PICTURE_TIMEOUT_MS = 8000;
+
+export class FramesStage implements Stage {
+  readonly kind = "frames" as const;
+  readonly root: HTMLDivElement;
+  ready: Promise<void> = Promise.resolve();
+  onsettle: (() => void) | null = null;
+
+  /** The shot asked for, and the one shown (null while veiled). */
+  private wanted = "";
+  private current: Loaded | null = null;
+  private marks: string[] = [];
+  private filled: number | null = null;
+  private version = 0;
+  private settled = true;
+  private failed = false;
+  private timer = 0;
+  private controller: AbortController | null = null;
+  private box: Box = { width: 0, height: 0, clear: { top: 0, right: 0, bottom: 0, left: 0 } };
+  private placed: Fitted | null = null;
+  /** Decoded pictures, at most three: the one shown, the one before, and one fetched ahead. */
+  private decoded = new Map<string, Loaded>();
+  private pending = new Map<string, { task: Promise<Loaded>; signal?: AbortSignal }>();
+  private veil: HTMLDivElement;
+  private idle = 0;
+  /** What was swapped in, in order, for the suite to read. */
+  readonly log: { key: string; address: string; at: number }[] = [];
+
+  constructor(
+    container: HTMLElement,
+    readonly set: FrameSet,
+    private data: FramesData,
+    private routes: Routes,
+    private veilText: string,
+  ) {
+    this.root = document.createElement("div");
+    this.root.className = "stage frames-stage";
+    this.root.dataset.stage = "frames";
+    this.root.dataset.set = set;
+    this.veil = document.createElement("div");
+    this.veil.className = "veil";
+    this.veil.innerHTML = `<p class="veil-note"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 1.5a6.5 6.5 0 1 1-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></p>`;
+    this.veil.querySelector("span")!.textContent = veilText;
+    this.root.append(this.veil);
+    container.append(this.root);
+    this.mark();
+  }
+
+  /** The shot and marks an address shows in this set. */
+  private lookup(place: Place) {
+    const address = this.routes.addressFromPlace(place);
+    // The table is keyed by the site's addresses, at the root.
+    const key = address.slice(this.routes.base.length);
+    const entry = this.data.shots[key] ?? this.data.shots[key.split("#")[0]];
+    return { address, entry: entry?.[this.set] ?? null };
+  }
+
+  show(state: State) {
+    const { address, entry } = this.lookup(state.place);
+    if (!entry) {
+      // An address the build gave no frame: the stage says so, like a failure.
+      this.wanted = "";
+      this.veilNow();
+      this.end(true);
+      return { settled: true, failed: true };
+    }
+    const [shot, marks, filled] = entry;
+    this.marks = marks;
+    this.filled = filled;
+    if (shot === this.wanted) return { settled: this.settled, failed: this.failed };
+    this.wanted = shot;
+    const n = ++this.version;
+    this.controller?.abort();
+    clearTimeout(this.timer);
+    const hit = this.decoded.get(shot);
+    if (hit) {
+      this.swap(hit, address);
+      return { settled: true, failed: false };
+    }
+    // The place changed: veil the old picture at once, and wait.
+    this.veilNow();
+    this.settled = false;
+    this.failed = false;
+    this.mark();
+    const controller = (this.controller = new AbortController());
+    this.timer = window.setTimeout(() => {
+      if (n !== this.version) return;
+      // The failed state is final for this request: retire it, so that a
+      // picture arriving late, one fetched ahead included, is not swapped in.
+      this.version += 1;
+      controller.abort();
+      this.end(true);
+    }, PICTURE_TIMEOUT_MS);
+    this.load(shot, controller.signal).then(
+      (loaded) => {
+        if (n !== this.version) return; // overtaken: dropped
+        clearTimeout(this.timer);
+        this.swap(loaded, address);
+      },
+      () => {
+        if (n !== this.version) return;
+        clearTimeout(this.timer);
+        this.end(true);
+      },
+    );
+    return { settled: false, failed: false };
+  }
+
+  /** Fetches a picture and its record and decodes the picture. */
+  private load(key: string, signal?: AbortSignal): Promise<Loaded> {
+    const hit = this.decoded.get(key);
+    if (hit) return Promise.resolve(hit);
+    // A fetch already under way for this picture is shared, unless the
+    // request that started it has been abandoned.
+    const inflight = this.pending.get(key);
+    if (inflight && !inflight.signal?.aborted) return inflight.task;
+    const files = this.data.frames.files[this.set][key];
+    if (!files) return Promise.reject(new Error(`no frame ${key}`));
+    const base = this.data.frames.base;
+    const task = (async () => {
+      const [record, blob] = await Promise.all([
+        fetch(base + files[1], { signal }).then((r) => {
+          if (!r.ok) throw new Error(`record ${r.status}`);
+          return r.json() as Promise<FrameRecord>;
+        }),
+        fetch(base + files[0], { signal }).then((r) => {
+          if (!r.ok) throw new Error(`picture ${r.status}`);
+          return r.blob();
+        }),
+      ]);
+      const img = new Image();
+      img.alt = "";
+      img.className = "frame-picture";
+      img.dataset.shot = key;
+      const url = URL.createObjectURL(blob);
+      try {
+        img.src = url;
+        await img.decode();
+      } finally {
+        // The decoded picture stays drawable after its URL is revoked.
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      }
+      const loaded = { key, img, record };
+      this.keep(loaded);
+      return loaded;
+    })();
+    this.pending.set(key, { task, signal });
+    task.finally(() => this.pending.get(key)?.task === task && this.pending.delete(key)).catch(() => {});
+    return task;
+  }
+
+  /** Keeps at most three decoded pictures: the one shown, the one wanted,
+   * and the most recent other. */
+  private keep(loaded: Loaded) {
+    this.decoded.delete(loaded.key);
+    this.decoded.set(loaded.key, loaded);
+    for (const key of this.decoded.keys()) {
+      if (this.decoded.size <= 3) break;
+      if (key !== this.current?.key && key !== this.wanted && key !== loaded.key) this.decoded.delete(key);
+    }
+  }
+
+  /** Swaps the picture and its record in together, and settles. */
+  private swap(loaded: Loaded, address: string) {
+    this.current = loaded;
+    this.root.querySelector("img.frame-picture")?.remove();
+    this.root.prepend(loaded.img);
+    this.place();
+    this.veil.hidden = true;
+    this.log.push({ key: loaded.key, address, at: performance.now() });
+    this.end(false);
+    this.ahead(address);
+  }
+
+  private veilNow() {
+    this.veil.hidden = false;
+  }
+
+  private end(failed: boolean) {
+    this.settled = true;
+    this.failed = failed;
+    if (failed) this.veilNow();
+    this.mark();
+    this.onsettle?.();
+  }
+
+  /** State on the element, for styles and for the suite. */
+  private mark() {
+    this.root.dataset.shot = this.veil.hidden ? (this.current?.key ?? "") : "";
+    this.root.dataset.wanted = this.wanted;
+    this.root.dataset.settled = String(this.settled);
+    this.root.toggleAttribute("data-veiled", !this.veil.hidden);
+    this.root.toggleAttribute("data-failed", this.failed);
+  }
+
+  /** Places the shown picture by `fit`. */
+  private place() {
+    if (!this.current || !this.box.width) return;
+    const p = (this.placed = fit(this.current.record, this.box));
+    Object.assign(this.current.img.style, {
+      width: `${p.w}px`,
+      height: `${p.h}px`,
+      transform: `translate(${p.x}px, ${p.y}px)`,
+    });
+  }
+
+  /** Fetches the next stop of the climb ahead, when the browser is idle. */
+  private ahead(address: string) {
+    const climb = this.routes.climb;
+    const i = climb.indexOf(address);
+    if (i < 0 || i >= climb.length - 1) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches) return;
+    const next = this.data.shots[climb[i + 1].slice(this.routes.base.length)]?.[this.set]?.[0];
+    if (!next || this.decoded.has(next)) return;
+    const run = () => void this.load(next).catch(() => {});
+    if ("requestIdleCallback" in window) this.idle = requestIdleCallback(run, { timeout: 2000 });
+    else this.idle = globalThis.setTimeout(run, 200) as unknown as number;
+  }
+
+  /** The marks the present address shows, in order, and the filled one. */
+  shownMarks(): { marks: string[]; filled: number | null } {
+    return { marks: this.settled && !this.failed ? this.marks : [], filled: this.filled };
+  }
+
+  where(part: string): Fix | null {
+    const entry = this.current?.record.parts[part];
+    if (!entry || !this.placed || !this.veil.hidden) return null;
+    return fixFrom(entry, this.placed);
+  }
+
+  partAt(): string | null {
+    return null; // a picture is not hit-tested; every selection is a named link
+  }
+
+  resize(box: Box) {
+    this.box = box;
+    this.place();
+  }
+
+  dispose() {
+    this.version += 1;
+    this.controller?.abort();
+    clearTimeout(this.timer);
+    if ("cancelIdleCallback" in window) cancelIdleCallback(this.idle);
+    this.decoded.clear();
+    this.root.remove();
+  }
+
+  /** For the suite: whether the stage is settled and failed. */
+  get status() {
+    return { settled: this.settled, failed: this.failed, shot: this.veil.hidden ? (this.current?.key ?? null) : null, wanted: this.wanted };
+  }
+}

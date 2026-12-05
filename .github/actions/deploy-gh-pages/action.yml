@@ -22,9 +22,25 @@ runs:
       shell: bash
       run: pnpm install --frozen-lockfile
 
-    - name: Build Astro site
+    # A deployment is three steps, and uploads only if all pass:
+    # docs/technical-designs/content-and-pages.yml, build-and-deploy.
+    - name: Fetch the accepted frames
       shell: bash
-      run: pnpm build
+      run: pnpm frames:fetch
+
+    - name: Build the site, strictly, from a clean checkout of a commit
+      shell: bash
+      run: pnpm build:deploy
+
+    - name: Install the browser the suite runs in
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+
+    - name: Run the site's suite against what was built
+      shell: bash
+      env:
+        RIG_DIST: dist
+      run: pnpm test
 
     - name: Configure Pages
       uses: actions/configure-pages@v5

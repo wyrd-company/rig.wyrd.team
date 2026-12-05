@@ -1,0 +1,28 @@
+---
+import '../../../proof/proof.css';
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>Rig frame renderer</title></head><body>
+<canvas aria-label="Rendered pose"></canvas>
+<script>
+  import { machine } from '../../../proof/machine.js';
+  async function prepare(){
+    await Promise.all(['800 24px Syne','400 14px "Martian Mono"','700 14px "Martian Mono"'].map(f=>document.fonts.load(f)));
+    const canvas=document.querySelector('canvas')!;
+    const rig=machine(canvas,true);
+    let size='';
+    window.capture=(pose,width,height)=>{
+      const dimensions=width+'x'+height;
+      if(size!==dimensions){rig.resize(width,height,false);size=dimensions;}
+      rig.drawPose(pose);
+      // PNG is lossless transport out of the current drawing-buffer turn.
+      const pixels=canvas.toDataURL('image/png').split(',')[1];
+      const fixes=rig.fixAll();
+      const parts=Object.fromEntries(Object.entries(fixes).map(([key,p])=>[key,[
+        +(p.x/width).toFixed(7),+(p.y/height).toFixed(7),Number(p.seen==='seen')
+      ]]));
+      return {pixels,parts,focal:rig.focal,gpu:rig.gpu};
+    };
+  }
+  prepare().catch(e=>{document.body.dataset.error=String(e);console.error(e);});
+</script></body></html>
+

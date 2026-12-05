@@ -1,0 +1,319 @@
+$schema: https://refinery.systems/ontology/spike
+relationships:
+  mitigates:
+    - interaction-is-unproven
+    - the-phone-cannot-carry-the-live-rig
+    - first-paint-waits-for-the-rig
+    - private-material-reaches-a-public-site
+objective:
+  - When the navigator and the real frames stage run together, do the words and the picture of a destination stay in agreement through a selection, a slow picture, a picture that fails and a request that is overtaken, and does every request end settled or failed?
+  - Does `shotFor`, as `frames` now states it, give a frame and its marks to every Rig address and every step in both frame sets, and how many of the 173 parts does the proof's scene let it resolve?
+  - What does a phone transfer for a cold entry, a further view and the whole climb when the pages come through the navigator and the pictures through the frames stage?
+  - Does `pnpm build` produce a `dist` that holds the site's addresses and nothing else, with its links and anchors checked and the proof and the spike left out?
+  - Does one marker stay on its part through a sheet resize, a crop and a stage replacement, read by one decoder?
+background:
+  current-design: >-
+    Two spikes built the two halves apart. The navigation spike has the
+    collections, the pages, the navigator and the stage host, behind a
+    stand-in stage that draws nothing, under `/spike/`. The frames spike
+    has the renderer, the records and a frames stage, behind the proof's
+    own presenter, under `/proof/`. The three technical designs describe
+    them joined. A second independent review found that the joins are
+    where the design is still unproven.
+  problems:
+    - The navigator commits a destination's words when its page arrives, and the frames stage loads its picture on its own. A reviewer blocked one picture and the new title stood over the old picture and never settled.
+    - "`shotFor` has been built for the proof's named cases and ten stops, not for the address list, the carriers or the steps."
+    - The phone's climb was measured through the proof's presenter, which fetched no pages. No journey has been measured through the navigator.
+    - The build has no script of its own, and the proof's and the spike's routes would be deployed with the site.
+ideas:
+  - Give the frames stage a veiled state it enters the moment the place changes and leaves only for a decoded picture or a stated failure.
+  - Compute `shotFor`'s candidates from the parts list and `relations.yml`, choose by the records, and run it in a mode that reports what does not resolve.
+  - Count bytes from the browser's network protocol in the suite, for three journeys at phone size against the production build served compressed.
+  - Make the build a Node script the existing deployment action can run, and have the check of `dist` refuse any path not on the address list.
+environment:
+  location: The site's own routes at the root of this repository, beside the proof and the navigation spike, which keep working.
+  tools:
+    - Astro
+    - TypeScript
+    - Playwright
+  resources:
+    - docs/technical-designs/content-and-pages.yml
+    - docs/technical-designs/frames.yml
+    - docs/technical-designs/the-scene.yml
+    - docs/spikes/navigation-end-to-end.yml
+    - docs/spikes/frames-on-a-phone.yml
+    - design/briefs/pages-and-frames-together.md
+findings:
+  words-and-picture:
+    verdict: >-
+      Yes. With the navigator and the real frames stage together, the
+      words, the title and the focus commit in one step and the old picture
+      is veiled in that step; the new picture and its record swap in
+      together when decoded; a picture or record that fails, or has not
+      come in eight seconds, leaves the stage veiled, settled and failed
+      with the failed message and a link in the status line; an overtaken
+      request is dropped; and every request ends in a picture or that
+      state. The stage interface needed no change beyond what the design
+      already lists (`onsettle`, `failed`).
+    measurements:
+      - >-
+        tests/site/words-and-picture.spec.ts, Chromium 159 headless, at
+        390 × 844 (phone set) and 1280 × 800 (desk set): 30 of 30 pass
+        (tests/results/site-last-run.txt).
+      - >-
+        Selection with the new picture held 1.5 s: at the moment the words
+        are shown the stage reports `settled: false`, no shot shown, the
+        veil up and no tags; it then swaps in exactly one picture, the one
+        `shotFor` gave the address.
+      - >-
+        Picture blocked, and record blocked: the stage settles failed and
+        veiled; the status line reads "The selected page did not load; open
+        it directly:" with a link to the address that the navigator leaves
+        to the browser; the words stay. Following the link is a full load,
+        which shows the picture.
+      - >-
+        Picture never answered: still veiled and unsettled at 6 s, failed
+        between 7.5 and 10.5 s after the selection (the limit is 8 s).
+      - >-
+        Overtaken: Wyrwood's picture held 2.5 s, then its carrier selected
+        from Wyrwood's plate; only the carrier's picture is swapped in, and
+        3 s later still only it.
+      - >-
+        Ten selections in a row with every third picture failing and every
+        other held 400 ms: each ends settled, on its own shot or failed with
+        the message.
+      - >-
+        Focus: the heading on every commit. Back to a level whose entry had
+        focus on a callout, with the level's picture held 1.5 s: the heading
+        has focus while veiled, the callout once settled; a visitor who
+        moves focus meanwhile keeps it.
+      - >-
+        A step on a wire fills its marker on the same picture with no veil;
+        a step of the cabin veils and swaps to that step's picture.
+    notes: >-
+      Built in src/rig/frames-stage.ts behind the-scene's `Stage`, created
+      by the host (src/rig/host.ts) at every width for the site: the phone
+      set at most 700 px wide, the desk set wider, no stage in the reading
+      layout. The tour (src/rig/tour.ts) shows no callouts or markers while
+      the stage is unsettled and reports a failed picture in the status
+      line; the navigator (src/rig/navigator.ts) holds a restored entry's
+      focus for a tag until `onsettle`. The browser cannot run `shotFor`'s
+      second stage, which reads every candidate's record, so the build runs
+      it and the data file carries its result for every address and step in
+      both sets; the stage looks the address up there. The veil is paper
+      over the picture with an icon and "Drawing the Rig…" after 400 ms,
+      within DESIGN.md's rules (no status colour, no translucency, the page
+      not covered). The copy's failed message speaks of a page; when the
+      picture is what failed the page did load, so the words are wrong for
+      this case and the copy needs its own message. The navigation spike's
+      suite still passes, 54 of 54, with its stand-in stages.
+  a-frame-for-every-address:
+    verdict: >-
+      `shotFor` as the design challenge states it gives every address a
+      shot, and the records resolve 162 of 218 addresses and steps on the
+      phone set and 129 on the desk set. Of the 173 parts, the proof's scene
+      lets it resolve 151 on the phone set (53 seen themselves, 98 by a
+      carrier) and 118 on the desk (54 and 64). No wire resolves in either
+      set.
+    measurements:
+      - >-
+        185 Rig addresses and 33 steps (28 on the wires, 5 on the cabin), in
+        both sets, against the accepted frames (tests/results/shots-summary.json,
+        tests/results/shots.json). By kind, phone then desk: ground, levels,
+        landings and manifest 11 of 11 in both; parts 146 and 113 of 168;
+        wires 0 of 6 in both; steps 5 of 33 in both (the cabin's).
+      - >-
+        Unresolved on the phone (56): a step's part covered in its wire's
+        own shot, 16 (trowel-pod on events, group-agent-sessions on model
+        exchanges, otel-gateway on telemetry, each with its steps); a mark
+        not in the record, 19 (`visitor` on ingress, identity-keys on
+        credentials, workspace-overlay on skills, each with its steps, and
+        horizon-models in Xolotl's view); the part and every carrier not in
+        the scene, 11 (keel, owner-marks, overlay-deck, cabin-rack,
+        bench-deck, mast, instruction-pennants and its four pennants); named
+        but covered or outside every candidate, 6 (wyrwood-agent,
+        hoist-homebrew, hoist-uv, plumb-line, kaizen-locker,
+        operators-and-agents); a light whose line's part is not seen, 4
+        (github, discord, registry, r2).
+      - >-
+        Unresolved on the desk (89): not seen, 40, of which 33 are the four
+        racks other than the planning rack and the 29 tools on them, which the desk
+        bench view covers and which have no close view; mark not in the
+        record, 20; mark covered, 16; not in the scene, 11; light, 2.
+      - >-
+        Callouts not seen in their place's own shot: 10 on the phone and 15
+        on the desk, among them crates and identity-keys on Cabins (not in
+        the record) and four rigging callouts on the mast.
+      - >-
+        With script off every Rig page carries its picture and its marks:
+        each built page's picture is the shot `shotFor` gives it, in both
+        sets (370 checked); a part's marker sits within 1 px of its recorded
+        point; gh-download is marked at gh, its carrier; the events wire's
+        page shows all five step markers, numbered, GitHub's at the edge;
+        the cabin's five steps each carry their own lazily loaded picture
+        (tests/site/shots.spec.ts, script-off.spec.ts).
+    notes: >-
+      src/rig/shots.ts. Candidates come from the parts list, `on` and
+      `also_on` in relations.yml; the choice reads each record through
+      `fixFrom`. A part not resolved still gets the last candidate's
+      picture with no mark, so its page has a picture, and the build
+      reports it. Three things the design leaves open were decided and
+      should be stated. First, frames.yml holds two versions of
+      `a-frame-for-every-address`: the design challenge (marks as names,
+      candidates then records) and an older one under the proposed design
+      (one marker, rules 1 to 9); this slice built the first. Second, the
+      parts list's `view` is empty for every part, so close views are a
+      table in shots.ts from the proof's views: the eight landmarks, the
+      new cabin as cabin-step-5, and on the desk leg 02, the planning rack
+      and the masthead, which the design's inventory does not have and is
+      taken as the skills repository's. Third, nothing says which part a
+      horizon light's line reaches; the slice takes the first part of its
+      `speaks_to`, and wrote `speaks_to` for the four lights that had none
+      in src/content/relations.yml from their own `wired_to` sentences. The
+      wires fail for two reasons the scene must settle: the record has no
+      `visitor`, identity-keys or workspace-overlay, and in a wire's
+      blueprint view a step's anchor reads as covered, probably by its own
+      lit cable or fitting, which the record cannot tell from a part in
+      front. Covered marks are drawn on the pages all the same.
+  visit-cost:
+    verdict: >-
+      Within every limit. At 390 × 844, empty cache, production build
+      served with Brotli: the cold entry 72.1 kB of 350, each further stop
+      56.0 to 97.7 kB of 160, the climb 842.7 kB of 1.8 MB, and a part
+      opened from a stop 147.6 kB of 160, which is closer than it looks.
+    measurements:
+      - >-
+        tests/site/visit-cost.spec.ts, bytes from the Chrome DevTools
+        Protocol (`Network.loadingFinished.encodedDataLength`, headers
+        included), each request counted in the view whose interval it
+        started in; arriving is the stage swapping the stop's picture in.
+        The climb is walked through the navigator by each stop's "Climb up"
+        link (tests/results/visit-cost.json).
+      - >-
+        Cold entry on the ground, until the picture is shown and the Rig is
+        ready, 72,100 B: page 1,514; style 2,435; loader 945; the element's
+        script 8,486; data file 9,220; record 1,776; picture 47,733. No
+        fonts are loaded: the site uses system faces. No picture but the
+        ground's was requested before that point; the stage's own request
+        for the picture the page's img had loaded came from cache, 0 B.
+      - >-
+        Each further stop, B: 55,952; 96,861; 96,364; 80,639; 93,689;
+        78,627; 91,620; 97,668; 79,161. Each is a page of 1.6 to 1.8 kB, a
+        record of about 1.8 kB and the stop's picture, fetched ahead while
+        at the stop before.
+      - >-
+        A part from a stop (Xolotl from Legs and keel): 147,632 B, of which
+        95,114 is the next stop's picture and record fetched ahead and
+        52,518 the part's own page, record and picture.
+      - >-
+        The data file is 61,867 B raw and 9.2 kB on the wire. The frames
+        stage's part of it, the shots table for 218 addresses in two sets and
+        the files of the 63 shots, is 31.8 kB raw and about 4.2 kB compressed
+        on its own.
+    notes: >-
+      The two counting rules in `budgets` disagree when a visitor does not
+      go where the stage fetched ahead. "Counted from arriving at one stop
+      to arriving at the next" puts the next stop's picture into a part
+      view opened from the stop; "that picture counts toward the view that
+      shows it" would not. A part view is its own 50 kB plus whatever the
+      next stop weighs, so a next stop near the 150 kB picture limit would
+      fail a part view whose own files are small. The slice fetches ahead
+      on arriving at a stop, since it has no scroll-driven climb; fetching
+      ahead only while the visitor scrolls toward the next stop, as the
+      design says, would remove most of the case, and the budget should say
+      which rule counts. tests/serve.mjs compresses with Brotli at quality
+      5 (gzip 6 where Brotli is not accepted), near what a host does on the
+      fly; Cloudflare's own level was not measured.
+  build:
+    verdict: >-
+      Yes. `pnpm build` runs scripts/build.mjs, a Node script: the content
+      check, the frames present and `shotFor` over every address, `astro
+      build` from a copy that leaves out the proof's and the spike's routes,
+      then a check of dist that passes on the site's 192 addresses and the
+      404 page and fails on anything from the proof or the spike.
+    measurements:
+      - >-
+        dist: 327 files, 6.18 MB: 193 HTML pages (192 addresses and
+        404.html), 3 script and style files, 126 frames and records (5.30 MB,
+        the 63 shots the addresses use in two sets), the data file,
+        sitemap.xml, _headers and the two favicons. 2,436 links and 572
+        anchors checked, none broken; the largest page compressed is
+        4,994 B; the phone pictures used total 2,077,808 B
+        (tests/results/dist.json). The build takes about 6 s after its
+        checks.
+      - >-
+        Nothing in dist is off the address list. Built with `--with spike`
+        the check fails ("dist holds … files under /spike/"); a copy of
+        dist with a spike page, a broken anchor and `--deploy` on a dirty
+        tree fails on all three (tests/site/build.spec.ts).
+      - >-
+        Each page's `data-build` is the commit, marked "-dirty" for a tree
+        with changes; `--deploy` refuses that.
+    notes: >-
+      The routes sit at the root (src/pages/): the ground, levels, landings,
+      parts, wires, `/manifest/` as every part by level as links,
+      `/notes/` from README.md and the six notes, the data file, the
+      sitemap and the 404 page. The proof's and the spike's routes are
+      left out by building from a copy of the checkout, the pattern the
+      spike's suite already used, since astro.config.mjs and those
+      folders were outside this slice. `pnpm build` passes
+      `--allow-unresolved` because the proof's scene names 82 parts; the
+      design's build would stop at step 2. check-rig reports the 91 parts
+      with no registration in the scene and does not fail on them, and
+      does not compare wires with the scene's routes, which the proof does
+      not export. There is no frames.lock.json; the frames step reads the
+      renderer's index and checks each file against the hash in its name.
+      The table of what dist may hold has no row for the favicons, which a
+      browser asks for anyway; the check allows them. No design gives a
+      page's byte limit; the check holds a page to 10 kB compressed, from
+      the further view's 160 kB less a picture's 150 kB. The navigation
+      spike's routes stay under /spike/ through one routes module with a
+      base (`routesAt`), and its suite builds only its own routes.
+  one-marker:
+    verdict: >-
+      Yes. One marker stays on its part, to within a pixel of the picture
+      on screen, through a sheet pulled up, a window cropped narrower and
+      the stage replaced, at phone and desk size; and `fixFrom` is the only
+      code that reads a record's entry.
+    measurements:
+      - >-
+        tests/site/one-marker.spec.ts: Xolotl's marker against the point
+        the record's fractions give on the picture's screen rectangle, read
+        independently of the stage. Sheet from 30 to 45 % of the window: the
+        picture and the marker move together. Window cropped to 85 % (phone)
+        and 80 % (desk) of its width. Stage replaced by the host: a new
+        stage, the same address, the marker back on its part. 4 of 4 pass.
+      - >-
+        A scan of src/rig finds no code but frame-fit.ts indexing or
+        destructuring an entry. The stage's `where`, the page's markers and
+        `shotFor`'s choice all call `fixFrom`.
+    notes: >-
+      src/rig/frame-fit.ts is a typed copy of the proof's fit and fix. Its
+      `fixFrom(entry, placed)` takes two arguments: `placed`, the result of
+      `fit`, already carries the clear area, so the design's third, `box`,
+      is not needed. The host computes the clear area with the page at its
+      top, so scrolling the words under an open sheet does not move the
+      picture.
+conclusion: >-
+  The join holds. A destination's words commit at once and its picture
+  follows or fails visibly, never leaving an old picture under new words;
+  a phone's visit costs a quarter to a half of its limits through the
+  navigator; and the build and its check deliver only the site. What does
+  not hold yet is the scene, not the join: the proof names 82 of 173 parts,
+  every wire has a step its record does not show, and the desk's bench view
+  hides four racks. `shotFor` works as designed and says exactly which
+  addresses need a view or a registration.
+next-steps:
+  - In frames.yml, remove the older `a-frame-for-every-address` under `proposed-design` (one marker, rules 1 to 9), so the design challenge's version is the one statement.
+  - In frames.yml, say which part a horizon light's line reaches. Proposed, and built here, the first part of its `speaks_to`.
+  - In frames.yml or the-scene.yml, say how a wire's step that its own lit route covers is told apart from one a part covers. The record would need what covered an anchor, or the index pass would draw a lit route behind its fittings.
+  - In the scene, register `visitor`, identity-keys and workspace-overlay, and the 91 parts with no registration. Give the desk the other four racks' close views, or a bench view that shows them.
+  - In the-scene.yml or the shot list, say where close views are kept. The parts list's `view` is empty, and shots.ts holds the table. Add the masthead to the inventory or drop it.
+  - In frames.yml `budgets`, settle which rule counts a picture fetched ahead, and fetch ahead only while the visitor scrolls toward the next stop.
+  - In frames.yml `the-frames-stage`, say the stage reads `shotFor`'s result from the data file, which carries every address and step in both sets. Add that table to the data file in content-and-pages.yml.
+  - In the-scene.yml, give `fixFrom` two arguments, the entry and the fitted placement.
+  - In content-and-pages.yml, add the favicons to the table of what dist holds, and give a page's byte limit.
+  - In the copy, add a failed message for a picture that did not load, since the page did.
+  - Run the suite in Firefox and WebKit on a Boat sandbox, which this workspace cannot start.
+  - Build the links out (item 6), which this slice did not reach.
+  - Restart the development server once, to pick up the notes loader's change in src/content.config.ts. Until then src/rig/Note.astro rewrites the old links.
