@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
   readFile,
+  readdir,
   writeFile,
   mkdir,
   mkdtemp,
@@ -120,7 +121,12 @@ try {
   const pageAssets = join(scratch, "public/proof/render");
   await mkdir(pageAssets);
   await writeFile(join(pageAssets, "parts.json"), JSON.stringify(readSceneParts()));
-  await symlink(resolve("node_modules"), join(scratch, "node_modules"));
+  // Share the installed packages, while keeping Astro and Vite's caches
+  // private to this cold build (a development server may be running).
+  await mkdir(join(scratch, "node_modules"));
+  for (const name of await readdir("node_modules"))
+    if (!name.startsWith("."))
+      await symlink(resolve("node_modules", name), join(scratch, "node_modules", name));
   await symlink(
     resolve("public/proof/fonts"),
     join(scratch, "public/proof/fonts"),
