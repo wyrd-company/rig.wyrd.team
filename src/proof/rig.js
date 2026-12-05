@@ -6,6 +6,7 @@ export { V, C, M, Bm, WIRE, box, cyl, sph, glow, beam, plate, figure } from "./p
 import { legDefs, buildLeg, poseLeg, buildPodHousing, mountPod } from "./leg.js";
 
 import { otherRacks, tag, cabinet } from "./catalog.js";
+import { outline, buildTrunk, roofDish } from "./fittings.js";
 import { colors } from "./tokens.js";
 import { buildHead, buildMast, buildRack, finishRig } from "./finish.js";
 
@@ -29,15 +30,6 @@ export function buildRig(scene) {
   };
 
   // ---------- chassis
-  const outline = [
-    [17, 0],
-    [12, 6.2],
-    [-8, 8],
-    [-14.5, 5],
-    [-14.5, -5],
-    [-8, -8],
-    [12, -6.2],
-  ];
   const shape = new THREE.Shape(
     outline.map(([x, z]) => new THREE.Vector2(x, z)),
   );
@@ -135,39 +127,9 @@ export function buildRig(scene) {
   anchor("vaultFace", vault, 0, 0, 3.6);
 
   // ---------- NATS trunk (ring conduit)
-  const ringPts = outline.map(([x, z]) => V(x * 1.07, 19.9, z * 1.13));
-  const ringCurve = new THREE.CatmullRomCurve3(
-    ringPts,
-    true,
-    "catmullrom",
-    0.15,
-  );
-  const trunk = add(
-    body,
-    new THREE.Mesh(
-      new THREE.TubeGeometry(ringCurve, 160, 0.5, 8, true),
-      M(C.slate),
-    ),
-  );
+  const { trunk, ringCurve } = buildTrunk(body);
   part("natsTrunk", trunk);
   R.ringCurve = ringCurve;
-  for (let i = 0; i < 28; i++) {
-    const t = i / 28,
-      p = ringCurve.getPointAt(t),
-      tg = ringCurve.getTangentAt(t);
-    const c = cyl(
-      body,
-      0.62,
-      0.62,
-      0.35,
-      8,
-      i % 4 === 0 ? C.oxide : C.dark,
-      p.x,
-      p.y,
-      p.z,
-    );
-    c.quaternion.setFromUnitVectors(V(0, 1, 0), tg);
-  }
 
   // ---------- legs
   legDefs.forEach((d, i) => {
@@ -378,8 +340,7 @@ export function buildRig(scene) {
       );
     }
     // roof kit: trowel dish + vent
-    cyl(g, 0.1, 0.1, 1.0, 6, C.dark, -2.6, CH + 0.6, 1.0);
-    cyl(g, 0.55, 0.12, 0.3, 10, C.pale, -2.6, CH + 1.15, 1.0).rotation.z = 0.6;
+    roofDish(g, -2.6, CH, 1.0);
     box(g, 0.9, 0.4, 0.9, C.slate, 1.8, CH + 0.3, -0.8);
     return g;
   }

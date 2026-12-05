@@ -1,7 +1,19 @@
 // Shared geometry and joint transforms for the proof and the parts-list scene.
 import * as THREE from "three";
 import { colors } from "./tokens.js";
-import { V, C, M, Bm, add, box, cyl, sph, glow, plate, put } from "./primitives.js";
+import {
+  V,
+  C,
+  M,
+  Bm,
+  add,
+  box,
+  cyl,
+  sph,
+  glow,
+  plate,
+  put,
+} from "./primitives.js";
 
 const L1 = 14.5,
   L2 = 27;
@@ -125,8 +137,7 @@ export function buildLeg(d, i, world, body) {
   const sg = new THREE.CylinderGeometry(0.75 * s, 1.55 * s, L2, 4);
   sg.rotateX(Math.PI / 2);
   sg.rotateZ(Math.PI / 4);
-  add(shin, new THREE.Mesh(sg, M(C.slate)), 0, 0, L2 / 2).rotation.y =
-    Math.PI; // wide end at knee
+  add(shin, new THREE.Mesh(sg, M(C.slate)), 0, 0, L2 / 2).rotation.y = Math.PI; // wide end at knee
   const ag = new THREE.BoxGeometry(2.9 * s, 0.5, 10);
   add(shin, new THREE.Mesh(ag, M(C.bone)), 0, 1.25 * s, 7.5);
   add(
@@ -161,17 +172,8 @@ export function buildLeg(d, i, world, body) {
     0,
     -Math.PI / 2,
   ).rotation.z = Math.PI / 2;
-  cyl(
-    shin,
-    0.2,
-    0.2,
-    L2 * 0.5,
-    6,
-    C.dark,
-    0.9 * s,
-    -0.6,
-    L2 * 0.4,
-  ).rotation.x = Math.PI / 2;
+  cyl(shin, 0.2, 0.2, L2 * 0.5, 6, C.dark, 0.9 * s, -0.6, L2 * 0.4).rotation.x =
+    Math.PI / 2;
   // foot (world, stays flat)
   const foot = new THREE.Group();
   world.add(foot);
@@ -273,17 +275,7 @@ export function buildPodHousing(g, kind, col, s, side) {
   } else if (kind === "dish") {
     box(g, 1.9 * s, 1.3 * s, 1.9 * s, col, 0, 0.65 * s, 0);
     cyl(g, 0.12, 0.12, 1.6, 6, C.dark, 0, 2.0 * s, 0);
-    const dish = cyl(
-      g,
-      1.2 * s,
-      0.25 * s,
-      0.5 * s,
-      12,
-      C.pale,
-      0,
-      2.9 * s,
-      0,
-    );
+    const dish = cyl(g, 1.2 * s, 0.25 * s, 0.5 * s, 12, C.pale, 0, 2.9 * s, 0);
     dish.rotation.z = -0.9 * side;
     glow(g, 0.8 * s, 0.35 * s, C.win, 0, 0.7 * s, 0.96 * s);
   } else if (kind === "gate") {
@@ -302,28 +294,23 @@ export function buildPodHousing(g, kind, col, s, side) {
     cyl(g, 0.15, 0.15, 1.2, 6, C.dark, 0, 1.8 * s, 0);
     const l = cyl(g, 0.9 * s, 0.5 * s, 1.2 * s, 10, C.dark, 0, 2.6 * s, 0.3);
     l.rotation.x = Math.PI / 2;
-    const gl = new THREE.Mesh(
-      new THREE.CircleGeometry(0.8 * s, 12),
-      Bm(C.win),
-    );
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(0.8 * s, 12), Bm(C.win));
     gl.position.set(0, 2.6 * s, 0.95);
     g.add(gl);
   }
 }
 
-export function mountPod(g, leg, u, side) {
-  const hip = leg.hipW, knee = leg.kneeW;
+export function mountPod(g, leg, u, side, bracket = true) {
+  const hip = leg.hipW,
+    knee = leg.kneeW;
   const slope = Math.atan2(
     knee.y - hip.y,
     Math.hypot(knee.x - hip.x, knee.z - hip.z),
   );
   const rise = leg.def.id === "worker" && side < 0 ? 1.25 : 0;
-  g.position.set(
-    side * 1.75,
-    1.3 + rise + (side === 0 ? 0.1 : 0),
-    u * leg.L1,
-  );
+  g.position.set(side * 1.75, 1.3 + rise + (side === 0 ? 0.1 : 0), u * leg.L1);
   g.rotation.x = slope;
+  if (!bracket) return;
   // bracket
   const br = new THREE.Mesh(
     new THREE.BoxGeometry(side === 0 ? 3.2 : 2.7, 0.25, 2.9),
