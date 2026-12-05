@@ -34,6 +34,7 @@ import yaml from "js-yaml";
 import { onProblems } from "../src/rig/kinds.ts";
 import { stepMark, wireShot } from "../src/rig/shots.ts";
 import { inspectRoutes } from "../src/scene/routes.js";
+import { inspectSpans } from "../src/scene/fittings.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
 import { registry, unknownDefinitions } from "../src/scene/registry.js";
 import { addressesIn, bySource, linkProblems, readLinks, sourceNamed } from "../src/rig/links.ts";
@@ -109,11 +110,15 @@ const unlistedRows = [...new Set(rows.map((r) => r.split(" · ")[0]))].filter((n
 
 const defs = await sceneDefinitions();
 const registered = registry(parts, defs);
-for (const [wire, missing] of inspectRoutes(defs, registered).pending) {
-  const message = `Wire ${wire} omitted; waiting for ${missing.join(", ")}`;
+function reportOmitted(subject, missing) {
+  const message = `${subject} omitted; waiting for ${[...missing].join(", ")}`;
   if (args.includes("--strict")) problems.push(message);
   else console.log("check-rig: " + message);
 }
+for (const [wire, missing] of inspectRoutes(defs, registered).pending)
+  reportOmitted("Wire " + wire, missing);
+for (const { slug, name, missing } of inspectSpans(registered))
+  if (missing.size) reportOmitted(`Span ${slug}.${name}`, missing);
 const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
 const strangers = unknownDefinitions(parts, defs);
 if (args.includes("--strict") && strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));

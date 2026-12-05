@@ -1,3 +1,5 @@
+import { missingFitting } from "./fittings.js";
+
 // The cabin assembly exposes six named fittings. The physical end belongs to
 // the part named by the wire's step, so its marker retains that part's ID.
 export const cabinPorts = {
@@ -26,17 +28,9 @@ export function inspectRoutes(defs, entries) {
   const ready = new Map(), pending = new Map();
   for (const [name, route] of defs.routes) {
     const missing = new Set();
-    function requireFitting(slug, fitting, path = new Set()) {
-      const entry = entries.get(slug);
-      const key = slug + "." + fitting;
-      if (!entry) missing.add(slug);
-      else if (!Object.hasOwn(entry.body.fittings, fitting)) missing.add(key);
-      else {
-        const point = entry.body.fittings[fitting];
-        if (typeof point.at !== "string") return;
-        if (path.has(key)) throw Error("Fitting alias cycle at " + key);
-        requireFitting(point.at, point.fitting, new Set([...path, key]));
-      }
+    function requireFitting(at, fitting) {
+      const dependency = missingFitting(entries, { at, fitting });
+      if (dependency) missing.add(dependency);
     }
     for (const wp of route.cables.flat()) {
       if (wp.at) requireFitting(wp.at, wp.fitting);

@@ -137,6 +137,13 @@ try {
   assert.deepEqual((await draw(linePose, 960, 600)).fixes, closed.fixes);
   await open("?line&no-light");
   assert.equal((await draw(linePose, 960, 600)).fixes["registry-line"], undefined);
+  await open("?default-cabin");
+  const unfinished = await draw(linePose, 960, 600);
+  assert.equal(unfinished.fixes["registry-line"], undefined);
+  expectPick(unfinished, "new-cabin");
+  expectPick(unfinished, "horizon-registry");
+  await open("?missing-roof-alias");
+  expectPick(await draw(linePose, 960, 600), "registry-line");
 
   const levels = new URL("../../src/scene/levels/", import.meta.url);
   const files = (await readdir(levels, { recursive: true })).filter(f => f.endsWith(".browser.mjs")).sort();

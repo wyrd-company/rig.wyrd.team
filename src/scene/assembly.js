@@ -1,5 +1,5 @@
 import { Group, Vector3 } from "three";
-import { location } from "./fittings.js";
+import { inspectSpans, location } from "./fittings.js";
 import { C } from "../proof/primitives.js";
 import { markPlate } from "../proof/engraving.js";
 import { registry } from "./registry.js";
@@ -15,7 +15,6 @@ export function assemble(parts, defs) {
   const motion = new Map(),
     shadows = new Map(),
     poseBodies = [];
-  const spans = [];
   const names = [null, ...entries.keys()];
   for (const name of defs.points.keys())
     if (!entries.has(name)) names.push(name);
@@ -83,10 +82,6 @@ export function assemble(parts, defs) {
           joints.set(name, pin);
           motion.set(node, instance);
         },
-        span(name, node, from, to) {
-          ctx.joint(name, node);
-          spans.push({ node, from, to });
-        },
         onPose(apply) {
           poseBodies.push(apply);
         },
@@ -107,6 +102,16 @@ export function assemble(parts, defs) {
   }
   for (const slug of entries.keys()) build(slug);
 
+  const spans = [];
+  for (const { slug, name, from, to, missing } of inspectSpans(entries)) {
+    for (const { joints } of instances.get(slug)) {
+      const node = joints.get(name);
+      if (!node) throw Error(slug + " lacks span joint " + name);
+      if (missing.size) node.visible = false;
+      else spans.push({ node, from, to });
+    }
+  }
+
   const zAxis = new Vector3(0, 0, 1);
   function pose(value) {
     for (const apply of poseBodies) apply(value);
@@ -118,9 +123,7 @@ export function assemble(parts, defs) {
     }
     // Fitted geometry reads the finished pose, including other parts' joints.
     for (const { node, from, to } of spans) {
-      const a = instances.get(from.at)?.[0], b = instances.get(to.at)?.[0];
-      node.visible = Boolean(a && b);
-      if (!node.visible) continue;
+      const a = instances.get(from.at)[0], b = instances.get(to.at)[0];
       const start = node.parent.worldToLocal(location(a, from.fitting));
       const end = node.parent.worldToLocal(location(b, to.fitting));
       node.position.copy(start).lerp(end, 0.5);

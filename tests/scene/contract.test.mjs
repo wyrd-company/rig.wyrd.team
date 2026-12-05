@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { Group, Vector3 } from "three";
 import { load } from "js-yaml";
-import { registryLineFixture } from "./registry-line.js";
+import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from "./registry-line.js";
 import { KINDS } from "../../src/rig/kinds.ts";
 import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
@@ -167,6 +167,55 @@ test("the registry line spans the independent light and moving roof in each pose
     assert.ok(end(-0.5).distanceTo(location(light, "line")) < 1e-10);
     assert.ok(end(0.5).distanceTo(location(roof, "feed")) < 1e-10);
     assert.equal(model.motion.get(feed).id, line.id);
+  }
+});
+
+test("the registry line hides only segments waiting for a fitting", () => {
+  for (const [defs, feedReady] of [[lineWithDefaultCabin(), false], [lineWithMissingRoofAlias(), true]]) {
+    const model = assemble(parts, defs);
+    const [line] = model.instances.get("registry-line");
+    for (const cabin of [0, 1]) {
+      model.pose({ apart: 0, cabin });
+      assert.equal(line.joints.get("feed").visible, feedReady);
+      assert.equal(line.joints.get("return").visible, false);
+      assert.ok(model.instances.get("new-cabin")[0].frame.visible);
+    }
+  }
+});
+
+test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "rig-span-check-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  // Discover only the fixture's installer. Include the whole parts list so
+  // missing registrations cannot mask the strict result for a segment.
+  for (const path of ["scripts", "src"])
+    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") });
+  for (const path of ["docs", "design", "node_modules", "package.json"])
+    await symlink(fileURLToPath(new URL(path, root)), join(dir, path));
+  const installer = join(dir, "src/scene/levels/cabins/line.scene.js");
+  const fixture = new URL("./registry-line.js", import.meta.url).href;
+  const run = (...args) => spawnSync(process.execPath, ["scripts/check-rig.mjs", ...args], { cwd: dir, encoding: "utf8" });
+  for (const [selection, reports] of [
+    ["lineWithDefaultCabin()", [
+      "Span registry-line.feed omitted; waiting for new-cabin.feed",
+      "Span registry-line.return omitted; waiting for new-cabin.feed, new-cabin.roof",
+    ]],
+    ["lineWithMissingRoofAlias()", ["Span registry-line.return omitted; waiting for horizon-registry.return-pin"]],
+    ["registryLineFixture", []],
+  ]) {
+    await writeFile(installer, `
+      import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from ${JSON.stringify(fixture)};
+      export default function install({ include, defineBody }) {
+        include(() => true);
+        for (const [slug, body] of ${selection}.bodies) defineBody(slug, body);
+      }
+    `);
+    const draft = run();
+    assert.equal(draft.status, 0, draft.stderr);
+    assert.deepEqual(draft.stdout.match(/Span [^\n]+/g) ?? [], reports);
+    const strict = run("--strict");
+    assert.equal(strict.status, reports.length ? 1 : 0, strict.stderr);
+    assert.deepEqual(strict.stderr.trim().split("\n").filter(Boolean), reports);
   }
 });
 

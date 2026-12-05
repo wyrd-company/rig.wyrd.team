@@ -34,8 +34,6 @@ export type BuildContext = {
   paint: Record<string, string>;
   markPlate: typeof import("../proof/engraving.js").markPlate;
   joint(name: string, node: Object3D, offset?: Vector3): void;
-  // Fit a unit segment along local Z between two posed endpoints; its joint is the midpoint.
-  span(name: string, node: Object3D, from: FittingRef, to: FittingRef): void;
   onPose(apply: (pose: Pose) => void): void;
 };
 export type FittingRef = { at: string; fitting: string };
@@ -43,6 +41,8 @@ export type Body = {
   // A body-local point, or the origin of a joint registered during build.
   anchor: Vector3 | string;
   fittings: Record<string, Vector3 | string | FittingRef>;
+  // Each key names a unit-length Z segment registered with joint(name, mesh).
+  spans?: Record<string, [from: FittingRef, to: FittingRef]>;
   build(ctx: BuildContext): Object3D[] | void;
   shadow?(ctx: BuildContext): Object3D[] | void;
 };

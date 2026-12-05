@@ -1,5 +1,28 @@
 import { Matrix4, Vector3 } from "three";
 
+// Check the declared endpoint without constructing its geometry. An alias
+// has the same availability as the fitting on the part it refers to.
+export function missingFitting(entries, { at, fitting }, path = new Set()) {
+  const entry = entries.get(at);
+  if (!entry) return at;
+  const key = at + "." + fitting;
+  if (!Object.hasOwn(entry.body.fittings, fitting)) return key;
+  const point = entry.body.fittings[fitting];
+  if (typeof point.at !== "string") return;
+  if (path.has(key)) throw Error("Fitting alias cycle at " + key);
+  path.add(key);
+  return missingFitting(entries, point, path);
+}
+
+export function* inspectSpans(entries) {
+  for (const [slug, { body }] of entries) {
+    for (const [name, [from, to]] of Object.entries(body.spans ?? {})) {
+      const missing = new Set([missingFitting(entries, from), missingFitting(entries, to)].filter(Boolean));
+      yield { slug, name, from, to, missing };
+    }
+  }
+}
+
 // A vector lives in the body frame. A string names a joint's origin.
 // A moving fitting therefore has a single translation, on its joint.
 function binding(instance, name, child, visited = new Set()) {

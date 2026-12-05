@@ -24,16 +24,33 @@ export const registryLineFixture = definitions([api => {
       onPose(p => roof.position.y = 1 + 4 * p.cabin);
     },
   });
+  const light = { at: "horizon-registry", fitting: "line" };
+  const feed = { at: "new-cabin", fitting: "feed" };
+  const end = { at: "new-cabin", fitting: "roof" };
   api.defineBody("registry-line", {
     ...defaultBodies.structure,
     anchor: "feed",
     shadow: undefined,
-    build({ frame, span }) {
-      const light = { at: "horizon-registry", fitting: "line" };
-      const feed = { at: "new-cabin", fitting: "feed" };
-      const end = { at: "new-cabin", fitting: "roof" };
-      span("feed", box(frame, 0.35, 0.35, 1, C.oxide, 0, 0, 0), light, feed);
-      span("return", box(frame, 0.35, 0.35, 1, C.oxide, 0, 0, 0), feed, end);
+    spans: { feed: [light, feed], return: [feed, end] },
+    build({ frame, joint }) {
+      joint("feed", box(frame, 0.35, 0.35, 1, C.oxide, 0, 0, 0));
+      joint("return", box(frame, 0.35, 0.35, 1, C.oxide, 0, 0, 0));
     },
   });
 }]);
+
+export function lineWithDefaultCabin() {
+  const bodies = new Map(registryLineFixture.bodies);
+  bodies.delete("new-cabin");
+  return { ...registryLineFixture, bodies };
+}
+
+export function lineWithMissingRoofAlias() {
+  const bodies = new Map(registryLineFixture.bodies);
+  const cabin = bodies.get("new-cabin");
+  bodies.set("new-cabin", {
+    ...cabin,
+    fittings: { ...cabin.fittings, roof: { at: "horizon-registry", fitting: "return-pin" } },
+  });
+  return { ...registryLineFixture, bodies };
+}

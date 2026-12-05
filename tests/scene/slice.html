@@ -6,7 +6,7 @@
 <canvas></canvas>
 <script type="module">
   import { createScene, scene } from "../../src/scene/index.js";
-  import { registryLineFixture } from "./registry-line.js";
+  import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from "./registry-line.js";
   await Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(f => document.fonts.load(f)));
   const list = await (await fetch("./parts.json")).json();
   if (new URL(location.href).searchParams.has("pod"))
@@ -14,6 +14,8 @@
   const query = new URL(location.href).searchParams;
   let defs = scene;
   if (query.has("line")) defs = registryLineFixture;
+  if (query.has("default-cabin")) defs = lineWithDefaultCabin();
+  if (query.has("missing-roof-alias")) defs = lineWithMissingRoofAlias();
   if (query.has("no-light")) delete list["horizon-registry"];
   if (query.has("telemetry")) {
     const routes = new Map(scene.routes);
