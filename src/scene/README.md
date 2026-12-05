@@ -2,6 +2,8 @@
 
 Each level owns its folder under `levels/` — `legs-and-keel/`, `horizon/`, `cabins/`, `workbench/` and `rigging/`. Put cables in `wires/` and cameras in `views/`. Both the browser and the content check discover every `*.scene.js` file under these folders. Its default export is an installer. [Installer and stage types](./contracts.ts) · [Fitting names and kind defaults](./defaults.js)
 
+This file is the reference for adding a body, a wire or a view. The design it follows, with the reason for each rule, is [the scene's technical design](../../docs/technical-designs/the-scene.yml), sections `parts-from-the-list`, `wires` and `the-pose`.
+
 ## Draw a frame
 
 Read the drawing fields from the parts list at build time with `readSceneParts()` from `parts.node.js`. Pass that plain record to the browser. Load the proof’s Syne and Martian Mono fonts before constructing a scene so that the housing plates use their engraved lettering.
