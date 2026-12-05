@@ -1,0 +1,191 @@
+import { MathUtils } from "three";
+import { C, V, box } from "../../../proof/primitives.js";
+import { defaultPlacements } from "../../defaults.js";
+import { mountAt } from "../../fittings.js";
+import { cabinFittings } from "../../routes.js";
+import { cutaway, keys, machines, seats, stores } from "./cutaway.js";
+import { pin, seat, structure } from "./fittings.js";
+
+// These seats are in the coordinate system of the proof machine that carries
+// them. Its installed parts own the corresponding metal. A new, unshaped
+// Feature takes the ordinary module body and a free position on the carrier.
+const featureSeats = {
+  "ansible-feature": [-0.43, 1.368, 0.66], chezmoi: [0.29, 1.72, 0.41], sshd: [0.30, 0.38, 0.53],
+  "caddy-door": [-1.24, 1.4, 0.05], "caddy-header-auth": [-1.05, 0.77, 0.05],
+  "t3-code": [0, 1.4, -0.18],
+  ...Object.fromEntries(seats.map((slug, i) => [slug, [(i - 2) * 0.48, 0.71, 0.9]])),
+  dagu: [-0.07, 1.05, 0.57], vector: [-0.87, 0.48, 0.28], "otel-collector": [-0.94, 0.99, 0.14],
+  "trowel-dish": [0.52, 1.92, -0.22], "homebrew-feature": [-0.62, 0.81, 0.38],
+  "node-feature": [0.6, 0.81, 0.40], "optional-toolchains": [0, 0.4, 0.88],
+  "docker-in-docker": [0.52, 1, 0.69], "docker-outside-of-docker": [1.28, 0.76, 0],
+  "local-build-feature": [-0.62, 1.3, 0.22],
+};
+const doorOrigin = V(-1.24, 0, -0.14);
+const keyAt = i => V(-0.66 + 0.23 * i, 2.12, 0.5);
+const machineAnchor = {
+  ansible: [-0.42, 1.78, 0.47], t3: [1.34, 0.74, 0.42], dagu: [0.35, 0.2, 0.22],
+  tanks: [0.83, 0.22, 0.48], engine: [-0.86, 0.23, 0.53], bench: [0.53, 0.78, 0.43],
+};
+const move = (t, lo, hi) => MathUtils.smoothstep(t, lo, hi);
+
+function slide(ctx, name, start, template = cutaway().slides[name]) {
+  const node = template.clone();
+  ctx.frame.add(node);
+  ctx.joint(name, node);
+  const { home, ex } = template.userData;
+  ctx.onPose(({ cabin }) => node.position.copy(home).addScaledVector(ex, move(cabin, start, start + 0.23)));
+  return node;
+}
+
+function fitted(kind, slots) {
+  return ctx => {
+    const point = slots[ctx.part.slug];
+    if (!point) return defaultPlacements[kind](ctx);
+    mountAt(ctx.frame, ctx.carrier, "seats", ctx.part.slug);
+    ctx.frame.position.add(point);
+  };
+}
+
+function cast(slug, offset = V(), origin = V()) {
+  const node = cutaway().shapes.get(slug).clone();
+  node.position.copy(origin).sub(offset);
+  return node;
+}
+
+const roofCorners = [[-2.8, -1.4], [2.8, -1.4], [-2.8, 1.4], [2.8, 1.4]];
+const ropes = Object.fromEntries(roofCorners.map((_, i) => ["sling" + i,
+  [pin("menagerie-crane", "hook"), pin("cabin-shell", "sling" + i)]]));
+function rope(ctx, name, gauge) {
+  const segment = box(ctx.frame, gauge, gauge, 1, C.rope, 0, 0, 0);
+  ctx.joint(name, segment);
+}
+
+export default function install({ include, defineBody, placePart, definePlacement }) {
+  include(p => p.level === "02");
+  placePart("new-cabin", ctx => {
+    seat("mount")(ctx);
+    ctx.frame.rotateY(1.53);
+  });
+  const base = structure(ctx => {
+    ctx.frame.add(cutaway().slides.shell.clone());
+    const die = cutaway().define.clone(), ward = cutaway().provision.clone();
+    ctx.frame.add(die, ward);
+    ctx.joint("die", die);
+    ctx.joint("ward", ward);
+    ctx.onPose(({ cabin }) => {
+      die.position.z = MathUtils.lerp(2.65, -1.76, move(cabin, 0, 0.2));
+      ward.position.y = MathUtils.lerp(0.45, 3.82, move(cabin, 0.2, 0.4));
+    });
+    for (const name of Object.keys(ropes)) rope(ctx, name, 0.047);
+  }, V(0, 0, 1.51), {
+    ...cabinFittings, mount: V(), collector: pin("otel-collector", "out"),
+    roof: pin("cabin-shell", "lug"), feed: pin("cabin-shell", "feed"), "roof-seat": pin("cabin-shell", "roof"),
+  });
+  defineBody("new-cabin", { ...base, spans: ropes });
+  placePart("cabin-shell", seat("mount"));
+  defineBody("cabin-shell", structure(ctx => {
+    const roof = slide(ctx, "roof", 0.4);
+    slide(ctx, "front", 0.4);
+    ctx.joint("lug", roof, V(3.28, 0.59, 0.03));
+    ctx.joint("feed", roof, V(3.73, 0.84, -0.23));
+    ctx.joint("bonnet", roof, V(0, -0.4, 1.57));
+    ctx.joint("cleat", roof, V(-2.83, 0.69, 0.26));
+    roofCorners.forEach(([x, z], i) => ctx.joint("sling" + i, roof, V(x, 0.15, z)));
+  }, "bonnet", {
+    roof: "roof", mount: "roof", skills: "cleat", lug: "lug", feed: "feed",
+    ...Object.fromEntries(roofCorners.map((_, i) => ["sling" + i, "sling" + i])),
+  }));
+
+  const moduleSlots = Object.fromEntries(Object.entries(featureSeats).map(([s, p]) => [s, V(...p)]));
+  definePlacement("module", fitted("module", moduleSlots));
+  for (const [slug, point] of Object.entries(moduleSlots)) {
+    const origin = slug === "caddy-header-auth" ? doorOrigin : V();
+    const inlet = slug === "caddy-door" ? V(-1.24, 1.99, -0.005).sub(point) : V();
+    const outlet = slug === "otel-collector" ? V(-0.94, 0.55, -0.13).sub(point) : V();
+    defineBody(slug, { anchor: V(), fittings: { in: inlet, out: outlet }, build: () => [cast(slug, point, origin)] });
+  }
+
+  definePlacement("group", ctx => {
+    if (!Object.hasOwn(machines, ctx.part.slug)) return defaultPlacements.group(ctx);
+    seat("mount")(ctx);
+  });
+  for (const [slug, name] of Object.entries(machines)) {
+    const pt = V(...machineAnchor[name]);
+    defineBody(slug, {
+      anchor: "body",
+      fittings: { mount: "extras", seats: "machine", in: "body", out: "body",
+        ...(name === "t3" && { in: pin("cabin-shell", "skills"), out: "conduit" }) },
+      build(ctx) {
+        const root = slide(ctx, name, name === "ansible" ? 0.55 : ["t3", "dagu"].includes(name) ? 0.76 : 0.4);
+        const machine = root.children.find(n => n.name);
+        ctx.joint("machine", machine);
+        ctx.joint("body", machine, pt);
+        ctx.joint("extras", machine, V(0, 0.05, -1.1));
+        if (name === "t3") ctx.joint("conduit", machine, V(-1.75, 0.34, 0.9));
+      },
+    });
+  }
+
+  for (const slug of ["configuration-owners", "wyrwood-roots", "crates"]) placePart(slug, seat("mount"));
+  defineBody("configuration-owners", structure(() => [cast("configuration-owners")], V(2.7, 0, 1.6)));
+  defineBody("wyrwood-roots", structure(ctx => {
+    const sockets = cast("wyrwood-roots");
+    ctx.frame.add(sockets);
+    sockets.children.filter(n => n.isGroup).forEach((socket, i) => {
+      const plug = socket.children.find(n => n.isGroup);
+      ctx.joint("plug" + i, plug);
+      if (!i) ctx.joint("lead", plug, V(-0.64, -0.13, 1));
+      ctx.onPose(({ cabin }) => { plug.position.z = (2.15 + i * 0.48) * (1 - move(cabin, 0.2, 0.4)); });
+    });
+  }, V(-3.86, -0.17, 1.52), { in: "lead", out: "lead" }));
+
+  placePart("identity-keys", seat("key-rail"));
+  defineBody("identity-keys", structure(() => [cast("identity-keys")], V(-0.11, 2.27, 0.445), { seats: V(), mount: V(-0.42, 2.25, 0.5) }));
+  const keySlots = Object.fromEntries(keys.map((s, i) => [s, keyAt(i)]));
+  definePlacement("key", fitted("key", keySlots));
+  for (const [slug, point] of Object.entries(keySlots))
+    defineBody(slug, { anchor: V(), fittings: { mount: V() }, build: () => [cast(slug, point)] });
+  placePart("telemetry-loose-end", seat("key-rail"));
+  defineBody("telemetry-loose-end", structure(() => [cast("telemetry-loose-end", V(), doorOrigin)],
+    V(-2.19, -2.22, 0.42), { out: V(-2.16, -2.46, 0.42) }));
+
+  const crateWidths = [1.62, 1.44, 1.54, 1.4], crateHeights = [0.76, 0.93, 0.66, 0.83];
+  const cradle = structure(ctx => {
+    ctx.frame.add(cast("crates"));
+    for (const s of Object.keys(cradle.spans)) rope(ctx, s, 0.04);
+  }, "workspace0", { mount: V(), backup: pin("crate-workspace", "bin") });
+  cradle.spans = {};
+  definePlacement("crate", ctx => {
+    if (!Object.hasOwn(stores, ctx.part.slug)) return defaultPlacements.crate(ctx);
+    seat("mount")(ctx);
+  });
+  for (const [i, [slug, name]] of Object.entries(stores).entries()) {
+    const fittings = { mount: "bin", bin: "bin" };
+    const ends = [-1, 1].map((side, j) => {
+      const which = name + j, dx = side * crateWidths[i] * 0.48;
+      const x = [-2.93, -0.98, 1, 2.98][i];
+      cradle.fittings[which] = V(x + dx, -0.13, 0.24);
+      cradle.spans[which] = [pin("crates", which), pin(slug, which)];
+      fittings[which] = which;
+      return [which, V(dx, crateHeights[i] / 2 + 0.49, 0.24)];
+    });
+    defineBody(slug, { anchor: "case", fittings, build(ctx) {
+      const bin = slide(ctx, "crate:" + name, 0.4);
+      ctx.joint("bin", bin);
+      ctx.joint("case", bin, name === "shared" ? V(0, 0, 0.5) : V(-0.3, 0, 0.51));
+      for (const [id, p] of ends) ctx.joint(id, bin, p);
+    } });
+  }
+  defineBody("crates", cradle);
+  placePart("menagerie-backup", seat("backup"));
+  defineBody("menagerie-backup", structure(() => [cast("menagerie-backup")], V(0.275, 0.07, 0.65)));
+
+  // The ferrule and last bent length exist on the roof even while the far
+  // end awaits its horizon light. The long span follows both live fittings.
+  placePart("registry-line", seat("roof-seat"));
+  const line = structure(ctx => {
+    ctx.frame.add(cast("registry-line"));
+    rope(ctx, "supply", 0.055);
+  }, V(3.28, 0.72, 0.03), { in: V(3.73, 0.84, -0.23), out: V(3.28, 0.59, 0.03) });
+  defineBody("registry-line", { ...line, spans: { supply: [pin("horizon-registry", "line"), pin("new-cabin", "feed")] } });
+}
