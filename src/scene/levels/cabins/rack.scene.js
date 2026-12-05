@@ -2,7 +2,6 @@ import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
 import { cabins, overlay, scaffold } from "./rack.js";
 import { crane, hook, hoist, stencil, tree } from "./landmarks.js";
-
 import { pin, seat, structure } from "./fittings.js";
 
 export default function install({ include, defineBody, placePart }) {
@@ -13,7 +12,7 @@ export default function install({ include, defineBody, placePart }) {
       mount: pin("new-cabin", "mount"), "key-rail": pin("group-setup-access", "seats"), collector: pin("otel-collector", "out"),
     }],
     "menagerie-crane": [crane, V(0.8, 13.6, -0.8), surveyed(-13, 22, -5.6), {
-      mount: V(hoist.x, 7.5, hoist.z), hook, stencil: V(0, 5.5, -0.95),
+      in: V(0, 25.4, -1.4), out: V(0, 25.4, -1.4), mount: V(hoist.x, 7.5, hoist.z), hook, stencil: V(0, 5.5, -0.95),
     }],
     "toha-template": [stencil, V(0, 0, -0.07), seat("stencil")],
     wyrwood: [tree, V(-5.3, 24.4, 0.5), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-4.8, 20.4, -0.3) }],

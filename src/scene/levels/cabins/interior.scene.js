@@ -57,6 +57,8 @@ const ropes = Object.fromEntries(roofCorners.map((_, i) => ["sling" + i,
   [pin("menagerie-crane", "hook"), pin("cabin-shell", "sling" + i)]]));
 function rope(ctx, name, gauge) {
   const segment = box(ctx.frame, gauge, gauge, 1, C.rope, 0, 0, 0);
+  // At cabin scale the rope is itself a fine line, with no additional ink rim.
+  segment.userData.plate = true;
   ctx.joint(name, segment);
 }
 
@@ -76,7 +78,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
       die.position.z = MathUtils.lerp(2.65, -1.76, move(cabin, 0, 0.2));
       ward.position.y = MathUtils.lerp(0.45, 3.82, move(cabin, 0.2, 0.4));
     });
-    for (const name of Object.keys(ropes)) rope(ctx, name, 0.047);
+    for (const name of Object.keys(ropes)) rope(ctx, name, 0.012);
   }, V(0, 0, 1.51), {
     ...cabinFittings, mount: V(), collector: pin("otel-collector", "out"),
     roof: pin("cabin-shell", "lug"), feed: pin("cabin-shell", "feed"), "roof-seat": pin("cabin-shell", "roof"),
@@ -185,7 +187,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   placePart("registry-line", seat("roof-seat"));
   const line = structure(ctx => {
     ctx.frame.add(cast("registry-line"));
-    rope(ctx, "supply", 0.055);
+    rope(ctx, "supply", 0.021);
   }, V(3.28, 0.72, 0.03), { in: V(3.73, 0.84, -0.23), out: V(3.28, 0.59, 0.03) });
   defineBody("registry-line", { ...line, spans: { supply: [pin("horizon-registry", "line"), pin("new-cabin", "feed")] } });
 }
