@@ -40,7 +40,7 @@ function slide(ctx, name, start, template = cutaway().slides[name]) {
 function fitted(kind, slots) {
   return ctx => {
     const point = slots[ctx.part.slug];
-    if (!point) return defaultPlacements[kind](ctx);
+    if (!point || !ctx.carrier?.body.fittings.seats) return defaultPlacements[kind](ctx);
     mountAt(ctx.frame, ctx.carrier, "seats", ctx.part.slug);
     ctx.frame.position.add(point);
   };
