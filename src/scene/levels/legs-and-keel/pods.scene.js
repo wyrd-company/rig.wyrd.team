@@ -33,7 +33,14 @@ function servicePod([style, color, scale, height]) {
     build({ frame, part }) {
       const side = Math.sign(frame.position.x);
       const g = new Group();
-      buildPodHousing(g, style, color, scale, side);
+      const plainAgent = part.slug === "arcane-agent" && side === 0;
+      buildPodHousing(
+        g,
+        style,
+        plainAgent ? C.bone2 : color,
+        plainAgent ? 0.75 : scale,
+        side,
+      );
       if (part.on === worker && side !== 0)
         finishPod(g, part.name, side, part.slug === "otel-gateway");
       return [g];
@@ -70,16 +77,17 @@ const bays = [
 ];
 function podBay(part, siblings, carrier) {
   const isProxy = part.slug === "docker-socket-proxy";
-  const services = siblings.filter((p) => p.slug !== "docker-socket-proxy");
-  const neighbour = isProxy
-    ? services.findIndex((p) => p.slug === "arcane-agent")
-    : services.indexOf(part);
-  const bay = neighbour < 0 ? services.length : neighbour;
+  const agent = siblings.find((p) => p.slug === "arcane-agent");
+  const services = agent
+    ? siblings.filter((p) => p.slug !== "docker-socket-proxy")
+    : siblings;
+  const sharesBracket = isProxy && Boolean(agent);
+  const bay = services.indexOf(sharesBracket ? agent : part);
   if (carrier !== worker && carrier !== "leg-01-infra") {
     return {
       u: (bay + 1) / (services.length + 1),
       side: 0,
-      sharesBracket: isProxy && neighbour >= 0,
+      sharesBracket,
     };
   }
   const layout =
@@ -101,10 +109,10 @@ function podBay(part, siblings, carrier) {
     .map((slot) => slot[0])
     .sort((a, b) => a - b);
   const u =
-    rail.length > 4
+    rail.at(-1) > 1
       ? 0.08 + (0.87 * rail.indexOf(original)) / (rail.length - 1)
       : original;
-  return { u, side, sharesBracket: isProxy && neighbour >= 0 };
+  return { u, side, sharesBracket };
 }
 
 function alongThigh({ frame, part, carrier, siblings }) {
@@ -123,7 +131,9 @@ function alongThigh({ frame, part, carrier, siblings }) {
   );
   if (sharesBracket) {
     frame.translateX(0.6);
-    frame.translateY(carrier.part.slug === worker ? 1.9 : 1.55);
+    // Seat the proxy on the lid: lid centre + half lid + half proxy.
+    const scale = carrier.part.slug === worker ? 0.72 : 0.75;
+    frame.translateY(1.95 * scale + 0.125 + 0.215);
   }
 }
 
@@ -131,12 +141,12 @@ export default function install({
   include,
   defineBody,
   defineDefault,
-  placePart,
+  placeUntilCarried,
   definePlacement,
 }) {
   include((p) => p.level === "01" && p.kind === "pod");
   defineDefault("pod", { ...defaultBodies.pod, anchor: v(0, 0.95, 0) });
-  placePart("wyrwood-agent", surveyed(-9, 0, -10));
+  placeUntilCarried("wyrwood-agent", surveyed(-9, 0, -10));
   definePlacement("pod", alongThigh);
   for (const [slug, style] of Object.entries(podStyles))
     defineBody(slug, servicePod(style));
