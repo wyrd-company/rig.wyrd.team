@@ -295,6 +295,7 @@ test("check-rig binds the registered cables to the written steps and gap", async
     ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
     ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs an open cable end at telemetry-loose-end"],
     ['route.cables[0][1].at = "missing-part";', "telemetry cable 1 names unknown part missing-part"],
+    ['route.cables[0][0] = { ground: "otel-gateway" };', "telemetry cable 1 names unknown ground point otel-gateway"],
     ["return;", "Missing scene route: telemetry"],
   ]) {
     await change(mutation);

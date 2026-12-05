@@ -144,6 +144,8 @@ for (const [name, route] of defs.routes) {
   for (const [c, cable] of route.cables.entries()) {
     if (cable.length < 2) problems.push(`${name} cable ${c + 1} needs two or more waypoints`);
     for (const [i, point] of cable.entries()) {
+      if (point.ground && point.ground !== "visitor")
+        problems.push(`${name} cable ${c + 1} names unknown ground point ${point.ground}`);
       if (point.at && !Object.hasOwn(parts, point.at))
         problems.push(`${name} cable ${c + 1} names unknown part ${point.at}`);
       if (point.open) {
