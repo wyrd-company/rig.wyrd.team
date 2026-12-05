@@ -90,15 +90,14 @@ test("registered builders can anchor and wire a moving joint", () => {
   const d = definitions([
     (api) => {
       api.include(() => true);
-      const pin = new Vector3(1, 0, 0);
       api.defineBody("part", {
-        anchor: pin,
-        fittings: { mount: pin },
+        anchor: "moving",
+        fittings: { mount: "moving", fixed: new Vector3(0, 10, 0) },
         build({ frame, joint, onPose }) {
           const moving = new Group();
           frame.add(moving);
-          joint("anchor", moving);
-          joint("mount", moving);
+          joint("moving", moving, new Vector3(1, 0, 0));
+          joint("fixed", moving);
           onPose((p) => {
             moving.position.y = p.cabin;
           });
@@ -111,6 +110,41 @@ test("registered builders can anchor and wire a moving joint", () => {
   const [part] = m.instances.get("part");
   assert.deepEqual(location(part, "mount").toArray(), [1, 0.6, 0]);
   assert.deepEqual(location(part), location(part, "mount"));
+  assert.deepEqual(location(part, "fixed").toArray(), [0, 10, 0]);
+});
+
+test("a missing carrier fitting names the child, carrier and fitting", () => {
+  const d = definitions([({ include }) => include(() => true)]);
+  assert.throws(() => assemble({
+    leg: { level: "01", kind: "leg" },
+    crane: { level: "02", kind: "landmark", on: "leg" },
+  }, d), /crane on leg lacks fitting mount/);
+});
+
+test("surveyed events fittings and cable bends keep their positions when carriers arrive", () => {
+  const slugs = ["nats-trunk", "trowel-dish", "dagu"];
+  const subset = Object.fromEntries(slugs.map(s => [s, parts[s]]));
+  const before = assemble(subset, defs);
+  const carriers = ["keel", "group-workflows-events"];
+  const rules = new Map(defs.placements);
+  for (const [i, slug] of carriers.entries()) {
+    subset[slug] = { ...parts[slug], on: null };
+    rules.set(slug, ({ frame }) => {
+      frame.position.set(2, i * 8 + 12, -3);
+      frame.rotation.y = 0.7;
+    });
+  }
+  const after = assemble(subset, { ...defs, placements: rules,
+    includes: [...defs.includes, p => carriers.includes(p.slug)] });
+  const route = defs.routes.get("events");
+  const read = (m, p) => location(m.instances.get(p.at)[0], p.fitting, p.offset);
+  const close = (v, expected) => assert.ok(v.distanceTo(expected) < 1e-10, v + " differs from " + expected);
+  for (const p of route.cables.flat().filter(p => slugs.includes(p.at))) {
+    close(read(after, p), read(before, p));
+    assert.ok(after.instances.get(p.at)[0].carrier);
+  }
+  const [cable, point] = route.steps[2];
+  close(read(after, route.cables[cable][point]), new Vector3(4, 20, -8.8));
 });
 
 test("an explicit definition with a typo survives the strict check's comparison", () => {

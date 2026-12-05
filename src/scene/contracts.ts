@@ -30,14 +30,16 @@ export type Pose = {
 export type BuildContext = {
   part: Part;
   frame: Object3D;
+  siblings: Part[];
   paint: Record<string, string>;
   markPlate: typeof import("../proof/engraving.js").markPlate;
-  joint(name: string, node: Object3D): void;
+  joint(name: string, node: Object3D, offset?: Vector3): void;
   onPose(apply: (pose: Pose) => void): void;
 };
 export type Body = {
-  anchor: Vector3;
-  fittings: Record<string, Vector3>;
+  // A body-local point, or the origin of a joint registered during build.
+  anchor: Vector3 | string;
+  fittings: Record<string, Vector3 | string>;
   build(ctx: BuildContext): Object3D[] | void;
   shadow?(ctx: BuildContext): Object3D[] | void;
 };
@@ -58,7 +60,7 @@ export type Placement = (ctx: {
   count: number;
 }) => void;
 export type Waypoint =
-  | { at: string; fitting: string }
+  | { at: string; fitting: string; offset?: [number, number, number] }
   | { through: Vector3 | [number, number, number] }
   | { ground: string }
   | { open: string };

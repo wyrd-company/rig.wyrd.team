@@ -1,5 +1,6 @@
 import { Group, Vector3 } from "three";
 import { C, box, cyl, glow } from "../proof/primitives.js";
+import { mountAt } from "./fittings.js";
 import { buildPodHousing } from "../proof/leg.js";
 
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -7,7 +8,7 @@ const v = (x, y, z) => new Vector3(x, y, z);
 // The vocabulary shared by bodies, placement rules and route authors. All
 // coordinates below are relative to the body's base, in metres (+Y up).
 export const fittingNames = {
-  leg: ["hip", "thigh", "foot"],
+  leg: ["hip", "thigh", "knee", "foot"],
   pod: ["in", "out"],
   landmark: ["in", "out", "mount"],
   structure: ["in", "out", "mount", "collector"],
@@ -51,20 +52,22 @@ function defaultBody(kind) {
     in: v(-w / 2, h / 2, 0),
     out: v(w / 2, h / 2, 0),
     mount: v(0, h, 0),
-    hip: v(0, h, 0),
-    thigh: v(0, h * 0.8, 0),
-    foot: v(0, 0, 0),
+    hip: v(0, 0, 0),
+    thigh: v(0, -h * 0.2, 0),
+    knee: v(0, -h * 0.65, 0),
+    foot: v(0, -h, 0),
     rail: v(0, h * 0.8, d / 2),
     line: v(0, h, 0),
     collector: v(0, h, d / 3),
   };
+  const centreY = kind === "leg" ? -h / 2 : h / 2;
   const solid = () => {
     const g = new Group();
-    box(g, w, h, d, paint, 0, h / 2, 0);
+    box(g, w, h, d, paint, 0, centreY, 0);
     return g.children.slice();
   };
   return {
-    anchor: v(0, h / 2, -d / 2),
+    anchor: v(0, centreY, -d / 2),
     fittings: Object.fromEntries(
       fittingNames[kind].map((name) => [name, points[name]]),
     ),
@@ -84,10 +87,8 @@ export const defaultBodies = Object.fromEntries(
 );
 
 function rows(spacing, columns, depth, fitting = "mount") {
-  return ({ frame, carrier, index, count }) => {
-    carrier?.joints.get(fitting)?.add(frame);
-    const origin = carrier?.body.fittings[fitting] ?? new Vector3();
-    frame.position.copy(origin);
+  return ({ frame, part, carrier, index, count }) => {
+    if (carrier) mountAt(frame, carrier, fitting, part.slug);
     frame.position.x +=
       ((index % columns) - (Math.min(columns, count) - 1) / 2) * spacing;
     frame.position.z += Math.floor(index / columns) * depth;

@@ -67,10 +67,17 @@ export function assemble(parts, defs) {
       const ctx = {
         frame,
         part,
+        siblings: peers,
         paint: C,
         markPlate,
-        joint(name, node) {
-          joints.set(name, node);
+        joint(name, node, offset) {
+          if (joints.has(name)) throw Error(slug + " already has joint " + name);
+          const pin = offset ? new Group() : node;
+          if (offset) {
+            node.add(pin);
+            pin.position.copy(offset);
+          }
+          joints.set(name, pin);
           motion.set(node, instance);
         },
         onPose(apply) {
@@ -125,9 +132,4 @@ export function assemble(parts, defs) {
   };
 }
 
-export function location(instance, name) {
-  const point = name ? instance.body.fittings[name] : instance.body.anchor;
-  if (!point) throw Error(instance.part.slug + " lacks fitting " + name);
-  const joint = instance.joints.get(name ?? "anchor") ?? instance.frame;
-  return joint.localToWorld(point.clone());
-}
+export { location } from "./fittings.js";

@@ -1004,7 +1004,7 @@ export function poseRig(
     if (!leg.rackSet) {
       // level the pods in the stand pose: thigh slope
       for (const g of leg.rack.children)
-        mountPod(g, leg, g.userData.u, g.userData.side);
+        mountPod(g, leg.hipW, leg.kneeW, g.userData.u, g.userData.side, leg.def.id === "worker");
       leg.rackSet = true;
     }
   });

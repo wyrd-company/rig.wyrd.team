@@ -11,8 +11,8 @@ export const outline = [
   [12, -6.2],
 ];
 
-export function buildTrunk(body) {
-  const ringPts = outline.map(([x, z]) => V(x * 1.07, 19.9, z * 1.13));
+export function buildTrunk(body, height = 19.9) {
+  const ringPts = outline.map(([x, z]) => V(x * 1.07, height, z * 1.13));
   const ringCurve = new THREE.CatmullRomCurve3(
     ringPts,
     true,

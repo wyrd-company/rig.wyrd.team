@@ -20,7 +20,7 @@ const record = stage.fixAll();
 stage.dispose();
 ```
 
-A body builds geometry in its own frame. An anchor or fitting is a local point. Declare a joint with the same name to make the point follow that joint through a pose. The joint named `anchor` carries the body’s anchor. A body can supply a simpler `shadow(ctx)` in its own frame. Without one, the shadow pass projects its paint geometry. For moving assemblies, register an `onPose` callback that sets the joints directly from the pose.
+A body's origin is the point its placement puts on its carrier, with +Y up and distances in metres. The leg starts at the hip and the trunk starts in the plane of its ring. A vector anchor or fitting is always body-local. A string instead reads the origin of the named joint. For a fitting on a moving arm, declare `fittings: { mount: "arm-tip" }` and call `joint("arm-tip", arm, localOffset)` during build. Omit the offset when the joint is already at the tip. A vector never acquires a second offset from a joint of the same name. A body can supply a simpler `shadow(ctx)` in its own frame. Without one, the shadow pass projects its paint geometry. For moving assemblies, register an `onPose` callback that sets the joints directly from the pose.
 
 ## Register a level
 
@@ -34,6 +34,19 @@ export default function install({ include }) {
 Each level owns the kind-wide definitions for its single-level kinds. Legs and keel owns leg and pod, horizon owns light, cabins owns group, module, crate and key, workbench owns rack, tool, hoist and extension, and rigging owns landing, lantern and pennant. Structure and landmark span levels. Give either a body with `defineBody(slug, body)` and a placement with `placePart(slug, rule)`. Installers cannot replace their built-in defaults by kind.
 
 An included slug gets its kind’s default body and placement. Add `defineBody(slug, body)` to use a part’s own geometry. The body declares all the [fittings for its kind](./defaults.js). The placement rule receives the carrier instance and all included siblings of the same kind on that carrier, in parts-list order. The instance frame starts attached to its carrier. A rule may move it onto a joint. Use `placePart(slug, rule)` for an individual placement or `definePlacement(kind, rule)` for a kind. During partial assembly a `placeUntilCarried(slug, rule)` provides a surveyed position when a carrier has yet to be built. A part marked `on_unknown` needs a named placement.
+
+Use `surveyed(x, y, z)` from `fittings.js` with `placePart` for an established standing position. It converts the standing-world origin and orientation into the carrier's local frame once, so the part follows that carrier thereafter. Use `placeUntilCarried` only for a temporary location that should give way to the final carrier rule. A cable waypoint can offset a fitting in its local axes with `{at, fitting, offset: [x, y, z]}`, so nearby bends move with the fitting.
+
+| Fitting | Meaning |
+| --- | --- |
+| hip, thigh, knee, foot | Leg origin, start and end of the thigh rail, and foot attachment. The detailed rail's local +Z runs toward the knee. Pods sit on the thigh. |
+| in, out | Entry and exit points on the housing for a route. |
+| mount | General seat for a child on this carrier. |
+| rail | Front tool rail on a rack. |
+| line | Cable or suspension point on a light, lantern or pennant. |
+| collector | The cabin's telemetry cable outlet. |
+
+The built-in row rules for landmark, structure, group, module, crate, key, hoist, rack and extension start at the carrier's `mount`. Pod uses `thigh` and tool uses `rail`. Leg and light are root placements. Landing, lantern and pennant use offsets in the carrier frame. A missing fitting on a present carrier raises an error naming the child, carrier and fitting. Give a landmark such as the Menagerie crane on a leg a per-slug rule at the intended fitting.
 
 Each `also_on` adds an instance with the same picking index. The primary carrier answers first. A visible secondary takes precedence over a hidden primary. `where` and `fixAll` report CSS pixels through the same clear-area decoder as the frames stage.
 

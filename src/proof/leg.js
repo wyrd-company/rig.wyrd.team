@@ -300,15 +300,13 @@ export function buildPodHousing(g, kind, col, s, side) {
   }
 }
 
-export function mountPod(g, leg, u, side, bracket = true) {
-  const hip = leg.hipW,
-    knee = leg.kneeW;
+export function mountPod(g, hip, knee, u, side, raisedRail, bracket = true) {
   const slope = Math.atan2(
     knee.y - hip.y,
     Math.hypot(knee.x - hip.x, knee.z - hip.z),
   );
-  const rise = leg.def.id === "worker" && side < 0 ? 1.25 : 0;
-  g.position.set(side * 1.75, 1.3 + rise + (side === 0 ? 0.1 : 0), u * leg.L1);
+  const rise = raisedRail && side < 0 ? 1.25 : 0;
+  g.position.set(side * 1.75, 1.3 + rise + (side === 0 ? 0.1 : 0), u * hip.distanceTo(knee));
   g.rotation.x = slope;
   if (!bracket) return;
   // bracket

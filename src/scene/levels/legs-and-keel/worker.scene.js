@@ -14,7 +14,8 @@ import {
 } from "../../../proof/finish.js";
 import { buildTrunk } from "../../../proof/fittings.js";
 import { tag } from "../../../proof/catalog.js";
-import { defaultBodies, defaultPlacements } from "../../defaults.js";
+import { defaultBodies } from "../../defaults.js";
+import { location, mountAt, surveyed } from "../../fittings.js";
 
 const worker = "leg-02-worker",
   second = "leg-04-menagerie";
@@ -32,8 +33,8 @@ const podStyles = {
 
 function legBody(def, index) {
   return {
-    anchor: v(0, 1.5, 9),
-    fittings: { hip: v(0, 0, 0), thigh: v(0, 1.35, 6), foot: v(0, 1, 0) },
+    anchor: "shin-plate",
+    fittings: { hip: v(0, 0, 0), thigh: "thigh", knee: "knee", foot: "foot" },
     build({ frame, joint, onPose }) {
       const rig = new Group();
       frame.add(rig);
@@ -51,9 +52,9 @@ function legBody(def, index) {
         3.52,
       );
       joint("thigh", leg.thigh);
-      joint("anchor", leg.shin);
-      joint("foot", leg.foot);
-      leg.thigh.userData.leg = leg;
+      joint("knee", leg.thigh, v(0, 0, leg.L1));
+      joint("shin-plate", leg.shin, v(0, 1.5, 9));
+      joint("foot", leg.foot, v(0, 1, 0));
       onPose(({ stride }) =>
         poseLeg(leg, leg.hipLocal, stride, Number(stride !== 0)),
       );
@@ -65,13 +66,14 @@ function servicePod([style, color, scale, height]) {
   return {
     anchor: v(0, height * scale, style === "lamp" ? 0.3 : 0),
     fittings: { in: v(0, 2.2 * scale, 0), out: v(0, 2.2 * scale, 0.15) },
-    build({ frame, part }) {
+    build({ part, siblings }) {
+      const { side } = podBay(part, siblings);
       const g = new Group();
-      buildPodHousing(g, style, color, scale, frame.userData.side);
+      buildPodHousing(g, style, color, scale, side);
       finishPod(
         g,
         part.name,
-        frame.userData.side,
+        side,
         part.slug === "otel-gateway",
       );
       return [g];
@@ -106,11 +108,7 @@ const bays = [
   [0.93, 1],
   [0.93, -1],
 ];
-function alongThigh(ctx) {
-  const { frame, part, carrier, siblings } = ctx;
-  const thigh = carrier?.joints.get("thigh");
-  if (!thigh?.userData.leg) return defaultPlacements.pod(ctx);
-  const leg = thigh.userData.leg;
+function podBay(part, siblings) {
   const isProxy = part.slug === "docker-socket-proxy";
   const services = siblings.filter((p) => p.slug !== "docker-socket-proxy");
   const neighbour = isProxy
@@ -128,10 +126,15 @@ function alongThigh(ctx) {
     rail.length > 4
       ? 0.08 + (0.87 * rail.indexOf(original)) / (rail.length - 1)
       : original;
-  thigh.add(frame);
-  mountPod(frame, leg, u, side, !isProxy || neighbour < 0);
-  frame.userData.side = side;
-  if (isProxy && neighbour >= 0) {
+  return { u, side, sharesBracket: isProxy && neighbour >= 0 };
+}
+
+function alongThigh({ frame, part, carrier, siblings }) {
+  const { u, side, sharesBracket } = podBay(part, siblings);
+  mountAt(frame, carrier, "thigh", part.slug);
+  const start = location(carrier, "thigh"), end = location(carrier, "knee");
+  mountPod(frame, start, end, u, side, carrier.part.slug === worker, !sharesBracket);
+  if (sharesBracket) {
     frame.translateX(0.6);
     frame.translateY(1.9);
   }
@@ -141,7 +144,6 @@ export default function install({
   include,
   defineBody,
   placePart,
-  placeUntilCarried,
   definePlacement,
 }) {
   include(
@@ -181,11 +183,8 @@ export default function install({
     anchor: tap,
     fittings: { ...defaultBodies.structure.fittings, in: tap, out: tap },
     build({ frame }) {
-      const ring = new Group();
-      buildTrunk(ring);
-      ring.position.y = -19.9;
-      frame.add(ring);
+      buildTrunk(frame, 0);
     },
   });
-  placeUntilCarried("nats-trunk", ({ frame }) => frame.position.set(0, 19.9, 0));
+  placePart("nats-trunk", surveyed(0, 19.9, 0));
 }

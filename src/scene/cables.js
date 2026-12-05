@@ -15,7 +15,7 @@ export function makeCables(model, defs) {
     if (wp.at) {
       const instance = model.instances.get(wp.at)?.[0];
       if (!instance) throw Error("Missing cable endpoint " + wp.at);
-      return location(instance, wp.fitting);
+      return location(instance, wp.fitting, wp.offset);
     }
     const name = wp.open ?? wp.ground;
     if (model.instances.has(name))
