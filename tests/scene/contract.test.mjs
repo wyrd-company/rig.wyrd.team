@@ -189,18 +189,23 @@ test("the registry line hides only segments waiting for a fitting", () => {
   }
 });
 
-test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "rig-span-check-"));
+async function checkFixture(t) {
+  const dir = await mkdtemp(join(tmpdir(), "rig-scene-check-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  // Discover only the fixture's installer. Include the whole parts list so
+  // Keep the real wire routes and replace the level installers. Include all parts so
   // missing registrations cannot mask the strict result for a segment.
   for (const path of ["scripts", "src"])
-    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") });
+    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") || path.includes("/scene/wires/") });
   for (const path of ["docs", "design", "node_modules", "package.json"])
     await symlink(fileURLToPath(new URL(path, root)), join(dir, path));
   const installer = join(dir, "src/scene/levels/cabins/line.scene.js");
-  const fixture = new URL("./registry-line.js", import.meta.url).href;
   const run = (...args) => spawnSync(process.execPath, ["scripts/check-rig.mjs", ...args], { cwd: dir, encoding: "utf8" });
+  return { installer, run, dir };
+}
+
+test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
+  const { installer, run } = await checkFixture(t);
+  const fixture = new URL("./registry-line.js", import.meta.url).href;
   for (const [selection, reports] of [
     ["lineWithDefaultCabin()", [
       "Span registry-line.feed omitted; waiting for new-cabin.feed",
@@ -223,6 +228,65 @@ test("check-rig reports missing span fittings in a draft and requires them in st
     assert.equal(strict.status, reports.length ? 1 : 0, strict.stderr);
     assert.deepEqual(strict.stderr.trim().split("\n").filter(Boolean), reports);
   }
+});
+
+test("check-rig binds the registered cables to the written steps and gap", async t => {
+  const { dir, installer, run } = await checkFixture(t);
+  await writeFile(installer, "export default ({ include }) => include(() => true);");
+  const path = join(dir, "src/scene/wires/telemetry.scene.js");
+  const production = new URL("../../src/scene/wires/telemetry.scene.js", import.meta.url).href;
+  async function change(statement) {
+    await writeFile(path, `
+      import telemetry from ${JSON.stringify(production)};
+      export default function install({ defineRoute }) {
+        telemetry({ defineRoute(name, source) {
+          const route = structuredClone(source);
+          ${statement}
+          defineRoute(name, route);
+        } });
+      }
+    `);
+  }
+  await change("");
+  const valid = run("--strict");
+  assert.equal(valid.status, 0, valid.stderr);
+
+  for (const [mutation, message] of [
+    ["route.steps.pop();", "telemetry has 2 scene steps for 3 written steps"],
+    ["route.steps[1] = [1, 42];", "telemetry/2 needs a waypoint at clickhouse"],
+    ["route.steps[0] = [1, 4];", "telemetry/1 needs a waypoint at otel-gateway"],
+    ["route.cabin = 1;", "telemetry must meet its cabin fitting loose-end at step 3"],
+    ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
+    ['route.cables[1][3] = { at: "telemetry-loose-end", fitting: "out" };', "telemetry needs an open cable end at telemetry-loose-end"],
+    ['route.cables[0][1].at = "missing-part";', "telemetry cable 1 names unknown part missing-part"],
+    ["return;", "Missing scene route: telemetry"],
+  ]) {
+    await change(mutation);
+    const failed = run();
+    assert.equal(failed.status, 1, mutation);
+    assert.ok(failed.stderr.split("\n").includes(message), failed.stderr);
+  }
+  await change('route.cables[0][1].fitting = "missing-socket";');
+  const pending = "Wire telemetry omitted; waiting for otel-gateway.missing-socket";
+  const draft = run(), strict = run("--strict");
+  assert.equal(draft.status, 0, draft.stderr);
+  assert.ok(draft.stdout.includes(pending));
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stderr.trim(), pending);
+
+  // Make a connected wire end open, preserving the part and fitting of its step.
+  await change("");
+  const events = new URL("../../src/scene/wires/events.scene.js", import.meta.url).href;
+  await writeFile(join(dir, "src/scene/wires/events.scene.js"), `
+    import events from ${JSON.stringify(events)};
+    export default api => events({ defineRoute(name, route) {
+      route.cables[0].splice(-1, 1, { open: "dagu", fitting: "in" });
+      api.defineRoute(name, route);
+    } });
+  `);
+  const unexpectedGap = run();
+  assert.equal(unexpectedGap.status, 1);
+  assert.equal(unexpectedGap.stderr.trim(), "events has an open cable end without a written gap");
 });
 
 test("a missing carrier fitting names the child, carrier and fitting", () => {

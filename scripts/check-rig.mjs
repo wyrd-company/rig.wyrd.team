@@ -11,7 +11,7 @@
 //   every part has `on` or `on_unknown`.
 //
 // Registration is reported for each level. --strict requires every slug.
-// The route check grows as the other wires arrive.
+// Each route follows its written steps and names its cabin fitting and open end.
 //
 // The links out: `src/content/rig/links.yml` lists by hand the sources that
 // may be linked. This check reads it, lists every outside address in the
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { onProblems } from "../src/rig/kinds.ts";
 import { stepMark, wireShot } from "../src/rig/shots.ts";
-import { inspectRoutes } from "../src/scene/routes.js";
+import { cabinPorts, inspectRoutes, stepWaypoint } from "../src/scene/routes.js";
 import { inspectSpans } from "../src/scene/fittings.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
 import { registry, unknownDefinitions } from "../src/scene/registry.js";
@@ -115,8 +115,52 @@ function reportOmitted(subject, missing) {
   if (args.includes("--strict")) problems.push(message);
   else console.log("check-rig: " + message);
 }
-for (const [wire, missing] of inspectRoutes(defs, registered).pending)
-  reportOmitted("Wire " + wire, missing);
+for (const name of Object.keys(wires))
+  if (!defs.routes.has(name)) problems.push(`Missing scene route: ${name}`);
+for (const [name, route] of defs.routes) {
+  const wire = wires[name];
+  if (!wire) {
+    problems.push(`Unknown scene route: ${name}`);
+    continue;
+  }
+  if (route.steps.length !== wire.steps.length)
+    problems.push(`${name} has ${route.steps.length} scene steps for ${wire.steps.length} written steps`);
+  for (const [i, { at }] of wire.steps.entries()) {
+    const point = stepWaypoint(route, i + 1);
+    if ((point?.at ?? point?.ground ?? point?.open) !== at || (at === "visitor" && point?.ground !== at))
+      problems.push(`${name}/${i + 1} needs a waypoint at ${at}`);
+    if (point && stepWaypoint(route, i)) {
+      const [cable, index] = route.steps[i], [lastCable, lastIndex] = route.steps[i - 1];
+      if (cable < lastCable || (cable === lastCable && index <= lastIndex))
+        problems.push(`${name}/${i + 1} must follow the preceding step along the cables`);
+    }
+  }
+  const port = cabinPorts[name];
+  const cabin = stepWaypoint(route, route.cabin);
+  if (!port || route.cabin !== port.step || !cabin || cabin.at !== port.waypoint.at ||
+      cabin.open !== port.waypoint.open || cabin.fitting !== port.waypoint.fitting || cabin.offset)
+    problems.push(`${name} must meet its cabin fitting ${port?.name} at step ${port?.step}`);
+  const openEnds = [];
+  for (const [c, cable] of route.cables.entries()) {
+    if (cable.length < 2) problems.push(`${name} cable ${c + 1} needs two or more waypoints`);
+    for (const [i, point] of cable.entries()) {
+      if (point.at && !Object.hasOwn(parts, point.at))
+        problems.push(`${name} cable ${c + 1} names unknown part ${point.at}`);
+      if (point.open) {
+        if (i !== cable.length - 1) problems.push(`${name} cable ${c + 1} continues past open end ${point.open}`);
+        else openEnds.push(point.open);
+      }
+    }
+  }
+  if (wire.gap ? !openEnds.includes(wire.gap.part) : openEnds.length)
+    problems.push(wire.gap ? `${name} needs an open cable end at ${wire.gap.part}` : `${name} has an open cable end without a written gap`);
+}
+try {
+  for (const [wire, missing] of inspectRoutes(defs, registered).pending)
+    reportOmitted("Wire " + wire, missing);
+} catch (error) {
+  problems.push(error.message);
+}
 for (const { slug, name, missing } of inspectSpans(registered))
   if (missing.size) reportOmitted(`Span ${slug}.${name}`, missing);
 const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
