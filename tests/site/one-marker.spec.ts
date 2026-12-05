@@ -23,7 +23,8 @@ const measure = (page: Page) =>
     const record = await (await fetch(data.frames.base + data.frames.files[st.set][st.status.shot][1])).json();
     const [u, v] = record.parts[name];
     const pic = document.querySelector(".frames-stage .frame-picture")!.getBoundingClientRect();
-    const frame = document.querySelector("[data-frame]")!.getBoundingClientRect();
+    // The box the picture and its tags are placed in: the frame inside its border.
+    const frame = document.querySelector(".callouts")!.getBoundingClientRect();
     const marker = document.querySelector<HTMLElement>(`#marker-${name}`);
     const m = marker?.getBoundingClientRect();
     const box = el.host.box();
