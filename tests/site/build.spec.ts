@@ -30,6 +30,10 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
   writeFileSync(join(copy, "spike/index.html"), "<!doctype html><title>spike</title>");
   const page = join(copy, "parts/nats/index.html");
   writeFileSync(page, readFileSync(page, "utf8").replace('href="/levels/legs-and-keel/"', 'href="/levels/legs-and-keel/#no-such-id"'));
+  // A build from a checkout with changes, whatever the checkout this suite
+  // runs in: the build's identity is marked as it would be.
+  const home = join(copy, "index.html");
+  writeFileSync(home, readFileSync(home, "utf8").replace(/(<meta name="rig-build" content=")([^"-]+)(-dirty)?"/, '$1$2-dirty"'));
   const run = spawnSync("node", [join(root, "scripts/check-dist.mjs"), copy, "--deploy"], { encoding: "utf8" });
   expect(run.status).toBe(1);
   expect(run.stderr).toContain("dist holds 1 files under /spike/, the spike's: spike/index.html");

@@ -6,7 +6,7 @@
 // link in the status line; an overtaken request is dropped; and focus goes
 // to the heading, and to a tag over the picture only once it has settled.
 // Runs at phone size (the phone set) and desk size (the desk set).
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { FAILED, focused, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/";
@@ -159,16 +159,87 @@ test("a request overtaken by a newer one is dropped: only the last picture is sh
   expect(s.log.slice(before)).toEqual([last]);
 });
 
+/** Serves the wire's shot with a fixture record: the accepted record, with
+ * the wire's fittings by step added as the renderer will record them. The
+ * first step's fitting is off the picture's left edge, as GitHub's is; the
+ * rest stand around the focal point. Each step's part keeps its body's entry
+ * elsewhere, so a marker placed at the body is caught. */
+async function withFittings(page: Page, wire: string, shot: string) {
+  const fittings: Record<string, [number, number, 0 | 1]> = {};
+  await page.route(recordOf(shot, setOf(page)), async (route) => {
+    const response = await route.fetch();
+    const record = await response.json();
+    const [fx, fy] = record.focal;
+    Object.assign(fittings, {
+      [`${wire}/1`]: [-0.3, fy, 0],
+      [`${wire}/2`]: [fx - 0.06, fy - 0.03, 1],
+      [`${wire}/3`]: [fx, fy, 1],
+      [`${wire}/4`]: [fx + 0.06, fy + 0.03, 1],
+      [`${wire}/5`]: [fx + 0.03, fy - 0.05, 1],
+    });
+    await route.fulfill({ response, json: { ...record, parts: { ...record.parts, ...fittings } } });
+  });
+  return fittings;
+}
+
+test("a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out", async ({ page }) => {
+  const shot = "wire-events";
+  const fittings = await withFittings(page, "events", shot);
+  await page.goto("/wires/events/");
+  await ready(page);
+  expect(await shotOf(page, "/wires/events/")).toBe(shot);
+  await settledOn(page, shot);
+  const markers = page.locator(".callouts .step-marker");
+  await expect(markers).toHaveCount(5);
+  const read = await page.evaluate(() => {
+    const el = document.querySelector("the-rig") as unknown as { host: { box(): { clear: Record<string, number> } } };
+    const pic = document.querySelector(".frames-stage .frame-picture")!.getBoundingClientRect();
+    // The box the picture and its tags are placed in: the frame inside its border.
+    const frame = document.querySelector(".callouts")!.getBoundingClientRect();
+    const { clear } = el.host.box();
+    return {
+      picture: [pic.left, pic.top, pic.width, pic.height],
+      clear: [frame.left + clear.left, frame.top + clear.top, frame.right - clear.right, frame.bottom - clear.bottom],
+      markers: [...document.querySelectorAll<HTMLElement>(".callouts .step-marker")].map((m) => {
+        const r = m.getBoundingClientRect();
+        return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [r.left + r.width / 2, r.top + r.height / 2] };
+      }),
+    };
+  });
+  // Numbered by step, each named by its step and labelled with the part at it.
+  expect(read.markers.map((m) => [m.id, m.mark, m.text])).toEqual([1, 2, 3, 4, 5].map((n) => [`marker-step-${n}`, `events/${n}`, String(n)]));
+  expect(read.markers[1].label).toBe("Step 2: Trowel pod");
+  // The first is out: an edge marker on the clear area's border, on the line
+  // from its centre toward the fitting.
+  const [l, t, r, b] = read.clear;
+  const [px, py, pw, ph] = read.picture;
+  const point = (name: string) => [px + fittings[name][0] * pw, py + fittings[name][1] * ph];
+  expect(read.markers[0]).toMatchObject({ seen: "off", edge: true });
+  const [ex, ey] = read.markers[0].at;
+  expect(Math.min(Math.abs(ex - l), Math.abs(ex - r), Math.abs(ey - t), Math.abs(ey - b))).toBeLessThan(1);
+  const [ox, oy] = point("events/1");
+  const cx = (l + r) / 2, cy = (t + b) / 2;
+  expect(Math.abs((ex - cx) * (oy - cy) - (ey - cy) * (ox - cx)) / Math.hypot(ox - cx, oy - cy)).toBeLessThan(1);
+  // The others are seen, each on its fitting in the picture.
+  for (const m of read.markers.slice(1)) {
+    expect(m, m.mark).toMatchObject({ seen: "seen", edge: false });
+    const [x, y] = point(m.mark!);
+    expect(Math.abs(m.at[0] - x), m.mark).toBeLessThan(1);
+    expect(Math.abs(m.at[1] - y), m.mark).toBeLessThan(1);
+  }
+});
+
 test("a step on a wire fills its marker on the same picture, with no veil", async ({ page }) => {
+  await withFittings(page, "events", "wire-events");
   await page.goto("/wires/events/");
   await ready(page);
   const shot = await shotOf(page, "/wires/events/");
   await settledOn(page, shot);
   const before = (await stage(page))!.log.length;
   const markers = page.locator(".callouts .step-marker");
-  const ids = await markers.evaluateAll((els) => els.map((e) => e.id));
-  expect(ids.length).toBeGreaterThan(0);
-  const n = Number(ids.at(-1)!.replace("marker-step-", ""));
+  await expect(markers).toHaveCount(5);
+  await expect(page.locator(".callouts .step-marker.filled")).toHaveCount(0);
+  const n = 4;
   await page.locator(`#wire-events-s-${n}`).click();
   await expect(page).toHaveURL(new RegExp(`/wires/events/#step-${n}$`));
   await expect(page.locator(`#marker-step-${n}.filled`)).toHaveCount(1);
@@ -176,6 +247,48 @@ test("a step on a wire fills its marker on the same picture, with no veil", asyn
   expect((await stage(page))!.log.length).toBe(before);
   // A marker is a link to its step.
   await expect(page.locator(`#marker-step-${n}`)).toHaveAttribute("href", `/wires/events/#step-${n}`);
+});
+
+test("a wire revisited from another wire: its step markers link to its own steps and name its own parts", async ({ page }) => {
+  await withFittings(page, "events", "wire-events");
+  await withFittings(page, "model-exchanges", "wire-model-exchanges");
+  /** Follows a link from wire to wire, as any link on the page is followed. */
+  const follow = async (href: string) => {
+    await page.evaluate((href) => {
+      document.querySelector("#test-follow")?.remove();
+      const a = document.createElement("a");
+      a.href = href;
+      a.id = "test-follow";
+      a.textContent = href;
+      document.querySelector("[data-read]")!.append(a);
+    }, href);
+    await page.locator("#test-follow").click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+  };
+  /** The step markers shown, and what each should be from the data file. */
+  const check = async (wire: string) => {
+    await settledOn(page, `wire-${wire}`);
+    await expect(page.locator(".callouts .step-marker")).toHaveCount(5);
+    const { shown, want } = await page.evaluate(async (wire) => {
+      const el = document.querySelector<HTMLElement>("the-rig")!;
+      const data = await (await fetch(el.dataset.rig!)).json();
+      const shown = [...document.querySelectorAll<HTMLAnchorElement>(".callouts .step-marker")].map((a) => [a.dataset.mark, a.getAttribute("href"), a.getAttribute("aria-label"), a.textContent]);
+      const want = (data.wires[wire].steps as string[]).map((slug, i) => [`${wire}/${i + 1}`, `/wires/${wire}/#step-${i + 1}`, `Step ${i + 1}: ${slug === "visitor" ? "Visitor" : data.parts[slug].name}`, String(i + 1)]);
+      return { shown, want };
+    }, wire);
+    expect(shown, wire).toEqual(want);
+  };
+  await page.goto("/wires/events/");
+  await ready(page);
+  await check("events");
+  await follow("/wires/model-exchanges/");
+  await check("model-exchanges");
+  // Back to Events: its picture is already decoded, so it is swapped in at
+  // once under the markers Model Exchanges left.
+  const before = (await stage(page))!.log.length;
+  await follow("/wires/events/");
+  await check("events");
+  expect((await stage(page))!.log.slice(before)).toEqual(["wire-events"]);
 });
 
 test("a step of the cabin changes the picture: veiled, then the step's own", async ({ page }) => {

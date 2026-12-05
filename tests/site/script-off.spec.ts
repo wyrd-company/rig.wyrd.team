@@ -1,6 +1,6 @@
 // Script off: every Rig page carries its picture and its marks. A part's
-// page marks the part (or the carrier it is shown by); a wire's page shows
-// every step's marker, numbered, whichever step the address names; the new
+// page marks the part (or the carrier it is shown by); a wire's page marks
+// each step at its fitting, numbered, whichever step the address names; the new
 // cabin's steps carry their own pictures. The markers sit at the recorded
 // fractions of the picture, which is shown whole. Run with JavaScript off,
 // at phone size, where the phone set shows.
@@ -49,17 +49,24 @@ test("script off: a part shown by its carrier marks the carrier", async ({ page 
   await expect(page.locator('.marks[data-set="phone"] [data-mark="gh"]')).toBeVisible();
 });
 
-test("script off: a wire's page shows every step's marker, numbered", async ({ page }) => {
-  await rigPage(page, "/wires/events/#step-3");
+test("script off: a wire's page marks each step its record holds, by step, numbered", async ({ page, request }) => {
+  const img = await rigPage(page, "/wires/events/#step-3");
+  // The record's entries for the wire's steps, `events/1` to `events/5`: its
+  // fittings. Until the renderer records them the accepted frames hold none,
+  // and the page marks nothing; a step is never marked at its part's body.
+  const dataHref = await page.locator("the-rig").getAttribute("data-rig");
+  const data = await (await request.get(dataHref!)).json();
+  const shot = await img.getAttribute("data-shot-phone");
+  const record = await (await request.get(data.frames.base + data.frames.files.phone[shot!][1])).json();
+  const held = [1, 2, 3, 4, 5].filter((n) => record.parts[`events/${n}`]);
   const markers = page.locator('.marks[data-set="phone"] .step-marker');
-  await expect(markers).toHaveCount(5);
-  expect(await markers.allTextContents()).toEqual(["1", "2", "3", "4", "5"]);
+  await expect(markers).toHaveCount(held.length);
+  expect(await markers.allTextContents()).toEqual(held.map(String));
+  expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("data-mark")))).toEqual(held.map((n) => `events/${n}`));
   // Each is a link to its step, and the step the address names is marked.
-  expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["#step-1", "#step-2", "#step-3", "#step-4", "#step-5"]);
+  expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(held.map((n) => `#step-${n}`));
+  await expect(page.locator('.marks[data-set="phone"] [data-mark]:not([data-mark*="/"])')).toHaveCount(0);
   expect(await page.locator("#step-3").evaluate((li) => li.matches(":target"))).toBe(true);
-  // An off part's marker sits at the picture's edge: GitHub's light, off an upright phone.
-  const github = page.locator('.marks[data-set="phone"] [data-mark="horizon-github"]');
-  await expect(github).toHaveAttribute("data-seen", "off");
 });
 
 test("script off: the new cabin's steps carry their own pictures", async ({ page }) => {

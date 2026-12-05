@@ -5,8 +5,8 @@
 
 import { loadFrames } from "./frames-store.ts";
 import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
-import type { FrameSet } from "./frame-fit.ts";
-import { shotFor, rigAddresses, stepAddresses } from "./shots.ts";
+import type { FrameRecord, FrameSet } from "./frame-fit.ts";
+import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
 import type { ShotData, Shot } from "./shots.ts";
 import type { Rig } from "./content.ts";
 
@@ -23,6 +23,7 @@ export function shotData(rig: Rig): ShotData {
 }
 
 export type Marker = {
+  /** The mark: a part's slug, or a wire's step as `events/2`. */
   name: string;
   label: string;
   /** Percentages of the picture; for a mark that is out, the point on the
@@ -44,29 +45,42 @@ export type Still = {
   problem: Shot["problem"];
 };
 
+/** The markers a picture carries for a shot's marks, each placed from the
+ * record's entry for that mark by the one decoder, with the picture shown
+ * whole: on the mark where it is in the picture, at the picture's edge
+ * toward it where it is out. A wire's step is numbered by its step. A mark
+ * the record does not hold has no marker; the build reports it. */
+export function markersIn(
+  record: FrameRecord,
+  shot: Pick<Shot, "marks" | "filled">,
+  labelOf: (mark: string) => string,
+): Marker[] {
+  const placed = fit(record, wholeBox(record));
+  const markers: Marker[] = [];
+  shot.marks.forEach((name, i) => {
+    const entry = record.parts[name] ? fixFrom(record.parts[name], placed) : null;
+    if (!entry) return;
+    const [x, y] = entry.seen === "off" ? entry.edge! : [entry.x, entry.y];
+    markers.push({
+      name,
+      label: labelOf(name),
+      x: (100 * x) / record.width,
+      y: (100 * y) / record.height,
+      seen: entry.seen,
+      n: stepOf(name)?.n ?? null,
+      filled: shot.filled === i,
+    });
+  });
+  return markers;
+}
+
 /** The picture an address shows in a set, with its markers. */
 export function stillFor(rig: Rig, address: string, set: FrameSet): Still {
   const frames = loadFrames();
   const data = shotData(rig);
   const r = shotFor(address, set, data);
   const record = frames.records[set][r.shot];
-  const placed = fit(record, wholeBox(record));
-  const isWire = /\/wires\//.test(address);
-  const markers: Marker[] = [];
-  r.marks.forEach((name, i) => {
-    const entry = record.parts[name] ? fixFrom(record.parts[name], placed) : null;
-    if (!entry) return; // not in the record: reported by the build, nothing to place
-    const [x, y] = entry.seen === "off" ? entry.edge! : [entry.x, entry.y];
-    markers.push({
-      name,
-      label: name === "visitor" ? "Visitor" : (rig.parts[name]?.name ?? name),
-      x: (100 * x) / record.width,
-      y: (100 * y) / record.height,
-      seen: entry.seen,
-      n: isWire ? i + 1 : null,
-      filled: r.filled === i,
-    });
-  });
+  const markers = markersIn(record, r, (mark) => markLabel(mark, (w) => data.wires[w], (slug) => rig.parts[slug]?.name));
   return {
     set,
     src: FRAMES + frames.files[set][r.shot].file,
