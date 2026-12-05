@@ -1,0 +1,4 @@
+[
+ {"name":"manifestTop","from":"manifest","cam":{"pos":[190,165,-240],"tgt":[-6,46,8],"fov":24},"anchors":["mastTop","rackAgent","cab12:roof","knee:menagerie"]},
+ {"name":"partpage","from":"part","cam":{"pos":[44,30.5,22],"tgt":[15.5,26.6,-5],"fov":26},"anchors":["xolotl"]}
+]

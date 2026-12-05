@@ -1,0 +1,37 @@
+Fixed run, 30 s · contour ink
+Mean 17.9 ms
+95th percentile 33.3 ms
+1677 frame intervals
+96 draw calls · 404,058 triangles
+3756 × 1931 pixels · DPR 1
+ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)
+Part index: drawn at a target of 10 Hz · 7 points per draw
+Build: 63d2e741a29091805f74012ebb2b1da664d084f8
+Buffer: 3756 × 1931 pixels · 7.253 MP · device DPR 1 (run 1)
+
+Frame intervals in ms · P95 is the 95th percentile
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	    	climb	    	xolotl	    	events	    	cabin	    	mast	
+   	    	    	      	           	Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean	P95
+1  	2   	none	window	none       	17.1   	16.7	19.0 	33.3	18.0  	33.3	16.9  	16.7	17.4 	16.8	18.3	16.8
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 2 · cap none · measured index rate 9.85 Hz
+Phase  	Intervals	Worst (ms)	Total       	paint      	shadow     	ink        	wires     	index      	Index draws
+arrival	351      	66.6      	962428 / 189	278686 / 42	278684 / 41	116096 / 40	10340 / 23	278688 / 43	60
+climb  	580      	416.7     	969494 / 191	278686 / 42	278684 / 41	125380 / 40	10342 / 24	278690 / 44	107
+xolotl 	334      	50.1      	965608 / 149	277750 / 35	277748 / 34	123810 / 33	10336 / 21	277576 / 34	60
+events 	413      	50.1      	966908 / 175	278408 / 40	278406 / 39	122614 / 38	10324 / 18	279868 / 44	70
+cabin  	345      	66.7      	820416 / 110	241048 / 27	241046 / 26	86970 / 25 	10306 / 6 	241046 / 26	60
+mast   	328      	400.0     	870182 / 142	250416 / 31	250414 / 30	108600 / 29	10336 / 21	250416 / 31	57
+Index frames and other frames · intervals in ms
+Phase  	Index frames	Mean	P95 	Worst	Other frames	Mean	P95 	Worst
+arrival	60          	18.9	33.3	66.6 	291         	16.8	16.7	33.3
+climb  	107         	18.4	33.4	33.4 	473         	19.1	33.3	416.7
+xolotl 	60          	18.9	33.3	50.1 	274         	17.8	33.3	33.4
+events 	70          	17.2	16.7	50.1 	343         	16.9	16.7	33.4
+cabin  	60          	17.5	16.7	49.9 	285         	17.4	16.8	66.7
+mast   	57          	19.3	16.8	133.3	271         	18.1	16.7	400.0

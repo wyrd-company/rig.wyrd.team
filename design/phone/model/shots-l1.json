@@ -1,0 +1,5 @@
+[
+ {"name":"a","from":"legs","cam":{"pos":[20,12,-175],"tgt":[4,16,5],"fov":40},"anchors":["shin:infra","shin:worker","shin:postgres","shin:menagerie","shin:workstation","vaultFace","xolotl","foot:infra","foot:worker","foot:postgres","foot:menagerie","foot:workstation"]},
+ {"name":"b","from":"legs","cam":{"pos":[150,12,-90],"tgt":[0,16,0],"fov":40},"anchors":["shin:infra","shin:worker","shin:postgres","shin:menagerie","shin:workstation","vaultFace","xolotl"]},
+ {"name":"c","from":"legs","cam":{"pos":[30,70,-150],"tgt":[2,12,0],"fov":40},"anchors":["shin:infra","shin:worker","shin:postgres","shin:menagerie","shin:workstation","vaultFace","xolotl"]}
+]

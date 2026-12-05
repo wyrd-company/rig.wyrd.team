@@ -1,0 +1,13 @@
+---
+import note from '../../../../docs/foundation/homelab.md?raw';
+import {colors} from '../../../proof/tokens.js';
+import '../../../proof/proof.css';
+const line=note.split('\n').find(l=>l.startsWith('- **Model exchanges.**'))!;
+const text=line.slice(line.indexOf('** ')+3,line.indexOf(' ['));
+const links=[...line.matchAll(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g)];
+---
+<!doctype html><html lang="en" style={Object.entries(colors).map(([k,v])=>`--${k}:${v}`).join(';')}>
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Model exchanges · Infrastructure survey</title></head>
+<body><main class="plain"><a href="/proof/parts/xolotl/">Return to Xolotl</a><p>Infrastructure survey · 2026-12-01</p>
+<h1 id="events-and-telemetry">Model exchanges</h1><p>{text.split('`').map((part,i)=>i%2?<code>{part}</code>:part)}</p>
+<ul>{links.map(([,name,url])=><li><a href={url}>{name}</a></li>)}</ul></main></body></html>

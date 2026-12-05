@@ -1,0 +1,180 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  assumes:
+    - native-scroll-drives-the-climb
+    - one-scene-holds-fifty-frames-a-second
+  exposes:
+    - the-look-does-not-hold-in-real-time
+    - finish-falls-short-of-the-bar
+    - interaction-is-unproven
+    - the-phone-cannot-carry-the-live-rig
+    - tools-do-not-read-as-parts
+    - the-rig-hides-the-words
+    - the-site-drifts-from-the-stack
+    - first-paint-waits-for-the-rig
+    - private-material-reaches-a-public-site
+description: >-
+  rig.wyrd.team is a tour of how Wyrd Company develops: the elements it has
+  assembled, from infrastructure through tools and applications to technique,
+  and how they work together. The site is one machine, the Rig: a five-legged
+  walker standing in open country that carries the whole stack. A visitor
+  arrives on the ground beneath it, climbs it level by level, opens its parts
+  and follows its cables. Its visitors are engineers, inside the company and
+  outside it, who want to understand how Wyrd works, and the site is public on
+  the internet. The name Wyrd, read aloud, is "weird" and "wired": the Rig is
+  one weird thing, visibly wired.
+properties:
+  rig: >-
+    A five-legged walking machine about 65 metres tall, built bottom-up in the
+    order the stack is built: five legs, a keel and deck, a rack of cabins, a
+    workbench deck, a mast and its rigging. Every part of it stands for one
+    element of the stack named in `docs/foundation/`.
+  open-country: >-
+    A flat plain under a dusk sky. The Rig is the only structure on it, and
+    its footprints trail behind it. The camera is outside the Rig, in open
+    air, in every view.
+  levels: >-
+    The ground and four levels, by altitude. 01 Legs and keel is the host roles,
+    0 to 22 m (`legs-and-keel`). 02 Cabins is the workspaces and the Dev
+    Containers they are built from, 22 to 34 m (`cabins`). 03 Workbench is the
+    tools, at 34 m (`workbench`). 04 Rigging is technique, 36 to 65 m
+    (`rigging`). Each level has both names on screen: the Rig's and the
+    stack's.
+  wires: >-
+    Six coloured cables, each one real way the parts talk: ingress,
+    credentials, events, model exchanges, telemetry and skills (`wires`).
+  landmarks: >-
+    The parts that take their body from the name of a Wyrd product. Xolotl is
+    the dog-headed figurehead at the prow. Wyrwood is a tree rooted in the
+    OpenBao vault. The Menagerie crane hangs the cabins. Beholder is an eye on
+    a stalk. Boat is a row of lifeboats. The Deck horn is a signal horn. The
+    Seek light is a searchlight. The Toha template is the stencil the crane
+    cuts a cabin to.
+  horizon-lights: >-
+    Five lights on the horizon, each something the stack depends on and does
+    not carry: GitHub, the models, Discord, the container registry and
+    Cloudflare R2. A line runs from each light to the part that talks to it:
+    GitHub to the Trowel pod, the models to Xolotl's mouth, Discord to the
+    Deck pod, the registry to the new cabin on the crane's hook, R2 to
+    `awscli` on the bench. A light's plate says only what the foundation notes
+    say of it.
+  part: >-
+    Any one thing on the Rig a visitor can select: a leg, a pod, a landmark, a
+    cabin module, a crate, a tool, a lantern, a landing, a horizon light. A
+    part has one name, used everywhere, one address and one plate.
+  naming: >-
+    How a part is named. A part takes the stack's own name for the thing.
+    Where two parts would share that name, each adds its body on the Rig: the
+    Trowel pod and the Trowel dish, the Caddy gate and the Caddy door, the
+    Deck pod and the Deck horn, the Seek pod and the Seek light, the Menagerie
+    crane and the Menagerie pod, the OpenBao vault and `bao`. The two decks
+    are the overlay deck and the bench deck, and the two kinds of rack are the
+    cabin rack and the tool racks. A name is written one way on every surface.
+  plate: >-
+    The panel a selected part opens. It holds a kicker naming the part's level
+    and role; the part's name; one sentence that pairs the part's body on the
+    Rig with what it does; then four rows. What it is: the plain statement of
+    the thing in the stack, with no Rig words. Carried by: where it sits and
+    what puts it there. Wired to: the parts and wires it connects to. Source:
+    the repository it is defined in, linked at the short revision the survey
+    read, and the passage of the foundation notes that describes it, in the
+    order of `reading-layer`. One line under the rows gives the survey's date.
+  altimeter: >-
+    The main navigation: a vertical scale showing the ground and the four
+    levels, with the visitor's level marked. Choosing a level takes the
+    visitor to it.
+  wire-legend: >-
+    Six named, coloured controls, one per wire. Choosing one opens that wire's
+    trace.
+  manifest: >-
+    The index of every part, grouped by level, with a field that filters it.
+    Beside it the Rig stands pulled apart: the four levels lifted off one
+    another with their wires stretched between them.
+  addresses: >-
+    Every level, landing, wire and part has its own address. The page at an
+    address carries that thing's words as HTML: its name, its plate text and
+    its links. Where the browser draws the Rig, the page opens on the Rig
+    framed on that thing with its plate open. Where it does not, the same page
+    shows the words beside a still of the Rig. The words are the same in both.
+  focus: >-
+    How the Rig shows what the visitor is looking at. The level, part or wire
+    in focus keeps its colour. Everything else is drawn as a pale line drawing
+    in the level, part and cabin views, and as a dark blueprint in the wire
+    view.
+  reading-layer: >-
+    The text a visitor reads to learn more without leaving the site, in three
+    depths. A plate is a few lines. The page at a thing's address says more.
+    The foundation notes are published on the site, one reading page for each
+    note, and every plate and page links to the passage that describes its
+    thing. That is as deep as the site goes. Past it, a plate links out: to a
+    product's documentation on wyrd.foo where that exists, and to the source
+    repository.
+  viewports: >-
+    A desktop is the viewport the Rig is designed for, and it draws the live
+    scene. A phone gets an abbreviated Rig from frames rendered ahead of time
+    from the same scene: ten held views of the climb scrubbed by scroll, a
+    close view of each landmark and of the opened cabin, and each wire's
+    route. On a phone a part that is not a landmark opens its plate over the
+    view it stands in, the view does not turn, and the Rig does not walk on at
+    night. A phone turned on its side shows the reading layout. A desktop
+    browser that cannot draw the live scene shows the Rig from the same kind
+    of frames, with its parts still named and selectable. The words are not
+    abbreviated anywhere: every address reads in full.
+  truth-to-the-stack: >-
+    Everything drawn is in the foundation survey. A connection the stack lacks
+    is drawn as lacking: the workspace telemetry collector exports to nowhere,
+    so its cable hangs unplugged from the cabin. The site states the survey's
+    date and the source revisions it read, on every plate. A refresh re-runs
+    the survey and regenerates the parts list, so a stale site says how stale
+    it is and one piece of work brings it current.
+  progression-of-work: >-
+    The path a change takes from goal to merge, as five landings on the mast:
+    Frame, Own, Prove, Review and Merge. It is the last stretch of the climb,
+    inside level 04, and it stays on the mast (`rigging`).
+  look: >-
+    Flat colour with an ink outline, under a low dusk sun. `DESIGN.md` holds
+    the palette, the type, the rendering rules and the finish the Rig is held
+    to.
+features:
+  arrive: >-
+    The Rig walks into view, plants its five feet, and the title, the
+    altimeter and the wire legend appear.
+  climb: >-
+    Scrolling raises the visitor from the ground to the masthead along one
+    authored path, pausing at each level. The page scrolls natively and the
+    camera follows the scroll position.
+  look-round: >-
+    Dragging turns the view about the Rig, within a bounded arc, at any point
+    of the climb.
+  focus-a-level: >-
+    Arriving at a level drains the colour from the other three and names the
+    level's parts with callouts.
+  select-a-part: >-
+    Choosing a part, by pointer, touch or keyboard, frames it, turns the rest
+    of the Rig to line drawing and opens its plate. Closing the plate returns
+    the visitor to where they were.
+  open-a-cabin: >-
+    The cabin on the crane's hook lifts off its shell and sets out its modules
+    and crates in the order a workspace starts.
+  trace-a-wire: >-
+    Choosing a wire darkens the Rig to a blueprint and runs a pulse along the
+    wire's real route. A panel lists the route's steps, lights each as the
+    pulse reaches it, and moves the pulse to any step the visitor chooses.
+  climb-the-mast: >-
+    The climb continues up the mast past the five landings of a change, each
+    naming who acts there and the skills behind it.
+  pull-apart: >-
+    Opening the manifest lifts the four levels apart with their wires
+    attached. Choosing a part in the list flies the visitor to it.
+  walk-on: >-
+    Left alone at the ground, night falls and the Rig sets off across the
+    plain with its windows and wires lit. The view carries no caption. A
+    control stands it still.
+  read-without-the-rig: >-
+    Every address reads as a plain page: the same words, a still, and links to
+    its neighbours on the Rig.
+exclusions:
+  - The story of one change moving through the whole stack as the frame of the site.
+  - Interiors that enclose the visitor.
+  - Sound.
+  - Parts, cables or lights that stand for nothing in the stack.

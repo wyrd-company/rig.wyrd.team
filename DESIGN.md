@@ -1,0 +1,360 @@
+---
+version: alpha
+name: The Rig
+description: The visual language of rig.wyrd.team. A flat-colour, ink-outlined machine under a dusk sky, with quiet page furniture over it.
+colors:
+  primary: "#1c1a30"
+  on-primary: "#f6ecd4"
+  surface: "#f6ecd4"
+  on-surface: "#1c1a30"
+  on-surface-muted: "#59555e"
+  accent: "#c7482e"
+  accent-text: "#93301f"
+  blueprint:
+    surface: "#141a33"
+    on-surface: "#eef0ff"
+    on-surface-muted: "#a7abc6"
+    fill: "#1b2247"
+    ground: "#171d3c"
+    line: "#5f78d0"
+    window: "#33427f"
+  rig:
+    bone: "#efe3c8"
+    bone-shade: "#d8caab"
+    oxide: "#c7482e"
+    oxide-deep: "#93301f"
+    mustard: "#e3a62b"
+    brass: "#cf9a3c"
+    teal: "#23746f"
+    teal-deep: "#174f52"
+    slate: "#4b5870"
+    iron: "#272c40"
+    obsidian: "#23213a"
+    wood: "#4b3344"
+    leaf: "#2f7f66"
+    leaf-light: "#63ad7c"
+    window: "#ffe9a6"
+  sky:
+    dusk-top: "#24456b"
+    dusk-mid: "#7fa1a6"
+    dusk-low: "#f2bd8d"
+    dusk-horizon: "#ffdcae"
+    dusk-ground: "#daa377"
+    dusk-haze: "#f7cf9f"
+    night-top: "#0d1030"
+    night-mid: "#1d2552"
+    night-low: "#4a3a6e"
+    night-horizon: "#b0607a"
+    night-ground: "#4a4468"
+    night-haze: "#6a4a72"
+  wire:
+    ingress: "#22d6ee"
+    credentials: "#4fe08a"
+    events: "#ff3f86"
+    model-exchanges: "#b79aff"
+    telemetry: "#ffb41f"
+    skills: "#fff0a0"
+  focus:
+    line-drawing: "#e6c39c"
+typography:
+  display-hero:
+    fontFamily: Syne
+    fontSize: 190px
+    fontWeight: 800
+    lineHeight: 0.84
+    letterSpacing: -0.035em
+  display-level:
+    fontFamily: Syne
+    fontSize: 86px
+    fontWeight: 800
+    lineHeight: 0.92
+    letterSpacing: -0.025em
+  headline-panel:
+    fontFamily: Syne
+    fontSize: 40px
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: -0.02em
+  headline-read:
+    fontFamily: Syne
+    fontSize: 28px
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: -0.01em
+  body-lg:
+    fontFamily: Instrument Sans
+    fontSize: 20px
+    fontWeight: 500
+    lineHeight: 1.42
+  body-md:
+    fontFamily: Instrument Sans
+    fontSize: 17px
+    fontWeight: 500
+    lineHeight: 1.5
+  body-sm:
+    fontFamily: Instrument Sans
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 1.4
+  label-name:
+    fontFamily: Martian Mono
+    fontSize: 14px
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: 0.07em
+  label-meta:
+    fontFamily: Martian Mono
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: 0.04em
+  code:
+    fontFamily: Martian Mono
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 1.4
+  display-hero-sm:
+    fontFamily: Syne
+    fontSize: 72px
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: -0.03em
+  display-level-sm:
+    fontFamily: Syne
+    fontSize: 36px
+    fontWeight: 800
+    lineHeight: 0.95
+    letterSpacing: -0.02em
+spacing:
+  base: 4px
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  3xl: 48px
+  margin: 56px
+  section: 96px
+  measure: 34em
+rounded:
+  none: 0px
+  full: 9999px
+motion:
+  control:
+    duration: 120ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  plate-enter:
+    duration: 280ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  plate-exit:
+    duration: 180ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.3, 0, 1, 1)
+  callout-enter:
+    duration: 300ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  focus-change:
+    duration: 600ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
+  flight:
+    duration: 1200ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
+components:
+  callout:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-name}"
+    rounded: "{rounded.none}"
+    padding: 12px
+  callout-blueprint:
+    backgroundColor: "{colors.blueprint.surface}"
+    textColor: "{colors.blueprint.on-surface}"
+    typography: "{typography.label-name}"
+    rounded: "{rounded.none}"
+    padding: 12px
+  plate:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.none}"
+    padding: 28px
+    width: 430px
+  plate-blueprint:
+    backgroundColor: "{colors.blueprint.surface}"
+    textColor: "{colors.blueprint.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.none}"
+    padding: 28px
+    width: 430px
+  button:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label-name}"
+    rounded: "{rounded.none}"
+    padding: 12px
+    height: 44px
+  button-quiet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-name}"
+    rounded: "{rounded.none}"
+    padding: 12px
+    height: 44px
+  step-marker:
+    backgroundColor: "{colors.blueprint.on-surface}"
+    textColor: "{colors.blueprint.surface}"
+    typography: "{typography.label-name}"
+    rounded: "{rounded.full}"
+    size: 30px
+---
+
+# The Rig
+
+## Overview
+
+rig.wyrd.team shows one object: the Rig, a five-legged walking machine that carries Wyrd Company's development stack. `docs/concepts/the-rig.yml` says what it is made of. This document says how it looks.
+
+The Rig is a Show surface. The machine leads and the page furniture recedes: a wordmark, an altimeter, six wire controls, a few callouts and one plate. A part's own page, read without the Rig, is a Read surface that uses the same palette and type at a comfortable measure.
+
+The feeling is a hand-inked colour plate of a real machine, seen at dusk in open country: weird, exact and inhabited. Colour is flat. Edges are drawn in ink. Light comes from one low sun. The machine is weathered and lettered like something in use, and every part is drawn with the care of a part someone built.
+
+The finish the Rig is held to is that of a specimen plate: at the nearest distance any view brings the camera, every surface in frame shows authored detail, and nothing reads as a bare box or cylinder. The reference for that finish is the Signal Moth storyboard, whose frames are in `design/references/signal-moth/`: one object, rendered with care, with few and quiet labels. The Rig takes its finish and its restraint from that reference, and keeps its own colour, line and subject.
+
+## Colors
+
+The palette has four families.
+
+- **Ink and paper.** Ink (`primary`, #1c1a30) is a blue-black used for every outline on the Rig and all text on light ground. Paper (`surface`, #f6ecd4) is a warm bone used for callouts, plates and reading pages. `on-surface-muted` is for secondary text on paper. `accent` (oxide) marks the current place and the numbered steps. `accent-text` is the darker oxide used wherever the accent is text.
+- **The Rig's paint** (`rig.*`). Bone hull plates, oxide and mustard for marked parts, teal for cabins and the keel, slate and iron for structure, brass for the vault and fittings, obsidian for Xolotl, wood and leaf for Wyrwood, and a warm window light. A part keeps its paint in every view where it is in focus.
+- **The sky and ground** (`sky.*`). Dusk runs from a deep teal-blue overhead through a dusty mid tone to peach at the horizon, over a sand-coloured plain. Night is the same sky in indigo and plum. The sky is painted in soft bands, not a smooth gradient.
+- **The wires** (`wire.*`). Six saturated signal colours, one per wire, used only for that wire: its cable, its legend control, its pulse and its panel marker. No other element uses a wire colour.
+
+Two focus treatments replace paint on parts that are out of focus. `focus.line-drawing` is the flat fill of the pale line drawing used in the level, part and cabin views; ink over it is drawn at 42% strength. `blueprint.*` is the dark blueprint of the wire view: a flat navy fill, a slightly darker ground, pale blue line, and dim blue windows.
+
+Text over the scene always sits on paper or on the blueprint surface, or carries a paper halo wide enough to hold a 4.5:1 contrast against the brightest and darkest pixels behind it. A wire's colour is never the only thing that names it: the legend, the panel and the callouts carry the wire's name.
+
+The interface has no status colours. A loading, unavailable or failed state is written in words on paper with an icon.
+
+## Typography
+
+Three faces, each with one job.
+
+- **Syne, weight 800,** for the title, level names and plate headings. It is wide and heavy with odd joins, which suits a weird machine, and it is set tight and large. The wordmark is the word WYRD set in this face, and it is the only company mark on the site.
+- **Instrument Sans, weight 500,** for every sentence: blurbs, plate text, panel steps and reading pages.
+- **Martian Mono** for names and measures: part names in callouts, the altimeter, the wire legend, altitudes, file paths and commands. Part names are set in capitals with open tracking; paths and commands keep their case.
+
+`display-hero` is the arrival title and `display-level` is a level's name; both are fluid between their `-sm` sizes on a phone and their full sizes on a desktop. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
+
+Lettering painted on the Rig itself (leg numbers, host roles, workspace names, the stencil, WYRD on the keel) uses Syne for numerals and the wordmark and Martian Mono for names, in ink on bone or bone on a painted panel.
+
+## Layout
+
+The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale inside a `margin` of 56px on a desktop and 16px on a phone.
+
+- **Top left:** the wordmark. **Top right:** the three modes, Climb, Wires and Manifest.
+- **Left edge:** the altimeter.
+- **Bottom left:** the level's two names and one sentence, above the wire legend.
+- **Right side:** the plate, or a wire's route panel. One at a time.
+- **Callouts** stand in two columns either side of the Rig, joined to their parts by a hairline leader with a dot at the part. A view shows seven callouts at most; what does not fit belongs in a plate.
+
+The Rig is composed off-centre in level views, toward the side away from the text, so words sit over sky and ground and the machine is not covered. Callouts keep clear of the altimeter, the level's names and each other: a callout that would cross one of them moves to the other column. A callout stands on the side of the frame its part is on, so no leader runs the width of the view. A leader does not cross a part that is in focus. In a part's view and the opened cabin's view, the subject stands against sky or open ground: the camera is placed so that no leg, shadow or scaffold of the line-drawn Rig lies behind it.
+
+A phone shows an abbreviated Rig from authored frames in its own upright layout, and every reading page in full.
+
+- **Bottom:** a dock with the three modes, in reach of a thumb. The Wires mode shows the six wire colours.
+- **Right edge, mid height:** the altimeter as five numbered chips, 44px square. On the mast they become the five landings.
+- **Top:** the level's two names and one sentence, over sky. Nothing at the top is a control.
+- **Callouts** are one-line name tags in `label-name`, five a view at most, standing on open ground or sky beside the part. A control names how many more parts the view holds.
+- **A plate, a route panel and the opened cabin's steps** are a sheet that rises from the bottom with the thing still in view above it. Pulled up, the sheet is the page at the thing's address.
+- **On its side,** a phone shows the reading layout: the view as a still beside its words.
+
+The first phone view can be used within 350 KB. Each further view loads when the visitor reaches it and is under 160 KB, and a visitor who climbs the whole Rig has loaded under 1.8 MB. Held views are sharp stills, and the climb cross-fades from one to the next. The phone's pictures are 780 pixels wide. `docs/technical-designs/frames.yml` derives these limits, and the first rendering of the phone's frames from the scene came in well inside each.
+
+## Elevation & Depth
+
+The scene carries all the depth. The page furniture is flat: paper tags with a 1.5px ink border, no shadows, no blur, no translucency apart from the route panel's ground.
+
+In the scene, depth is drawn five ways.
+
+- **Three flat tones.** A surface is lit, half-lit or shaded according to its angle to the sun, at 100%, 70% and 41% of its paint, with no gradient within a tone. The hemisphere light tints the shaded tone toward the sky's violet.
+- **Ink outline.** A line in ink is drawn wherever depth or surface direction changes sharply: silhouettes, creases and the joins between parts. Its weight is 1.5 CSS pixels at any distance and at every device pixel ratio, it is antialiased, and it fades out toward the horizon. The silhouette of a painted part against sky, ground or a line-drawn part always carries it. A crease inside a part carries it only where the crease is at least 12 CSS pixels long in the view, so detail that is small or far away does not clog into black. Lettering, windows and engraving are paint and carry no outline of their own. Cables, lights and the sky carry no outline.
+- **One cast shadow.** The low sun throws one long, flat shadow of the whole Rig across the plain.
+- **Haze.** Distant ground, mesas and the horizon lights fade into the horizon colour.
+- **Light.** Windows, lanterns, Xolotl's eyes and mouth, Beholder's iris, Wyrwood's fruit and the wires are unlit pure colour with a soft halo. At night they are the picture.
+
+## Shapes
+
+Corners are square: callouts, plates, panels, buttons and the altimeter's ticks. The only round elements are the step markers on a traced wire and the short rounded swatch of a wire's legend control.
+
+The Rig is built from engineered forms: box beams, drums, tanks, plates and lattice. Each landmark is recognisable from its black silhouette alone.
+
+A part is finished when, at the nearest view any part of the site gives of it:
+
+- **No facet shows on a curve.** A drum, tank, dish or sphere has a smooth silhouette and smooth tone steps.
+- **No large face is bare.** No unbroken flat face covers more than a tenth of the frame without a seam, a fixing, a vent, lettering or wear drawn on it.
+- **Hard edges carry the line.** Edges are bevelled enough that the ink line along them is continuous.
+- **Its pieces differ by shape.** Where a part is a group of pieces, as the modules in a cabin are, each piece is its own machine with its own silhouette. Boxes that differ only in colour are not finished.
+- **Painted lettering is readable or absent.** Lettering on the Rig is drawn only at a size that reads in that view. Names are the callouts' job.
+- **Edges are clean.** Geometry and ink are antialiased; nothing stair-steps or shimmers when the camera moves.
+
+## Motion & Micro-interaction
+
+The Rig moves the way a machine and a camera move. The page furniture barely moves at all.
+
+- **The climb** has no duration of its own. The camera's place on its path is a function of the scroll position, eased toward it, so the page scrolls with the browser's own physics.
+- **Flights** between places the visitor chooses (a part, a wire, the manifest, a level picked on the altimeter) use `flight`, and a new choice made mid-flight redirects it.
+- **Focus changes** (paint to line drawing, dusk to blueprint) cross-fade with `focus-change`.
+- **The walk** is a five-legged gait with planted feet: a foot on the ground does not slide. Arriving, the Rig takes its last steps and each foot settles in turn. Left alone at the ground it walks on into the night with no caption, and a visible control stands it still.
+- **The cabin opens** as a sequence in start order, each piece moving once along one axis.
+- **The pulse** travels a wire's route at a constant speed, so a long route takes longer than a short one.
+- **Callouts** enter with `callout-enter`, staggered by 120ms and capped so the last arrives within a second. **The plate** uses `plate-enter` and `plate-exit`. **Controls** respond with `control`.
+
+Under `prefers-reduced-motion: reduce` the camera cuts between places with a cross-fade, the Rig stands still, a wire's route appears lit from end to end without a travelling pulse, and the cabin shows open. Every piece of content is reachable in that state.
+
+## Voice & Content Strategy
+
+The site reads like an engineer's field manual for a real machine. `design/copy/voice.md` shows each rule kept and broken in this site's own material.
+
+- **Tone of voice:** plain, exact and dry. Concrete nouns carry it: a dog-headed gateway or a tree rooted in a brass vault is strange enough stated flatly. No marketing adjectives, no jokes, no exclamation marks.
+- **Literal:** the Rig's vocabulary is used literally. "Leg 02 carries seven pods", never "leg 02 represents a host". Copy about the stack never narrates the interface.
+- **The machine first:** descriptive text is in the third person, active, with a part of the stack as its subject. Imperatives are for controls and the one hint line. The site does not say "you".
+- **Truth:** every statement rests on a named passage of the foundation survey in `docs/foundation/`, and every sentence in the copy carries that source. Nothing is rounded up, and a gap in the stack is stated as a gap.
+- **Capitalisation:** sentence case in headings, controls and plates. Part names in callouts are set in capitals by the type style, not typed in capitals.
+- **Terminology:** one name per thing, by the `naming` rule in `docs/concepts/the-rig.yml`. A level carries both its names, the Rig's and the stack's: "Cabins · Workspaces". Product and tool names keep their own spelling and case: Xolotl, Wyrwood, T3 Code, `kanban-md`.
+- **Spelling:** British, as in most of the foundation notes, with no comma before "and" in a list.
+- **Control labels:** a verb and its object in three words at most, in words that fit any input: "Select" and not "click" or "tap". "Trace events", "Open cabin", "Stand still".
+- **A wire's title** is its question, asked with "How", "What" or "Where", in sentence case, with no question mark: "How a browser reaches a workspace". A step's title is the name of the part it is at.
+- **Empty, loading and failed states:** say what is happening and what the visitor can do: "Drawing the Rig", "This browser cannot draw the Rig. Every level, wire and plate is here to read."
+- **Numbers and units:** altitudes in metres with a space ("34 m"); counts as numerals; dates as `2026-12-01`.
+
+## Components
+
+- **Callout:** a part's name in `label-name`, with at most one line in `body-sm` beneath, on a paper tag with a 1.5px ink border, joined to its part by a 1.5px ink leader ending in a 4px dot. In the wire view it uses the blueprint pair.
+- **Plate:** a paper panel 430px wide: a kicker in `label-meta`, the part's name in `headline-panel`, one sentence in `body-md` that pairs the part's body on the Rig with what it does, then labelled rows separated by hairlines, and a close control. The rows are What it is, the plain statement with no Rig words; Carried by; Wired to; and Source, each repository the part is defined in, linked at its short revision, and the foundation note. A last line gives the survey date.
+- **Route panel:** a plate in the blueprint pair holding a wire's question, one sentence, and its numbered steps. A step is a button.
+- **Altimeter:** a vertical ink rule with a tick, a name and an altitude for the ground and each level. The current level's tick is longer and heavier and its name is set in full ink; the others are muted.
+- **Wire control:** a swatch in the wire's colour and the wire's name in `label-name`. The chosen wire's swatch lengthens and its name goes to full weight; the others dim.
+- **Step marker:** a 30px disc with a numeral, placed on a traced wire at each step.
+- **Tool tag:** a tool's name beneath it on its rack, in Martian Mono. In the rack's own view it is an HTML label set at the tool, on a paper tag with no leader, and all of a rack's tags show at once. From farther off it is lettering painted on the Rig.
+- **Button:** ink on paper or paper on ink, square, 44px high.
+
+Every control has a visible focus ring: a 2px ink outline offset by 2px on paper, and a 2px `blueprint.on-surface` outline in the wire view.
+
+## Do's and Don'ts
+
+- Do draw every surface a view can frame: seams, fixings, lettering, wear. Use flat shapes and ink lines for that detail.
+- Don't use photographic textures, gradients within a surface, gloss, bloom over the whole frame or depth-of-field blur.
+- Do keep the ink line steady in motion: no shimmer, no doubled lines, no breaks.
+- Do give each part one paint and keep it in every view.
+- Don't use a wire's colour for anything but that wire.
+- Do keep callouts to seven a view on a desktop and five on a phone, and let the plate carry the rest.
+- Don't put text on the scene without paper, the blueprint surface or a halo behind it.
+- Do compose so the machine is never under the words.
+- Don't draw anything on the Rig that the foundation survey does not name.
+- Don't add sound, a preloader that covers the page, a replaced cursor or scroll that the visitor does not drive.

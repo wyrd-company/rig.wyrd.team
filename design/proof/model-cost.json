@@ -1,0 +1,57 @@
+{
+  "storyboard": {
+    "xolotl": {
+      "triangles": 334,
+      "meshes": 25
+    },
+    "worker": {
+      "triangles": 1336,
+      "meshes": 62
+    },
+    "cabin": {
+      "triangles": 1670,
+      "meshes": 97
+    },
+    "rack": {
+      "triangles": 460,
+      "meshes": 30
+    },
+    "stance": {
+      "samples": 1801,
+      "adjacentContactPairs": 7000,
+      "maxSlidingMetres": 0.007051282051307339
+    }
+  },
+  "proof": {
+    "xolotl": {
+      "triangles": 3274,
+      "meshes": 94
+    },
+    "worker": {
+      "triangles": 5644,
+      "meshes": 192
+    },
+    "cabin": {
+      "triangles": 3988,
+      "meshes": 237
+    },
+    "rack": {
+      "triangles": 1650,
+      "meshes": 78
+    },
+    "stance": {
+      "samples": 1801,
+      "adjacentContactPairs": 7000,
+      "maxSlidingMetres": 0
+    }
+  },
+  "authoringSource": {
+    "files": [
+      "src/proof/finish.js",
+      "src/proof/engraving.js",
+      "src/proof/catalog.js"
+    ],
+    "rawBytes": 26624,
+    "gzipBytes": 8191
+  }
+}

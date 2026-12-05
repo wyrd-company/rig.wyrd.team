@@ -1,0 +1,353 @@
+[
+ {
+  "name": "arrive",
+  "from": "arrive",
+  "cam": {
+   "pos": [
+    8,
+    2.5,
+    -235
+   ],
+   "tgt": [
+    0,
+    44,
+    0
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "mastTop",
+   "xolotl"
+  ]
+ },
+ {
+  "name": "l1",
+  "from": "legs",
+  "cam": {
+   "pos": [
+    -74,
+    12,
+    -228
+   ],
+   "tgt": [
+    -3,
+    21,
+    0
+   ],
+   "fov": 40
+  },
+  "anchors": [
+   "shin:infra",
+   "shin:worker",
+   "shin:postgres",
+   "shin:menagerie",
+   "shin:workstation",
+   "foot:infra",
+   "foot:worker",
+   "foot:postgres",
+   "foot:menagerie",
+   "foot:workstation",
+   "vaultFace",
+   "xolotl",
+   "hip:infra"
+  ]
+ },
+ {
+  "name": "l1turn",
+  "from": "legs",
+  "cam": {
+   "pos": [
+    16.7,
+    12,
+    -239.4
+   ],
+   "tgt": [
+    -3,
+    21,
+    0
+   ],
+   "fov": 40
+  },
+  "anchors": [
+   "shin:infra",
+   "shin:worker",
+   "shin:postgres",
+   "shin:menagerie",
+   "shin:workstation",
+   "foot:infra",
+   "foot:worker",
+   "foot:postgres",
+   "foot:menagerie",
+   "foot:workstation",
+   "vaultFace",
+   "xolotl",
+   "hip:infra"
+  ]
+ },
+ {
+  "name": "l2",
+  "from": "cabins",
+  "cam": {
+   "pos": [
+    50,
+    38,
+    -104
+   ],
+   "tgt": [
+    -3,
+    33,
+    -2
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "crane",
+   "toha",
+   "hero:top",
+   "cab0:door",
+   "cab0:roof",
+   "treeTop",
+   "xolotlTop",
+   "cab2:roof"
+  ]
+ },
+ {
+  "name": "l3",
+  "from": "tools",
+  "cam": {
+   "pos": [
+    30,
+    58,
+    48
+   ],
+   "tgt": [
+    -4,
+    37,
+    0
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "rackAgent",
+   "rackPlan",
+   "rackEvidence",
+   "rackShell",
+   "boat",
+   "beholder",
+   "seek",
+   "deckHorn"
+  ]
+ },
+ {
+  "name": "l4",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    46,
+    46,
+    66
+   ],
+   "tgt": [
+    0,
+    52,
+    0
+   ],
+   "fov": 36
+  },
+  "anchors": [
+   "mastTop",
+   "landing:frame",
+   "landing:own",
+   "landing:prove",
+   "landing:review",
+   "landing:merge",
+   "plumb",
+   "yardL",
+   "yardR",
+   "skill:designing",
+   "skill:executing",
+   "skill:review"
+  ]
+ },
+ {
+  "name": "part",
+  "from": "part",
+  "cam": {
+   "pos": [
+    52,
+    27,
+    34
+   ],
+   "tgt": [
+    15.5,
+    21,
+    -3
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "xolotl",
+   "xolotlTop",
+   "xolotlBack"
+  ]
+ },
+ {
+  "name": "cabin",
+  "from": "hero",
+  "cam": {
+   "pos": [
+    22,
+    33,
+    -58
+   ],
+   "tgt": [
+    -0.6,
+    28,
+    -13.8
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "hero:s6",
+   "hero:ansible",
+   "hero:chezmoi",
+   "hero:t3",
+   "hero:agents",
+   "hero:dagu",
+   "hero:trowel",
+   "hero:vector",
+   "hero:caddy",
+   "hero:crate:state",
+   "hero:roots",
+   "toha",
+   "hero:top",
+   "hero:shell"
+  ]
+ },
+ {
+  "name": "wires",
+  "from": "arrive",
+  "cam": {
+   "pos": [
+    8,
+    2.5,
+    -235
+   ],
+   "tgt": [
+    0,
+    14,
+    0
+   ],
+   "fov": 30
+  },
+  "anchors": []
+ },
+ {
+  "name": "wire",
+  "from": "wireEvents",
+  "traceP": 0.958,
+  "cam": {
+   "pos": [
+    66.5,
+    44,
+    -95
+   ],
+   "tgt": [
+    6.5,
+    15,
+    -3
+   ],
+   "fov": 30
+  },
+  "anchors": []
+ },
+ {
+  "name": "wireAll",
+  "from": "wireEvents",
+  "traceP": 1,
+  "cam": {
+   "pos": [
+    66.5,
+    44,
+    -95
+   ],
+   "tgt": [
+    6.5,
+    15,
+    -3
+   ],
+   "fov": 30
+  },
+  "anchors": []
+ },
+ {
+  "name": "landing",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    26.25,
+    53,
+    24.03
+   ],
+   "tgt": [
+    2.2,
+    50.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:frame",
+   "landing:own",
+   "landing:prove",
+   "landing:review",
+   "landing:merge",
+   "plumb",
+   "boat",
+   "skill:executing",
+   "skill:boat",
+   "skill:public-assets"
+  ]
+ },
+ {
+  "name": "manifest",
+  "from": "manifest",
+  "cam": {
+   "pos": [
+    190,
+    175,
+    -240
+   ],
+   "tgt": [
+    -6,
+    40,
+    8
+   ],
+   "fov": 28
+  },
+  "anchors": [
+   "mastTop",
+   "rackAgent",
+   "cab12:roof",
+   "knee:menagerie"
+  ]
+ },
+ {
+  "name": "night",
+  "from": "night",
+  "cam": {
+   "pos": [
+    -170,
+    5,
+    -120
+   ],
+   "tgt": [
+    0,
+    34,
+    0
+   ],
+   "fov": 30
+  },
+  "anchors": []
+ }
+]

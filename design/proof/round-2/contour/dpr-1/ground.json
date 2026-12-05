@@ -1,0 +1,25 @@
+{
+  "boxes": [
+    {
+      "name": "altimeter",
+      "left": 54.71875,
+      "top": 126,
+      "width": 223,
+      "height": 220
+    },
+    {
+      "name": "caption",
+      "left": 54.71875,
+      "top": 334.09375,
+      "width": 580,
+      "height": 465.90625
+    }
+  ],
+  "frame": {
+    "calls": 157,
+    "triangles": 151490,
+    "dpr": 1,
+    "width": 1440,
+    "height": 900
+  }
+}

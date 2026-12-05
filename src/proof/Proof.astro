@@ -1,0 +1,103 @@
+---
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { colors } from './tokens.js';
+import {levels,places,steps,manifest} from './places.js';
+import {parseFrontmatter} from 'astro/markdown';
+import copy from '../../design/copy/copy.yml?raw';
+import toolCatalog from '../../docs/foundation/tools.md?raw';
+import {toolNames} from './tools.js';
+import './proof.css';
+const {plates,states,levels:levelCopy,landings,wires,arrive,ground} = parseFrontmatter(`---\n${copy}\n---`).frontmatter;
+const {part=false,check=false}=Astro.props;
+const captions = Object.fromEntries(Object.values(levelCopy).map((v,i)=>[levels[i+1],{kicker:[v.number,v.rig_name,v.altitude].join(' · '),title:v.stack_name,line:v.sentence_short}]));
+for(const v of Object.values(landings))captions[v.name]={kicker:'Rigging · Technique · '+v.altitude,title:v.name,line:v.sentence_short};
+captions.ground={kicker:arrive.kicker,title:arrive.title,line:ground.sentence_short};
+const framePlates = Object.fromEntries(Object.entries(plates).filter(([k,v])=>v.kind==='rack' || toolNames.some(n=>n.toLowerCase()===k) || ['boat','wyrwood','toha-template','menagerie-crane','openbao-vault','caddy-gate','cabin','leg-01-infra','leg-02-worker','leg-03-postgres'].includes(k)));
+const frameCopy={captions,plates:framePlates,cabin:plates['new-cabin'],wires:Object.fromEntries(Object.entries(wires).map(([k,v])=>[k,{name:v.name,title:v.title,steps:v.steps}]))};
+const style=Object.entries(colors).map(([k,v])=>`--${k}:${v}`).join(';');
+let revision = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || 'unavailable';
+try {
+  revision = execFileSync('git', ['describe', '--always', '--abbrev=40', '--dirty', '--match', ''], {encoding:'utf8'}).trim();
+} catch { /* Source archives can supply the revision through the build environment. */ }
+const still=part?'xolotl':'ground';
+let initialPhone='/proof/'+still+'-phone.webp';
+try {
+  const manifest=JSON.parse(readFileSync('public/frames/index.json','utf8'));
+  initialPhone='/frames/'+manifest[(part?'part-xolotl':'ground')+'.phone.780'].file;
+} catch { /* A source checkout can paint the proof poster before its frames are built. */ }
+const partURL='/proof/parts/xolotl/';
+const dotfilesURL='https://github.com/wyrd-company/workspace-dotfiles/tree/e8098e51a5919c023d475aad25dc1b9b6d62f930';
+const notesURL='/proof/foundation/#events-and-telemetry';
+---
+<!doctype html>
+<html lang="en" style={style}>
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <link rel="icon" href="data:,"/>
+  <meta name="theme-color" content={colors.surface}/>
+  <title>{part?'Xolotl · The Rig':'The Rig'} · Wyrd Company</title>
+  <link rel="preload" as="font" type="font/woff2" href="/proof/fonts/syne-latin-800-normal.woff2" crossorigin="anonymous"/>
+</head>
+<body>
+<rig-proof data-check={String(check)} data-revision={revision} data-direct={String(part)}>
+ <script type="application/json" class="frame-copy" set:html={JSON.stringify(frameCopy).replaceAll("<","\\u003c")}></script>
+ <main class="stage" aria-label="The Rig">
+  <picture class="poster"><source media="(max-width:700px)" srcset={initialPhone}/><img fetchpriority="high" elementtiming="rig-still" src={`/proof/${still}.webp`} alt={part?'The plated dog-headed figurehead on the Rig’s prow.':'The five-legged Rig on the plain at dusk.'}/></picture>
+  <canvas class="field" tabindex="0" aria-label="View of the Rig. Drag or use the left and right arrow keys to look round. Use Page Down to climb."></canvas>
+  <header><a class="brand" href="/proof/" aria-label="Wyrd Company, The Rig">WYRD</a>
+    <nav class="modes" aria-label="Tour modes"><button data-go="ground">Climb</button><button data-go="events">Wires</button><button data-go="manifest">Manifest</button></nav>
+  </header>
+  <nav class="altimeter" aria-label="Choose a level">{levels.map((key,i)=><button data-go={key} aria-label={places[key].name}><i></i><span>{i===0?'Ground':places[key].name}</span><small>{['0','0–22','22–34','34','36–65'][i]} m</small></button>)}</nav>
+  <svg class="leaders" aria-hidden="true"></svg><div class="labels" aria-label="Parts in view"></div>
+  <section class="caption" aria-labelledby="place"><p class="eyebrow">{part?'Legs and keel':'Wyrd Company'}</p><h1 id="place">{part?'Xolotl':'The Rig'}</h1><p class="summary">{places.ground.description}</p><div class="place-actions"></div></section>
+  <section id="xolotl-plate" class="panel" aria-labelledby="part-title" hidden={!part}>
+   <p class="eyebrow">Legs and keel · Hosts by role</p><h2 id="part-title" tabindex="-1">Xolotl</h2>
+   <p>The dog-headed figurehead at the prow gives harnesses their model gateway and tool gateway.</p>
+   <dl><dt>What it is</dt><dd>A proxy for model and tool traffic.</dd><dt>Carried by</dt><dd>Leg 01, the core services role.</dd><dt>Wired to</dt><dd>The models on the horizon. Each exchange goes to the NATS trunk and then to ClickHouse on leg 02.</dd><dt>Source</dt><dd>Homelab · 819ab74 · <a href={notesURL}>Foundation survey</a><br/><time datetime="2026-12-01">2026-12-01</time></dd></dl>
+   <a href="/proof/" data-close>Close plate</a>
+  </section>
+  <section id="event-panel" class="panel" aria-labelledby="event-title" hidden><p class="eyebrow">Wire · Events</p><h2 id="event-title" tabindex="-1">What a push to main sets off</h2>
+   <p>A signed webhook reaches the job queue in a workspace.</p>
+   <ol>{steps.map(([name,line],i)=><li><button data-step={i}><b>{i+1}</b><span><strong>{name}</strong>{line}</span></button></li>)}</ol>
+   <details><summary>Actions by repository</summary><table><tbody>{[['workspace-ansible','Reapply managed configuration.'],['workspace-dotfiles or skills','Apply dotfiles and sync skills.'],['workflows','Update the workflow checkout and enqueue sync.'],['An upstream used by a fork','Enqueue fork-sync.']].map(([k,v])=><tr><th>{k}</th><td>{v}</td></tr>)}</tbody></table><p>A Deck reply can wake the T3 Code thread that owns the conversation.</p></details>
+   <button data-close>Close trace</button>
+  </section>
+  <section id="manifest-panel" class="panel" aria-labelledby="manifest-title" hidden><p class="eyebrow">The Rig</p><h2 id="manifest-title" tabindex="-1">Manifest</h2><label>Find a part <input type="search" autocomplete="off"/></label>
+   {manifest.map(([level,entries])=><section class="index-group"><h3>{level}</h3>{entries.map(([name,key,tool])=><button data-go={key} data-tool={tool}>{name}</button>)}</section>)}<button data-close>Close manifest</button>
+  </section>
+  {toolNames.map(name => {
+    const id = name.toLowerCase();
+    const plate = plates[id];
+    const row = toolCatalog.split('\n').find(line => line.startsWith('| `' + id + '` |'))!;
+    const [, , description, install] = row.split('|');
+    const installLink = install.match(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/)!;
+    return <dialog id={`tool-${id}`} class="tool-plate panel" aria-labelledby={`title-${id}`}>
+      <p class="eyebrow">{plate.kicker}</p><h2 id={`title-${id}`} tabindex="-1" autofocus>{plate.name}</h2>
+      <p>{plate.sentence}</p>
+      <dl><dt>What it is</dt><dd>{plate.what_it_is}</dd><dt>Carried by</dt><dd>{plate.carried_by}</dd><dt>Wired to</dt><dd>{plate.wired_to}</dd><dt>Source</dt><dd>
+        <a href={dotfilesURL}>{plate.source_repo[0]}</a>
+        <details><summary>Foundation survey</summary><p>{description.split(" [")[0].trim().split('`').map((part,i) => i % 2 ? <code>{part}</code> : part)}</p><a href={installLink[2]}>{installLink[1]}</a></details>
+        {states.survey_date.text}
+      </dd></dl>
+      <form method="dialog"><button data-dismiss>Close plate</button></form>
+    </dialog>;
+  })}
+  <aside class="meter" aria-label="Performance readings" hidden><h2 tabindex="-1">Frame meter</h2><pre></pre><label class="quality"><input type="checkbox"/> 2× ink comparison</label><label class="ink-mode">Ink method <select><option value="original">Original</option><option value="contour">1.5 px contour</option></select></label><button class="copy">Copy readings</button><button class="hide-meter">Close meter</button><span class="copy-status" role="status"></span></aside>
+  <footer class="controls"><div class="wire-key" aria-label="Wire colours">{['ingress','credentials','events','model-exchanges','telemetry','skills'].map(key=>key==='events'?<button data-go="events" aria-label="Trace events" style={`--swatch:var(--wire-${key})`}><i></i>Events</button>:<span style={`--swatch:var(--wire-${key})`}><i></i>{key.replace('-',' ')}</span>)}</div>
+   <div class="instruments"><button id="pause">Stand still</button><button id="measure" aria-keyshortcuts="m" aria-expanded="false">Meter <kbd>M</kbd></button></div>
+  </footer>
+  <p class="drawing" role="status">Drawing the Rig</p>
+ </main>
+ <section class="plain" aria-label="Read the Rig"><h2>The Rig</h2><p>A five-legged walking machine carries the development stack from the host roles to the masthead.</p><a href={partURL}>Read Xolotl’s plate</a></section>
+ <noscript><style>.drawing{display:none}</style></noscript>
+</rig-proof>
+<script>
+ import { mount } from './frame-host.js';
+ class RigProof extends HTMLElement {
+   connectedCallback(){this.controller=new AbortController();mount(this,this.controller.signal);}
+   disconnectedCallback(){this.controller?.abort();}
+ }
+ if(!customElements.get('rig-proof'))customElements.define('rig-proof',RigProof);
+</script>
+</body></html>

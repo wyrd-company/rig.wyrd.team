@@ -1,0 +1,35 @@
+{
+  "upper": [
+    "Beholder",
+    "gh",
+    "gitpr",
+    "intentional",
+    "kanban-md",
+    "lefthook",
+    "pipx"
+  ],
+  "lower": [
+    "prettier",
+    "rumdl",
+    "go-task",
+    "toha",
+    "uv",
+    "Boat"
+  ],
+  "manifest": [
+    "Beholder",
+    "gh",
+    "gitpr",
+    "intentional",
+    "kanban-md",
+    "lefthook",
+    "pipx",
+    "prettier",
+    "rumdl",
+    "go-task",
+    "toha",
+    "uv",
+    "Boat"
+  ],
+  "opened": "prettier"
+}

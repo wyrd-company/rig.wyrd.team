@@ -1,0 +1,22 @@
+{
+  "smallBox": {
+    "rims": 6,
+    "folds": 0,
+    "longestFoldSegment": 0
+  },
+  "longBox": {
+    "rims": 6,
+    "folds": 3,
+    "longestFoldSegment": 106.58647351412974
+  },
+  "smallRing": {
+    "rims": 66,
+    "folds": 0,
+    "longestFoldSegment": 0
+  },
+  "roundRim": {
+    "rims": 66,
+    "folds": 32,
+    "longestFoldSegment": 0.9882103199646904
+  }
+}

@@ -1,0 +1,343 @@
+import * as T from "three";
+import { strokeVertex, strokeFragment } from "./edges.js";
+import { colors } from "./tokens.js";
+
+export const rgb = (key) => new T.Color(colors[key]).convertLinearToSRGB();
+const u = (value) => ({ value });
+const meshVertex = `
+precision highp float;
+in vec3 position, normal, paint; in vec2 uv; in vec4 part; in float owner;
+uniform sampler2D selectedBodies; flat out float selected;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+uniform bool shadow;
+out vec3 tone, face; out vec2 label; flat out vec4 id;
+void main(){
+ vec4 w=modelMatrix*vec4(position,1.);
+ selected=texelFetch(selectedBodies,ivec2(int(owner),0),0).r;
+ face=mat3(modelMatrix)*normal; tone=paint; label=uv; id=part;
+ if(shadow){w.x-=w.y*2.45; w.z-=w.y*.62; w.y=.012;}
+ gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const meshFragment = `
+precision highp float;
+in vec3 tone,face; flat in float selected; in vec2 label; flat in vec4 id;
+uniform sampler2D lettering;
+uniform float weights[10], blueprint, night; uniform bool shadow;
+uniform vec3 ghost, navy, windowBlue, shadowTint, shadeSky;
+layout(location=0) out vec4 color;
+#ifndef CONTOUR_INK
+layout(location=1) out vec4 surface;
+#endif
+void main(){
+ if(shadow){
+  color=vec4(shadowTint,1.);
+  #ifndef CONTOUR_INK
+  surface=vec4(.5,.5,1.,0.);
+  #endif
+  return;
+ }
+ vec3 n=normalize(face);float sun=dot(n,normalize(vec3(.92,.51,.33)));
+ vec3 p=label.x<0.?tone:texture(lettering,label).rgb;
+ float k=sun>.54?1.:(sun>-.10?.70:.41);
+ vec3 paint=mix(p*k,shadeSky,.09*(1.-k));
+ paint=mix(paint,p,id.w); paint*=mix(1.,mix(.36,1.,id.w),night);
+ float keep=max(weights[0],max(weights[int(id.x)],max(id.y>0.?weights[int(id.y)]:0.,id.z*weights[9])));
+ keep=max(keep,selected);
+ vec3 drawing=mix(ghost,mix(navy,windowBlue,id.w),blueprint);
+ color=vec4(mix(drawing,paint,keep),1.);
+ #ifndef CONTOUR_INK
+ float line=mix(mix(.42,1.,blueprint),1.,keep)*(1.-id.w);
+ surface=vec4(n*.5+.5,line);
+ #endif
+}`;
+
+const quadVertex = `precision highp float; in vec3 position; out vec2 st;
+void main(){st=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
+const quadFragment = `
+precision highp float; in vec2 st;out vec4 finalColor;
+uniform sampler2D albedo, normals, depths; uniform vec2 pixel;uniform float blueprint,night,farPlane;
+uniform mat4 eyeToWorld, invProj;uniform vec3 eye,ink,blueLine,ground,haze,top,mid,low,horizon,blueGround,navy,nightSky,nightGround;
+float distAt(vec2 uv){float d=texture(depths,uv).r;return .5*farPlane/(farPlane-d*(farPlane-.5));}
+float heightAt(float a){return .014*floor(2.+1.3*sin(a*12.)+.7*sin(a*27.)) + .013*sin(a*9.5);}
+vec3 atmosphere(){
+ vec4 p=invProj*vec4(st*2.-1.,1.,1.);
+ vec3 dir=normalize(mat3(eyeToWorld)*p.xyz); float alt=dir.y, az=atan(dir.x,dir.z);
+ vec3 sky=mix(horizon,low,smoothstep(.006,.095,alt));
+ sky=mix(sky,mid,smoothstep(.06,.24,alt));sky=mix(sky,top,smoothstep(.21,.54,alt));
+ float mesa=heightAt(az)-eye.y*.00068;
+ sky=mix(sky,mix(ground,haze,.49),1.-smoothstep(mesa-.001,mesa+.002,alt));
+ float ridge=.012*sin(az*12.)+.01*cos(az*19.)-eye.y*.0015;
+ sky=mix(sky,mix(ground,haze,.32),1.-smoothstep(ridge,ridge+.002,alt));
+ if(alt<-.0001){
+  float d=-eye.y/dir.y; vec2 g=eye.xz+dir.xz*d;
+  float band=sin(g.y*.112+sin(g.x*.028)*1.9)+.40*sin(g.y*.32+g.x*.055);
+  float streak=smoothstep(1.15,1.30,band);
+  vec3 sand=mix(ground,low,.30*streak);
+  sand=mix(sand,haze,smoothstep(70.,1100.,d)*.87);
+  sky=mix(sky,sand,1.-smoothstep(800.,1500.,d));
+ }
+ sky=mix(sky,mix(nightGround,nightSky,smoothstep(-.18,.20,alt)),night*.93);
+ return mix(sky,mix(blueGround,navy,smoothstep(-.24,.15,alt)),blueprint);
+}
+void main(){
+ #ifdef CONTOUR_INK
+ finalColor=vec4(atmosphere(),1.);
+ #else
+ float d=distAt(st);vec4 code=texture(normals,st);vec3 color=texture(depths,st).r>=1.?atmosphere():texture(albedo,st).rgb;
+ vec2 o=1.0*pixel;vec2 dx=vec2(o.x,0.),dy=vec2(0.,o.y);
+ vec4 a=texture(normals,st+dx),b=texture(normals,st-dx),c=texture(normals,st+dy),e=texture(normals,st-dy);
+ float wd=1./d;
+ float de=(abs(1./distAt(st+dx)+1./distAt(st-dx)-2.*wd)+abs(1./distAt(st+dy)+1./distAt(st-dy)-2.*wd))/wd;
+ float ne=max(distance(a.rgb,b.rgb),distance(c.rgb,e.rgb));
+ float strength=max(code.a,.63*max(max(a.a,b.a),max(c.a,e.a)));
+ float edge=max(smoothstep(.009,.047,de),smoothstep(.33,.73,ne));
+ color=mix(color,mix(ink,blueLine,blueprint),edge*strength*(1.-smoothstep(260.,900.,d)));
+ finalColor=vec4(color,1.);gl_FragDepth=texture(depths,st).r;
+ #endif
+}`;
+export function makeRenderer(canvas, batches, renderer, contourInk) {
+  const scene = new T.Scene(),
+    pass = new T.Scene();
+  const cam = new T.PerspectiveCamera(32, 1, 0.5, 2400),
+    screen = new T.Camera();
+  const defines = contourInk ? { CONTOUR_INK: 1 } : {};
+  const target = contourInk
+    ? null
+    : new T.WebGLRenderTarget(1, 1, {
+        count: 2,
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+      });
+  if (target) target.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
+  const weights = new Float32Array(10);
+  weights[0] = 1;
+  const bodyMask = new Uint8Array(batches.index.names.length);
+  const selectedBodies = new T.DataTexture(
+    bodyMask,
+    bodyMask.length,
+    1,
+    T.RedFormat,
+  );
+  selectedBodies.needsUpdate = true;
+  let selectedKey = "";
+  const uniforms = {
+    selectedBodies: u(selectedBodies),
+    weights: u(weights),
+    blueprint: u(0),
+    night: u(0),
+    shadow: u(false),
+    lettering: u(batches.texture),
+    ghost: u(rgb("focus-line-drawing")),
+    navy: u(rgb("blueprint-fill")),
+    windowBlue: u(rgb("blueprint-window")),
+    shadeSky: u(rgb("sky-night-low")),
+    shadowTint: u(rgb("rig-wood").lerp(rgb("sky-dusk-ground"), 0.57)),
+  };
+  const mat = new T.RawShaderMaterial({
+    uniforms,
+    defines,
+    vertexShader: meshVertex,
+    fragmentShader: meshFragment,
+    glslVersion: T.GLSL3,
+    side: T.DoubleSide,
+  });
+  for (const m of batches.objects) {
+    m.material = mat;
+    scene.add(m);
+  }
+  const quadUniforms = {
+    albedo: u(target?.textures[0] ?? null),
+    normals: u(target?.textures[1] ?? null),
+    depths: u(target?.depthTexture ?? null),
+    pixel: u(new T.Vector2()),
+    eye: u(cam.position),
+    eyeToWorld: u(cam.matrixWorld),
+    invProj: u(cam.projectionMatrixInverse),
+    farPlane: u(cam.far),
+    blueprint: uniforms.blueprint,
+    night: uniforms.night,
+  };
+  for (const [name, token] of Object.entries({
+    ink: "primary",
+    blueLine: "blueprint-line",
+    ground: "sky-dusk-ground",
+    haze: "sky-dusk-haze",
+    top: "sky-dusk-top",
+    mid: "sky-dusk-mid",
+    low: "sky-dusk-low",
+    horizon: "sky-dusk-horizon",
+    blueGround: "blueprint-ground",
+    navy: "blueprint-surface",
+    nightSky: "sky-night-top",
+    nightGround: "sky-night-ground",
+  }))
+    quadUniforms[name] = u(rgb(token));
+  const shader = new T.RawShaderMaterial({
+    uniforms: quadUniforms,
+    defines,
+    vertexShader: quadVertex,
+    fragmentShader: quadFragment,
+    glslVersion: T.GLSL3,
+    depthTest: !contourInk,
+    depthWrite: !contourInk,
+    depthFunc: T.AlwaysDepth,
+  });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), shader);
+  quad.frustumCulled = false;
+  pass.add(quad);
+  renderer.autoClear = false;
+  renderer.info.autoReset = false;
+  const gl = renderer.getContext(),
+    gpu = gl.getExtension("WEBGL_debug_renderer_info");
+  const lines = new T.Scene();
+  const strokeUniforms = {
+    ...uniforms,
+    ink: quadUniforms.ink,
+    blueLine: quadUniforms.blueLine,
+    viewport: u(new T.Vector2()),
+    density: u(1),
+  };
+  const strokeMaterial = contourInk
+    ? new T.RawShaderMaterial({
+        uniforms: strokeUniforms,
+        vertexShader: strokeVertex,
+        fragmentShader: strokeFragment,
+        glslVersion: T.GLSL3,
+        side: T.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        forceSinglePass: true,
+      })
+    : null;
+  for (const stroke of batches.strokes) {
+    stroke.material = strokeMaterial;
+    lines.add(stroke);
+  }
+  const frustum = new T.Frustum(),
+    view = new T.Matrix4();
+  let dpr = 1,
+    width = 0,
+    height = 0;
+  return {
+    cam,
+    scene,
+    weights,
+    focusParts(parts) {
+      const key = (parts || []).join("|");
+      if (key === selectedKey) return;
+      selectedKey = key;
+      for (let i = 0; i < bodyMask.length; i++)
+        bodyMask[i] = parts?.some(
+          (k) => batches.index.contains(k, i) || batches.index.names[i] === k,
+        )
+          ? 255
+          : 0;
+      selectedBodies.needsUpdate = true;
+    },
+    gpu: gpu
+      ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER),
+    samples: gl.getParameter(gl.SAMPLES),
+    resize(w, h, quality, cap) {
+      width = w;
+      height = h;
+      dpr = quality
+        ? 2
+        : Math.min(window.devicePixelRatio, contourInk ? Infinity : 1.5);
+      const windowDpr = dpr;
+      if (cap) dpr = Math.min(dpr, Math.sqrt((cap * 1e6) / (w * h)));
+      renderer.setDrawingBufferSize(w, h, dpr);
+      target?.setSize(canvas.width, canvas.height);
+      strokeUniforms.viewport.value.set(canvas.width, canvas.height);
+      strokeUniforms.density.value = canvas.height / h;
+      quadUniforms.pixel.value.set(0.75 / w, 0.75 / h);
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+      return {
+        width: gl.drawingBufferWidth,
+        height: gl.drawingBufferHeight,
+        deviceDpr: window.devicePixelRatio,
+        capped: dpr < windowDpr,
+      };
+    },
+    draw(blueprint, night, after, measure) {
+      quadUniforms.farPlane.value = cam.far;
+      uniforms.blueprint.value = blueprint;
+      uniforms.night.value = night;
+      renderer.info.reset();
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0, 0);
+      renderer.clear();
+      const passes = measure ? {} : null;
+      const counts = renderer.info.render;
+      let calls = 0,
+        triangles = 0;
+      function record(name) {
+        const stage = (passes[name] ??= { calls: 0, triangles: 0 });
+        stage.calls += counts.calls - calls;
+        stage.triangles += counts.triangles - triangles;
+        calls = counts.calls;
+        triangles = counts.triangles;
+      }
+      if (contourInk) renderer.render(pass, screen);
+      if (measure) record("paint");
+      // The same silhouette projected onto the ground forms a single flat cast shadow.
+      if (blueprint < 0.99) {
+        uniforms.shadow.value = true;
+        mat.uniformsNeedUpdate = true;
+        renderer.render(scene, cam);
+      }
+      if (measure) record("shadow");
+      uniforms.shadow.value = false;
+      mat.uniformsNeedUpdate = true;
+      renderer.render(scene, cam);
+      if (measure) record("paint");
+      let lineCount = 0;
+      if (contourInk) {
+        frustum.setFromProjectionMatrix(
+          view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+        );
+        lines.updateMatrixWorld();
+        for (const stroke of batches.strokes) {
+          if (!stroke.visible || !frustum.intersectsObject(stroke)) continue;
+          stroke.geometry.userData.select(
+            stroke.matrixWorld,
+            cam,
+            width,
+            height,
+          );
+          lineCount += stroke.geometry.instanceCount;
+        }
+        renderer.render(lines, cam);
+      } else {
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.render(pass, screen);
+      }
+      if (measure) record("ink");
+      renderer.render(after, cam);
+      if (measure) record("wires");
+      return {
+        passes,
+        lines: lineCount,
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        dpr,
+        width: canvas.width,
+        height: canvas.height,
+      };
+    },
+    dispose() {
+      selectedBodies.dispose();
+      target?.dispose();
+      strokeMaterial?.dispose();
+      for (const o of batches.strokes) o.geometry.dispose();
+      shader.dispose();
+      quad.geometry.dispose();
+      mat.dispose();
+      batches.texture.dispose();
+      for (const o of batches.objects) o.geometry.dispose();
+      renderer.dispose();
+    },
+  };
+}

@@ -1,0 +1,14 @@
+[
+ {"name":"arrive","from":"arrive","cam":{"pos":[8,2.5,-235],"tgt":[0,26,0],"fov":30},"anchors":["mastTop","xolotl"]},
+ {"name":"l1","from":"legs","cam":{"pos":[22,10,-128],"tgt":[-2,14,0],"fov":30},"anchors":["knee:infra","knee:worker","knee:postgres","shin:menagerie","shin:workstation","vaultFace","xolotl","hip:infra","foot:infra"]},
+ {"name":"l1turn","from":"legs","cam":{"pos":[-40,10,-120],"tgt":[-2,14,0],"fov":30},"anchors":["knee:infra","knee:worker","knee:postgres","shin:menagerie","shin:workstation","vaultFace"]},
+ {"name":"l2","from":"cabins","cam":{"pos":[46,40,-96],"tgt":[-3,29,-2],"fov":28},"anchors":["crane","toha","hero:top","cab2:door","treeTop","xolotlTop","cab2:roof"]},
+ {"name":"l3","from":"tools","cam":{"pos":[34,52,62],"tgt":[-5,37.5,0],"fov":30},"anchors":["rackAgent","rackPlan","rackEvidence","rackShell","boat","beholder","seek","deckHorn"]},
+ {"name":"l4","from":"mast","cam":{"pos":[44,50,64],"tgt":[0,49,0],"fov":34},"anchors":["mastTop","landing:frame","landing:own","landing:prove","landing:review","landing:merge","plumb","yardL","yardR"]},
+ {"name":"part","from":"part","cam":{"pos":[46,26,30],"tgt":[15.5,23.5,-3],"fov":30},"anchors":["xolotl","xolotlTop"]},
+ {"name":"cabin","from":"hero","cam":{"pos":[22,36,-58],"tgt":[-0.6,30.5,-13.8],"fov":30},"anchors":["hero:s6","hero:ansible","hero:chezmoi","hero:t3","hero:agents","hero:dagu","hero:trowel","hero:vector","hero:caddy","hero:crate:state","hero:roots","toha","crane","hero:top","hero:shell"]},
+ {"name":"wire","from":"wireEvents","cam":{"pos":[60,52,-96],"tgt":[0,25,-6],"fov":28},"anchors":[]},
+ {"name":"landing","from":"mast","cam":{"pos":[22,50,22],"tgt":[1,47,0],"fov":34},"anchors":["landing:frame","landing:own","landing:prove","landing:review","landing:merge","plumb"]},
+ {"name":"manifest","from":"manifest","cam":{"pos":[150,140,-190],"tgt":[-6,52,8],"fov":24},"anchors":["mastTop","rackAgent","cab12:roof","knee:menagerie"]},
+ {"name":"night","from":"night","cam":{"pos":[-150,6,-110],"tgt":[0,26,0],"fov":30},"anchors":[]}
+]

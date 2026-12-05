@@ -1,0 +1,9 @@
+$schema: https://refinery.systems/ontology/assumption
+description: >-
+  rig.wyrd.team is deployed as static files to Cloudflare Pages by the
+  repository's deployment workflow, with `DEPLOY_TARGET` set to `cf_pages`.
+end-descendant-type: technical-design
+evidence:
+  - "The repository's deployment workflow, from the Astro template, deploys to Cloudflare Pages or GitHub Pages according to `DEPLOY_TARGET`, which is unset."
+  - "The site is static, and a phone's frames are many small immutable files requested on demand, which suits either host."
+  - "The design lead recommended Cloudflare Pages on 2026-12-03. The operator has not confirmed it."

@@ -1,0 +1,33 @@
+Fixed run, 30 s · contour ink
+Mean 1070.2 ms
+95th percentile 1433.3 ms
+28 frame intervals
+106 draw calls · 793,190 triangles
+1960 × 1225 pixels · DPR 1.75
+ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+Part index: skipped (0 Hz)
+Build: 47681df4f3c3eacd24ca74748f9e57f70a3d790a-dirty
+Buffer: 1960 × 1225 pixels · 2.401 MP · device DPR 1.75 (run 1)
+
+Frame intervals in ms · P95 is the 95th percentile
+A gap exceeds both 750 ms and 5 times the median of up to 9 preceding accepted intervals. After 10 consecutive gaps, a continued slowdown establishes a new pace and its frames are retained.
+Gaps are excluded from frame statistics. A phase is extended by the full gap. Focus loss alone keeps all frames.
+The first four intervals are compared with their three peers. Start-up is timed from navigation (or a configuration change) to the first draw after any start-up gaps.
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	      	climb 	      	xolotl	      	events	      	cabin 	      	mast  	
+   	    	    	      	           	Mean   	P95   	Mean  	P95   	Mean  	P95   	Mean  	P95   	Mean  	P95   	Mean  	P95
+1  	4   	none	window	none       	933.3  	1433.3	1143.3	1349.9	1043.3	1166.7	1142.8	3149.9	1073.3	1216.6	1013.8	1049.9
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 4 · cap none
+Gaps in run: 0 · Start-up: 1237.1 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	paint      	shadow     	ink        	wires     	index	Index draws
+arrival	7        	6.533       	0   	—               	1433.3    	1364664 / 164	570422 / 48	570420 / 47	213482 / 46	10340 / 23	0 / 0	0
+climb  	10       	11.433      	0   	—               	1349.9    	1373806 / 165	570422 / 48	570420 / 47	225014 / 46	10342 / 24	0 / 0	0
+xolotl 	5        	5.216       	0   	—               	1166.7    	1307324 / 115	541820 / 37	541818 / 36	213380 / 36	10306 / 6 	0 / 0	0
+events 	7        	8.000       	0   	—               	3149.9    	793322 / 106 	569970 / 45	0 / 0      	218134 / 43	5218 / 18 	0 / 0	0
+cabin  	5        	5.367       	0   	—               	1216.6    	1186352 / 95 	498828 / 31	498826 / 30	178394 / 29	10304 / 5 	0 / 0	0
+mast   	6        	6.083       	0   	—               	1049.9    	1218456 / 123	508196 / 35	508194 / 34	191730 / 33	10336 / 21	0 / 0	0

@@ -1,0 +1,452 @@
+$schema: https://refinery.systems/ontology/spike
+relationships:
+  mitigates:
+    - the-look-does-not-hold-in-real-time
+    - finish-falls-short-of-the-bar
+objective:
+  - On the operator's laptop, on a production build under the contour line, what frame time does the fixed run hold, at the arrival, on the climb, at the opened cabin and at the mast?
+  - How does that frame time move with the size of the drawing buffer, and what is the largest buffer at which it holds?
+  - How does it move with the triangles submitted, and how many can a finished Rig submit before it no longer holds?
+background:
+  current-design: >-
+    `docs/technical-designs/the-scene.yml` carries four limits marked as
+    candidates: 350,000 source triangles, 1,000,000 submitted for a frame,
+    20 ms mean and 33.4 ms at the 95th percentile, and a drawing buffer of
+    6 megapixels. The proof's fixed run is thirty seconds through the
+    arrival, the climb, Xolotl and the events wire. The proof draws at the
+    window's full size with no cap, and four of its parts are at their
+    finish.
+  problems:
+    - The only fixed run read on real hardware was under the original line, at seven megapixels, on the development address while files were being saved. Its 95th percentile, 33.4 ms, sits on the limit.
+    - The contour line, which is the Rig's line, has been read on hardware only as two five-second live windows.
+    - The fixed run does not hold the opened cabin or the mast, which are the heaviest views.
+    - The proof submits about 240,000 triangles a frame. A finished Rig will submit several times that, and nothing has been measured at that load.
+    - The buffer cannot be capped, so its effect can only be read by resizing the window.
+ideas:
+  - Read the frozen copy as it stands at two window sizes, which shows at once whether the frame is bound by pixels or by geometry.
+  - Add a buffer cap and a geometry load to the proof as address switches, and a run that steps through every combination and prints one table.
+  - Raise the load by drawing further copies of the finished parts through all three passes, so the extra triangles cost what finished parts cost.
+environment:
+  location: A production build of the proof, served locally, opened on the operator's laptop.
+  tools:
+    - The proof's meter and fixed run
+    - An AMD Radeon 610M, the weaker of the operator's machines, which sets the limits. These documents first called it his laptop; it is not.
+    - An Apple M3, the operator's laptop
+  resources:
+    - docs/technical-designs/the-scene.yml
+    - docs/spikes/rig-in-the-browser.yml
+    - design/briefs/proof-benchmark.md
+findings:
+  software-renderer:
+    renderer: Chromium with ANGLE Vulkan SwiftShader (Subzero), serving the static production build.
+    buffer-check: >-
+      A 1200 × 800 CSS pixel window at device pixel ratio 3 gave a 3600 × 2400
+      drawing buffer. At the 8, 6, 4 and 2 MP caps the buffers were 3464 × 2309,
+      3000 × 2000, 2449 × 1632 and 1732 × 1154. The canvas stayed 1200 × 800
+      CSS pixels in all five cases.
+    fixed-run-check: >-
+      Replaying identical frame timestamps through the first thirty seconds of
+      the previous and current builds produced the same headline, camera views,
+      scroll positions, ink segment counts, draw calls and triangles on all
+      sixty sampled frames. The default arrival frame matched pixel for pixel.
+      A real-time run held the fully opened cabin at Serve
+      and then the mast. A separate run marked a tab switch and window resize.
+      The interaction suite passed with contour and original ink.
+    matrix: >-
+      Ten 42-second contour runs completed in a 1120 × 700 CSS pixel window
+      at device pixel ratio 1.75 with 4 MSAA samples. The uncapped buffer was
+      1960 × 1225 pixels. The 8, 6 and 4 MP caps used that same window buffer.
+      The 2 MP cap produced 1788 × 1118 pixels. All sixty phases contained intervals.
+      One click copied the complete displayed table and phase details to the clipboard.
+    events-transition: >-
+      In the uncapped runs the load-1 events peak included 132,364 shadow
+      triangles. At load 4 no sampled events frame drew the shadow. The two
+      rows requesting 8 MP used the same 2.401 MP buffer and both omitted the
+      shadow in events, giving comparable peaks of 197,388 and 793,322 triangles.
+    uncapped-software-readings:
+      load-1:
+        arrival: {mean_ms: 321.9, p95_ms: 733.4, peak_submitted_triangles: 334266}
+        climb: {mean_ms: 414.2, p95_ms: 466.7, peak_submitted_triangles: 336956}
+        xolotl: {mean_ms: 395.5, p95_ms: 466.7, peak_submitted_triangles: 333284}
+        events: {mean_ms: 421.6, p95_ms: 1233.3, peak_submitted_triangles: 329886}
+        cabin: {mean_ms: 301.7, p95_ms: 616.7, peak_submitted_triangles: 313606}
+        mast: {mean_ms: 465.5, p95_ms: 1066.5, peak_submitted_triangles: 331796}
+      load-4:
+        arrival: {mean_ms: 976.1, p95_ms: 1400.0, peak_submitted_triangles: 1364772}
+        climb: {mean_ms: 1181.4, p95_ms: 1416.6, peak_submitted_triangles: 1375336}
+        xolotl: {mean_ms: 1088.8, p95_ms: 1299.9, peak_submitted_triangles: 1307304}
+        events: {mean_ms: 1213.3, p95_ms: 1283.3, peak_submitted_triangles: 793322}
+        cabin: {mean_ms: 1213.3, p95_ms: 1383.3, peak_submitted_triangles: 1186352}
+        mast: {mean_ms: 1105.5, p95_ms: 1283.2, peak_submitted_triangles: 1218456}
+    evidence:
+      - design/proof/benchmark/software-matrix.txt
+      - design/proof/benchmark/loads.webp
+  apple-m3:
+    what-it-is: >-
+      The matrix without the part index, the first of the seven runs, pasted
+      by the operator on 2026-12-03 from his laptop, an Apple M3. The
+      limits are written against the Radeon 610M, the weaker machine, so
+      this reading does not settle them.
+    renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M3), contour line, 4 MSAA samples, frozen build 63d2e74."
+    buffer: >-
+      The window gave 2846 × 1552 pixels, 4.417 MP, at device pixel ratio 2.
+      The 8 and 6 MP caps were above the window and changed nothing. The 4 MP
+      cap gave 2708 × 1476 and the 2 MP cap 1915 × 1044.
+    readings: >-
+      Every one of the sixty phases held the display's interval. At load 1
+      the mean was 16.7 ms in every phase but one, and the 95th percentile
+      16.8 to 17.6 ms. At load 4 the mean was 16.7 to 16.9 ms and the 95th
+      percentile 16.7 to 18.6 ms. Load 4 submitted 1,187,300 to 1,377,092
+      triangles a frame, with 570,422 in the paint pass. The cap made no
+      difference at either load.
+    slow-frames: >-
+      Eight phases of sixty had a longest interval over 20 ms. Six were one
+      missed frame, 32 to 34 ms. Two were at the start of a load: 583.3 ms in
+      the first phase of the first run, which lost 37 of 360 intervals and
+      put that phase's mean at 18.6 ms, and 50.0 ms in the first phase of
+      the first load-4 run.
+    what-it-does-not-say: >-
+      How much room is left. The display refreshes sixty times a second, so
+      a frame that takes 4 ms and one that takes 16 ms both read 16.7 ms.
+      Nothing here is near a limit, and nothing here measures the distance.
+      The part index was not drawn. The later load-4 runs read a 95th
+      percentile of 18.6 ms against 16.8 ms earlier, which may be the
+      machine warming and was not rerun alone.
+    counts-against-the-software-renderer: >-
+      The triangle counts agree with the software renderer's to within the
+      ink's dependence on the buffer: 334,534 against 334,266 at arrival on
+      load 1, and 1,366,022 against 1,364,772 on load 4. The events phase at
+      load 4 reads 1,372,238 here, with the shadow pass drawn, where the
+      software renderer's sampled frame had left it out.
+    evidence:
+      - design/proof/benchmark/apple-m3-matrix.txt
+  apple-m3-with-the-index:
+    what-it-is: >-
+      The matrix with the part index drawn at ten times a second, the second
+      of the seven runs, pasted by the operator on 2026-12-03 from the same
+      laptop, window and build.
+    readings: >-
+      Leaving out the three disturbed phases below, all fifty-seven held the
+      display's interval. A frame that draws the index: mean 16.3 to 18.2 ms
+      and 95th percentile 16.7 to 17.7 ms, against its limit of 33.4 ms. The
+      other frames: mean 16.6 to 17.0 ms, 95th percentile 16.7 to 17.7 ms.
+      At load 4 a frame with the index submitted 1,686,126 to 1,946,692
+      triangles, nearly twice the 1,000,000 the design allows, and the index
+      pass submitted the paint pass's 570,424 again, as it does on the
+      software renderer. The cap made no difference.
+    disturbed-phases: >-
+      Three phases are not readings of the scene. The first phase of the
+      first run stopped for 3,450 ms once, as the page started: 243 intervals
+      of 360, and that run measured 9.19 index draws a second for the 10
+      asked. The mast phase of run 4 holds one interval of 87,947 ms and the
+      mast phase of run 6 one of 81,530 ms, and those two runs report 3.18
+      and 3.13 index draws a second. A frame does not take eighty seconds and
+      the next one 16.7 ms: the page was not being drawn, as when a display
+      sleeps or a window is covered. Every other frame in those two phases is
+      at the display's interval.
+    a-defect-in-the-benchmark: >-
+      All ten runs report their disturbance as none. The run marks a hidden
+      tab and a resize; it does not mark a gap between two frames that no
+      frame could account for, so the three phases above print means of
+      30.9, 322.0 and 1,198.3 ms beside a clean flag. An interval of more
+      than a second should be marked and left out of the phase's mean. Not
+      changed here: it is the proof maker's code and the frozen copy is the
+      one being read.
+    slow-starts: >-
+      The first phase of a load is where the long frames are: 3,450 ms in
+      run 1, and at load 4, 83 ms and 100 ms in runs 6 and 7 and one missed
+      frame in runs 8 and 9. The same phase had 583 ms and 50 ms in the
+      matrix without the index. A pause as the Rig first appears is a thing
+      a visitor sees; the scene should compile its programs and make its
+      first index draw before the arrival moves.
+    what-it-settles: >-
+      For this machine, everything: the Apple M3 holds sixty frames a second
+      with the index at twice the triangle budget, at every buffer, and no
+      further run on it would add to that. For the limits, nothing: they are
+      written against the Radeon 610M, and a table pinned at the display's
+      interval does not say how much room there is.
+    evidence:
+      - design/proof/benchmark/apple-m3-matrix-index.txt
+  radeon-610m:
+    what-it-is: >-
+      The matrix without the part index, the first of the seven runs, on the
+      machine the limits are written against, pasted by the operator on
+      2026-12-04. Production build 63d2e74, contour line, 4 MSAA samples, a
+      window of 3756 × 1931 at device pixel ratio 1, on a display of sixty
+      frames a second.
+    renderer: "ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)"
+    buffer: >-
+      The window is 7.253 MP, so the 8 MP cap changed nothing. The 6, 4 and
+      2 MP caps gave 3416 × 1756, 2789 × 1434 and 1972 × 1014.
+    the-figures-are-estimates: >-
+      In this finding and the two after it, a mean given "with the stall
+      set aside" is the printed mean with the phase's one longest interval
+      taken out where that interval is over 200 ms. The reports give a
+      phase's mean, its count and its worst interval and nothing else, so
+      that is an estimate, a second stall in a phase would not be seen,
+      and a percentile cannot be adjusted at all. The printed figures are
+      in the reports.
+    how-to-read-it: >-
+      On this display a frame takes one interval, 16.7 ms, or two, 33.3 ms.
+      A phase's mean therefore says what share of its frames took two: 17.4
+      ms is about one in twenty-two, 20.0 ms is one in five. The 95th
+      percentile reads 16.8 ms until one frame in twenty takes two, and then
+      33.4 ms whatever the share. The shares below are counted from the
+      intervals a phase drew against the 360, 660 or 420 it would draw with
+      none missed, with any stall set aside.
+    load-1: >-
+      About 340,000 triangles a frame. At the full window the climb drew 631
+      and 633 of 660 intervals, about one frame in twenty-two at two
+      intervals, with a mean of 17.4 ms; every other phase drew all but two
+      or three, at 16.7 to 16.8 ms, apart from the first run's arrival,
+      which missed fifteen as the page started. At 6, 4 and 2 MP no phase missed more
+      than three frames. The 95th percentile is 16.7 to 16.8 ms in every
+      phase.
+    load-4: >-
+      1,194,698 to 1,391,540 triangles a frame, 570,422 in the paint pass. At
+      the full window, in two runs: the climb 19.9 and 20.0 ms with one frame
+      in five at two intervals, Xolotl 20.1 and 20.0 ms with one in five, the
+      opened cabin 19.3 and 19.5 ms with one in six, the events wire 18.2 ms
+      with one in eleven, arrival 17.2 to 17.4 ms and the mast 16.8 ms. The
+      95th percentile is 33.3 to 33.4 ms in the climb, Xolotl, events and the
+      cabin. At 6 MP: the climb 18.3 ms with one in ten, Xolotl 18.0 ms with
+      one in thirteen, the rest 16.9 to 17.3 ms; the 95th percentile is 33.3
+      ms in the climb and Xolotl only. At 4 MP and at 2 MP every phase is at
+      16.7 to 17.0 ms and no phase but arrival missed more than two frames.
+    a-stall-every-thirty-seconds: >-
+      One interval of 233 to 550 ms falls in fourteen phases of sixty. Laid
+      on the wall clock, with the ten runs following one another, they fall
+      at 3, 33, 63 and so on to 393 seconds: one in every thirty-second step
+      and none anywhere else. They come at both loads, at every buffer and in
+      every view, so they are not the scene's. The page sets no timer. The
+      Apple M3 shows none. What on this machine or in its browser acts every
+      thirty seconds is not known. Each adds 0.6 to 1.8 ms to the mean of the
+      phase it lands in and does not reach the 95th percentile; the figures
+      above leave it out, and the table as printed includes it (the cabin at
+      load 4 prints 21.1 ms where 19.3 is given here).
+    a-throttled-stretch: >-
+      In run 5, load 1 at 2 MP, the cabin drew 186 intervals and the mast 194,
+      with worst intervals of 1,002.4 and 1,000.0 ms and means of 37.0 and
+      26.4 ms. Frames arrived one a second for about six seconds, some 200
+      seconds into the matrix, then at sixty again. That is drawing held back
+      from outside the page, and those two cells are not readings. The run
+      reports its disturbance as none, the defect recorded above.
+    what-it-settles: >-
+      Without the part index, the weaker machine holds the proof as it is at
+      the full seven megapixels, and holds four times its triangles, a third
+      over the 1,000,000 allowed, at 4 megapixels with nothing missed, at 6
+      with one frame in ten to thirteen at two intervals in the two heaviest
+      views, and at the full window on the 20 ms line itself. So 1,000,000
+      submitted without the index is inside the limit at every buffer by
+      interpolation; it has not been read directly, which the load 3 run
+      does. The buffer matters on this machine, where it did not on the M3,
+      and a cap between 4 and 6 MP is what clears a load above the budget.
+    what-it-does-not-settle: >-
+      A frame that draws the part index, which submits the paint pass again
+      and is the frame the allowance was cut for. Load 3 itself. Whether the
+      limits are the right ones: on a display of sixty frames a second the
+      95th percentile limit of 33.4 ms is met by anything short of one frame
+      in twenty taking three intervals, so it passed every cell here and
+      says little; the mean, or the share of frames over one interval, is
+      what moved.
+    evidence:
+      - design/proof/benchmark/radeon-610m-matrix.txt
+  radeon-610m-with-the-index:
+    what-it-is: >-
+      The matrix with the part index drawn, the second run on the Radeon
+      610M, pasted by the operator on 2026-12-04. Same build, window and
+      display as the first.
+    run-1-is-not-a-reading: >-
+      After 173 intervals of the arrival the page was drawn once a second to
+      the end of the run: every later phase has 6 to 11 intervals of 999.9
+      to 1,000.1 ms, the run measured 1.63 index draws a second, and it
+      reports its disturbance as none. Run 2 has the same load and the same
+      buffer, since the 8 MP cap is above the window, and is clean, so
+      nothing is lost. It is the second stretch of one frame a second on
+      this machine, and this one lasted about 36 seconds.
+    load-1: >-
+      About 471,000 triangles in a frame that draws the index. At the full
+      window the climb reads 17.5 ms, one frame in twenty at two intervals,
+      and the other phases 16.7 to 16.9 ms. At 6, 4 and 2 MP every phase
+      reads 16.7 to 17.2 ms. The index was drawn 9.86 to 9.92 times a
+      second.
+    load-4: >-
+      1,693,524 to 1,961,018 triangles in a frame that draws the index, of
+      which the index pass is 498,826 to 571,604, the paint pass again. With
+      any stall set aside: at the full window, in two runs, the climb 20.1
+      ms, Xolotl 20.6 and 20.4 ms, the cabin 19.8 ms, events 18.4 and 19.0
+      ms, arrival 17.6 and 17.2 ms, the mast 17.1 and 16.8 ms. At 6 MP the
+      climb and Xolotl 18.3 ms, the cabin 17.4 ms, the rest 16.8 to 17.3 ms.
+      At 4 MP 16.7 to 16.9 ms, and 17.5 ms in arrival. At 2 MP 16.7 to 16.9
+      ms.
+    what-the-index-costs: >-
+      Little on the means, and something on the slowest frames. Set beside
+      the matrix without it, the same phases at load 4 and the full window
+      read 0.1 to 0.8 ms more by estimate, though a frame in six now submits
+      570,000 triangles more. On their means the frames that follow an
+      index draw are about as fast as the rest, and their slowest are
+      slower: at load 4 and 6 MP, in the mast phase, they read 17.3 ms with
+      a worst of 50.0 where the others read 16.7 with 33.2, and at load 3
+      their worst is 66.6 ms in three phases. At load 4 and the full
+      window their means are 17.2 to 20.6 ms against 16.7 to 20.6 ms
+      for the others, and their 95th percentile is 33.3 to 33.4 ms in the
+      four heavy phases and 16.7 to 16.8 ms in the other two, as the
+      others' is but for one arrival. The index is one flat pass into a target of the buffer's
+      size with no multisampling. That it is cheap for that reason, on a
+      machine whose frame is bound by the pixels it fills, is the design
+      lead's reading of the code and of the buffer's effect, not something
+      a run has separated out.
+    the-stall-again: >-
+      One interval of 267 to 533 ms falls in thirteen phases of runs 2 to
+      10, and on the wall clock they again fit one every thirty seconds,
+      from 42 to 402. Runs 1 to 10 of both matrices now show it and the M3
+      shows none.
+    what-it-settles: >-
+      That the allowance of 350,000 source triangles need not be cut to
+      290,000 on a count of triangles: with the index, the thirty-second
+      mean is 18.7 ms at the load standing for the limit and 17.9 ms at the
+      load standing for the cut. The design's rule that an index frame take
+      no more than two display intervals was not met at either: the slowest
+      index frame took 66.6 ms at the first, in three phases, and 66.6 and
+      133.3 ms at the second. The rule is replaced in `the-scene.yml`:
+      index frames are held to the same mean and percentile as the rest and
+      read apart. The buffer's cap of 6 megapixels is what brings the
+      heaviest load from 16.8 to 20.9 ms as printed to 16.8 to 19.4 ms.
+    what-it-does-not-settle: >-
+      The built scene. The load is copies that stand smaller than the parts
+      they copy, so they add triangles and ink and few pixels, and pixels
+      are what this machine is short of. A Rig of 173 real parts fills more
+      of the frame than the proof with copies does. One matrix with the
+      index, on this machine, on the built scene, answers it.
+    evidence:
+      - design/proof/benchmark/radeon-610m-matrix-index.txt
+  radeon-610m-single-runs:
+    what-they-are: >-
+      The other five runs of the sitting, each one fixed run of 42 seconds,
+      taken by the operator on the same machine, build and window before the
+      reading above had been written up. Means are given with any stall set
+      aside.
+    load-3: >-
+      The load that stands for the submitted limit, 1,028,864 to 1,041,416
+      triangles, 424,554 in the paint pass, at the full 7.25 MP: arrival 17.1
+      ms, the climb 18.8 ms, Xolotl 19.0 ms, events 17.5 ms, the cabin 18.0
+      ms, the mast 16.8 ms.
+    load-3-with-the-index: >-
+      1,453,402 to 1,465,028 triangles in a frame that draws the index, at
+      the full window: arrival 17.6 ms, the climb 19.1 ms, Xolotl 19.3 ms,
+      events 17.6 ms, the cabin 18.4 ms, the mast 16.7 ms. The frames that
+      follow an index draw read 16.7 to 19.8 ms against 16.7 to 20.2 ms for
+      the others, with a 95th percentile of 33.4 ms or less. In three
+      phases the slowest of them took four intervals, 66.6 ms.
+    load-3-at-4-MP-with-the-index: >-
+      16.7 to 17.4 ms in every phase, 95th percentile 16.7 to 16.8 ms.
+    load-2-with-the-index: >-
+      962,428 to 969,494 triangles in a frame that draws the index, at the
+      full window: arrival 17.1 ms, the climb 18.3 ms, Xolotl 18.0 ms, events
+      16.9 ms, the cabin 17.4 ms, the mast 17.1 ms.
+    the-original-line: >-
+      The proof's own load under the older line, with no multisampling, at
+      the full window: 16.7 to 16.9 ms, and 16.8 ms at the 95th percentile.
+      The operator noted of this run that strange lines render along
+      surfaces as it animates. The older line is kept only as a comparison
+      switch; the Rig's line is the contour line. Asked whether he saw the
+      same under it, he said it is fine.
+    what-they-add: >-
+      The budget read directly, where the matrices bracketed it. At the
+      load that stands for the limit, with the index, uncapped at seven
+      megapixels, every phase is under the 20 ms mean, the heaviest at 19.3
+      ms; at four megapixels nothing is missed. The stall every thirty
+      seconds is in all five.
+    evidence:
+      - design/proof/benchmark/radeon-610m-load3.txt
+      - design/proof/benchmark/radeon-610m-load3-index.txt
+      - design/proof/benchmark/radeon-610m-load2-index.txt
+      - design/proof/benchmark/radeon-610m-load3-cap4-index.txt
+      - design/proof/benchmark/radeon-610m-original-ink.txt
+conclusion: >-
+  On the frozen production build under the contour line, the Apple M3 held
+  every load at the display's interval, with the part index, in a window of
+  4.4 megapixels; it was not read at 6. The Radeon 610M, a small integrated
+  chip, was read at seven megapixels and at caps of 6, 4 and 2. With the
+  index, at the load that stands for the limit, its phases print 16.7 to
+  20.1 ms uncapped; at four times the proof's triangles they print 16.8 to
+  20.9 ms uncapped, 16.8 to 19.4 ms at 6 megapixels and 16.7 to 18.4 ms at
+  4. On that machine the frame moved with the buffer and with the paint
+  side's triangles, and little with the part index. The four limits become
+  working limits at the values they were proposed at: 350,000 source
+  triangles, 20 ms mean and 33.4 ms at the 95th percentile in each phase at
+  the capped buffer, and a buffer of 6 megapixels, with 1,000,000 submitted
+  without the index and 1,450,000 with it as planning figures. The rule that
+  an index frame never takes more than two display intervals was not met, at
+  the allowance or at the cut that was to rescue it, and is replaced: index
+  frames are held to the same limits as the rest and read apart. None of
+  this shows that the finished look holds. The load is copies of three
+  bodies at a third to three quarters of their size, which raises the
+  triangle count and leaves the frame's coverage, overlap, edge density and
+  motion as the proof has them. The scene is read on the Radeon 610M when it
+  is first assembled, as a baseline, and as its bodies are finished. Two
+  things on that machine are not the scene's and are not explained: a stall
+  of a quarter to half a second every thirty seconds, and two stretches at
+  one frame a second. An independent read of this conclusion's first draft
+  found that it overstated what had passed; the design map records its six
+  findings and what was changed.
+next-steps:
+  - >-
+    No further run is wanted on the frozen copy. All seven of the sitting
+    were taken on the Radeon 610M and two on the Apple M3.
+  - >-
+    When the scene made from the parts list is assembled, one run of
+    /proof/?bench=matrix&index=1 on the Radeon 610M, on a production build
+    of it. The scene is read at its own load. Where a load above it is
+    drawn, the page labels the added bodies as copies: on the proof the
+    operator saw the load's copies of Xolotl's head and asked whether
+    there are meant to be more than one.
+  - >-
+    The benchmark's gap fix is rebuilt into the frozen copy before that run,
+    so that a stretch at one frame a second is marked and left out.
+  - >-
+    What follows is the record of how the sitting was asked for, kept as it
+    was written.
+  - >-
+    After the Radeon 610M's first matrix, the runs still wanted on that
+    machine are three: the matrix with the index, load 3 alone, and load 3
+    with the index. The load 2 run and the load 3 run at a 4 MP cap are
+    asked for only if those three leave the index frame or the buffer open,
+    and the original-line run is last and optional.
+  - >-
+    The Radeon 610M reading remains open; the Apple M3's matrix, above, is
+    not it. On the updated production build, open
+    the proof with `?bench=matrix` on that
+    machine and select Copy readings at the end. Use those results
+    to settle the drawing buffer, geometry and frame-time limits.
+  - >-
+    Read the matrix with two things in mind. Load 4 submits about 1,365,000
+    triangles a frame, a third more than the 1,000,000 the technical design
+    allows; it is a ceiling, not the budget. Load 3 submits about 1,020,000
+    and stands for the budget. And the ten runs follow one another for seven
+    minutes, the heavy ones last, on a laptop that warms as it goes.
+  - >-
+    The benchmark can now draw the part index (`index=1`). On the software
+    renderer the index pass submits the paint pass's triangles again in every
+    phase: at load 3, 424,556 at arrival, for a frame of 1,446,080 against
+    1,021,352 without it. See design/proof/benchmark/software-index.txt.
+  - >-
+    One sitting on the Radeon 610M machine, on the frozen copy, window as it
+    normally is, on mains power, tab in front and untouched during a run,
+    two minutes' rest before each matrix. Copy each report when it ends.
+    (1) /proof/?bench=matrix, about seven minutes.
+    (2) /proof/?bench=matrix&index=1, about seven minutes.
+    (3) /proof/?bench=1&load=3, 42 seconds.
+    (4) /proof/?bench=1&load=3&index=1.
+    (5) /proof/?bench=1&load=2&index=1.
+    (6) /proof/?bench=1&load=3&cap=4&index=1.
+    (7) /proof/?bench=1&ink=original, to set the older line beside the
+    contour line on the same build.
+  - >-
+    Reading them. Run 1 says how frame time moves with the buffer and with
+    geometry, without the index. Run 2 says the same with it, and its 95th
+    percentile is an index frame's time. Runs 3 and 4 are the budget as
+    written, without and with the index. Run 5 is the allowance that keeps an
+    index frame inside 1,000,000 triangles. Run 6 is the budget with the
+    index at a 4 megapixel buffer, for the case where the full window does
+    not hold.

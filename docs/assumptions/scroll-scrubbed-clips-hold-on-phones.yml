@@ -1,0 +1,11 @@
+$schema: https://refinery.systems/ontology/assumption
+description: >-
+  On current iOS Safari and Android Chrome, a short H.264 clip with a
+  keyframe every fourth frame seeks smoothly enough when its current time is
+  set from the scroll position that a flight between two held views reads as
+  motion and not as a stutter.
+end-descendant-type: spike
+evidence:
+  - "The phone storyboard in `design/phone/` shows flights as a pre-rendered video played straight through; nothing has been scrubbed by a thumb on a phone."
+  - "The frames stage in `docs/technical-designs/frames.yml` cross-fades two held views as the phone's climb. A clip replaces the cross-fade only if this holds on a physical iPhone and a physical Android phone, so the phone's Rig does not depend on it."
+  - "The spike `frames-on-a-phone` encoded one flight at 780 by 1688, 24 frames with a keyframe every fourth: 904,498 bytes against a limit of 200,000. On desktop Chromium its seeks completed in 37 to 68 ms in both directions. No physical phone has scrubbed it; the check page at `/proof/check/` is built for that."

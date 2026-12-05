@@ -1,0 +1,32 @@
+---
+// The ground: the arrival, and the stop Close returns a wire to when it was
+// opened directly. The copy has the ground's words in the interface entry
+// (`arrive`), not as a place.
+import Page from "../../rig/Page.astro";
+import { loadRig, rigData, frameFor } from "../../rig/content.ts";
+import { addressOf, LEVELS } from "../../rig/routes.ts";
+import { BUILD } from "../../rig/build.ts";
+
+const rig = await loadRig();
+const data = await rigData(rig);
+const address = addressOf({ ground: true });
+const { arrive, page } = rig.site;
+---
+<Page title={page.title} description={page.description} frame={frameFor(address)} frameAlt="The Rig on the plain at dusk" dataHref={data.href} cannotDraw={rig.site.states.cannot_draw.text}>
+  <article class="words" data-words data-address={address} data-build={BUILD} data-type="ground" data-title={arrive.title} aria-labelledby="ground-heading">
+    <p class="kicker">{arrive.kicker}</p>
+    <h1 id="ground-heading" tabindex="-1">{arrive.title}</h1>
+    <p class="sentence">{arrive.sentence}</p>
+    <nav class="neighbours" aria-label="The levels and the wires">
+      <ul>
+        {LEVELS.map((level) => (
+          <li><a id={`ground-n-${level}`} href={addressOf({ level })}>{rig.places[level].rig_name} · {rig.places[level].stack_name}</a></li>
+        ))}
+        {rig.wireList.map((w) => (
+          <li><a id={`ground-n-${w.id}`} href={addressOf({ wire: w.id })}>{w.data.title}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <p class="survey">{rig.site.states.survey_date.text}</p>
+  </article>
+</Page>

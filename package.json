@@ -8,13 +8,26 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/build.mjs",
+    "build:draft": "node scripts/build.mjs --allow-unresolved",
+    "build:deploy": "node scripts/build.mjs --deploy",
+    "frames:fetch": "node scripts/frames-fetch.mjs",
+    "check": "node scripts/check-rig.mjs && node scripts/check-frames.mjs && node scripts/check-dist.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "collections": "node scripts/copy-to-collections.mjs",
+    "test": "playwright test --config tests/site.config.ts",
+    "test:spike": "playwright test --config tests/playwright.config.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.1",
     "astro": "^6.0.1",
-    "tailwindcss": "^4.2.1"
+    "tailwindcss": "^4.2.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "js-yaml": "^4.3.0",
+    "puppeteer-core": "26.0.0"
   }
 }

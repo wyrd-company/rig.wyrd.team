@@ -1,0 +1,102 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  builds-on:
+    - the-rig
+description: >-
+  Level 04 of the Rig, from 36 to 65 m: technique. The mast and its rigging
+  hold how the work is done and what it is held to: the skills, the standards,
+  the layers of instruction, and the path a change takes from goal to merge.
+  It holds what `docs/foundation/skills.md` and
+  `docs/foundation/development.md` describe.
+properties:
+  mast: >-
+    The mast, rising from the bench deck to the masthead at 65 m, with a
+    ladder spiralling round it.
+  landing: >-
+    A small railed platform on the ladder. There are five, one for each step a
+    change takes from goal to merge, in order up the mast. A landing shows who
+    acts there, what they leave behind, and the lanterns of the skills behind
+    it. The five landings are the whole of the progression of work on the
+    Rig.
+  landing-frame: >-
+    Frame, at the mast's foot, 37 m: a chart table. The operator confirms the
+    problem, what must hold and what success looks like, and the decisions go
+    into the repository's design documents, which are reviewed before work is
+    planned from them. An operator stands here. Behind it: designing.
+  landing-own: >-
+    Own, at 42 m: a board. The work gets an owner and a finish line: a GitHub
+    issue for the goal, a task on a `kanban-md` board with a deliverable and a
+    Definition of Done, a pull request for the diff, checks and review. An
+    epic has a board of its own. An agent stands here. Behind it:
+    task-authoring, task-ownership, epic-planning and epic-orchestration.
+  landing-prove: >-
+    Prove, at 47 m: a platform that looks down on the lifeboats. The executor
+    works in checkable units with small commits, and evidence comes from
+    exercising the result at a named commit, in a Boat sandbox when the proof
+    needs a fresh machine. An agent stands here. Behind it: executing, boat,
+    public-assets and reporting.
+  landing-review: >-
+    Review, at 53 m: the crow's nest. An independent reviewer checks the
+    delivered change against its contract, to a depth set by risk, and puts
+    findings and a verdict on the pull request. The plumb line hangs from this
+    landing's rail. The figure here is the reviewer, marked apart from the
+    executor at Prove. Behind it: review and standards.
+  landing-merge: >-
+    Merge, at the masthead, 61 m: the pennant is run up. Approval applies to
+    the reviewed commit, user acceptance applies when the issue or the
+    operator calls for it, and the merge follows the stated authority and
+    gates. The figure here is whoever holds that authority; an operator stands
+    beside them when the change calls for user acceptance.
+  lantern: >-
+    One skill from the shared skills repository. There is one lantern for each
+    skill the foundation notes name, named on its plate with what the skill
+    covers. A lantern hangs behind the landing whose step it serves; the
+    upstream and contact lanterns serve no one step and hang on the lines
+    between landings.
+  lantern-lines: >-
+    The lines the lanterns hang on, running from the masthead down to every
+    cabin: how skills reach agents. A line passes through a ring for the
+    workspace overlay and a ring for each project overlay before it reaches a
+    cabin's roof.
+  skills-repository: >-
+    The masthead light the lantern lines start from: the shared skills
+    repository. Its plate holds where each kind of guidance belongs, the order
+    of precedence between repository instructions, project overlays, workspace
+    overlays and the shared baseline, and how the handbook is checked.
+  plumb-line: >-
+    The standards: a brass plumb bob on a line from the Review landing down to
+    the workbench. It is the one measure the executor and the reviewer both
+    hold the work to.
+  instruction-pennants: >-
+    Four pennants below the masthead, one for each layer of instruction an
+    agent reads: core, harness, workspace and repository.
+  kaizen-locker: >-
+    A locker at the mast's foot: Kaizen. Observations from work under way are
+    left in it, and it trims the lanterns: a lesson that holds across cases
+    moves into a skill, a standard, an instruction, a workflow or a tool.
+  records: >-
+    The three records with different lifetimes, each on the part that keeps
+    it: tasks on the board at the Own landing, memory in the Mnemonic vault
+    among a cabin's crates, and resources awaiting cleanup in `ledger` on the
+    workbench.
+  upstream: >-
+    The upstream lantern's line continues to the GitHub light: work with
+    outside projects goes out under the operator's own account after they
+    approve the text, and a watch brings replies back.
+  operators-and-agents: >-
+    Two kinds of figure. An operator, in a coat, stands at Frame, where the
+    outcome is theirs to confirm, and at Merge when a change calls for their
+    acceptance. Agents, visored, work at Own and Prove and in the cabins. The
+    reviewer at Review and the holder of authority at Merge are drawn as their
+    roles, which the foundation notes do not tie to an agent or an operator.
+features:
+  climb-the-landings: >-
+    The climb rises round the mast and pauses at each landing in turn. At a
+    landing its step is named, its figure and what they leave behind are
+    called out, and the lanterns behind it brighten.
+  follow-a-lantern-line: >-
+    From the masthead the view turns down the lantern lines to the cabins,
+    and the skills wire can be traced from here.
+  name-a-skill: >-
+    Selecting a lantern opens its plate and marks the landings it stands
+    behind.

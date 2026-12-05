@@ -1,0 +1,158 @@
+{
+  "Leg 02": [
+    "leg-02-worker"
+  ],
+  "Xolotl": [
+    "xolotl"
+  ],
+  "Leg 01": [
+    "leg-01-infra"
+  ],
+  "OpenBao vault": [
+    "openbao-vault"
+  ],
+  "Leg 03": [
+    "leg-03-postgres"
+  ],
+  "Caddy gate": [
+    "caddy-gate"
+  ],
+  "New cabin": [
+    "new-cabin"
+  ],
+  "Menagerie crane": [
+    "menagerie-crane"
+  ],
+  "Toha template": [
+    "toha-template"
+  ],
+  "Wyrwood": [
+    "wyrwood"
+  ],
+  "Cabin": [
+    "cabin"
+  ],
+  "Planning, build and release": [
+    "rack-plan-build-release"
+  ],
+  "Beholder": [
+    "beholder"
+  ],
+  "Boat": [
+    "boat"
+  ],
+  "Agent tools, search and communication": [
+    "rack-agents-search-comms"
+  ],
+  "Evidence and publishing": [
+    "rack-evidence-publishing"
+  ],
+  "Shell, data and infrastructure": [
+    "rack-shell-data-infra"
+  ],
+  "Workspace commands": [
+    "rack-workspace-commands"
+  ],
+  "Frame": [
+    "landing-frame"
+  ],
+  "Own": [
+    "landing-own"
+  ],
+  "Prove": [
+    "landing-prove"
+  ],
+  "Review": [
+    "landing-review"
+  ],
+  "Merge": [
+    "landing-merge"
+  ],
+  "NATS": [
+    "nats"
+  ],
+  "Trowel pod": [
+    "trowel-pod"
+  ],
+  "Deck pod": [
+    "deck-pod"
+  ],
+  "Seek pod": [
+    "seek-pod"
+  ],
+  "ClickHouse": [
+    "clickhouse"
+  ],
+  "OpenTelemetry gateway": [
+    "otel-gateway"
+  ],
+  "Grafana": [
+    "grafana"
+  ],
+  "Setup and access": [
+    "group-setup-access"
+  ],
+  "Agent sessions": [
+    "group-agent-sessions"
+  ],
+  "Workflows and events": [
+    "group-workflows-events"
+  ],
+  "Toolchains": [
+    "group-toolchains"
+  ],
+  "Docker": [
+    "group-docker"
+  ],
+  "Local build": [
+    "group-local-build"
+  ],
+  "gh": [
+    "gh"
+  ],
+  "gitpr": [
+    "gitpr"
+  ],
+  "intentional": [
+    "intentional"
+  ],
+  "kanban-md": [
+    "kanban-md"
+  ],
+  "lefthook": [
+    "lefthook"
+  ],
+  "pipx": [
+    "pipx"
+  ],
+  "prettier": [
+    "prettier"
+  ],
+  "rumdl": [
+    "rumdl"
+  ],
+  "go-task": [
+    "go-task"
+  ],
+  "toha": [
+    "toha"
+  ],
+  "uv": [
+    "uv"
+  ],
+  "Skills repository": [
+    "skills-repository"
+  ],
+  "GitHub light": [
+    "horizon-github"
+  ],
+  "NATS trunk": [
+    "nats-trunk"
+  ],
+  "Trowel dish": [
+    "trowel-dish"
+  ],
+  "Dagu": [
+    "dagu"
+  ]
+}

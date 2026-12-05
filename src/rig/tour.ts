@@ -1,0 +1,308 @@
+// The tour: the page furniture over the stage. It puts words where the place
+// says they go, lays out callouts and markers from `where()`, lights a step,
+// and owns the panel and the status line. It never touches history; the
+// navigator does.
+//
+// Over the frames stage it shows no tags while the stage is unsettled: a
+// tag is never laid over a picture that is not its own. When the stage
+// settles failed, the status line gives the failed state's message with a
+// link that loads the address in full.
+
+import type { Place, Routes } from "./routes.ts";
+import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
+import type { StageHost, Choice } from "./host.ts";
+import type { FramesData } from "./frames-stage.ts";
+import { FramesStage } from "./frames-stage.ts";
+
+export type RigData = {
+  build: string;
+  parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
+  places: Record<string, { address: string; callouts: { part: string; text: string; line: string; address: string }[] }>;
+  wires: Record<string, { name: string; address: string; steps: string[] }>;
+  states: Record<string, string>;
+  controls: Record<string, string>;
+} & Partial<FramesData>;
+
+/** Where a place's words go: the page's own column, or the panel. */
+export const slotOf = (place: Place) => (place.at === "climb" ? "page" : "panel");
+
+export function placeSlug(place: Place): string | null {
+  if (place.at !== "climb") return null;
+  const s = Math.round(place.station);
+  if (s === 0) return "ground";
+  if (s >= 1 && s <= 4) return LEVELS[s - 1];
+  if (s >= 5 && s <= 9) return LANDINGS[s - 5];
+  return null;
+}
+
+export class Tour {
+  readonly read: HTMLElement;
+  readonly frame: HTMLElement;
+  readonly panel: HTMLElement;
+  readonly panelBody: HTMLElement;
+  readonly status: HTMLElement;
+  private callouts: HTMLElement;
+  private place: Place | null = null;
+  /** What the status line says about the stage, kept until the next load. */
+  private stageNote = "";
+  /** Whether the status line now reports a picture that failed. */
+  private pictureFailed = false;
+  onClose: () => void = () => {};
+  /** Called when the stage settles, after the tags are laid out. */
+  onSettled: () => void = () => {};
+
+  constructor(private data: RigData, private host: () => StageHost, private routes: Routes = spike) {
+    this.read = document.querySelector("[data-read]")!;
+    this.frame = document.querySelector("[data-frame]")!;
+    this.callouts = document.createElement("div");
+    this.callouts.className = "callouts";
+    this.frame.append(this.callouts);
+
+    this.panel = document.createElement("aside");
+    this.panel.className = "panel";
+    this.panel.hidden = true;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.id = "rig-close";
+    close.className = "panel-close";
+    close.addEventListener("click", () => this.onClose());
+    this.panelBody = document.createElement("div");
+    this.panel.append(close, this.panelBody);
+    this.panel.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        this.onClose();
+      }
+    });
+
+    this.status = document.createElement("p");
+    this.status.className = "rig-status";
+    this.status.setAttribute("role", "status");
+    document.body.append(this.panel, this.status);
+  }
+
+  /** The words element now shown for the address, if any. */
+  current(): HTMLElement | null {
+    if (!this.place) return null;
+    const slot = slotOf(this.place) === "page" ? this.read : this.panelBody;
+    return slot.querySelector("article[data-words]");
+  }
+
+  /** Puts a place's words in place, in one step. */
+  show(place: Place, article: Element) {
+    this.place = place;
+    if (slotOf(place) === "page") {
+      this.read.replaceChildren(article);
+      this.closePanel();
+    } else {
+      const type = (article as HTMLElement).dataset.type ?? "part";
+      this.panel.dataset.type = type;
+      const close = this.panel.querySelector<HTMLButtonElement>("#rig-close")!;
+      close.textContent = type === "wire" ? this.label("close_panel")
+        : type === "manifest" ? this.label("close_manifest") : this.label("close_plate");
+      this.panel.setAttribute("aria-labelledby", article.getAttribute("aria-labelledby") ?? "");
+      this.panelBody.replaceChildren(article);
+      this.panel.scrollTop = 0;
+      this.panel.hidden = false;
+      document.documentElement.classList.add("rig-panel");
+    }
+    this.light(place);
+    this.pictureFailed = false;
+    this.say("");
+    // The panel changed the clear area: the host lays the stage out again,
+    // which shows the place and lays out the tags.
+    this.host().resize();
+  }
+
+  private label(key: string) {
+    return this.data.controls[key];
+  }
+
+  closePanel() {
+    this.panel.hidden = true;
+    this.panelBody.replaceChildren();
+    document.documentElement.classList.remove("rig-panel");
+  }
+
+  /** Lights the step the place names, and no other. */
+  light(place: Place) {
+    this.place = place;
+    const step = place.at === "climb" || place.at === "manifest" ? null : place.step;
+    const words = this.current();
+    for (const li of words?.querySelectorAll("ol.steps > li") ?? []) li.removeAttribute("aria-current");
+    if (step) words?.querySelector(`#step-${step}`)?.setAttribute("aria-current", "step");
+  }
+
+  /** The heading of the words now shown. */
+  heading(): HTMLElement | null {
+    return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
+  }
+
+  /** Lays the callouts and markers out from the stage's `where()`; none
+   * without a stage, and none while the stage is unsettled. A tag keeps its
+   * element across layouts, so focus on it survives a stage being replaced. */
+  layout() {
+    const host = this.host();
+    const stage = host.stage;
+    const slug = this.place ? placeSlug(this.place) : null;
+    const list = slug ? (this.data.places[slug]?.callouts ?? []) : [];
+    if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(list.map((c) => c.part));
+    let settled = true;
+    let failed = false;
+    if (stage && this.place) {
+      const r = stage.show({ place: this.place, yaw: 0, walking: false, reducedMotion: false }, 0);
+      settled = r.settled;
+      failed = !!r.failed;
+    }
+    const keep = new Set<string>();
+    const tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => {
+      keep.add(id);
+      let el = this.callouts.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+      if (!el) {
+        el = make();
+        el.id = id;
+        this.callouts.append(el);
+      }
+      return el;
+    };
+    if (stage && settled && !failed) {
+      for (const c of list) {
+        const fix = stage.where(c.part);
+        if (!fix || fix.seen !== "seen") continue;
+        const a = tag(`callout-${c.part}`, () => {
+          const a = document.createElement("a");
+          a.className = "callout";
+          a.href = c.address;
+          a.textContent = c.text;
+          a.title = c.line;
+          return a;
+        });
+        a.style.left = `${fix.x}px`;
+        a.style.top = `${fix.y}px`;
+      }
+      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
+    }
+    // A focused tag that is going away hands focus to the heading; the
+    // navigator returns it when the stage settles.
+    for (const el of [...this.callouts.children]) if (!keep.has(el.id)) el.remove();
+    this.callouts.toggleAttribute("data-veiled", !settled || failed);
+    if (stage instanceof FramesStage) this.reportPicture(settled, failed);
+    if (!stage) this.stillForPlace();
+    else if (this.routes === spike) this.spikeStill();
+  }
+
+  /** The marks `shotFor` gives the address: a marker on each that is seen,
+   * an edge marker toward each that is out; a wire's are numbered links to
+   * its steps, the chosen one filled. */
+  private layoutMarks(stage: FramesStage, tag: (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement) {
+    const place = this.place!;
+    const { marks, filled } = stage.shownMarks();
+    marks.forEach((name, i) => {
+      const fix = stage.where(name);
+      if (!fix || fix.seen === "covered") return;
+      const label = name === "visitor" ? "Visitor" : (this.data.parts[name]?.name ?? name);
+      const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
+      let el: HTMLElement;
+      if (place.at === "wire") {
+        const href = this.routes.addressOf({ wire: place.wire }, `step-${i + 1}`);
+        el = tag(`marker-step-${i + 1}`, () => {
+          const a = document.createElement("a");
+          a.className = "marker step-marker";
+          a.href = href;
+          a.textContent = String(i + 1);
+          a.setAttribute("aria-label", `Step ${i + 1}: ${label}`);
+          return a;
+        });
+        el.classList.toggle("filled", filled === i);
+      } else {
+        el = tag(`marker-${name}`, () => {
+          const s = document.createElement("span");
+          s.className = "marker";
+          const l = document.createElement("span");
+          l.className = "marker-label";
+          l.textContent = label;
+          s.append(l);
+          return s;
+        });
+      }
+      el.dataset.mark = name;
+      el.dataset.seen = fix.seen;
+      el.classList.toggle("edge-marker", fix.seen === "off");
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    });
+  }
+
+  /** The status line follows the stage: the failed message and a link that
+   * loads the address in full, until the next picture arrives. */
+  private reportPicture(settled: boolean, failed: boolean) {
+    if (failed && settled && this.place && !this.pictureFailed) {
+      this.pictureFailed = true;
+      const href = this.routes.addressFromPlace(this.place);
+      this.say(this.data.states.picture_failed ?? this.data.states.failed, { href, text: href });
+    } else if (!failed && this.pictureFailed) {
+      this.pictureFailed = false;
+      this.say("");
+    }
+  }
+
+  /** Called by the host when the stage settles. */
+  settled() {
+    this.layout();
+    this.onSettled();
+  }
+
+  /** The reading layout has no stage: the page's own picture shows the
+   * present place, from the frames the data file names. */
+  private stillForPlace() {
+    if (!this.place) return;
+    if (this.routes === spike) return this.spikeStill();
+    const frames = this.data.frames;
+    const key = this.routes.addressFromPlace(this.place).slice(this.routes.base.length);
+    const entry = this.data.shots?.[key] ?? this.data.shots?.[key.split("#")[0]];
+    if (!frames || !entry) return;
+    const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
+    const source = this.frame.querySelector<HTMLSourceElement>("picture source");
+    const desk = frames.base + frames.files.desk[entry.desk[0]][0];
+    const phone = frames.base + frames.files.phone[entry.phone[0]][0];
+    if (img && !img.src.endsWith(desk)) {
+      img.src = desk;
+      if (source) source.srcset = phone;
+      // The page's markers were placed for the address it was loaded at.
+      this.frame.querySelectorAll(".marks").forEach((m) => m.setAttribute("hidden", ""));
+    }
+  }
+
+  /** The navigation spike's stand-in picture, named by its address. */
+  private spikeStill() {
+    const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
+    if (img && this.place) {
+      const src = frameOf(spike.addressFromPlace(this.place)).src;
+      if (!img.src.endsWith(src)) img.src = src;
+    }
+  }
+
+  /** Called by the host when it changes what runs. */
+  staged(choice: Choice, why: string) {
+    document.documentElement.classList.toggle("rig-staged", choice !== "reading");
+    document.documentElement.dataset.layout = choice === "reading" ? "reading" : "rig";
+    if (why === "refused" || why === "lost") {
+      this.stageNote = this.data.states.cannot_draw;
+      this.say("");
+    }
+    this.layout();
+  }
+
+  /** The status line: words, and optionally a link. With none, it says
+   * what it knows about the stage. */
+  say(text: string, link?: { href: string; text: string }) {
+    this.status.replaceChildren(text || this.stageNote);
+    if (link) {
+      const a = document.createElement("a");
+      a.href = link.href;
+      a.textContent = link.text;
+      a.dataset.rigIgnore = "";
+      this.status.append(" ", a);
+    }
+  }
+}

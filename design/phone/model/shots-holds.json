@@ -1,0 +1,166 @@
+[
+ {
+  "name": "land_frame",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    36.08,
+    43,
+    2.89
+   ],
+   "tgt": [
+    2.2,
+    40.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:frame"
+  ]
+ },
+ {
+  "name": "land_own",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    33.03,
+    48,
+    14.33
+   ],
+   "tgt": [
+    2.2,
+    45.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:own"
+  ]
+ },
+ {
+  "name": "land_prove",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    26.25,
+    53,
+    24.03
+   ],
+   "tgt": [
+    2.2,
+    50.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:prove"
+  ]
+ },
+ {
+  "name": "land_review",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    16.55,
+    59,
+    30.82
+   ],
+   "tgt": [
+    2.2,
+    56.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:review"
+  ]
+ },
+ {
+  "name": "land_merge",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    5.11,
+    67,
+    33.87
+   ],
+   "tgt": [
+    2.2,
+    64.5,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "landing:merge"
+  ]
+ },
+ {
+  "name": "masthead",
+  "from": "mast",
+  "cam": {
+   "pos": [
+    30,
+    72,
+    40
+   ],
+   "tgt": [
+    0,
+    40,
+    0
+   ],
+   "fov": 40
+  },
+  "anchors": [
+   "mastTop"
+  ]
+ },
+ {
+  "name": "keel",
+  "from": "legs",
+  "cam": {
+   "pos": [
+    60,
+    14,
+    -120
+   ],
+   "tgt": [
+    0,
+    18,
+    0
+   ],
+   "fov": 30
+  },
+  "anchors": [
+   "vaultFace",
+   "xolotl"
+  ]
+ },
+ {
+  "name": "landmarks",
+  "from": "tools",
+  "cam": {
+   "pos": [
+    60,
+    48,
+    30
+   ],
+   "tgt": [
+    0,
+    38,
+    0
+   ],
+   "fov": 34
+  },
+  "anchors": [
+   "boat",
+   "beholder",
+   "seek",
+   "deckHorn"
+  ]
+ }
+]

@@ -1,0 +1,150 @@
+/* The spike's styles: the Read surface, and the Rig's stand-in over it.
+   Tokens are DESIGN.md's; faces fall back to system faces in the spike. */
+:root {
+  --ink: #1c1a30;
+  --paper: #f6ecd4;
+  --muted: #59555e;
+  --accent: #c7482e;
+  --accent-text: #93301f;
+  --bp-surface: #141a33;
+  --bp-on: #eef0ff;
+  --bp-muted: #a7abc6;
+  --sky: #24456b;
+  --margin: 56px;
+  --plate: 430px;
+  --display: "Syne", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (max-width: 700px) { :root { --margin: 16px; } }
+
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font: 500 1rem/1.5 var(--body); }
+body { margin: 0; }
+a { color: var(--ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--paper); padding: 8px 12px; border: 1.5px solid var(--ink); z-index: 50; }
+.skip:focus { left: 8px; }
+
+.bar { display: flex; gap: 16px; align-items: baseline; padding: 16px var(--margin); }
+.wordmark { font: 800 1.5rem/1 var(--display); letter-spacing: 0.04em; text-decoration: none; }
+.bar-title { font: 0.8rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; }
+
+.page { padding: 0 var(--margin) 64px; display: grid; gap: 32px; }
+.page:focus { outline: none; }
+.frame { margin: 0; position: relative; max-width: 1200px; aspect-ratio: 16 / 9; overflow: hidden; border: 1.5px solid var(--ink); }
+.frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.read { max-width: 70ch; min-width: 0; }
+/* A long source path breaks rather than widening the page on a phone. */
+.read, .panel, .prose { overflow-wrap: anywhere; }
+
+.words h1 { font: 800 2.4rem/1.05 var(--display); margin: 4px 0 12px; }
+.words h1:focus { outline: none; }
+.words h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stack-name { color: var(--muted); }
+.kicker, .label { font: 0.75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0; }
+.sentence { font-size: 1.15rem; }
+.rows { display: grid; grid-template-columns: 9rem 1fr; gap: 0; margin: 16px 0; }
+.rows dt, .rows dd { margin: 0; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.rows dt { font: 0.75rem/1.8 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.sources { list-style: none; margin: 0; padding: 0; }
+.callout-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.callout-list a { font: 0.85rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; min-height: 24px; }
+.callout-list .caption { display: block; color: var(--muted); font-size: 0.9rem; }
+.neighbours ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.neighbours a { display: inline-block; min-height: 24px; padding: 2px 0; }
+.survey { font-size: 0.85rem; color: var(--muted); }
+
+.steps { padding: 0; list-style: none; counter-reset: step; display: grid; gap: 4px; }
+.steps li { padding: 12px; border-left: 4px solid transparent; scroll-margin-top: 24px; }
+.steps li p { margin: 4px 0; }
+.step-link { display: inline-flex; gap: 12px; align-items: center; font-weight: 600; min-height: 30px; }
+.step-number { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); font: 0.85rem var(--mono); }
+/* A step named by the address is marked: by :target with script off, by the
+   Rig's aria-current with script on. */
+.steps li:target, .steps li[aria-current="step"] { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.steps li:target .step-number, .steps li[aria-current="step"] .step-number { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+.gap { border: 1.5px dashed var(--ink); padding: 8px 12px; }
+.table { border-collapse: collapse; margin: 16px 0; }
+.table th, .table td { text-align: left; padding: 6px 12px 6px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); vertical-align: top; }
+
+.note { padding: 0 var(--margin) 64px; max-width: calc(70ch + 2 * var(--margin)); }
+.prose h1 { font: 800 2.4rem/1.05 var(--display); }
+.prose h2 { font: 800 1.5rem/1.2 var(--display); margin-top: 2em; }
+
+/* The Rig, once its element has upgraded. */
+the-rig { display: contents; }
+.stage { position: absolute; inset: 0; z-index: 1; }
+.stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.stage canvas { pointer-events: none; }
+html.rig-staged .frame > img[data-frame-img] { visibility: hidden; }
+.callouts { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.callout { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: auto; background: var(--paper); border: 1.5px solid var(--ink); padding: 2px 8px; font: 0.7rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; white-space: nowrap; min-height: 24px; }
+.callout::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 10px; background: var(--ink); }
+
+.rig-status { position: fixed; left: var(--margin); bottom: 16px; margin: 0; z-index: 30; background: var(--paper); border: 1.5px solid var(--ink); padding: 8px 12px; max-width: min(40rem, calc(100vw - 2 * var(--margin))); }
+.rig-status:empty { display: none; }
+
+.panel { position: fixed; top: 0; right: 0; bottom: 0; width: var(--plate); max-width: 100vw; overflow: auto; background: var(--paper); border-left: 1.5px solid var(--ink); padding: 16px 24px 32px; z-index: 20; }
+.panel[hidden] { display: none; }
+.panel[data-type="wire"] { background: var(--bp-surface); color: var(--bp-on); border-color: var(--bp-on); }
+.panel[data-type="wire"] a { color: var(--bp-on); }
+.panel[data-type="wire"] :focus-visible { outline-color: var(--bp-on); }
+.panel[data-type="wire"] .kicker, .panel[data-type="wire"] .survey { color: var(--bp-muted); }
+.panel[data-type="wire"] .step-number { border-color: var(--bp-on); }
+.panel .words h1 { font-size: 1.8rem; }
+.panel-close { font: 600 0.9rem/1 var(--body); min-height: 44px; padding: 0 16px; border: 1.5px solid currentColor; background: transparent; color: inherit; cursor: pointer; float: right; }
+html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
+@media (max-width: 700px) {
+  .panel { top: auto; left: 0; width: 100%; max-height: 70vh; border-left: 0; border-top: 1.5px solid var(--ink); }
+  html.rig-panel .page { padding-right: var(--margin); padding-bottom: 70vh; }
+}
+/* A phone on its side: the reading layout, the frame beside its words. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .frame { position: sticky; top: 8px; }
+}
+
+/* --- The site's frames: a page's picture with its markers, and the frames
+   stage over it. With script off the picture is shown whole, at its own
+   proportions, so a marker's recorded fractions place it exactly. --- */
+.frame-still { aspect-ratio: auto; max-width: 1200px; }
+.still { position: relative; }
+.still picture, .still img { display: block; width: 100%; height: auto; }
+.frame-still .still img { height: auto; object-fit: initial; }
+.marks { position: absolute; inset: 0; pointer-events: none; }
+.marks[data-set="phone"] { display: none; }
+@media (max-width: 700px) {
+  .marks[data-set="phone"] { display: block; }
+  .marks[data-set="desk"] { display: none; }
+}
+.marks[hidden] { display: none !important; }
+/* A marker's centre is its part's point. */
+.marker { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: auto; }
+.marker::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); box-sizing: border-box; }
+.marker-label { position: absolute; left: 16px; top: -6px; white-space: nowrap; background: var(--paper); border: 1.5px solid var(--ink); padding: 0 6px; font: 700 0.75rem/1.6 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
+.step-marker { width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--bp-surface); color: var(--bp-on); border: 1.5px solid var(--bp-on); font: 0.85rem var(--mono); text-decoration: none; }
+.step-marker::before { content: none; }
+.step-marker.filled { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.edge-marker .marker-label::after { content: " →"; }
+.still-small { margin-top: 8px; max-width: 220px; }
+
+/* With the Rig running the frame is the stage's box: on a phone it fills the
+   window below the bar, so a narrower window crops the picture's sides; on
+   a desk it keeps the desk set's proportions. */
+html.rig-staged .frame-still { aspect-ratio: 16 / 10; }
+html.rig-staged .frame-still > .still { visibility: hidden; }
+@media (max-width: 700px) {
+  html.rig-staged .frame-still { aspect-ratio: auto; height: calc(100svh - 64px); }
+}
+.frames-stage { overflow: hidden; background: var(--paper); }
+.frames-stage .frame-picture { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+/* The veil: the moment the place changes the old picture is covered, on
+   paper, with words and an icon; no status colour, no translucency. */
+.veil { position: absolute; inset: 0; background: var(--paper); display: grid; place-items: center; z-index: 1; }
+.veil[hidden] { display: none; }
+.veil-note { display: flex; gap: 8px; align-items: center; margin: 0 16px; max-width: 28rem; font: 0.85rem/1.4 var(--mono); letter-spacing: 0.04em; color: var(--ink); opacity: 0; animation: veil-note 0s linear 400ms forwards; }
+@keyframes veil-note { to { opacity: 1; } }
+.callouts[data-veiled] { display: none; }
+.callouts .marker { z-index: 2; }

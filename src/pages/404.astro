@@ -1,0 +1,28 @@
+---
+// The page for an address that does not exist, served with a 404 status.
+import "../rig/rig.css";
+import { getEntry } from "astro:content";
+import { site } from "../rig/routes.ts";
+
+const words = (await getEntry("interface", "site"))!.data.not_found!;
+const ground = site.addressOf({ ground: true });
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{words.title} — The Rig</title>
+  </head>
+  <body class="note-page">
+    <header class="bar">
+      <a class="wordmark" href={ground}>WYRD</a>
+      <span class="bar-title">The Rig</span>
+    </header>
+    <main id="main" class="note" data-not-found>
+      <h1>{words.title}</h1>
+      <p>{words.sentence}</p>
+      <p><a href={ground}>{words.link_label}</a></p>
+    </main>
+  </body>
+</html>

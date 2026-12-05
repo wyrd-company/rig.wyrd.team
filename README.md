@@ -1,5 +1,7 @@
 # Astro site template
 
+The [stack foundation notes](docs/foundation/README.md) describe how Wyrd develops, with links to the repositories that define the infrastructure, workspaces, tools and practices.
+
 Create a repository from this template, open it in the devcontainer, and run:
 
 ```sh

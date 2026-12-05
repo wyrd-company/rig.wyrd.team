@@ -1,0 +1,11 @@
+Clean load 1, index off: 106 intervals; all timings, counts and the headline match.
+Clean load 1, index on: 106 intervals; all timings, counts and the headline match.
+Clean load 4, index on: 36 intervals; all timings, counts and the headline match.
+Cabin stretch (1000, 1000, 1000, 1000, 1000, 1000 ms): 6 gaps; cabin and mast mean 33.4 ms.
+Cabin stretch (1002.4, 1000, 1000, 1000, 1000, 1000 ms): 6 gaps; cabin and mast mean 33.4 ms.
+Cabin stretch (1000.1, 1000.2, 1000.3, 1000.4, 1000.1, 1000.2, 1000.3, 1000.4 ms): 8 gaps; cabin and mast mean 33.4 ms.
+Cabin stretch (1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 ms): 10 gaps; cabin and mast mean 33.4 ms.
+Radeon run 5 shape: 4 cabin gaps, 2 mast gaps; both means 16.7 ms. The 233, 433 and 550 ms stalls remained.
+Radeon indexed run 1 shape (1000 ms): Run 1 is unusable for performance comparison. Repeat this run. Of 52.9 s in timed intervals, 10.0 s were gaps and 40.0 s were measured after a pace change.
+Radeon indexed run 1 shape (999.9, 1000, 1000.1 ms): Run 1 is unusable for performance comparison. Repeat this run. Of 52.9 s in timed intervals, 10.0 s were gaps and 40.0 s were measured after a pace change.
+Gap alone took most of the run: Run 1 is unusable for performance comparison. Repeat this run. Of 129.0 s in timed intervals, 87.0 s were gaps and 0.0 s were measured after a pace change.

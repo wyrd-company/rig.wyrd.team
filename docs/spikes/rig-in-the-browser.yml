@@ -1,0 +1,268 @@
+$schema: https://refinery.systems/ontology/spike
+relationships:
+  mitigates:
+    - the-look-does-not-hold-in-real-time
+    - finish-falls-short-of-the-bar
+    - interaction-is-unproven
+    - tools-do-not-read-as-parts
+    - the-rig-hides-the-words
+    - first-paint-waits-for-the-rig
+objective:
+  - Does the look `DESIGN.md` sets hold in a real browser, with a steady ink line in motion, at 50 frames a second on a mid-range laptop, and what does a phone do with it?
+  - What method takes a part of the Rig to the finish `DESIGN.md` describes, inside the flat-colour and ink language, and what does that finish cost in triangles, draw calls, bytes and work?
+  - Does climbing by native scroll, looking round by drag, selecting a part and tracing a wire work in the hand, by pointer, touch and keyboard?
+  - Does a part's address serve its words as HTML first and the Rig second, so the page reads with and without the scene?
+  - Do the thirteen tools of one rack read as thirteen parts?
+  - How many bytes, and how long from request to a still and to an interactive scene?
+background:
+  current-design: >-
+    The Rig is defined in `docs/concepts/` and its look in `DESIGN.md`. A
+    sketch of it exists in `design/rig-storyboard-source/`: a three.js scene
+    built in code, drawn in three passes (colour, normals for the ink line,
+    and a composite), with DOM callouts projected from scene anchors. It
+    rendered the storyboard's stills and video offline, in software, at about
+    one second a frame and twice the display resolution.
+  problems:
+    - No frame of the Rig has been drawn in real time on a GPU.
+    - The sketch model is boxes, drums and tubes; no part is at the finish the look needs.
+    - Every interaction is a scripted camera; none has been operated.
+    - The words exist only as strings inside the sketch's stage script.
+ideas:
+  - Draw the ink line as a screen-space pass over depth and normals, as the sketch does, with multisampling in place of supersampling.
+  - Draw the ink line as geometry (inverted hulls or edge meshes) and compare its steadiness and cost with the screen-space pass.
+  - Cross-fade focus by a per-material uniform and not by rendering the scene twice.
+  - Take parts to finish as authored models in glTF, as richer code-built geometry, or as a mix, and compare the result and the cost.
+  - Drive the camera from the scroll position along one authored path, eased toward its target.
+environment:
+  location: A page at `src/pages/proof/` in this repository, on a branch from `docs/stack-foundation`.
+  tools:
+    - Astro
+    - three.js
+    - Tailwind CSS
+  resources:
+    - docs/concepts/
+    - DESIGN.md
+    - design/rig-storyboard-source/
+    - design/briefs/3d-proof.md
+
+findings:
+  look-in-real-time:
+    verdict: The look renders live. The laptop frame budget and the physical-phone result remain open.
+    measurements:
+      - >-
+        Measured with Chrome 158 headless on Linux, ANGLE Vulkan SwiftShader,
+        production Astro preview, DPR 1, a cold browser context and the fixed
+        arrival, climb, Xolotl and events pass. At 1440 × 900 the run recorded
+        81.4 ms mean and 216.6 ms at the 95th percentile across 367 intervals in 30.1 s. The highest counts across the phases were 113 draw calls and 81,270 submitted triangles.
+      - >-
+        Measured on the same software renderer at 390 × 844, DPR 1, with a
+        mobile viewport and touch emulation. It recorded 28.4 ms mean and 83.2 ms at the 95th percentile across 1055 intervals in 30.1 s.
+        Peak submission was 113 draw calls and 81,270 submitted triangles. Both runs missed the 20 ms target
+        on this renderer. The exact commands and renderer string are in
+        design/proof/README.md and the two production JSON files.
+    notes: >-
+      Plain three.js draws the paint, surface normals and focus strength into
+      two attachments in one geometry pass. A full-screen pass inks depth and
+      normal breaks. A low-sun projection gives the machine one cast shadow.
+      Cables and light halos are drawn afterwards. Focus changes interpolate
+      paint weights without constructing a second, differently painted Rig.
+      The live meter has a default view capped at DPR 1.5 and a 2× ink comparison.
+      Judged against the arrival and legs stills, the silhouette, three tones
+      and hierarchy between the painted and line-drawn levels survive. Fine
+      railings and distant cables change coverage as the camera turns. Judge
+      the line in motion on the target hardware using the same fixed run.
+  finish-method:
+    verdict: The procedural approach carries Xolotl and repeated hardware. The cabin still needs a finish review.
+    measurements:
+      - >-
+        Measured with design/proof/model-cost.mjs by traversing the same part
+        subtrees in the storyboard and the proof. Sketch to developed geometry
+        in triangles was Xolotl 334 to 3,274, the worker leg 1,336 to 5,644,
+        the new cabin 1,670 to 3,988, and the rack 460 to 1,650.
+      - >-
+        Measured during the production build's first render. Xolotl touches
+        1 moving batch, the worker leg 3,
+        the cabin 24 and the rack 1.
+        Each visible batch is submitted once for colour and normals together,
+        and once more when drawing its cast shadow. Other parts can share a
+        batch. These counts describe submissions that contain a part.
+      - >-
+        Measured with Node Buffer.byteLength and gzipSync at level 9. The
+        three shared drawing, finish and catalogue modules total
+        26,624 B of source or 8,191 B gzip in isolation.
+        Their production transfer is included in the script total below.
+        Model-file transfer was zero. Author time per part was unmeasured.
+    notes: >-
+      Xolotl uses bevelled profile cuts for the skull, ears, cheek, muzzle
+      and jaw, plus enamel engraving, fasteners, a luminous eye and mouth,
+      and a plated neck. Leg 02 gains legible housings, a second bank of pods,
+      an Arcane agent and socket, bolted plates and a stencilled spar. The
+      cabin has a moving stencil and key, shell, six Feature groups, process
+      modules, owner fittings and four persistent crates. Its independent
+      movements cost more batches. Flat markings and lettering share an atlas.
+      Thirteen individual die outlines took the rack beyond repeated stock
+      shapes. The visual judgement is that the hound reads in close-up,
+      while some fittings and cabin interiors still look more regular and
+      less considered than the Signal Moth frame. The paired evidence is
+      in design/proof/comparisons/.
+  interaction:
+    rating: YELLOW
+    notes: >-
+      Native browser scroll advances a camera around the four levels and the
+      mast. A bounded horizontal drag or the arrow keys turn the view. Labels
+      occupy two ordered columns based on the destination camera so a label
+      stays under a finger during a flight. Its leader continues to follow
+      the part. One raycast on a tap picks the visible Xolotl mesh. Browser
+      tests clicked the painted muzzle, selected by keyboard and emulated
+      touch, restored scroll and trigger focus, used Back and Forward, opened
+      the rack through the manifest, selected all five events stops and
+      switched the ink resolution. Reduced motion cuts the camera, leaves
+      the cabin open and lights the route end to end. Measured on the full
+      45 m arrival with design/proof/model-cost.mjs, 7,000 successive pairs
+      of grounded foot positions moved 0 m. The
+      tests cover input paths. Operator feel on a trackpad or phone remains
+      unjudged.
+  part-address:
+    rating: GREEN
+    notes: >-
+      /proof/parts/xolotl/ serves the heading, description, carrier, wire,
+      survey date, revision and links in the original HTML. The foundation
+      link opens the model-exchanges passage locally. The scene frames the
+      same figurehead when available. Before importing the 3D code, the page
+      decodes a still selected for the viewport. Measured by comparing the
+      plate element's complete visible text on the production page before
+      and after disabling JavaScript and after forcing WebGL creation to
+      fail. The strings matched, and the still decoded at both viewport
+      sizes. Sources are in design/proof/interactions.mjs and
+      interaction-results.json.
+  tool-rack:
+    rating: YELLOW
+    notes: >-
+      Judged in the square-on rack view. Seven upper and six lower fittings
+      can be counted on desktop. Each tool has its own cut profile and
+      painted name. The eye, boat, hook and board have distinct silhouettes.
+      The flat faces of gh, intentional and rumdl depend on their tags for
+      identity. The phone frames the whole rack, where the small painted
+      names are difficult to read. No blind recognition or user counting
+      study was run. Use the matched rack and Signal Moth frames when
+      deciding how much individual modelling the remaining racks warrant.
+  weight:
+    verdict: The page paints its still before the live scene. The largest transfer is the 3D script.
+    measurements:
+      - >-
+        Measured on the cold production desktop run. Resource Timing
+        transferSize reported 176,682 B of script, 0 B of models, 53,068 B of fonts, 73,530 B of images, 3,631 B of CSS and 3,384 B of HTML. From the request, Chrome
+        reported 404 ms to the painted still and 704 ms to the interactive scene.
+      - >-
+        Measured on the cold production phone-viewport run. Transfer was
+        176,682 B of script, 0 B of models, 53,068 B of fonts, 26,162 B of images, 3,631 B of CSS and 3,384 B of HTML. Chrome reported 356 ms to the painted still and 655 ms to the interactive scene.
+    notes: >-
+      Each measurement is one cache-disabled localhost Astro preview run.
+      The still timing is the browser's Element Timing paint for the
+      responsive WebP. The interactive mark follows installation of input
+      handlers and submission of the first WebGL frame. HTTP transferSize
+      includes browser-reported response overhead. This is the initial
+      proof route with locally served Latin fonts, four developed parts
+      and the rest at sketch detail. The measurements do not estimate WAN
+      latency or the transfer of a fully modelled site.
+  ink-at-weight:
+    verdict: >-
+      Contour is the default. Silhouettes keep their ink. A sharp fold
+      receives ink once its connected run spans 12 CSS pixels in projection.
+      Lettering, glazing and engraving have no independent stroke. The meter
+      and the ink=original query retain the original rendering method.
+    method: >-
+      Headless Chromium 158 on Linux, ANGLE Vulkan SwiftShader Device
+      (Subzero), at 1440 × 900 CSS pixels and DPR 2 on the development server.
+      Each pair holds the same arrival or Serve pose under reduced motion.
+      The after capture includes the crease filter, pressed cabin skins and
+      clearance for the painted keel name. It precedes the other findings.
+      Lines are contour segments passing the view-facing and length tests in
+      submitted batches, before depth testing. Draw calls and triangles cover
+      the complete frame. The open meter sampled animation frame intervals
+      over its trailing five seconds on this software renderer.
+    measurements:
+      # Each tuple records segments, draw calls, triangles, mean ms, p95 ms and interval count.
+      arrival:
+        before: {lines: 27808, draws: 128, triangles: 355338, mean_ms: 1030.0, p95_ms: 1083.3, intervals: 5}
+        after: {lines: 22234, draws: 128, triangles: 242546, mean_ms: 425.0, p95_ms: 583.3, intervals: 12}
+      opened-cabin:
+        before: {lines: 22258, draws: 81, triangles: 347888, mean_ms: 1445.8, p95_ms: 1483.3, intervals: 4}
+        after: {lines: 21406, draws: 81, triangles: 237088, mean_ms: 902.8, p95_ms: 966.7, intervals: 6}
+    evidence:
+      - design/proof/findings/before-ground.json
+      - design/proof/findings/after-ground.json
+      - design/proof/findings/before-cabin.json
+      - design/proof/findings/after-cabin.json
+      - design/proof/findings/crease-comparison.webp
+  cabin-finish:
+    verdict: >-
+      The fitter's cabinet, five-seat desk, clockwork and dish, twin drums,
+      flywheel engine and vice bench read as six machines at the opened
+      camera distance. On the maker's score the contour passes the six
+      Shapes checks. Original ink passes four. It drops interior lines and
+      stair-steps in motion. Against Signal Moth, form and paint pass.
+      Restraint falls short under both lines. The desk leader crosses the
+      cabinet and the Rig behind the cutaway competes with the section.
+    measurements:
+      - >-
+        The cabin contains 60,552 source triangles in 317 meshes and 15 motion
+        batches. Its geometry contributes 30 draws and 121,104 submitted
+        triangles with original ink, or 45 and 219,072 with contour. Hiding
+        only those batches kept the rest of the Rig and its shared wire pass
+        in the measurement.
+      - >-
+        The complete opened frame submits 56 draws and 190,740 triangles
+        with original ink, or 81 and 347,888 with contour. At 1440 by 900
+        CSS pixels, Chromium's ANGLE Vulkan SwiftShader Device (Subzero)
+        gave mean/p95 frame intervals in ms of 125.4/133.4 and 650.0/683.4
+        respectively at DPR 1. At DPR 2 the readings were 401.3/483.3 and
+        958.3/1000.0. The meter windows held 40, 8, 13 and 6 intervals.
+      - >-
+        Two cold production loads with the same gzip level measured 178,418 B
+        of JavaScript before the cabin and 184,088 B after it, a 5,670 B
+        increase. The scene builds its geometry and paint atlas locally and
+        transfers zero model or texture files for the cabin.
+      - >-
+        Both production ink modes passed the existing interaction suite.
+        Entering the cabin from the rack in normal motion showed Define,
+        Provision, Build, Configure and Serve in order. Reduced motion opened
+        directly at Serve. A hardware GPU, Safari, Firefox and independent
+        silhouette recognition remain untested.
+    evidence:
+      - design/proof/cabin/README.md
+      - design/proof/cabin/contour/dpr-2/comparison.webp
+      - design/proof/cabin/contour/dpr-2/silhouettes.webp
+      - design/proof/cabin/contour/dpr-2/machines.webp
+      - design/proof/cabin/contour/dpr-2/opening.webp
+      - design/proof/cabin/contour/dpr-2/wire-ends.webp
+      - design/proof/cabin/ink-detail.webp
+      - design/proof/cabin/motion-detail.webp
+      - design/proof/cabin/production-transfer.json
+      - design/proof/cabin/original/dpr-1/readings.json
+      - design/proof/cabin/original/dpr-2/readings.json
+      - design/proof/cabin/contour/dpr-1/readings.json
+      - design/proof/cabin/contour/dpr-2/readings.json
+      - design/proof/cabin/startup.json
+      - design/proof/cabin/original/interactions/interaction-results.json
+      - design/proof/cabin/contour/interactions/interaction-results.json
+conclusion: >-
+  The proof supports an HTML-first part page and a single scene for the
+  climb, five mast landings, the manifest, selected part and wire trace.
+  Native scroll and address restoration pass the scripted interaction
+  checks. The software runs leave GPU performance open. Treat the finish
+  and the small-tool identification as separate visual acceptance decisions.
+next-steps:
+  - >-
+    Run /proof/?bench=1 on the intended laptop and phone and copy the
+    readings. Judge the 20 ms frame budget, fine ink in motion, touch
+    selection and return from the plate on those devices.
+  - >-
+    Review the developed parts beside Signal Moth at their closest framing.
+    If the cabin fails the finish review, try one authored shell against
+    the procedural shell with the same light, ink and camera.
+  - >-
+    Ask a reader to count and identify the thirteen tools before reading
+    their tags. Use that observation to choose silhouettes or named fittings
+    for the other racks. No change to DESIGN.md or the concepts is proposed
+    before those checks.

@@ -1,0 +1,92 @@
+$schema: https://refinery.systems/ontology/concept
+relationships:
+  builds-on:
+    - the-rig
+description: >-
+  The six wires of the Rig. Each is one real way the stack's parts talk, drawn
+  as a coloured cable along its real route, and each answers one question a
+  visiting engineer asks. A wire's route is a fixed, ordered list of steps,
+  each at a named part.
+properties:
+  wire: >-
+    A cable in one colour that runs between named parts along the Rig's
+    structure. It is visible at all times as a thin line and becomes the
+    subject of the wire view.
+  step: >-
+    One stop on a wire's route: the part it is at, a title and one line on
+    what happens there. Choosing a step lights it on the route and offers that part's plate. The one step
+    with no plate is the visitor on the ground, where the ingress wire starts.
+  ingress: >-
+    Cyan. How a browser reaches a workspace. Steps: the visitor on the ground,
+    a browser asking for T3 Code, Dagu or a workspace subdomain; the Caddy
+    gate on leg 01, where edge Caddy reads the workspace's Docker labels from
+    its own engine and the workers' socket proxies; Pocket ID on leg 01, where
+    the Dagu route asks for a login and an edge authorisation policy; the
+    overlay deck, the shared overlay edge Caddy crosses to reach the
+    container; the Caddy door of the cabin, where the T3 Code host goes to its
+    server, a wildcard subdomain goes on to a development server, and the Dagu
+    route arrives with a client certificate that is verified before it is
+    forwarded to loopback Dagu.
+  credentials: >-
+    Green. How a workspace gets a secret. Steps: the OpenBao vault; the
+    Wyrwood controller on leg 01 and the Wyrwood agent on the cabin's host;
+    the Menagerie crane, which selects the policies and binds the container;
+    the two roots into the cabin, a Vault socket that authenticates callers
+    under the binding's policy and an SSH agent socket that offers the
+    Transit-backed identities the policy allows; the keys by the cabin door,
+    where `bao` reads secrets, the `gh` shim mints its App token through
+    Transit signing, and Git commits and pushes as the operator.
+  events: >-
+    Magenta. What a push to main sets off. Steps: the GitHub light, a signed
+    webhook; the Trowel pod on leg 02, which accepts it and publishes it; the
+    NATS trunk; the Trowel dish on a cabin's roof, which takes the events for
+    its repositories; Dagu in the cabin, which checks for the default-branch
+    ref and queues the job on the shared update queue. The panel carries the
+    table of which repository's push leads to which action. A reply in a Deck
+    conversation also arrives at the cabin's relay, where it wakes the T3 Code
+    thread it belongs to.
+  model-exchanges: >-
+    Violet. Where an agent's request goes. Steps: the Agent sessions machine
+    in a cabin, where a harness's helper retrieves the Xolotl client key
+    through the Vault socket; Xolotl at the prow, the model gateway and tool
+    gateway; the models light; the NATS trunk, to which Xolotl exports each
+    exchange; the ClickHouse tank on leg 02, which loads the stream into
+    `xolotl.exchanges`.
+  telemetry: >-
+    Amber. Where traces, logs and metrics end up. Steps: the OpenTelemetry
+    gateway pod on leg 02, which accepts OTLP traces, logs and metrics over
+    TLS; the ClickHouse tank, in its `otel` database; the loose end at the
+    cabin, where the workspace collector in the checked-in template has a
+    local receiver and a `nop` exporter, so its cable hangs unplugged. The
+    wire starts at the gateway: the foundation notes do not say which services
+    send to it.
+  skills: >-
+    Lantern yellow. How a way of working reaches an agent. Steps: the skills
+    repository at the masthead, cloned as the base; the workspace overlay ring
+    at `/skills`; the project overlay rings from each project's `.skills` folder, in
+    project-path order; `skills sync` on the bench, whose builder checks the
+    merged files in a staging directory and switches its output in one step;
+    the Agent sessions machine inside the cabin, where the harnesses read
+    `~/.agents/skills` and the links from `~/.claude/skills`.
+  dark-rig: >-
+    The Rig as it stands in the wire view: a dark blueprint in pale blue line,
+    with the parts on the chosen wire's route keeping their colour.
+  pulse: >-
+    The bright head that travels a wire's route from its first step to its
+    last, leaving the route lit behind it.
+  route-panel: >-
+    The panel beside a traced wire: the wire's question as its title, one
+    sentence, and the numbered steps, each lit when the pulse has reached it.
+features:
+  trace: >-
+    Choosing a wire darkens the Rig, frames the route and runs the pulse along
+    it once, lighting each step in the panel as it arrives.
+  step-through: >-
+    Choosing a step in the panel moves the pulse to it and opens that part's
+    plate from there.
+  show-all-wires: >-
+    Outside the wire view every wire shows as a thin cable in its colour, and
+    a level in focus shows only the wires that touch it.
+  show-a-gap: >-
+    A wire that does not connect ends in a visible loose end with a callout
+    saying what is missing.

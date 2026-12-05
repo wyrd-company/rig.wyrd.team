@@ -1,0 +1,141 @@
+$schema: https://refinery.systems/ontology/spike
+relationships:
+  mitigates:
+    - the-phone-cannot-carry-the-live-rig
+    - first-paint-waits-for-the-rig
+objective:
+  - Can the proof's live scene draw a named pose on demand (the cabin at each of its five steps, a camera part-way between two stops) with no animation played to reach it?
+  - Does one definition of where a part is and whether it is seen, read from a part-index buffer, serve the live scene and a rendered picture alike, so that a tag laid over a picture sits on its part?
+  - Do two cold runs of the renderer, with its browser, encoders and fonts pinned, give the same bytes without a graphics card?
+  - Do the hardest phone screens work from pictures and their records - the cabin's five steps, the events wire with a stop off the picture, a part chosen from a crowded view, a sheet that rises and resizes the view, a phone turned on its side?
+  - On a physical iPhone and a physical Android phone, does a clip scrubbed by scroll follow a thumb in both directions, or does the cross-fade serve?
+  - What does a phone transfer for its first view, each further view and the whole climb, and how long does it take to decode a picture?
+background:
+  current-design: >-
+    `docs/technical-designs/frames.yml` sets how frames are rendered from
+    the live stage, which frame each address shows, what is recorded with
+    each, and how the frames stage shows them. `the-scene.yml` sets the
+    pose, the stage interface and the one definition of where a part is.
+    The proof in `src/proof/` draws the live scene and paints one of four
+    hand-captured stills first. The phone concept in `design/phone/` was
+    drawn from the storyboard's sketch model and has not been built.
+  problems:
+    - No frame has been rendered from the finished scene by the renderer the design describes.
+    - The proof reaches the cabin's steps and a camera in flight only by playing its animation.
+    - The proof calls a part visible whenever it is in front of the camera, and its picker knows one part.
+    - Nothing has been scrubbed by a thumb on a phone.
+    - Every phone byte limit in the design is a candidate; one upright still, of 26 kB, has been measured.
+ideas:
+  - Give the proof's machine a `drawPose` that takes every eased quantity as a value, and have its own frame loop call it.
+  - Write each fragment's part index beside its paint, and answer both the picker and each anchor's cover from it.
+  - Read the finished render target and the index buffer back in the call that drew them, and encode outside the browser.
+  - Cross-fade two decoded pictures by scroll position as the climb, and compare a scrubbed H.264 clip against it behind a visible switch.
+  - Lay tags, step markers and edge markers from the record through one fit function that also places the picture.
+environment:
+  location: The proof in `src/proof/` and a script under `scripts/`, in this repository. A physical iPhone and Android phone, in the operator's hands.
+  tools:
+    - Astro
+    - three.js
+    - Headless Chromium with the software renderer, pinned by revision
+    - FFmpeg, pinned by version
+  resources:
+    - docs/technical-designs/frames.yml
+    - docs/technical-designs/the-scene.yml
+    - design/phone/notes.md
+    - DESIGN.md
+    - design/briefs/frames.md
+findings:
+  pose-on-demand:
+    verdict: The five cabin steps and an intermediate camera pose can each be the first draw.
+    measurements:
+      - The cabin openings are 0.2, 0.4, 0.6, 0.8 and 1.0. Each 780 px WebP and its part positions and cover flags matched a separate first draw in a fresh document. All five pictures have different hashes.
+      - At one third of the flight from Cabins to Workbench the lossless pixels from a fresh document matched the renderer output. See design/proof/frames/cold-poses.json and one-third.webp in the same directory.
+    notes: >-
+      The frame loop and the render page call the proof machine's drawPose.
+      The live loop passes its eased camera and gait. The renderer passes values directly and
+      sets the phone or desk camera explicitly. The first two cabin steps are visually close:
+      the move from Define to Provision precedes the larger separation of the shell at Build.
+  where-a-part-is:
+    verdict: The same owner at a painted point drives the live pick, callout cover and exported record.
+    measurements:
+      - The Workbench record contains 81 anchors. Of these, 21 are seen, 15 covered and 45 project outside the picture. gh is seen at (0.4174679, 0.5386192). The overlay shows every in-picture anchor and counts the others.
+      - Turning the live view hides the cabin-door callout when the hull crosses it. Clicking the painted gh tool opens its plate. See design/proof/frames/live-index.json, workbench-record.json and workbench-record.webp.
+    notes: >-
+      Each batched vertex keeps the nearest named body's index. A 3 × 3 sample resolves
+      the owner, with the centre pixel breaking ties. A child of the named body counts as seen.
+      The contour renderer paints into the multisampled default framebuffer. To keep that finish
+      it redraws the same batched geometry into a single-sample ID target on demand, with the
+      visible horizon lights and events terminals contributing their IDs. Live callouts read small
+      regions asynchronously. A click reads its region synchronously and capture reads the whole
+      target. The proof maps 82 part names, including shared carriers. Mapping and independently
+      checking every production part and every occlusion remains outside this sample.
+  renderer:
+    verdict: Two cold runs on the same software renderer produced identical files.
+    measurements:
+      - 117.32 s and 97.44 s including the isolated build, browser startup, encoding and writes. Both produced the same 219 SHA-256 digests.
+      - Each run wrote 35 phone shots at each of two sizes, 38 desk shots, their records, a lossless intermediate pose, an H.264 flight and an index. design/proof/frames/cold-a.json and cold-b.json hold all digests. hash-comparison.json lists the differences.
+    notes: >-
+      Run node scripts/frames.mjs from the worktree with the toolchain in frames.toolchain.json.
+      It builds and serves the capture page in a temporary directory. Chrome 158.0.8127.36 on
+      SwiftShader reads the finished canvas and the ID target in one script turn. A lossless PNG
+      carries the pixels to cwebp. FFmpeg encodes the flight. The guard checks the browser revision,
+      font hashes, encoder versions and the WebP and x264 library hashes. No package was added.
+      The two runs establish repeatability on this machine. CI hardware and other toolchains await a run.
+  hardest-screens:
+    verdict: The five cabin chips, events route, crowded-workbench selection, sheet, landscape and desk replacement all work in the static build.
+    measurements:
+      - The five chips swap five pictures. GitHub projects off the left edge of the events view. Each of the other four stops has an in-picture marker and each of the five controls selects its own marker.
+      - The workbench list opens gh at /proof/?view=bench&part=tool%3Agh. Dragging the sheet from 363 to 543 CSS px moves both its picture and its marker up 90 CSS px at the same scale. Rotating to 844 × 390 preserves the open plate and address.
+      - Forced context refusal and forced mid-visit loss each produced desk frames at ground, Xolotl and the open cabin. A separate visit opened Xolotl from the level and retained its plate, address and 800 px scroll position across context loss.
+      - Across 28 phone captures the smallest measured target was 44 CSS px, the smallest type was 14 CSS px and the lowest sampled contrast was 4.77 to 1. The storyboard checks reported no overflow or fixed controls above the reach line. See design/proof/frames/phone-measurements.json.
+      - The desktop interaction suite passed. The 30-second headline completed at 960 × 610 on SwiftShader (620.5 ms mean, 1200.0 ms P95). The 10-run, 42-seconds-per-run matrix completed. See interaction-results.json, benchmark-1.txt and benchmark-matrix.txt under design/proof/frames/.
+    notes: >-
+      design/proof/frames/screens.json records the checks. Its screens/ directory pairs the
+      390 × 844 phone captures with the nearest storyboard screen. The landscape and desktop
+      captures retain their own aspect ratios. The layout uses named links for picture selections
+      and a single fit for the image, leader endpoints and edge projections. The left pane in
+      landscape reuses the upright picture. On the bench the finished geometry required a new
+      camera angle to expose the planning rack and gh. The five horizon compositions in
+      phone-set.webp leave the Rig and the lights small. Their framing still needs art review.
+  flights:
+    verdict: Open on physical phones. The cross-fade works with the two stills. The comparison clip exceeds the transfer allowance.
+    measurements:
+      - The 780 × 1688 H.264 flight is 24 frames at 20 fps, 1.2 s and 904,498 bytes against 200,000. It has a keyframe every four frames and is fetched only when selected.
+      - The static check recorded scroll in both directions for both modes and completed reverse seeks. design/proof/frames/emulated-check.json contains the copied Chromium session, including decode times, seeks, sheet use and rotation.
+      - All seven completed seeks on this desktop Chromium run took 36.5–67.6 ms. The check page ran from the generated proof/check/index.html, including H.264 seeking, clipboard copy and loading the 1170 px variant.
+    notes: >-
+      On an iPhone in Safari and an Android phone in Chrome, visit /proof/check/ upright.
+      Scroll from Cabins to Workbench and back. Tap Switch flight and repeat, including one
+      fast reversal. Tap Test sheet, pull its handle up, turn sideways, then turn upright.
+      Tap Copy readings. Send the JSON, device model, OS and browser version, and which
+      direction, if any, lagged behind the thumb. Repeat at /proof/check/?width=1170 for
+      larger-still decode timings. Decode is measured around Image.decode() after the bytes
+      arrive. Seek time is measured to the seeked event. A completed seek at or over 250 ms
+      is flagged and a seek still pending at 500 ms is logged. Finger tracking and display
+      latency require the operator's observation.
+  bytes:
+    verdict: The 780 px phone set fits the candidate limits. The 1170 px set exceeds the picture and set limits. Physical decode time remains open.
+    measurements:
+      - At 780 px the 35 WebPs total 2,143,240 bytes. The largest is 101,080. At 1170 px they total 3,527,300 bytes, 27,300 above 3.5 MB. The Wyrwood tree is 166,182 bytes, 16,182 above the 150 kB individual limit. The other 34 pass.
+      - The uncompressed records add 109,167 bytes at 780 px and 109,256 at 1170 px. design/proof/frames/bytes.csv gives each picture and record size, with decimal kB and MB used for the limits.
+      - The first usable view transferred 148,299 bytes, including 100,555 bytes other than the picture. The nine next stops transferred 54,307 to 96,094 bytes each. The ten-stop climb transferred 904,548 bytes, including the initial view, against 1,800,000. It fetched no clip or WebGL scene bundle.
+      - Among the measured additional cabin, wire, manifest, landmark and horizon visits, the largest was the Wyrwood tree at 118,739 bytes, including the full page load. Each measured further view was under 160,000 bytes. The per-view requests are in further-views.json.
+    notes: >-
+      The visit ran against the gzip-served static Astro build in a fresh Chromium context.
+      transfer.json records actual response bytes from the browser network protocol by stop
+      for a continuous 390 × 844 climb. further-views.json records Resource Timing transfer
+      sizes for the cabin, wires, manifest and close views, including full page loads for
+      landmark and horizon addresses. Resource Timing's header allowance differs from the
+      network protocol's byte count. The check page can load 1170 px stills explicitly.
+      All ordinary phone visits in this proof use 780 px.
+conclusion: >-
+  The Rig can ship a phone climb from its own rendered pictures. Use the 780 px stills
+  and native-scroll cross-fades at the tested size. Keep the clip as a physical-device
+  comparison. The larger stills need an encoding or framing pass before adopting the
+  present candidate budgets. Device decode and thumb tracking remain open.
+next-steps:
+  - In frames.yml, make width part of a rendition's identity and lookup. Retain the 350 kB first-view, 160 kB further-view and 1.8 MB climb limits at 780 px. Check the larger rendition separately.
+  - In the-scene.yml, allow the contour implementation to replay geometry into an unsmoothed owner target and define IDs for sprites and visible route fittings. Distinguish a missing or behind-camera anchor, an outside-image position for which cover cannot be sampled, and a covered in-image anchor.
+  - In the-scene.yml, size fit against the clear rectangle and clamp its translation to keep the exposed area filled. Use the same result for the picture and markers during a sheet drag. Allow a frame swap to notify the tour when decoding finishes. This proof awaits show() and ignores superseded draws.
+  - Unify the two proof presenters under the production tour and navigator. They currently share places, copy and the stage host. Bind shotFor to the full address inventory and carriers when integrating. The spike checks the named cases and ten stops. The accepted-frame store, release lock and the full desk inventory were outside the brief.
+  - Keep DESIGN.md's bottom dock, 44 px chips, landscape reading layout and short captions. Review the finished upright cameras, especially the horizon lights. Get the two physical-phone readings before deciding the flight or a larger default.

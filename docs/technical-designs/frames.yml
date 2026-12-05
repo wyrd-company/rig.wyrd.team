@@ -1,0 +1,450 @@
+$schema: https://refinery.systems/ontology/technical-design
+relationships:
+  mitigates:
+    - the-phone-cannot-carry-the-live-rig
+    - first-paint-waits-for-the-rig
+    - the-rig-hides-the-words
+    - finish-falls-short-of-the-bar
+  related-to:
+    - the-scene
+    - content-and-pages
+  assumes:
+    - scroll-scrubbed-clips-hold-on-phones
+    - cloudflare-pages-hosts-the-site
+objective: >-
+  Every address of the Rig has a picture rendered from the live scene's own
+  code, together with where each part is in that picture. Those frames are
+  what every page paints first, the whole of the Rig on a phone, and what a
+  desktop browser without WebGL shows. They are produced by one command with
+  a pinned set of tools and no graphics card, are never drawn or placed by
+  hand, and reach a deployment only after a person has accepted them.
+background:
+  current-design: >-
+    The proof paints one of four stills before its scene is ready. A capture
+    script takes them from the live arrival and Xolotl views with the page
+    furniture hidden, and they are committed under `public/proof/`. The
+    phone concept in `design/phone/` rendered its frames from a copy of the
+    storyboard's sketch model, and its `shoot.mjs` wrote the screen position
+    of each named anchor beside every frame so that tags and touch targets
+    could be laid in HTML.
+  problems:
+    - The phone's frames come from a second model, the sketch, which is not the finished scene and does not have its ink line, its cabin or its names.
+    - Stills exist for two views. Every address needs one, and nothing says which.
+    - A still is a dead picture. On a phone, and where WebGL is missing, parts in it must still be named, selected and reached by keyboard.
+    - The proof's scene reaches the cabin's steps and a camera in flight only by playing its animation, so neither can be captured on demand.
+    - No size of a phone's picture has been measured from the finished scene.
+design-challenges:
+  the-same-rig-everywhere: >-
+    A phone's Rig and a desktop's are the same machine at the same commit,
+    in the same look. A frame is therefore a drawing made by the live
+    stage, not a rendering made beside it.
+  a-frame-for-every-address: >-
+    There are 185 Rig addresses, 33 steps within them, and a few dozen
+    pictures. Each address and step has to resolve to one picture in each
+    frame set, with its thing findable in it, and that has to be checked,
+    not hoped.
+  a-picture-a-finger-can-use: >-
+    A frame carries where each part is and whether it can be seen, by the
+    same definition the live stage uses, so the tour sets tags and markers
+    over it exactly as it does over the live scene. A part too small or
+    too crowded to touch in a picture is reached by name.
+  a-phone-pays-for-what-it-looks-at: >-
+    A visitor who opens one page on a phone loads one picture. The budget
+    is set on what a whole visit transfers, with each file's limit derived
+    from that, since every file can pass its own limit while the visit
+    fails.
+  the-same-pictures-twice: >-
+    The frames are generated where there is no GPU. Two runs of the same
+    commit have to give the same pictures, which is true only of a named
+    browser build, encoder and set of fonts, and has to be shown.
+  what-was-accepted-is-what-ships: >-
+    A person accepts a changed frame by looking at it beside the one it
+    replaces. The earlier picture therefore has to be kept somewhere that
+    does not forget it, and a deployment must not be able to publish a
+    picture nobody looked at.
+proposed-design:
+  high-level-overview: >-
+    A list of shots names every picture the site needs: a key, a frame set
+    and a pose. One function, `shotFor`, maps every Rig address to a shot
+    in each set. A render page mounts the live stage alone, with no page
+    furniture. A script drives a pinned headless browser through the
+    shots: for each it draws the pose, reads the picture and the part-index
+    buffer back in the same call, and writes the picture and a record of
+    where each part is. A committed lock file names the accepted pictures
+    by their hashes, and the pictures themselves are kept in a store
+    outside the repository. The frames stage, the second implementation of
+    the stage interface in `the-scene`, shows those pictures and answers
+    where parts are from their records.
+  shots: |
+    ```ts
+    type FrameSet = "desk" | "phone";          // 1920 x 1200, and 780 x 1688 (390 x 844 at 2x)
+
+    type Shot = {
+      key: string;                             // "climb-2", "cabin-step-3", "wire-events", "part-xolotl"
+      set: FrameSet;
+      width: number;                           // part of a picture's identity: "climb-2.phone.780.<hash>.webp"
+      pose: Pose;                              // as in the-scene: camera, focus, cabin, pulse
+    };
+    ```
+
+    The shot list is derived from the scene's views and the parts list, in
+    `src/rig/shots.ts`:
+
+    | Shots | Desk | Phone |
+    |---|---:|---:|
+    | The climb's ten stops: the ground, four levels, five landings | 10 | 10 |
+    | The opened cabin, one for each step of its opening | 5 | 5 |
+    | A close view of each landmark | 8 | 8 |
+    | A close view of each leg and each tool rack | 10 | 0 |
+    | Each wire, its route lit on the blueprint | 6 | 6 |
+    | The manifest, pulled apart | 1 | 1 |
+    | Total | 40 | 30 |
+
+    The fifth landing, Merge, is at the masthead: the climb has ten stops
+    and no eleventh. A view carries one camera for each set, since an
+    upright frame needs a different eye from a wide one. The phone's
+    cameras start from those in `design/phone/notes.md`.
+
+    This inventory is the design's and has not been rendered. The spike's
+    renderer wrote 38 desk shots and 35 phone shots, the five horizon
+    views among them.
+
+    The phone set is 780 pixels wide. The spike rendered it at 780 and at
+    1170: at 1170 the set is over its limit and one picture is over the
+    limit for a picture, and at 780 everything is well inside. A picture's
+    width is part of its name and of how it is looked up, so a larger
+    rendition can be added beside the first if a physical phone shows 780
+    to be soft. None is built until one does.
+
+    A horizon light has no shot of its own. A picture that holds both a
+    light on the horizon and the Rig leaves each a speck: the spike
+    rendered all five and none could be used. A light is shown from the
+    view of the fitting its line reaches, with the line leaving the
+    picture and a marker at the edge naming the light, which is how the
+    events wire already shows GitHub.
+  a-frame-for-every-address: |
+    ```ts
+    // src/rig/shots.ts — used by the page templates, the frames stage and the check
+    function shotFor(address: string, set: FrameSet): { shot: string; marks: string[] };
+    ```
+
+    The address may carry a step's fragment. `marks` names what to mark in
+    the picture, in order: part slugs, or a wire's step as `events/2`. How a mark is drawn is
+    read from the shot's record. One that is seen gets a marker on it. One
+    that is out gets a marker at the picture's edge toward it. One that is
+    covered, or not in the record, fails the check.
+
+    A shot is chosen in two stages. The first is a list of candidate
+    shots, from the data alone, with no picture read:
+
+    | Address | Candidate shots, in order | Marks |
+    |---|---|---|
+    | The ground, a level, a landing | Its stop on the climb | None |
+    | A wire, with or without a step | The wire's shot | Each step, as `<wire>/<n>`, in order; the chosen step's is filled |
+    | The manifest | The manifest's shot | None |
+    | The new cabin | The cabin's shot for the step in the address; the last step's where none is given | None |
+    | A horizon light | The candidates of the part its line reaches, its `reaches` in the relations data | That part, then the light |
+    | Any other part | Its own close view, if this set has one; then the close view of each part that carries it, nearest first, following `on`, and `also_on` after it; then its level's stop | The part |
+
+    The second stage reads the records, and takes the first candidate in
+    which every mark can be drawn, not the first in which one of them
+    can. For a part that is the first candidate in which the part is
+    seen. For a light it is the first in which the part its line reaches
+    is seen and the light itself is seen or out; a candidate that shows
+    the part and covers the light is passed over for a later one that
+    shows both. Where no candidate shows a part, it takes the first in
+    which a carrier of the part is seen, nearest carrier first, and marks
+    that carrier. Where no candidate shows the part or anything that
+    carries it, the build fails. The foundation notes have no frame.
+
+    A destination shown by a carrier is a stand-in, and stand-ins are
+    kept on a committed list, `frames.standins.json`: the address, the
+    set, and the carrier marked. The check fails on a stand-in that is
+    not on the list, so one cannot appear unnoticed, and the list is
+    shortened as views are added. A picture existing for an address is
+    not the test; the suite asserts the strict result.
+
+    The check resolves every one of the 185 Rig addresses and every step
+    fragment, 28 on the wires and 5 on the cabin, in both frame sets,
+    against the accepted frames, each time the site is built. It also
+    fails when a place's callout is not seen in that place's own shot:
+    the proof's legs view names the Caddy gate, and the part index shows
+    it covered there.
+
+    A wire's step is marked at its fitting, the waypoint of the wire's
+    route in `the-scene`, and not at its part's own anchor. In a wire's
+    shot the lit route is drawn in front of everything, so a part's body
+    is often behind its own cable. The part index therefore reads a lit
+    route's fitting as the step's part: the step is seen wherever its
+    fitting is in the picture, and covered only where another part stands
+    in front of the fitting. A wire's shot records that wire's fittings
+    under the step's name. The visitor, where the ingress wire starts, is
+    `ingress/1`: a waypoint on the ground, with no plate and no address.
+    The slice found every wire failing here, because the proof's records
+    hold each step at its part's body, and hold no route for five of the
+    six wires.
+
+    Which parts have a close view, in which set, is the scene's to say.
+    Its views module exports that table and `shotFor` reads it; the parts
+    list does not carry it.
+
+    `shotFor` runs when the site is built, not in the browser, which
+    could not choose a shot without fetching every candidate's record.
+    Its result for every address and step, in both sets, travels in the
+    Rig's data file, about 4 kB of it compressed.
+
+    On a phone a tool or a pod is shown in its level's stop, or in its
+    landmark's view, with a marker on it; a phone has no close views of
+    legs and racks.
+  the-record: |
+    ```ts
+    // one file for each shot: frames/<key>.<set>.<width>.<hash>.json
+    type FrameRecord = {
+      key: string; set: FrameSet;
+      file: string;                            // "climb-2.phone.780.3f9a2c.webp"
+      width: number; height: number; bytes: number;
+      focal: [number, number];                 // the view's focal point, as fractions of the frame
+      parts: Record<string, [number, number, 0 | 1]>;
+    };                                         // name -> x, y as fractions; 1 where the part index read the part there
+
+    // the one decoder: the frames stage, the page template and the check all use it
+    function fixFrom(entry: [number, number, 0 | 1], placed: Fitted): Fix;   // `placed` carries the clear area
+    ```
+
+    This is the form the spike's renderer writes and its stage reads. A
+    record holds every part whose anchor is in front of the camera, and
+    in a wire's shot that wire's fittings. For an anchor inside the picture the flag is 1 where the
+    part index read the part at that point at the moment of capture, by
+    the definition in `the-scene`, and 0 where it read something else. An
+    anchor whose fractions fall outside 0 to 1 is out: there is no picture
+    there to read, its flag is 0 and means nothing. A part behind the
+    camera is left out. For a part drawn on several carriers the record
+    holds the instance on `on`, or the first of the others that is seen.
+
+    Nothing reads a record's entry but `fixFrom`, which turns it into the
+    same `Fix` the live stage reports: seen, covered, or off with its
+    edge point. Whether a part inside the picture is off depends on how
+    the picture is cropped to the device, so it is worked out there and
+    not stored. A record is fetched with its picture; in the spike one is
+    about 3 kB. A file's name carries a hash of its bytes, so a frame
+    that did not change keeps its address.
+  the-renderer: |
+    `scripts/frames.mjs` builds the render page, serves it locally, and
+    opens it in headless Chromium with the software renderer selected. The
+    render page exposes one function:
+
+    ```ts
+    capture(pose: Pose): { pixels: Uint8Array; fixes: Record<string, Fix> }
+    ```
+
+    It sizes the stage to the pose's set at a device pixel ratio of 1,
+    calls the live stage's `drawPose`, and reads the finished picture and
+    the part index back before returning, in the same turn of script.
+    Nothing is read after the browser has had a chance to present or
+    clear it, and no animation is played to reach a pose. The script
+    encodes the pixels to WebP itself, outside the browser.
+
+    What a picture depends on is named and pinned in
+    `frames.toolchain.json`: the Chromium build, by revision; the WebP and
+    H.264 encoders, by version; the encoding settings; the font files the
+    scene's lettering is drawn with, by hash; and the browser's flags. The
+    renderer refuses to run with anything else. With those pinned, two
+    cold runs of one commit on the continuous integration image give the
+    same bytes, and the check renders twice to prove it. On another kind
+    of machine a picture may differ by a few pixels, so pictures are
+    compared with a small tolerance and only the integration image's
+    output is accepted.
+
+    The spike built this renderer. Three cold runs on one machine, two by
+    its maker and one by the design lead, each wrote the same 219 files,
+    byte for byte, in about 100 to 120 seconds on the software renderer.
+    A run on a second kind of machine has not been made.
+  flights: >-
+    Between two stops of the climb the frames stage cross-fades the two
+    pictures by the scroll position. That is the phone's climb, and it
+    loads nothing beyond the pictures. A flight, a short clip of the live
+    stage's own camera blend scrubbed by scroll, replaces the cross-fade
+    only if the spike shows, on a physical iPhone and a physical Android
+    phone, that it follows a thumb in both directions without stalling
+    and fits its byte limit. Until then no part of the design depends on
+    clips. The spike's clip of one flight, 24 frames at the phone set's
+    size, is 904 kB against a limit of 200 kB, so a clip has to shrink
+    more than four times as well as follow a thumb.
+  the-frames-stage: |
+    The frames stage implements `Stage` over the records. The host gives
+    it its set.
+
+    - `show(state)` looks the place's address up in `shotFor`'s result,
+      which the build computed and the data file carries, the same
+      result the page was built with. When the place changes
+      it veils the picture it is showing at once, so an old picture is
+      never left standing as the new place's. It fetches the picture and
+      its record, decodes the picture, and only then swaps both together,
+      so a tag is never laid over the picture before or after its own.
+      `settled` is false from the request until the swap, and the tour
+      shows no tags meanwhile.
+    - **A picture that does not come.** If the picture or its record
+      fails to load, or neither has arrived within eight seconds, the
+      stage stays veiled and reports itself settled and failed. The tour
+      then puts the failed state's message in the status line with a link
+      that loads the address in full, where the page's own picture is
+      tried again. Every request ends in a picture or in that state; none
+      is left waiting. A request overtaken by a newer one is dropped.
+      The failed state is final for that request: a picture that arrives
+      after it, a picture fetched ahead included, is not swapped in, and
+      only a new selection tries again.
+    - `where(part)` takes the part's position and cover from the record,
+      applies `fit` from `the-scene` for the present box, and reports it
+      off when it falls outside the clear area, through `fixFrom`.
+      The picture is placed by the same `fit`, so a sheet that rises
+      moves the picture and its tags as one; the spike measured both
+      moving 90 pixels together as a sheet was pulled up.
+    - `partAt(x, y)` returns null. A picture is not hit-tested. Every
+      selection on the frames stage goes through a named link: a tag, a
+      step marker, an edge marker, or the list behind the control that
+      says how many more parts the view holds.
+    - `resize(box)` recomputes the fit. It does not change the set; the
+      host replaces the stage when the set must change.
+
+    A wire's pulse does not travel: its route is lit in the picture and
+    the chosen step's marker is filled. A step whose part is off the
+    picture, as GitHub's light is on an upright phone, gets an edge marker
+    at the `edge` the stage reports. The view does not turn and the Rig
+    does not walk. The stage holds at most three decoded pictures: the one
+    shown, the one it is fading from or to, and one fetched ahead. It
+    fetches ahead only the next stop in the direction the visitor is
+    scrolling, when the browser is idle, and not where the visitor has
+    asked for reduced data.
+  budgets: |
+    A phone's budget is set on the visit and each file's limit follows
+    from it.
+
+    | What a phone transfers | Limit | How it is reached |
+    |---|---|---|
+    | The first view, cold, until it can be used | 350 kB | Page, style, fonts, script, data and record within 200 kB; one picture |
+    | Each further view | 160 kB | One picture, its record, and its page of words |
+    | The whole climb, ten stops | 1.8 MB | The sum of the two above: 350 kB and nine further views |
+    | One phone picture | 150 kB | Enforced by the renderer |
+    | The phone set, 30 pictures | 3.5 MB | Enforced by the renderer |
+    | A flight, if clips are adopted | 200 kB | Nine add 1.8 MB to the climb |
+
+    What counts, so that the limits can be checked:
+
+    - **Before first use** is every byte requested until the first
+      picture is shown and the dock answers a touch: the document, the
+      style sheet, the fonts, the element's script, the data file, the
+      record and the picture. Nothing is fetched ahead before that point.
+    - **Bytes count in the stretch they arrive in.** There is no moving
+      of a picture's bytes to the view that later shows it. The frames
+      stage fetches ahead one thing only, the next stop's picture and
+      record, and only once the visitor has begun to scroll toward that
+      stop. So a visitor who opens one page and leaves has transferred
+      the first view and nothing more, and a part opened from a stop
+      brings no picture but its own.
+    - **The climb's limit is the sum of the others.** It adds no room and
+      no constraint of its own; it is checked because it is what a
+      visitor pays.
+
+    Three journeys are measured, in the suite and on every change, at 390
+    by 844 with an empty cache, against the production build served
+    compressed as the host serves it, from the browser's own count of
+    bytes received: a cold entry on the ground until it can be used; each
+    further stop of the climb, counted from arriving at one stop to
+    arriving at the next; and the whole climb. A part opened from a stop
+    is measured as a further view. A journey over its limit fails the
+    change. Bytes are counted as they are received, not charged to the
+    moment a request began, so a request that crosses from one stop into
+    the next, or is given up part-way, is counted where it fell. The
+    journeys are walked as a visitor walks them, by scroll, and include
+    a turn back after a picture has begun to be fetched ahead, and a
+    cold entry with the design's own fonts. The limits on a picture, the set and a page stay as they are,
+    enforced by the renderer and by the check of the built site; they
+    catch a large file early, and the journeys catch what files cannot
+    show.
+
+    The spike measured the pictures and a climb at 780 pixels wide: the
+    first view 148 kB; each of the nine further stops 54 to 96 kB; the
+    climb 905 kB; the largest picture 101 kB; the set of 35 it rendered
+    2.14 MB. That climb ran through the proof's own presenter, which
+    builds its furniture from local data and fetched no pages. Through
+    the navigator each view adds its page of words, about 1.5 kB in the
+    navigation spike, and the first view adds the element's script and
+    data file, about 10 kB together. The journeys above have not been
+    measured on the two joined, which is the integration slice's to do.
+    Most of the Rig is still at sketch detail and its pictures will grow
+    as it is finished, which is what the room is for.
+
+    The slice then measured the journeys through the navigator and the
+    frames stage together, compressed with Brotli: a cold entry 72 kB;
+    each further stop 56 to 98 kB; the climb 843 kB. Two things qualify
+    those. The slice loads no fonts; the design's four add about 52 kB to
+    the first view. And it fetches the next stop's picture whenever the
+    browser is idle, which put a part opened from a stop at 148 kB of its
+    160, of which 95 kB was a picture never shown. The rule above, fetch
+    ahead only when scrolling toward the stop, removes that; it is not
+    yet built, because the slice's climb is walked by links and not by
+    scroll. For the same reason the slice's measurement falls short of
+    the rule above in three ways, each to be put right when the phone's
+    scroll-driven climb is built: it walks links; it charges a request's
+    bytes to the stretch the request began in; and it has no fonts.
+
+    Decoding is part of the budget: three decoded pictures of the phone
+    set's size hold about 16 MB of memory. The time a physical phone
+    takes to decode one is not yet measured; the spike's check page reads
+    it.
+  stills-for-pages: >-
+    `Page.astro` reads the records at build. For an address it emits the
+    picture `shotFor` gives in each set as one `picture` element, with the
+    phone and desk files, their sizes, and the page's highest fetch
+    priority. For each of `shotFor`'s marks it places an ink marker over
+    the picture at the recorded position, or at the picture's edge for a
+    mark that is out, so a page read with script off shows where its
+    thing is. With script off the picture is shown whole, at its own
+    proportions, so the recorded fractions place a marker exactly. A page
+    built ahead of time cannot choose a picture from a fragment, so two
+    pages are built to need no choice. A wire's page shows the wire's one
+    picture with every step's marker numbered, which is right whichever
+    step the address names. The new cabin's page shows the cabin fully
+    open, and each step in its list carries its own small picture, loaded
+    when it is scrolled to, so the step an address names shows the cabin
+    as it stands at that step.
+  accepted-frames: |
+    Frames are not committed and are not rebuilt by a deployment. What is
+    committed is `frames.lock.json`:
+
+    ```ts
+    type FramesLock = {
+      inputs: string;      // a hash of everything a picture depends on
+      files: { key: string; set: FrameSet; picture: string; record: string; bytes: number }[];
+    };                     // picture and record are file names, each carrying its own hash
+    ```
+
+    `inputs` covers the scene's source, the parts list, `DESIGN.md`'s
+    tokens, the shot list, the renderer's script and
+    `frames.toolchain.json`. The pictures and records the lock names are
+    kept in the frame store, a bucket whose objects are never deleted.
+
+    | Command | Does |
+    |---|---|
+    | `task frames` | Makes `public/frames/` hold exactly the files the lock names, fetching any that are missing from the store and checking each against its hash. It renders nothing. Part of `task build`. |
+    | `task frames:render` | Renders every shot twice with the pinned tools, fails if the two runs differ, and writes a report: each picture that differs from the accepted one beside its predecessor, and the byte table. |
+    | `task frames:accept` | After a person has read the report: puts the new files in the store and rewrites the lock. |
+
+    A pull request that changes anything `inputs` covers fails its check
+    until the lock is updated, and the check re-renders to confirm the
+    lock's pictures are the ones the commit produces. A deployment whose
+    working tree does not match the lock's `inputs` fails. So what ships
+    is always a set of pictures that was rendered from that commit and
+    accepted by a person, and the picture a change is compared with comes
+    from the store, which does not expire as a build cache does. An
+    uncached render is 70 pictures, twice, and takes minutes on a build
+    machine; it runs when the scene changes, not on every deployment.
+
+    The frame store is the company's public assets bucket, under a path
+    for this site, which awaits the operator's confirmation with the
+    host. Keeping the pictures in the repository with Git LFS is the
+    alternative if a bucket is not wanted.
+  frames-as-reference: >-
+    The accepted pictures are also the scene's reference shots. A change
+    to the scene that alters a frame shows up in the render report, old
+    beside new, and the verification in `the-scene` rests on it.

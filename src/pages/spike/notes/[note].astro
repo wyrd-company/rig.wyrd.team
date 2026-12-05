@@ -1,0 +1,12 @@
+---
+import Note from "../../../rig/Note.astro";
+import { getCollection, getEntry } from "astro:content";
+
+export async function getStaticPaths() {
+  const notes = await getCollection("notes");
+  return notes.map((note) => ({ params: { note: note.id }, props: { note } }));
+}
+const { note } = Astro.props;
+const site = await getEntry("interface", "site");
+---
+<Note note={note} survey={site!.data.states.survey_date.text} />

@@ -1,0 +1,150 @@
+/* The Rig on a phone: page furniture. Tokens from DESIGN.md. */
+@font-face{font-family:Syne;font-weight:800;src:url(fonts/syne-latin-800-normal.woff2)}
+@font-face{font-family:"Martian Mono";font-weight:400;src:url(fonts/martian-mono-latin-400-normal.woff2)}
+@font-face{font-family:"Martian Mono";font-weight:700;src:url(fonts/martian-mono-latin-700-normal.woff2)}
+@font-face{font-family:"Instrument Sans";font-weight:500;src:url(fonts/instrument-sans-latin-500-normal.woff2)}
+@font-face{font-family:"Instrument Sans";font-weight:600;src:url(fonts/instrument-sans-latin-600-normal.woff2)}
+
+:root{
+  --ink:#1c1a30;--paper:#f6ecd4;--mute:#59555e;--accent:#c7482e;--accent-text:#93301f;
+  --bp:#141a33;--bp-on:#eef0ff;--bp-mute:#a7abc6;--bp-line:#5f78d0;
+  --w-ingress:#22d6ee;--w-credentials:#4fe08a;--w-events:#ff3f86;--w-models:#b79aff;--w-telemetry:#ffb41f;--w-skills:#fff0a0;
+  --halo:0 0 1px var(--paper),0 0 2px var(--paper),0 0 2px var(--paper),0 0 3px var(--paper),0 0 4px var(--paper),0 0 5px var(--paper),0 0 7px var(--paper),0 0 10px var(--paper),0 0 14px var(--paper),0 0 20px rgba(246,236,212,.9);
+  --halo-dark:0 0 1px var(--bp),0 0 2px var(--bp),0 0 2px var(--bp),0 0 3px var(--bp),0 0 4px var(--bp),0 0 6px var(--bp),0 0 9px var(--bp),0 0 14px var(--bp);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b0b10}
+.screen{position:relative;width:390px;height:844px;overflow:hidden;background:var(--paper);color:var(--ink);font:500 16px/1.45 "Instrument Sans",sans-serif;-webkit-font-smoothing:antialiased}
+.screen.land{width:844px;height:390px}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+svg.leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg.leaders polyline{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg.leaders circle{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.dark svg.leaders polyline{stroke:var(--bp-on)}
+.dark svg.leaders circle{fill:var(--bp);stroke:var(--bp-on)}
+
+/* type */
+.k{font:700 14px/1.2 "Martian Mono";letter-spacing:.07em;text-transform:uppercase}
+.km{font:400 14px/1.4 "Martian Mono";letter-spacing:.04em}
+.h-hero{font:800 72px/.88 Syne;letter-spacing:-.03em;margin:0}
+.h-level{font:800 36px/.95 Syne;letter-spacing:-.02em;margin:0}
+.h-panel{font:800 30px/1.02 Syne;letter-spacing:-.02em;margin:0}
+.h-read{font:800 28px/1.1 Syne;letter-spacing:-.01em;margin:0}
+.halo{text-shadow:var(--halo)}
+code,.code{font:500 15px/1.4 "Martian Mono"}
+
+/* top: wordmark */
+.wm{position:absolute;left:16px;top:10px;display:flex;align-items:center;gap:10px;height:44px}
+.wm b{font:800 24px/1 Syne;letter-spacing:-.01em}
+.wm span{font:700 14px/1 "Martian Mono";letter-spacing:.07em;text-transform:uppercase}
+.dark .wm,.dark .halo{color:var(--bp-on);text-shadow:var(--halo-dark)}
+
+/* caption: the level's two names and one sentence, over sky */
+.cap{position:absolute;left:16px;right:16px;top:60px}
+.cap .k{margin-bottom:8px}
+.cap p{margin:10px 0 0;font:500 16px/1.42 "Instrument Sans";max-width:330px}
+
+/* altimeter rail: right edge, in reach of a right thumb, one chip per level */
+.alt{position:absolute;right:10px;top:300px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.alt button{all:unset;box-sizing:border-box;min-width:48px;height:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--paper);border:1.5px solid var(--ink);font:700 14px/1 "Martian Mono";letter-spacing:.07em;color:var(--ink);text-transform:uppercase}
+.alt button.on{background:var(--ink);color:var(--paper)}
+.chip.n{min-width:44px;justify-content:center;padding:0 8px}
+.read .fixedbar{position:absolute;left:0;right:0;bottom:0;height:76px;padding:0 16px 16px;display:flex;align-items:center;gap:8px;background:var(--paper);border-top:1.5px solid var(--ink)}
+.read .fixedbar .btn{flex:1}
+.label{pointer-events:none}
+.alt .rule{position:absolute;right:23px;top:-10px;bottom:-10px;width:2px;background:var(--ink);z-index:-1}
+
+/* callout tag: a part's name, a button */
+.tag{position:absolute;all:unset;position:absolute;box-sizing:border-box;min-height:44px;padding:0 12px;display:flex;align-items:center;background:var(--paper);border:1.5px solid var(--ink);font:700 14px/1.15 "Martian Mono";letter-spacing:.07em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.tag small{font:400 14px/1 "Martian Mono";letter-spacing:.04em;text-transform:none;margin-left:8px;color:var(--mute)}
+.dark .tag{background:var(--bp);color:var(--bp-on);border-color:var(--bp-on)}
+
+/* buttons */
+.btn{all:unset;box-sizing:border-box;height:44px;min-width:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--paper);font:700 14px/1 "Martian Mono";letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.btn.q{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
+.dark .btn.q{background:var(--bp);color:var(--bp-on);border-color:var(--bp-on)}
+.dark .btn{background:var(--bp-on);color:var(--bp)}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* look round + more: the row above the dock */
+.row{position:absolute;left:16px;right:16px;bottom:88px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.turn{display:flex}
+.turn .btn{width:48px;padding:0}
+.turn .mid{height:44px;padding:0 10px;display:flex;align-items:center;background:var(--paper);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+
+/* dock: the three modes, at the bottom where the thumb is */
+.dock{position:absolute;left:0;right:0;bottom:0;height:76px;padding-bottom:16px;display:flex;background:var(--paper);border-top:1.5px solid var(--ink)}
+.dock button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 14px/1 "Martian Mono";letter-spacing:.07em;text-transform:uppercase;color:var(--mute);position:relative}
+.dock button.on{color:var(--ink)}
+.dock button.on::after{content:"";position:absolute;left:22%;right:22%;top:0;height:4px;background:var(--accent)}
+.dock .ico{height:12px;display:flex;align-items:center;gap:3px}
+.dock .ico i{display:block;width:4px;height:12px;border-radius:2px;box-shadow:0 0 0 1px var(--ink)}
+.dock .ico svg{width:20px;height:14px}
+.dark .dock{background:var(--bp);border-color:var(--bp-line)}
+.dark .dock button{color:var(--bp-mute)}
+.dark .dock button.on{color:var(--bp-on)}
+
+/* sheet: the plate, the route panel, the manifest */
+.sheet{position:absolute;left:0;right:0;bottom:76px;background:var(--paper);border-top:1.5px solid var(--ink);padding:0 16px 16px;overflow:hidden}
+.sheet .grab{height:28px;display:flex;justify-content:center;align-items:center}
+.sheet .grab i{width:40px;height:4px;background:var(--ink);opacity:.5}
+.sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet .close{flex:none}
+.sheet .lede{margin:10px 0 0;font:500 17px/1.48 "Instrument Sans"}
+.sheet dl{margin:14px 0 0}
+.sheet dt{font:700 14px/1.2 "Martian Mono";letter-spacing:.07em;text-transform:uppercase;color:var(--mute);border-top:1px solid rgba(28,26,48,.35);padding-top:10px;margin-top:10px}
+.sheet dd{margin:6px 0 0;font:500 16px/1.45 "Instrument Sans"}
+.sheet a,.read a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.sheet.bp{background:var(--bp);color:var(--bp-on);border-color:var(--bp-line)}
+.sheet.bp .grab i{background:var(--bp-on)}
+.sheet.bp dt{color:var(--bp-mute)}
+.swatch{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:8px;box-shadow:0 0 0 1px var(--ink)}
+.bp .swatch,.dark .swatch{box-shadow:0 0 0 1px var(--bp-on)}
+
+/* route steps */
+.steps{display:flex;gap:8px;margin:14px 0 0}
+.steps button{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px/1 "Martian Mono";border:1.5px solid var(--bp-mute);color:var(--bp-mute)}
+.steps button.lit{background:var(--bp-on);color:var(--bp);border-color:var(--bp-on)}
+.steps button.cur{outline:3px solid var(--w-events);outline-offset:2px}
+.stepnow{margin-top:14px;border-top:1px solid rgba(167,171,198,.5);padding-top:12px}
+.stepnow b{display:block;font:600 19px/1.3 "Instrument Sans"}
+.stepnow p{margin:6px 0 0;font:500 16px/1.45 "Instrument Sans";color:var(--bp-on)}
+.marker{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--bp-on);color:var(--bp);font:700 14px/30px "Martian Mono";text-align:center}
+.marker.dim{background:var(--bp);color:var(--bp-mute);box-shadow:0 0 0 1.5px var(--bp-mute)}
+.marker.cur{box-shadow:0 0 0 3px var(--bp),0 0 0 5px var(--w-events)}
+
+/* chips (lanterns behind a landing, wires here) */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{all:unset;box-sizing:border-box;height:44px;padding:0 12px;display:inline-flex;align-items:center;background:var(--paper);border:1.5px solid var(--ink);font:700 14px/1 "Martian Mono";letter-spacing:.04em;color:var(--ink)}
+.chip .lamp{width:10px;height:14px;background:#fff0a0;box-shadow:0 0 0 1.5px var(--ink);margin-right:8px;border-radius:2px 2px 4px 4px}
+
+/* status line (loading / unavailable) */
+.status{position:absolute;left:16px;right:16px;display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1.5px solid var(--ink);padding:12px 14px;font:500 16px/1.4 "Instrument Sans"}
+.status svg{width:22px;height:22px;flex:none;margin-top:1px}
+
+/* reading page */
+.read{background:var(--paper);height:100%;overflow:hidden}
+.read .bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1.5px solid var(--ink)}
+.read .crumbs{font:400 14px/1.5 "Martian Mono";letter-spacing:.02em;color:var(--mute);margin:16px 16px 0}
+.read .crumbs a{color:var(--mute)}
+.read h1{font:800 44px/.95 Syne;letter-spacing:-.02em;margin:10px 16px 0}
+.read figure{margin:16px 0 0;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.read figure img{display:block;width:100%}
+.read .body{padding:0 16px}
+.read .lede{font:500 17px/1.5 "Instrument Sans";margin:14px 0 0}
+.read dt{font:700 14px/1.2 "Martian Mono";letter-spacing:.07em;text-transform:uppercase;color:var(--mute);border-top:1px solid rgba(28,26,48,.35);padding-top:10px;margin-top:12px}
+.read dd{margin:6px 0 0;font:500 16px/1.45 "Instrument Sans"}
+
+/* manifest list */
+.man-h{display:flex;align-items:baseline;justify-content:space-between;background:var(--ink);color:var(--paper);padding:10px 16px;margin:0 -16px}
+.man-row{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid rgba(28,26,48,.3);font:600 17px/1.2 "Instrument Sans"}
+.man-row small{font:400 14px/1 "Martian Mono";color:var(--mute);letter-spacing:.02em}
+.search{display:flex;align-items:center;gap:10px;height:52px;border:1.5px solid var(--ink);background:#fffaf0;padding:0 14px;font:500 17px "Instrument Sans";color:var(--mute)}
+.search svg{width:20px;height:20px}
+
+/* touch point, for the video and the gesture frames */
+.touch{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 2px rgba(28,26,48,.85),0 0 0 5px rgba(255,255,255,.6);pointer-events:none;z-index:50}
+.trail{position:absolute;pointer-events:none;z-index:49}
+.trail path{fill:none;stroke:rgba(255,255,255,.9);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 8}
+
+.cap.paper{background:var(--paper);border:1.5px solid var(--ink);padding:12px 14px;text-shadow:none;left:12px;right:12px}

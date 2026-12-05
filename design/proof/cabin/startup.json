@@ -1,0 +1,19 @@
+{
+  "stages": [
+    "Define",
+    "Provision",
+    "Build",
+    "Configure",
+    "Serve"
+  ],
+  "labels": [
+    "Setup and access",
+    "Agent sessions",
+    "Workflows and events",
+    "Toolchains",
+    "Docker",
+    "Local build"
+  ],
+  "view": "cabin",
+  "returnedTo": "cabins"
+}

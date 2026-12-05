@@ -1,0 +1,300 @@
+$schema: https://refinery.systems/ontology/spike
+relationships:
+  mitigates:
+    - interaction-is-unproven
+    - the-rig-hides-the-words
+    - the-site-drifts-from-the-stack
+objective:
+  - Do Astro's content collections carry the accepted copy whole (callout captions, the telemetry gap, Xolotl's longer page, the `visitor` step, the interface as one entry) and generate a page for a level, a landing, an ordinary part, a wire and a note?
+  - Does one navigator, as `content-and-pages` describes it, keep the address, the words, the focus and the scroll position in agreement through selection, Back and Forward, a reload, and a direct link to each kind of address?
+  - Does each failure have the outcome the design gives it - a fetch with no network, an address that is not there, a page from a newer build, selections made faster than pages arrive?
+  - Does replacing the stage mid-visit (a WebGL context refused, a context lost, a window crossing the phone's width, a phone turned on its side) leave the address, the open plate and the scroll position as they were?
+  - With script off, is every one of those addresses a complete page, with a step's fragment marking its step?
+background:
+  current-design: >-
+    `docs/technical-designs/content-and-pages.yml` sets the collections,
+    the addresses, the page, the navigator and the checks. `the-scene.yml`
+    sets the state, the stage interface and the host that replaces a
+    stage. The proof in `src/proof/` navigates between the climb and one
+    part's page with code written for that one page, and its words are
+    typed into its template.
+  problems:
+    - The navigator, the collections and the stage host exist only as a design. A reviewer found the design's first version could not deliver its own failure and restoring behaviour.
+    - The proof's history handling has met one kind of address.
+    - Nobody has loaded the copy through Astro's content layer; a reviewer's trial showed the interface file loading as five entries.
+ideas:
+  - Generate the four collection files from `design/copy/copy.yml` with a script, so the copy is not edited by hand.
+  - Put a stub behind the stage interface that shows the page's own picture and answers `where()` from a small table, so navigation is exercised without the scene.
+  - Give the stub a real WebGL 2 context, so a context can be refused and lost on demand.
+  - Drive the whole matrix from a browser automation suite, and repeat it with script disabled.
+environment:
+  location: A route of its own in this repository, apart from the proof, so both can be worked on at once.
+  tools:
+    - Astro content collections
+    - TypeScript
+    - A browser automation suite
+  resources:
+    - docs/technical-designs/content-and-pages.yml
+    - docs/technical-designs/the-scene.yml
+    - design/copy/copy.yml
+    - design/briefs/navigation.md
+findings:
+  collections:
+    verdict: >-
+      Yes, with one change to the design's schema. Astro 6.4.8's content
+      layer loads the four Rig collections as designed and a fifth for the
+      notes. The copy moves whole only after `Part.page` is widened to carry
+      four things Xolotl's longer page has.
+    measurements:
+      - >-
+        `node scripts/copy-to-collections.mjs` reads design/copy/copy.yml and
+        src/content/relations.yml and writes src/content/rig/parts.yml,
+        places.yml, wires.yml and interface.yml. It compares every scalar in
+        the copy with the scalars it wrote: 2,159 values carried, 0 dropped.
+        `--check` fails when the four files are stale.
+      - >-
+        Read back from the content layer's data store after a build
+        (`node tests/collections-report.mjs`, tests/results/collections.json):
+        parts 173 entries, places 9 (four levels, five landings), wires 6,
+        interface 1 entry (`site`), notes 7, each with rendered HTML.
+      - >-
+        The copy's shape arrived as designed: 28 callouts with their captions,
+        6 of them with a label (the five legs, and "The landings" on
+        `landing-frame`); the telemetry wire's loose end as `gap`, a callout
+        on `telemetry-loose-end`; the events wire's four-row table; 28 steps
+        with `at`, one of them `visitor`; the interface as one entry; the
+        survey block derived as the date 2026-12-01 and 7 source revisions.
+      - >-
+        `on` and `speaks_to` are not in the copy. Filled for 23 and 14 parts
+        respectively: the 14 parts the five addresses touch, and the 9
+        carriers their `on` chains pass through. Missing for 150 parts (`on`)
+        and 159 (`speaks_to`). The 23 filled pass the table of kinds and the
+        cycle check in src/rig/kinds.ts.
+      - >-
+        The foundation notes' 29 relative links are rewritten through the
+        routes module at load: `homelab.md#x` becomes `/spike/notes/homelab/#x`.
+        A relative link to anything that is not a note throws and fails the
+        build.
+      - >-
+        Build: `node tests/build.mjs` builds 192 pages (1 ground, 4 levels, 5
+        landings, 168 parts, 6 wires, 7 notes, the 404 page) plus 184 stand-in
+        frames and the data file in 2.6 to 4.6 s.
+    notes: >-
+      The stop condition fired at item 1 and the dispatcher chose to go on.
+      `reading_pages.xolotl` has a `kicker` ("Level 01 · Legs and keel ·
+      Figurehead", not the plate's), a `heading`, a `label` on each
+      neighbour ("Leg 01 · Core services", "Model exchanges wire",
+      which are not the parts' names) and its own `source`. The design's
+      `page: { body; neighbours: string[]; foundation }` holds none of them.
+      src/content.config.ts widens it to `{ heading; kicker; body;
+      neighbours: { slug; label }[]; foundation: { label; source }[]; source
+      }`. Everything else fits the design's types; the generator maps the
+      copy's keyed callouts to `{ part, label?, line, source }`, a landing to
+      a place keyed by its short slug with `part`, a step's `part` to `at`
+      and `loose_end_callout` to `gap`. The gap's `part` is not in the copy:
+      the generator takes the wire's last step. `on` is optional in the
+      spike's schema, because the design's required `on` would fail the
+      build until all 173 are written. One carrier sentence already breaks
+      the table: `plumb-line`, a structure, "hangs from the Review landing",
+      and the table does not let a structure stand on a landing. The other
+      150 were not checked against the table. The notes' link rewrite is a
+      content loader (src/content.config.ts) that renders each note with
+      Astro's own Markdown pipeline and rewrites its hrefs, not a Markdown
+      plugin in astro.config.mjs; it keeps the rule with the collection and
+      runs only on the notes. `README.md` needs an address; the spike uses
+      `/notes/readme/`. The copy has no words for six things the pages and
+      the Rig need, so the spike wrote stand-ins and marks them in the code:
+      the failed state's message, the status line's "shown from pictures",
+      the 404 page, the ground as a place (its words are the interface's
+      `arrive`), the table's column headings, and the text of the neighbour
+      links that are not a part's name ("Carried by …", "Up the climb").
+  navigator:
+    verdict: >-
+      Yes in Chromium, Firefox and WebKit, after three changes to the design. One navigator
+      keeps the address, the words, the focus and the scroll position in
+      agreement through selection, Close, Back and Forward four times each
+      way, a step, a reload and a direct link to each kind of address.
+    measurements:
+      - >-
+        tests/navigation.spec.ts in Chromium 159.0.8154.6 (Playwright 1.65.2,
+        headless, 1280 × 720): every row passes, by pointer and by keyboard;
+        48 tests including script off, and 144 of 144 over three repeats
+        (tests/results/last-run.txt, last-run.json).
+      - >-
+        The same 48 tests on a fresh Boat sandbox (default machine, Ubuntu,
+        Node 24.22.1) in Chrome Headless Shell 159.0.8154.6, Firefox 159.0 and
+        WebKit 27.2: 144 of 144 passed (tests/results/three-browsers.txt).
+        Firefox and WebKit cannot start in this workspace, which lacks their
+        system libraries.
+      - >-
+        Level, part, wire, step, then four Backs and four Forwards from the
+        ground: each entry returns its address, its words (the words element
+        whose `data-address` is the address, visible), its scroll position to
+        the pixel, its focused control by id and its lit step. Four pushes, and
+        no fetch on Back or Forward.
+      - >-
+        Select from a level, then Close: the plate opens with focus on its
+        heading; Close (pointer, Enter, or Escape) is `history.back()` and
+        returns scroll and focus to the callout. Close on a part opened
+        directly goes to its level and focuses its heading.
+      - >-
+        Reload on a part, then Back: in Chromium (probed directly) the earlier
+        entry stays in the same document; `popstate` fires in the reloaded page, which fetches the
+        level's words and restores its scroll (130) and focus. A part opened
+        directly, reloaded, then Back, leaves the site.
+      - >-
+        Bytes, from the production build: a part's page (`/spike/parts/nats/`)
+        3,299 B, 1,360 B gzip; the level 3,634 B, 1,467 B gzip; the wire
+        4,840 B, 1,630 B gzip. The Rig's element chunk (navigator, tour, host,
+        stages, routes) 14,584 B, 5,431 B gzip; the idle loader that imports
+        it 1,382 B, 841 B gzip; the style sheet 5,685 B, 1,899 B gzip; the
+        data file `rig.<hash>.json` 29,176 B, 5,098 B gzip.
+    notes: >-
+      Built as designed in src/rig/navigator.ts: one click listener on the
+      document for a plain primary click on a link whose address
+      `placeFromAddress` knows; numbered requests that abort the one before;
+      acceptance on a success status, a words element and its
+      `data-address`; one step that pushes, reduces, moves the words, sets
+      the title and focuses the heading; `start` setting manual scroll
+      restoration and replacing the first entry; Close by `inside`; steps as
+      fragments that push and fetch nothing. Three things in the design did
+      not hold and were changed. First, `go` writes scroll and focus into
+      the current entry only before it pushes, but `popstate` arrives after
+      the entry has changed, so an entry left by Back has no record of where
+      the visitor was and Forward returned it as first pushed. The navigator
+      now writes the current entry's scroll (120 ms after scrolling stops)
+      and focus (on `focusin`) as they change, with `replaceState`. History
+      stays the only record. Second, `start` replaced the entry with one
+      derived from its address, which discards a reloaded entry's scroll,
+      focus and `inside`; it now keeps an entry's own state where it has one.
+      Third, the design puts the neighbour links outside the words element,
+      so a plate the Rig opens carries no way onward and level, part, wire
+      could not be walked; the spike renders them inside it. The navigator
+      also keeps the words it has accepted in this tab, keyed by path, and
+      Back and Forward show them without a fetch. It is a cache of pages,
+      not of state. Close also answers Escape.
+  failures:
+    verdict: >-
+      Yes. Each failure has the outcome the design gives it, and none leaves
+      the address, the words and the picture disagreeing. One case is not
+      defined by the design: Back or Forward to an entry whose words this tab
+      has never fetched, with no network.
+    measurements:
+      - >-
+        Three selections faster than their pages (each part's fetch held
+        700 ms): only the last is shown; history grows by one; 3 requests, 1
+        push; the two earlier words never appear.
+      - >-
+        Network off (`context.setOffline`): nothing pushed, history length
+        unchanged, the address, words, scroll and focus unchanged; the status
+        line gives the failed message with a link to the address. The link
+        is the browser's: with the network back it is a full load.
+      - >-
+        An address that is not there (`/spike/parts/not-a-part/`): the fetch
+        gets 404, the navigator loads the address in full, and the document
+        response is the site's 404 page with a 404 status.
+      - >-
+        A fetched page from another build (the response's `data-build`
+        rewritten): a full load of the address, which then upgrades.
+      - >-
+        Left to the browser, each with no request by the navigator: a
+        Control-click and a Control-Enter open a new tab; a middle click
+        opens a new tab; a link to a note and a link out are full loads.
+    notes: >-
+      The static server in tests/serve.mjs answers as Cloudflare Pages does:
+      `/a/` is `/a/index.html`, `/a` redirects to `/a/`, and a missing
+      address gets the nearest `404.html` with a 404 status. Astro writes a
+      404 page as `404.html` only at the root, so under the spike's prefix
+      it is an endpoint (src/pages/spike/404.html.ts); the site at the root
+      needs no such step. The design does not say what a build is: the spike
+      stamps one value per `astro build` (src/rig/build.ts), so any new
+      deployment, not only a content change, makes an open tab load in full.
+      With Back or Forward the address has already changed when the fetch
+      fails, so "nothing is pushed, the visitor stays" cannot apply. The
+      spike shows the words it accepted earlier in the tab, and otherwise
+      loads the address in full, which offline is the browser's own error.
+      The design should say which.
+  stage-replacement:
+    verdict: >-
+      Yes for the stand-in. The host replaces the stage on a refused
+      context, a lost context, the 700 px threshold both ways and a phone
+      turned on its side, and the address, the open plate, the focused
+      control and the scroll position stay as they were.
+    measurements:
+      - >-
+        WebGL 2 refused at load (`getContext("webgl2")` returning null): the
+        frames stage, desk set; one stage created; the status line gives the
+        interface's `cannot_draw`; the seven callouts are laid out from the
+        frames stage's `where()`; selection works.
+      - >-
+        Context lost with a plate open (`WEBGL_lose_context.loseContext()`):
+        the frames stage takes over and the canvas is gone; address, words,
+        scroll and the focused control identical before and after.
+      - >-
+        Window 1280 → 600 → 1280 px with a plate open: live, then frames
+        (phone set), then live: three stages created, address, plate, focus
+        and scroll unchanged at each.
+      - >-
+        Landscape 844 × 390, loaded there, and a 390 × 844 phone turned to
+        844 × 390 and back with a plate open: no stage, the frame beside the
+        words, then the phone's frames stage again; address, plate and focus
+        unchanged.
+      - >-
+        The live stand-in held a real WebGL 2 context in Chromium here (ANGLE
+        on Vulkan, SwiftShader), and in all three browsers on the sandbox,
+        where every stage row passed.
+    notes: >-
+      Both stand-ins sit behind the-scene's `Stage` interface
+      (src/rig/stage.ts) and answer `where()` through one function,
+      `fixFor`, from one table (src/rig/where-table.ts), so the callouts
+      land in the same place over either. The host (src/rig/host.ts) is the
+      only code that knows which runs; it listens to two media queries and
+      to `webglcontextlost`, and a lost or refused live stage does not
+      return until the next load. Callouts keep their elements across a
+      replacement, so focus on a callout survives it. The suite found one
+      fault the design does not cover: the stage was added after the
+      callouts in the frame and covered them, so a pointer could not select
+      a callout while the keyboard could. The tour's HTML must always be
+      above the stage; picking through the stage is `partAt`'s job. The
+      stand-in draws nothing, so frame time, a real scene's start-up and the
+      live stage's return are not tested here.
+  script-off:
+    verdict: >-
+      Yes. With script off every address is a complete page with its words
+      and links, and a step's fragment marks its step.
+    measurements:
+      - >-
+        tests/script-off.spec.ts with JavaScript disabled in Chromium: the
+        level, landing, part, wire and note each return 200 with their words
+        and links; `/spike/wires/events/#step-3` scrolls to the step, which
+        matches `:target` and carries the accent bar, and a step link moves
+        it; a missing address is the 404 page with a 404 status; level to
+        part and Back is the browser's own, which restores the scroll
+        position; landscape at 844 × 390 is the reading layout from CSS.
+      - >-
+        The note's relative links are all rewritten; none ends in `.md`.
+    notes: >-
+      The words element is the same markup with script on and off: the
+      navigator moves the element the server wrote. With script on, a step
+      chosen in the Rig is marked with `aria-current="step"` instead of
+      `:target`, because `pushState` does not change the target; both share
+      one rule in src/rig/rig.css. The links out in the notes are rendered
+      as written; the `links-out` rule (only public links) was not built.
+conclusion: >-
+  The rewritten design holds for one navigation path on five addresses in
+  Chromium, Firefox and WebKit, after six changes: `Part.page` carries the longer page's kicker,
+  heading, neighbour labels and source; neighbour links go inside the words
+  element; the navigator writes scroll and focus into the current entry as
+  they change; `start` keeps an entry's own state; the tour's HTML stands
+  above the stage; and the design defines Back without a network. The copy
+  lacks six pieces of interface text, and `on` and `speaks_to` exist for 23
+  and 14 of 173 parts. Every row of the brief's table passes in all three
+  browsers, headless; no physical phone, touch input or screen reader was
+  used.
+next-steps:
+  - Change `content-and-pages` for the six findings above, then regenerate the collections with the changed schema.
+  - Write the six missing interface texts into design/copy/copy.yml through the copy's own process.
+  - Write `on` and `speaks_to` for the other 150 and 159 parts, and settle `plumb-line`'s kind or the table of kinds.
+  - Decide the README note's address and what a build id is.
+  - Run the suite on a physical phone and with a screen reader, which this spike did not.
+  - Restart the development server once, so it loads src/content.config.ts; a server started before that file existed does not serve the spike's pages.

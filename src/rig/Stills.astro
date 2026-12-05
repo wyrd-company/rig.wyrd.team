@@ -1,0 +1,39 @@
+---
+// A frame as a page shows it: the picture `shotFor` gives in each set, as one
+// `picture` element, with an ink marker for each of its marks at the
+// position the one decoder reads from the record, or at the picture's edge
+// for a mark that is out. With script off it is shown whole, at its own
+// proportions, so the recorded fractions place a marker exactly.
+import type { Still } from "./site.ts";
+
+type Props = { stills: Still[]; alt: string; small?: boolean };
+const { stills, alt, small = false } = Astro.props;
+const phone = stills.find((s) => s.set === "phone")!;
+const desk = stills.find((s) => s.set === "desk")!;
+---
+<div class={small ? "still still-small" : "still"} data-still>
+  <picture>
+    <source media="(max-width: 700px)" srcset={phone.src} width={phone.width} height={phone.height} />
+    <img
+      data-frame-img
+      src={desk.src}
+      width={desk.width}
+      height={desk.height}
+      alt={alt}
+      fetchpriority={small ? undefined : "high"}
+      loading={small ? "lazy" : undefined}
+      decoding="async"
+      data-shot-phone={phone.shot}
+      data-shot-desk={desk.shot}
+    />
+  </picture>
+  {!small && stills.map((s) => (
+    <div class="marks" data-set={s.set} aria-hidden="true">
+      {s.markers.map((m) => (
+        m.n
+          ? <a class:list={["marker", "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]} href={`#step-${m.n}`} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`} aria-label={`Step ${m.n}: ${m.label}`} tabindex="-1">{m.n}</a>
+          : <span class:list={["marker", m.seen === "off" && "edge-marker"]} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`}><span class="marker-label">{m.label}</span></span>
+      ))}
+    </div>
+  ))}
+</div>

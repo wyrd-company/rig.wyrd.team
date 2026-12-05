@@ -1,0 +1,50 @@
+[
+  {
+    "key": "cabin-step-1",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabin-step-1.phone.780.e8897fd23c27.webp",
+    "sha256": "e8897fd23c27981c88c70f7ef8a43442a17bf444c4206417c140b230c1e73d3d",
+    "agrees": true,
+    "partsAgree": true
+  },
+  {
+    "key": "cabin-step-2",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabin-step-2.phone.780.3ac08b62877c.webp",
+    "sha256": "3ac08b62877ce17583871c6c84b2ec5ee391897f907165b9a549f58e42fc4c65",
+    "agrees": true,
+    "partsAgree": true
+  },
+  {
+    "key": "cabin-step-3",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabin-step-3.phone.780.aa975bb5fd71.webp",
+    "sha256": "aa975bb5fd71e77bf442da0b60a411b6c0d68ea3bdbf4cf7f503f7f400732da2",
+    "agrees": true,
+    "partsAgree": true
+  },
+  {
+    "key": "cabin-step-4",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabin-step-4.phone.780.2a03bb116345.webp",
+    "sha256": "2a03bb1163455df7d9f43d578fbe068458fcc3146e7bf107ffe5c854f6ff11e5",
+    "agrees": true,
+    "partsAgree": true
+  },
+  {
+    "key": "cabin-step-5",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabin-step-5.phone.780.89ea3d4a2d18.webp",
+    "sha256": "89ea3d4a2d18bb1c7ce6fcba4a468f66e3c039a92c46f292072b9c7208a271c7",
+    "agrees": true,
+    "partsAgree": true
+  },
+  {
+    "key": "third",
+    "firstDrawInFreshDocument": true,
+    "picture": "cabins-bench-third.png",
+    "sha256": "ed8cad4870977ee8b91539002fd1271cfaf00422dc528080e305b7ebb5ae2f8d",
+    "agrees": true,
+    "partsAgree": null
+  }
+]

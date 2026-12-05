@@ -1,0 +1,27 @@
+$schema: https://refinery.systems/ontology/risk
+slug: private-material-reaches-a-public-site
+title: Private material reaches a public site
+description: >-
+  The site is public. The seven repositories the foundation survey read are
+  public on GitHub, so the survey's facts are already published, and the
+  operator has accepted the one assembled picture a public Rig adds. What
+  remains is the edges of that picture: a plate that links to a product
+  repository or a wyrd.foo page an outside visitor cannot open, and anything
+  a later survey picks up that the first did not hold, such as a host name or
+  a path to a secret.
+categories:
+  - security
+  - reputational
+likelihood: 2
+impact: 3
+response-strategy: mitigate
+response: >-
+  A link out of the site is shown as a link only where its source is on a list
+  kept by hand and marked public by the operator; any other is shown as its
+  text, with no address in the page, and the check of the built site fails if
+  one is found. Nothing is marked yet, and the rule is not yet built:
+  `design/briefs/links-out.md`. It must be before anything is published. The
+  parts list has no field for a host name, an address, a credential or a path
+  to a secret, so a refresh cannot carry one onto the site. Cabins carry real
+  workspace names, which the operator has allowed.
+status: open

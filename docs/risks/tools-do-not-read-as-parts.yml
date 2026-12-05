@@ -1,0 +1,22 @@
+$schema: https://refinery.systems/ontology/risk
+slug: tools-do-not-read-as-parts
+title: Forty-nine tools do not read as forty-nine parts
+description: >-
+  The workbench holds 44 tools and commands and 5 `gh` extensions. The spike
+  `rig-in-the-browser` built one rack of thirteen: on a desktop they count as
+  thirteen, but three of them are identified only by their painted tags, and
+  at phone size the tags cannot be read. A recognisable body for each of
+  forty-nine tools is not achievable by shape.
+categories:
+  - technical
+  - project
+likelihood: 2
+impact: 2
+response-strategy: mitigate
+response: >-
+  A tool is a fitting cut to its own profile with its name on a tag
+  (`workbench`, property `tool`). The name identifies it and is also HTML, as
+  a callout and a manifest entry; the profile makes the rack countable. Only
+  the four landmark tools have bodies of their own. On a phone the tools are a
+  list under the rack's view.
+status: mitigated

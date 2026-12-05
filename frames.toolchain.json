@@ -1,0 +1,65 @@
+{
+  "browserDirectory": "chrome-158.0.8127.36",
+  "product": "Chrome/158.0.8127.36",
+  "revision": "@14d6f648e8cd7ad750a4044200ce94d3321be260",
+  "flags": [
+    "--no-sandbox",
+    "--ignore-certificate-errors",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--force-color-profile=srgb"
+  ],
+  "fonts": {
+    "instrument-sans-latin-500-normal.woff2": "9d3547da16d950d12a677c772a3ff9b69846e60e7dcd1b5efd540993f7286532",
+    "martian-mono-latin-400-normal.woff2": "bb677c9c5cf5b384b5e4a1fd86755a47e0cbafe6bc70a9ba458b5e13e1d7a5c0",
+    "martian-mono-latin-700-normal.woff2": "51d46132d1f75155b6dea2d8fc6221365cbdfb41b3eac52ebc17eda7c53c6575",
+    "syne-latin-800-normal.woff2": "1a340e84b78c7e1e7ed24306d682fdcd6dc8cc6cb52b158fbaf22c03f7f001c3"
+  },
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "cwebp": "1.6.0",
+  "webp": [
+    "-quiet",
+    "-q",
+    "76",
+    "-m",
+    "5",
+    "-exact"
+  ],
+  "libraries": {
+    "x264": {
+      "file": "lib/libx264.so",
+      "sha256": "c192b14e6cf60dc8b83c95601c17e86d0c21951ee8f40c4a0d03bf557507115e"
+    },
+    "webp": {
+      "file": "lib/libwebp.so",
+      "sha256": "e8bde9c733778c7f01678922db2d551f442f6bcb4f0fda7d2f43cafc0ec8d874"
+    }
+  },
+  "flight": {
+    "frames": 24,
+    "fps": 20,
+    "encoder": [
+      "-c:v",
+      "libx264",
+      "-threads",
+      "1",
+      "-preset",
+      "slow",
+      "-crf",
+      "27",
+      "-g",
+      "4",
+      "-keyint_min",
+      "4",
+      "-sc_threshold",
+      "0",
+      "-bf",
+      "0",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart"
+    ]
+  }
+}

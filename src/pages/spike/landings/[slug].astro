@@ -1,0 +1,18 @@
+---
+import Page from "../../../rig/Page.astro";
+import Words from "../../../rig/Words.astro";
+import { loadRig, rigData } from "../../../rig/content.ts";
+import { routeProps } from "../../../rig/page-props.ts";
+
+export async function getStaticPaths() {
+  const rig = await loadRig();
+  return rig.placeList.filter((e) => e.data.kind === "landing").map((e) => ({ params: { slug: e.id } }));
+}
+const rig = await loadRig();
+const { slug } = Astro.params;
+const props = routeProps(rig, "landing", slug);
+const data = await rigData(rig);
+---
+<Page {...props} dataHref={data.href}>
+  <Words rig={rig} type="landing" slug={slug} address={props.address} />
+</Page>

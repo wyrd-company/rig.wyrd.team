@@ -1,0 +1,33 @@
+{
+  "transition": {
+    "view": "cabins",
+    "anchor": "cab0:door",
+    "before": {
+      "k": "cab0:door",
+      "x": 432.3271539350053,
+      "y": 475.08923847943277,
+      "seen": "seen",
+      "under": "kaizen",
+      "visible": true,
+      "step": 10
+    },
+    "after": {
+      "k": "cab0:door",
+      "x": 416.8888952638373,
+      "y": 485.71769782757013,
+      "seen": "covered",
+      "under": "hull",
+      "visible": false,
+      "step": 12
+    }
+  },
+  "target": {
+    "x": 555.6572327244446,
+    "y": 370.35865259867506,
+    "seen": "seen",
+    "edge": null,
+    "pick": "tool:gh",
+    "slug": "gh"
+  },
+  "selected": "tool-gh"
+}

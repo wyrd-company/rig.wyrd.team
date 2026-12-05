@@ -1,0 +1,252 @@
+{
+  "limits": {
+    "first": 350000,
+    "further": 160000,
+    "climb": 1800000
+  },
+  "first": {
+    "bytes": 72163,
+    "items": [
+      {
+        "what": "page /",
+        "bytes": 1512
+      },
+      {
+        "what": "script/style rig.9zME8Og5.css",
+        "bytes": 2428
+      },
+      {
+        "what": "picture ground",
+        "bytes": 0
+      },
+      {
+        "what": "script/style Page.astro_astro_type_script_index_0_lang.CLbtu8BW.js",
+        "bytes": 944
+      },
+      {
+        "what": "picture ground",
+        "bytes": 47733
+      },
+      {
+        "what": "script/style the-rig.Byykt2Mh.js",
+        "bytes": 8499
+      },
+      {
+        "what": "data file",
+        "bytes": 9271
+      },
+      {
+        "what": "record ground",
+        "bytes": 1776
+      },
+      {
+        "what": "picture ground",
+        "bytes": 0
+      },
+      {
+        "what": "data file",
+        "bytes": 0
+      }
+    ]
+  },
+  "further": [
+    {
+      "address": "/levels/legs-and-keel/",
+      "bytes": 55952,
+      "items": [
+        {
+          "what": "record legs",
+          "bytes": 1770
+        },
+        {
+          "what": "picture legs",
+          "bytes": 52419
+        },
+        {
+          "what": "page /levels/legs-and-keel/",
+          "bytes": 1763
+        }
+      ]
+    },
+    {
+      "address": "/levels/cabins/",
+      "bytes": 96860,
+      "items": [
+        {
+          "what": "record cabins",
+          "bytes": 1807
+        },
+        {
+          "what": "picture cabins",
+          "bytes": 93307
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /levels/cabins/",
+          "bytes": 1746
+        }
+      ]
+    },
+    {
+      "address": "/levels/workbench/",
+      "bytes": 96366,
+      "items": [
+        {
+          "what": "record bench",
+          "bytes": 1832
+        },
+        {
+          "what": "picture bench",
+          "bytes": 92761
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /levels/workbench/",
+          "bytes": 1773
+        }
+      ]
+    },
+    {
+      "address": "/levels/rigging/",
+      "bytes": 80639,
+      "items": [
+        {
+          "what": "record mast",
+          "bytes": 1761
+        },
+        {
+          "what": "picture mast",
+          "bytes": 77139
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /levels/rigging/",
+          "bytes": 1739
+        }
+      ]
+    },
+    {
+      "address": "/landings/frame/",
+      "bytes": 93691,
+      "items": [
+        {
+          "what": "record Frame",
+          "bytes": 1781
+        },
+        {
+          "what": "picture Frame",
+          "bytes": 90277
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /landings/frame/",
+          "bytes": 1633
+        }
+      ]
+    },
+    {
+      "address": "/landings/own/",
+      "bytes": 78627,
+      "items": [
+        {
+          "what": "record Own",
+          "bytes": 1738
+        },
+        {
+          "what": "picture Own",
+          "bytes": 75241
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /landings/own/",
+          "bytes": 1648
+        }
+      ]
+    },
+    {
+      "address": "/landings/prove/",
+      "bytes": 91622,
+      "items": [
+        {
+          "what": "record Prove",
+          "bytes": 1823
+        },
+        {
+          "what": "picture Prove",
+          "bytes": 88123
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /landings/prove/",
+          "bytes": 1676
+        }
+      ]
+    },
+    {
+      "address": "/landings/review/",
+      "bytes": 97670,
+      "items": [
+        {
+          "what": "record Review",
+          "bytes": 1801
+        },
+        {
+          "what": "picture Review",
+          "bytes": 94189
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /landings/review/",
+          "bytes": 1680
+        }
+      ]
+    },
+    {
+      "address": "/landings/merge/",
+      "bytes": 79162,
+      "items": [
+        {
+          "what": "record Merge",
+          "bytes": 1822
+        },
+        {
+          "what": "picture Merge",
+          "bytes": 75719
+        },
+        {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
+          "what": "page /landings/merge/",
+          "bytes": 1621
+        }
+      ]
+    }
+  ],
+  "climb": {
+    "bytes": 842752,
+    "requests": 46
+  }
+}

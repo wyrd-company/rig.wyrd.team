@@ -1,0 +1,25 @@
+$schema: https://refinery.systems/ontology/risk
+slug: the-site-drifts-from-the-stack
+title: The site drifts from the stack
+description: >-
+  The Rig is true to a survey dated 2026-12-01 at fixed source revisions. The
+  stack changes weekly. A site that promises to show the stack as it is, and
+  shows it as it was, misleads the engineers it is for, and a model where
+  every part is hand-placed makes each correction expensive.
+categories:
+  - operational
+  - reputational
+likelihood: 5
+impact: 3
+response-strategy: mitigate
+response: >-
+  One parts list, `design/copy/copy.yml`, holds every part's name, level,
+  kind, words and source repository, and both the scene's labels and the
+  reading pages are generated from it. Every sentence in it names the passage
+  of the foundation notes it rests on, and `design/copy/check.mjs` fails when
+  a named note or heading no longer exists, when a limit is passed, or when a
+  wire's step has no plate. Every plate shows the survey date. Parts that
+  repeat (pods, cabins, tools, lanterns, legs) are placed by rule from that
+  list, so adding one is a line of data. A refresh re-runs the survey and
+  regenerates the list as one piece of work.
+status: open

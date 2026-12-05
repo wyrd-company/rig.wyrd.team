@@ -1,0 +1,89 @@
+{
+  "resources": [
+    {
+      "path": "/proof/",
+      "transferBytes": 3450
+    },
+    {
+      "path": "/proof/fonts/syne-latin-800-normal.woff2",
+      "transferBytes": 13984
+    },
+    {
+      "path": "/_astro/proof.BoLWsvlV.css",
+      "transferBytes": 3674
+    },
+    {
+      "path": "/proof/ground.webp",
+      "transferBytes": 73530
+    },
+    {
+      "path": "/_astro/Proof.astro_astro_type_script_index_0_lang.oLx6BaD8.js",
+      "transferBytes": 8181
+    },
+    {
+      "path": "/proof/fonts/instrument-sans-latin-500-normal.woff2",
+      "transferBytes": 17532
+    },
+    {
+      "path": "/proof/fonts/martian-mono-latin-700-normal.woff2",
+      "transferBytes": 10900
+    },
+    {
+      "path": "/proof/fonts/martian-mono-latin-400-normal.woff2",
+      "transferBytes": 10652
+    },
+    {
+      "path": "/_astro/machine.B96j0lq0.js",
+      "transferBytes": 170237
+    }
+  ],
+  "transferredBytes": 312140,
+  "first": {
+    "view": "legs",
+    "frame": {
+      "calls": 103,
+      "triangles": 81250,
+      "dpr": 1,
+      "width": 1440,
+      "height": 900
+    },
+    "geometry": {
+      "triangles": 3988,
+      "sourceMeshes": 237,
+      "motionBatches": 24
+    },
+    "method": "original"
+  },
+  "contour": {
+    "view": "legs",
+    "frame": {
+      "calls": 147,
+      "triangles": 151470,
+      "dpr": 1,
+      "width": 1440,
+      "height": 900
+    },
+    "geometry": {
+      "triangles": 3988,
+      "sourceMeshes": 237,
+      "motionBatches": 24
+    },
+    "method": "contour"
+  },
+  "restored": {
+    "view": "legs",
+    "frame": {
+      "calls": 103,
+      "triangles": 81250,
+      "dpr": 1,
+      "width": 1440,
+      "height": 900
+    },
+    "geometry": {
+      "triangles": 3988,
+      "sourceMeshes": 237,
+      "motionBatches": 24
+    },
+    "method": "original"
+  }
+}

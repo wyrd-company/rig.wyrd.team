@@ -1,0 +1,67 @@
+---
+// One layout for every Rig address: the frame, the words, and the Rig's
+// element, which upgrades when script runs. With script off this is the Read
+// surface: the frame with its markers, the words and their links.
+//
+// The site's pages give it `stills`: the picture `shotFor` gives in each set,
+// with its markers. The navigation spike's pages, under /spike, give it
+// `frame`, their stand-in picture, and keep their stand-in stages.
+import "./rig.css";
+import { BUILD } from "./build.ts";
+import { routesFor } from "./routes.ts";
+import type { Still } from "./site.ts";
+import Stills from "./Stills.astro";
+
+type Props = {
+  title: string;
+  description: string;
+  frame?: { src: string; width: number; height: number };
+  stills?: Still[];
+  frameAlt: string;
+  dataHref: string;
+  cannotDraw: string;
+};
+const { title, description, frame, stills, frameAlt, dataHref, cannotDraw } = Astro.props;
+const routes = routesFor(Astro.url.pathname);
+// The site shows its frames stage at every width; the spike keeps its own table.
+const host = stills ? "frames" : "spike";
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="rig-build" content={BUILD} />
+  </head>
+  <body class="rig-page">
+    <a class="skip" href="#main">Skip to the words</a>
+    <header class="bar">
+      <a class="wordmark" href={routes.addressOf({ ground: true })}>WYRD</a>
+      <span class="bar-title">The Rig</span>
+    </header>
+    <main id="main" class="page" tabindex="-1">
+      {stills ? (
+        <figure class="frame frame-still" data-frame>
+          <Stills stills={stills} alt={frameAlt} />
+        </figure>
+      ) : (
+        <figure class="frame" data-frame>
+          <img data-frame-img src={frame!.src} width={frame!.width} height={frame!.height} alt={frameAlt} />
+        </figure>
+      )}
+      <div class="read" data-read>
+        <slot />
+      </div>
+    </main>
+    <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw}></the-rig>
+    <script>
+      // The element's code is its own chunk, imported once the page has
+      // painted and the browser is idle, so it never delays the words.
+      const load = () => import("./the-rig.ts");
+      if ("requestIdleCallback" in window) requestIdleCallback(load, { timeout: 1500 });
+      else setTimeout(load, 200);
+    </script>
+  </body>
+</html>

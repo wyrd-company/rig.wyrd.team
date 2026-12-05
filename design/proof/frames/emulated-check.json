@@ -1,0 +1,109 @@
+{
+  "started": "2026-12-04T00:44:11.847Z",
+  "agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "decodes": [
+    {
+      "key": "cabins",
+      "width": 780,
+      "bytes": 93080,
+      "ms": 16.4
+    },
+    {
+      "key": "bench",
+      "width": 780,
+      "bytes": 92534,
+      "ms": 23.1
+    },
+    {
+      "key": "bench",
+      "width": 780,
+      "bytes": 92534,
+      "ms": 15
+    },
+    {
+      "key": "bench",
+      "width": 780,
+      "bytes": 92534,
+      "ms": 16.6
+    }
+  ],
+  "seeks": [
+    {
+      "target": 0.287,
+      "ms": 36.5,
+      "stalled": false
+    },
+    {
+      "target": 0.575,
+      "ms": 63,
+      "stalled": false
+    },
+    {
+      "target": 0.977,
+      "ms": 67.6,
+      "stalled": false
+    },
+    {
+      "target": 1.15,
+      "ms": 47.2,
+      "stalled": false
+    },
+    {
+      "target": 0.805,
+      "ms": 40,
+      "stalled": false
+    },
+    {
+      "target": 0.345,
+      "ms": 49.4,
+      "stalled": false
+    },
+    {
+      "target": 0,
+      "ms": 48.1,
+      "stalled": false
+    }
+  ],
+  "directions": {
+    "fade": [
+      "up the Rig",
+      "down the Rig"
+    ],
+    "clip": [
+      "up the Rig",
+      "down the Rig"
+    ]
+  },
+  "sheet": [
+    {
+      "gesture": "opened",
+      "depth": 0.43
+    },
+    {
+      "gesture": "button",
+      "depth": 0.77
+    }
+  ],
+  "orientations": [
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "phone"
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "mode": "reading"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mode": "phone"
+    }
+  ],
+  "viewport": [
+    390,
+    844
+  ],
+  "stallThresholdMs": 250
+}

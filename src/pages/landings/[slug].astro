@@ -1,0 +1,15 @@
+---
+import Page from "../../rig/Page.astro";
+import Words from "../../rig/Words.astro";
+import { loadSite, sitePage } from "../../rig/site-pages.ts";
+
+export async function getStaticPaths() {
+  const rig = await loadSite();
+  return rig.placeList.filter((e) => e.data.kind === "landing").map((e) => ({ params: { slug: e.id } }));
+}
+const { slug } = Astro.params;
+const { rig, address, page, stepStills } = await sitePage("landing", slug);
+---
+<Page {...page}>
+  <Words rig={rig} type="landing" slug={slug} address={address} stepStills={stepStills} />
+</Page>

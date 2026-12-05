@@ -1,0 +1,43 @@
+{
+  "build": "80c1758d8f64-dirty",
+  "files": 327,
+  "pages": 192,
+  "bytes": 6144476,
+  "links": 2437,
+  "anchors": 572,
+  "byKind": {
+    "html": 193,
+    "astro": 3,
+    "frames": 126,
+    "framesBytes": 5297588
+  },
+  "phoneSet": 2077808,
+  "linksOut": {
+    "sourcesPublic": [],
+    "shown": 0,
+    "addressesHeldOfNonPublic": 0
+  },
+  "largestPages": [
+    [
+      "notes/development/index.html",
+      4095
+    ],
+    [
+      "manifest/index.html",
+      4023
+    ],
+    [
+      "notes/tools/index.html",
+      3653
+    ],
+    [
+      "notes/workspaces/index.html",
+      2793
+    ],
+    [
+      "notes/skills/index.html",
+      2424
+    ]
+  ],
+  "failures": []
+}

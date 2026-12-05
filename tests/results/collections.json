@@ -1,0 +1,60 @@
+{
+  "astro": "6.4.8",
+  "collections": {
+    "interface": {
+      "entries": 1,
+      "ids": [
+        "site"
+      ]
+    },
+    "meta::meta": {
+      "entries": 3,
+      "ids": [
+        "astro-config-digest",
+        "astro-version",
+        "content-config-digest"
+      ]
+    },
+    "notes": {
+      "entries": 7,
+      "ids": [
+        "devcontainers",
+        "development",
+        "homelab",
+        "readme",
+        "skills",
+        "tools",
+        "workspaces"
+      ]
+    },
+    "parts": {
+      "entries": 173
+    },
+    "places": {
+      "entries": 9,
+      "ids": [
+        "cabins",
+        "frame",
+        "legs-and-keel",
+        "merge",
+        "own",
+        "prove",
+        "review",
+        "rigging",
+        "workbench"
+      ]
+    },
+    "wires": {
+      "entries": 6,
+      "ids": [
+        "credentials",
+        "events",
+        "ingress",
+        "model-exchanges",
+        "skills",
+        "telemetry"
+      ]
+    }
+  },
+  "notesRendered": true
+}
