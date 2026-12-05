@@ -39,6 +39,11 @@ if (options.help) {
 }
 
 const definitions = await sceneDefinitions();
+const partsList = readSceneParts();
+const cabinParts = [
+  CABIN,
+  ...Object.keys(partsList).filter(slug => partsList[slug].on === "cabin"),
+];
 // Read the scene's inventory as soon as it exists. On the initial legs
 // slice the site still owns the table of close views.
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
@@ -53,7 +58,7 @@ function shotPose(key, camera, set, subject) {
     pose.focus = definitions.routes.has(wire) ? { wire, step: null } : { parts: [] };
   } else if (key.startsWith("cabin-step-")) {
     pose.cabin = Number(key.slice("cabin-step-".length)) / CABIN_STEPS;
-    pose.focus = { parts: [CABIN] };
+    pose.focus = { parts: cabinParts };
   } else if (key === MANIFEST) {
     pose.apart = 1;
   } else if (subject) {
@@ -120,7 +125,7 @@ try {
     await symlink(resolve("src", dir), join(scratch, "src", dir));
   const pageAssets = join(scratch, "public/proof/render");
   await mkdir(pageAssets);
-  await writeFile(join(pageAssets, "parts.json"), JSON.stringify(readSceneParts()));
+  await writeFile(join(pageAssets, "parts.json"), JSON.stringify(partsList));
   // Share the installed packages, while keeping Astro and Vite's caches
   // private to this cold build (a development server may be running).
   await mkdir(join(scratch, "node_modules"));
