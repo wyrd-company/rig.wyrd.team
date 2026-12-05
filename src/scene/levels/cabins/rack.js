@@ -44,7 +44,20 @@ const bays = [
   [1, 2, 0, C.oxide], [1, 1, 0, C.bone], [1, 0, 0, C.teal], [0, 2, 0, C.slate],
   [0, 0, 0, C.mustard], [1, 2, 1, C.mustard], [1, 0, 1, C.bone2], [0, 2, 1, C.teal],
   [0, 1, 1, C.oxide], [0, 0, 1, C.bone], [1, 1, 2, C.slate], [1, 0, 2, C.oxide], [0, 2, 2, C.bone],
-];
+].map(([row, col, floor, paint], i) => ({
+  position: V((row ? 1 : -9) + (row ? 0.5 : -0.3) * (i % 3 - 1) * 0.6, 0.5 + floor * 3.9, (col - 1) * 4.4),
+  yaw: row ? 0 : Math.PI, paint,
+}));
+
+function onCar({ position, yaw }, x, y, z) {
+  return V(x, y, z).applyAxisAngle(V(0, 1, 0), yaw).add(position);
+}
+
+// Both the visible shell and its lantern-line socket read the same berth.
+export const bankFittings = {
+  ...Object.fromEntries(bays.map((bay, i) => ["roof-" + (i + 1), onCar(bay, 3.5, 3.46, 0)])),
+  balcony: onCar(bays[0], 4.25, 0.16, 0.9),
+};
 
 export function cabins({ frame }) {
   const skin = new Shape();
@@ -62,11 +75,11 @@ export function cabins({ frame }) {
   skin.closePath();
   const shape = new ExtrudeGeometry(skin, { depth: 3.3, bevelEnabled: false });
   shape.rotateX(-Math.PI / 2);
-  for (const [i, [row, col, floor, paint]] of bays.entries()) {
+  for (const [i, { position, yaw, paint }] of bays.entries()) {
     const car = new Mesh(shape, M(paint));
     frame.add(car);
-    car.position.set((row ? 1 : -9) + (row ? 0.5 : -0.3) * ((i % 3) - 1) * 0.6, 0.5 + floor * 3.9, (col - 1) * 4.4);
-    if (!row) car.rotation.y = Math.PI;
+    car.position.copy(position);
+    car.rotation.y = yaw;
     for (const y of [0.05, 3.35]) box(car, 7.2, 0.22, 3.8, C.dark, 0, y, 0);
     box(car, 0.15, 2.7, 3, C.dark, 3.53, 1.65, 0);
     glow(car, 1, 1.9, C.win, 3.62, 1.25, -0.6, Math.PI / 2);
@@ -79,6 +92,6 @@ export function cabins({ frame }) {
     roofDish(car, -2.6, 3.3, 1);
     box(car, 0.9, 0.4, 0.9, C.slate, 1.8, 3.6, -0.8);
     tag(car, "MENAGERIE", 1.54, 0.42, 2.4, 0.46, 1.94);
-    if ([0, 5, 8].includes(i)) figure(car, 4.25, 0.16, i === 5 ? -0.7 : 0.7, C.dark, i === 5 ? C.pale : C.teal);
+    if (i === 5 || i === 8) figure(car, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
   }
 }
