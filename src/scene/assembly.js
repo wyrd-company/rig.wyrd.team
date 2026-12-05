@@ -39,7 +39,8 @@ export function assemble(parts, defs) {
       const peers = siblings.get(JSON.stringify([parent, part.kind]));
       const frame = new Group(),
         joints = new Map();
-      const instance = { frame, joints, body, part, id, carrier };
+      const instance = { frame, joints, body, part, id, carrier,
+        primary: other => entries.has(other) ? build(other)[0] : null };
       (carrier?.frame ?? world).add(frame);
       let rule = defs.placements.get(slug) ?? defs.rules.get(part.kind);
       if ((parent && !carrier) || part.on_unknown)

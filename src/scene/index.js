@@ -11,6 +11,7 @@ const installers = import.meta.glob(
 );
 export const scene = definitions(installers);
 
+export { cabinPorts, cabinFittings, stepWaypoint } from "./routes.js";
 export { standing } from "./stage.js";
 export { fittingNames } from "./defaults.js";
 export { registry } from "./registry.js";

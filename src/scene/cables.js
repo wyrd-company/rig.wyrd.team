@@ -3,6 +3,7 @@ import { Line2 } from "three/addons/lines/Line2.js";
 import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { colors } from "../proof/tokens.js";
+import { inspectRoutes, stepWaypoint } from "./routes.js";
 import { location } from "./assembly.js";
 
 export function makeCables(model, defs) {
@@ -19,12 +20,13 @@ export function makeCables(model, defs) {
     }
     const name = wp.open ?? wp.ground;
     if (model.instances.has(name))
-      return location(model.instances.get(name)[0]);
+      return location(model.instances.get(name)[0], wp.fitting);
     const point = wp.through ?? defs.points.get(name);
     if (!point) throw Error("Missing named point " + (wp.open ?? wp.ground));
     return point.isVector3 ? point.clone() : new T.Vector3(...point);
   }
-  for (const [name, route] of defs.routes) {
+  const { ready } = inspectRoutes(defs, model.entries);
+  for (const [name, route] of ready) {
     const color = new T.Color(colors["wire-" + name]);
     const material = new LineMaterial({
       color,
@@ -47,8 +49,8 @@ export function makeCables(model, defs) {
     );
     pulse.renderOrder = 2;
     scene.add(pulse);
-    const ends = route.steps.map(([c, i], n) => {
-      const wp = cables[c].waypoints[i],
+    const ends = route.steps.map((_, n) => {
+      const wp = stepWaypoint(route, n + 1),
         id = model.ids.get(wp.at ?? wp.open ?? wp.ground);
       if (!id)
         throw Error("A wire step must stand at a named point or part: " + name);
@@ -155,6 +157,7 @@ export function makeCables(model, defs) {
     }
   }
   return {
+    ready,
     scene,
     pins,
     steps,

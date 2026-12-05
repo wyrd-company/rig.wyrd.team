@@ -50,7 +50,18 @@ The built-in row rules for landmark, structure, group, module, crate, key, hoist
 
 Each `also_on` adds an instance with the same picking index. The primary carrier answers first. A visible secondary takes precedence over a hidden primary. `where` and `fixAll` report CSS pixels through the same clear-area decoder as the frames stage.
 
-Use `defineRoute(name, { cables, steps, cabin })` to register a wire. Each step gives its zero-based cable and waypoint indices. The named step in `where("events/2")` and the cabin step number start at one. Fittings move with their bodies. `through` accepts a vector or a coordinate triple. `definePoint` supplies world coordinates for ground or open ends. Each cable has its own path, so a pulse can run along disconnected lengths without drawing a connection.
+Use `defineRoute(name, { cables, steps, cabin })` to register a wire. Number steps, cables and waypoints from one. For example, `steps: [[1, 2]]` puts the first step at the second waypoint of the first cable. `stepWaypoint(route, n)` reads that waypoint. A route waits until all of its parts, fittings and named ends are available. The stage draws the remaining routes and `check-rig` lists what the omitted wire needs. In strict mode an omitted wire fails the check. Fittings move with their bodies. `through` accepts a vector or a coordinate triple. `definePoint` supplies world coordinates for ground or open ends. Each cable has its own path, so a pulse can run along disconnected lengths without drawing a connection.
+
+The shared cabin contract in [routes.js](./routes.js) names each wire's step, fitting on `new-cabin`, and physical waypoint. The cabins installer spreads `...cabinFittings` into the opened cabin body's fittings. These are references to the actual fittings on its parts, so the named cabin port follows the same moving geometry. The wires installer uses `cabinPorts[wire].waypoint` and `cabinPorts[wire].step`. Step markers pick the physical part. For telemetry the cable leaves the separate `collector` outlet and terminates at the open end below the door.
+
+| Wire | Cabin step | Cabin fitting | Physical body and fitting |
+| --- | ---: | --- | --- |
+| ingress | 5 | caddy-door | caddy-door.in |
+| credentials | 4 | roots | wyrwood-roots.in |
+| events | 4 | roof-dish | trowel-dish.in |
+| model-exchanges | 1 | harness-out | group-agent-sessions.out |
+| telemetry | 3 | loose-end | telemetry-loose-end.out (open end) |
+| skills | 5 | lantern-in | group-agent-sessions.in |
 
 Use `defineView(name, { desk, phone })` to add a camera. Both sets declare an eye, target, field of view, minimum subject width and fractional focal point. A pose can name one view or interpolate between two by `{ from, to, t }`.
 

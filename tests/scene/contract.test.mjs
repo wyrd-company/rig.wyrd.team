@@ -11,6 +11,7 @@ import { KINDS } from "../../src/rig/kinds.ts";
 import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { cabinFittings, cabinPorts, inspectRoutes, stepWaypoint } from "../../src/scene/routes.js";
 import { fittingNames } from "../../src/scene/defaults.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { definitions, registry, unknownDefinitions } from "../../src/scene/registry.js";
@@ -54,10 +55,50 @@ test("events follows the five written steps through real fittings", async () => 
       point.at + "." + point.fitting,
     );
   assert.deepEqual(
-    route.steps.map(([c, i]) => route.cables[c][i].at),
+    route.steps.map((_, i) => stepWaypoint(route, i + 1).at),
     wires.events.steps.map((step) => step.at),
   );
-  assert.equal(route.steps[route.cabin - 1].join(), "0,8");
+  assert.deepEqual(stepWaypoint(route, route.cabin), cabinPorts.events.waypoint);
+});
+
+test("the six cabin fittings belong to the physical parts named by the written steps", async () => {
+  const wires = load(await readFile(new URL("src/content/rig/wires.yml", root), "utf8"));
+  assert.deepEqual(Object.keys(cabinPorts).sort(), Object.keys(wires).sort());
+  for (const [wire, { step, name, waypoint }] of Object.entries(cabinPorts)) {
+    const slug = wires[wire].steps[step - 1].at;
+    assert.deepEqual(cabinFittings[name], { at: slug, fitting: waypoint.fitting });
+    assert.ok(defs.defaults.get(parts[slug].kind).fittings[waypoint.fitting]);
+  }
+  const d = definitions([a => {
+    a.include(() => true);
+    a.defineBody("new-cabin", {
+      ...defs.defaults.get("structure"),
+      fittings: { ...defs.defaults.get("structure").fittings, ...cabinFittings },
+    });
+  }]);
+  const model = assemble({ "new-cabin": { kind: "structure" }, "trowel-dish": { kind: "module" } }, d);
+  const [cabin] = model.instances.get("new-cabin"), [dish] = model.instances.get("trowel-dish");
+  dish.frame.position.set(2, 4, 6);
+  assert.deepEqual(location(cabin, "roof-dish"), location(dish, "in"));
+});
+
+test("telemetry waits for every endpoint while events remains drawable", () => {
+  const telemetry = {
+    cables: [
+      [{ at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" }],
+      [{ at: "cabin", fitting: "collector" }, { open: "loose-end" }],
+    ],
+    steps: [[1, 1], [1, 2], [2, 2]], cabin: 3,
+  };
+  const routes = new Map(defs.routes).set("telemetry", telemetry);
+  const entries = registry(parts, defs);
+  const pending = inspectRoutes({ ...defs, routes }, entries);
+  assert.deepEqual([...pending.ready.keys()], ["events"]);
+  assert.deepEqual(pending.pending.get("telemetry"), ["cabin", "loose-end"]);
+  entries.set("cabin", { body: defs.defaults.get("structure") });
+  const complete = inspectRoutes({ ...defs, routes, points: new Map([["loose-end", [2, 1, 0]]]) }, entries);
+  assert.equal(complete.ready.get("telemetry"), telemetry);
+  assert.equal(complete.pending.size, 0);
 });
 
 test("on and also_on choose the frames; both copies write one slug's index", () => {
@@ -143,8 +184,7 @@ test("surveyed events fittings and cable bends keep their positions when carrier
     close(read(after, p), read(before, p));
     assert.ok(after.instances.get(p.at)[0].carrier);
   }
-  const [cable, point] = route.steps[2];
-  close(read(after, route.cables[cable][point]), new Vector3(4, 20, -8.8));
+  close(read(after, stepWaypoint(route, 3)), new Vector3(4, 20, -8.8));
 });
 
 test("an explicit definition with a typo survives the strict check's comparison", () => {

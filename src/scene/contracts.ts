@@ -39,7 +39,7 @@ export type BuildContext = {
 export type Body = {
   // A body-local point, or the origin of a joint registered during build.
   anchor: Vector3 | string;
-  fittings: Record<string, Vector3 | string>;
+  fittings: Record<string, Vector3 | string | { at: string; fitting: string }>;
   build(ctx: BuildContext): Object3D[] | void;
   shadow?(ctx: BuildContext): Object3D[] | void;
 };
@@ -50,6 +50,7 @@ export type Instance = {
   frame: Object3D;
   joints: Map<string, Object3D>;
   carrier: Instance | null;
+  primary(slug: string): Instance | null;
 };
 export type Placement = (ctx: {
   frame: Object3D;
@@ -63,9 +64,10 @@ export type Waypoint =
   | { at: string; fitting: string; offset?: [number, number, number] }
   | { through: Vector3 | [number, number, number] }
   | { ground: string }
-  | { open: string };
+  | { open: string; fitting?: string };
 export type Route = {
   cables: Waypoint[][];
+  // Cable and waypoint numbers, step numbers and cabin all start at one.
   steps: [number, number][];
   cabin: number;
 };

@@ -60,8 +60,9 @@ export function createStage(canvas, parts, defs) {
   function focusParts(focus) {
     if (!focus) return [];
     if (focus.wire) {
-      const route = defs.routes.get(focus.wire);
-      if (!route) throw Error("Unknown wire " + focus.wire);
+      if (!defs.routes.has(focus.wire)) throw Error("Unknown wire " + focus.wire);
+      const route = cables.ready.get(focus.wire);
+      if (!route) return [];
       return route.cables
         .flat()
         .map((p) => p.at)
