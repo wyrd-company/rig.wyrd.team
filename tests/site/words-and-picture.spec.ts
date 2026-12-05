@@ -249,6 +249,48 @@ test("a step on a wire fills its marker on the same picture, with no veil", asyn
   await expect(page.locator(`#marker-step-${n}`)).toHaveAttribute("href", `/wires/events/#step-${n}`);
 });
 
+test("a wire revisited from another wire: its step markers link to its own steps and name its own parts", async ({ page }) => {
+  await withFittings(page, "events", "wire-events");
+  await withFittings(page, "model-exchanges", "wire-model-exchanges");
+  /** Follows a link from wire to wire, as any link on the page is followed. */
+  const follow = async (href: string) => {
+    await page.evaluate((href) => {
+      document.querySelector("#test-follow")?.remove();
+      const a = document.createElement("a");
+      a.href = href;
+      a.id = "test-follow";
+      a.textContent = href;
+      document.querySelector("[data-read]")!.append(a);
+    }, href);
+    await page.locator("#test-follow").click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+  };
+  /** The step markers shown, and what each should be from the data file. */
+  const check = async (wire: string) => {
+    await settledOn(page, `wire-${wire}`);
+    await expect(page.locator(".callouts .step-marker")).toHaveCount(5);
+    const { shown, want } = await page.evaluate(async (wire) => {
+      const el = document.querySelector<HTMLElement>("the-rig")!;
+      const data = await (await fetch(el.dataset.rig!)).json();
+      const shown = [...document.querySelectorAll<HTMLAnchorElement>(".callouts .step-marker")].map((a) => [a.dataset.mark, a.getAttribute("href"), a.getAttribute("aria-label"), a.textContent]);
+      const want = (data.wires[wire].steps as string[]).map((slug, i) => [`${wire}/${i + 1}`, `/wires/${wire}/#step-${i + 1}`, `Step ${i + 1}: ${slug === "visitor" ? "Visitor" : data.parts[slug].name}`, String(i + 1)]);
+      return { shown, want };
+    }, wire);
+    expect(shown, wire).toEqual(want);
+  };
+  await page.goto("/wires/events/");
+  await ready(page);
+  await check("events");
+  await follow("/wires/model-exchanges/");
+  await check("model-exchanges");
+  // Back to Events: its picture is already decoded, so it is swapped in at
+  // once under the markers Model Exchanges left.
+  const before = (await stage(page))!.log.length;
+  await follow("/wires/events/");
+  await check("events");
+  expect((await stage(page))!.log.slice(before)).toEqual(["wire-events"]);
+});
+
 test("a step of the cabin changes the picture: veiled, then the step's own", async ({ page }) => {
   await page.goto(PART);
   await ready(page);

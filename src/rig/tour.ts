@@ -208,14 +208,18 @@ export class Tour {
       let el: HTMLElement;
       if (step) {
         const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
+        // A step's marker keeps its element from one layout to the next, so
+        // focus on it survives; a cached picture of another wire can be
+        // swapped in under it, so its link and name are set every time.
         el = tag(`marker-step-${step.n}`, () => {
           const a = document.createElement("a");
           a.className = "marker step-marker";
-          a.href = href;
-          a.textContent = String(step.n);
-          a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
           return a;
         });
+        const a = el as HTMLAnchorElement;
+        if (a.getAttribute("href") !== href) a.href = href;
+        a.textContent = String(step.n);
+        a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
       } else {
         el = tag(`marker-${name}`, () => {
