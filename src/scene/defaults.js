@@ -6,7 +6,7 @@ import { buildPodHousing } from "../proof/leg.js";
 const v = (x, y, z) => new Vector3(x, y, z);
 
 // The vocabulary shared by bodies, placement rules and route authors. All
-// coordinates below are relative to the body's base, in metres (+Y up).
+// coordinates below are relative to the placement origin, in metres (+Y up).
 export const fittingNames = {
   leg: ["hip", "thigh", "knee", "foot"],
   pod: ["in", "out"],

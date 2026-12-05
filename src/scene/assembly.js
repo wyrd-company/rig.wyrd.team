@@ -1,4 +1,5 @@
-import { Group } from "three";
+import { Group, Vector3 } from "three";
+import { location } from "./fittings.js";
 import { C } from "../proof/primitives.js";
 import { markPlate } from "../proof/engraving.js";
 import { registry } from "./registry.js";
@@ -14,6 +15,7 @@ export function assemble(parts, defs) {
   const motion = new Map(),
     shadows = new Map(),
     poseBodies = [];
+  const spans = [];
   const names = [null, ...entries.keys()];
   for (const name of defs.points.keys())
     if (!entries.has(name)) names.push(name);
@@ -81,6 +83,10 @@ export function assemble(parts, defs) {
           joints.set(name, pin);
           motion.set(node, instance);
         },
+        span(name, node, from, to) {
+          ctx.joint(name, node);
+          spans.push({ node, from, to });
+        },
         onPose(apply) {
           poseBodies.push(apply);
         },
@@ -101,6 +107,7 @@ export function assemble(parts, defs) {
   }
   for (const slug of entries.keys()) build(slug);
 
+  const zAxis = new Vector3(0, 0, 1);
   function pose(value) {
     for (const apply of poseBodies) apply(value);
     // Separate levels once at their boundary, including across carriers.
@@ -108,6 +115,19 @@ export function assemble(parts, defs) {
       const target = lift.parent.getWorldPosition(lift.position);
       target.y += rise * value.apart;
       lift.parent.worldToLocal(target);
+    }
+    // Fitted geometry reads the finished pose, including other parts' joints.
+    for (const { node, from, to } of spans) {
+      const a = instances.get(from.at)?.[0], b = instances.get(to.at)?.[0];
+      node.visible = Boolean(a && b);
+      if (!node.visible) continue;
+      const start = node.parent.worldToLocal(location(a, from.fitting));
+      const end = node.parent.worldToLocal(location(b, to.fitting));
+      node.position.copy(start).lerp(end, 0.5);
+      const direction = end.sub(start);
+      node.scale.z = direction.length();
+      node.visible = node.scale.z > 0;
+      if (node.visible) node.quaternion.setFromUnitVectors(zAxis, direction.normalize());
     }
     world.updateMatrixWorld(true);
   }

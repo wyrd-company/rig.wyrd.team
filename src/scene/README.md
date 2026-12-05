@@ -20,7 +20,9 @@ const record = stage.fixAll();
 stage.dispose();
 ```
 
-A body's origin is the point its placement puts on its carrier, with +Y up and distances in metres. The leg starts at the hip and the trunk starts in the plane of its ring. A vector anchor or fitting is always body-local. A string instead reads the origin of the named joint. For a fitting on a moving arm, declare `fittings: { mount: "arm-tip" }` and call `joint("arm-tip", arm, localOffset)` during build. Omit the offset when the joint is already at the tip. A vector never acquires a second offset from a joint of the same name. A body can supply a simpler `shadow(ctx)` in its own frame. Without one, the shadow pass projects its paint geometry. For moving assemblies, register an `onPose` callback that sets the joints directly from the pose.
+A body's origin is the point its placement puts on its carrier, with +Y up and distances in metres. The leg starts at the hip and the trunk starts in the plane of its ring. A vector anchor or fitting is always body-local. A string instead reads the origin of the named joint. For a fitting on a moving arm, declare `fittings: { mount: "arm-tip" }` and call `joint("arm-tip", arm, localOffset)` during build. Omit the offset when the joint is already at the tip. A vector never acquires a second offset from a joint of the same name. A body can supply a simpler `shadow(ctx)` in its own frame. Without one, the shadow pass projects its paint geometry. For moving assemblies, register an `onPose` callback that sets the joints from the supplied pose alone. A cold render and a return to that pose must agree.
+
+To connect independent parts, add a unit-length mesh extending from −0.5 to +0.5 on its local Z axis to the body. Call `span("feed", mesh, {at: "horizon-registry", fitting: "line"}, {at: "new-cabin", fitting: "feed"})`. The stage moves its ends after the rigid bodies have taken their pose. Its midpoint is the joint named `feed`, suitable for the body's anchor. The paint, contour and picking passes all see the owning part's geometry. Build a bent line from several segments between posed fittings. A segment with a missing endpoint stays hidden.
 
 ## Register a level
 
@@ -68,3 +70,12 @@ Use `defineView(name, { desk, phone })` to add a camera. Both sets declare an ey
 ## Verify a slice
 
 Run `pnpm test:scene` and `node scripts/check-rig.mjs`. Add `--strict` to the latter to require the whole parts list. With the checkout’s Astro development server running, `node tests/scene/render.mjs <origin> <output-directory>` draws the desk and phone views, reads back their indices, and captures the new pod from the fixture. Set `CHROME` to select a Chromium executable.
+
+Add a `*.browser.mjs` file anywhere inside your level folder. The runner discovers it and opens a fresh scene before calling its default export. `parts` is the parts list keyed by slug. `draw(pose, width, height)` returns the fixes, each corresponding `where()` and the slug picked at that pixel. `expectPick(result, slug)` requires a visible anchor and an exact slug match. Use multiple poses when a single view covers parts, and `capture(name, pose, width, height)` to save a picture and its fixes. For example, a level author can check the slugs expected in a close view:
+
+```js
+export default async function verify({ draw, expectPick }) {
+  const result = await draw({ camera: "leg02", set: "desk", focus: { parts: ["leg-02-worker"] } }, 960, 600);
+  expectPick(result, "trowel-pod");
+}
+```

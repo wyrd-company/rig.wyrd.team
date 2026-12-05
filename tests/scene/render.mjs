@@ -1,7 +1,7 @@
 // Run against the checkout's Astro dev server. An optional output directory
 // receives the same frames and fixes used by the assertions.
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSceneParts } from "../../src/scene/parts.node.js";
@@ -82,14 +82,7 @@ try {
     }
     return result;
   }
-  await open();
-  const close = {
-    camera: "leg02",
-    set: "desk",
-    focus: { parts: ["leg-02-worker"] },
-  };
-  const baseline = await capture("leg02", close, 1920, 1200);
-  assert.equal(baseline.fixes["fixture-pod"], undefined);
+  await open("?telemetry");
   for (const set of ["desk", "phone"]) {
     const [w, h] = set === "desk" ? [960, 600] : [390, 844];
     const legs = await capture(
@@ -125,29 +118,36 @@ try {
     }
     assert.equal(events.fixes["events/2"].seen, "seen");
   }
-  await open("?pod");
-  const added = await capture("added-pod", close, 960, 600);
-  assert.equal(added.fixes["fixture-pod"]?.seen, "seen");
-  assert.equal(added.read["fixture-pod"].picked, "fixture-pod");
-  assert.notDeepEqual(added.fixes["fixture-pod"], added.fixes.nats);
-  const flight = await draw(
-    {
-      ...close,
-      camera: { from: "leg02", to: "legs", t: 0.5 },
-      stride: 0.4,
-      apart: 1,
-    },
-    960,
-    600,
-  );
-  assert.notDeepEqual(flight.fixes["fixture-pod"], added.fixes["fixture-pod"]);
-  const repeated = await draw(close, 960, 600);
-  assert.deepEqual(repeated.fixes, added.fixes);
+  const waiting = await draw({ camera: "events", focus: { wire: "telemetry", step: 1 } }, 960, 600);
+  assert.ok(waiting.stats.lines > 0);
+  assert.equal(waiting.fixes["telemetry/1"], undefined);
+
+  function expectPick(result, slug) {
+    assert.equal(result.read[slug]?.where.seen, "seen", slug);
+    assert.equal(result.read[slug].picked, slug, slug);
+  }
+
+  await open("?line");
+  const linePose = { camera: "line", focus: { parts: ["registry-line"] } };
+  const closed = await capture("registry-line-closed", linePose, 960, 600);
+  const opened = await capture("registry-line-open", { ...linePose, cabin: 1 }, 960, 600);
+  for (const result of [closed, opened]) expectPick(result, "registry-line");
+  assert.ok(opened.fixes["registry-line"].y < closed.fixes["registry-line"].y);
+  assert.deepEqual(opened.fixes["horizon-registry"], closed.fixes["horizon-registry"]);
+  assert.deepEqual((await draw(linePose, 960, 600)).fixes, closed.fixes);
+  await open("?line&no-light");
+  assert.equal((await draw(linePose, 960, 600)).fixes["registry-line"], undefined);
+
+  const levels = new URL("../../src/scene/levels/", import.meta.url);
+  const files = (await readdir(levels, { recursive: true })).filter(f => f.endsWith(".browser.mjs")).sort();
+  for (const file of files) {
+    await open();
+    const { default: verify } = await import(new URL(file, levels));
+    await verify({ parts: readSceneParts(), open, capture, draw, expectPick });
+    console.log("Passed " + file);
+  }
   assert.deepEqual(errors, []);
-  console.log(
-    "Desk and phone legs and events, five indexed steps, deterministic poses and a new pod picked by its slug.",
-    added.gpu,
-  );
+  console.log("Both events views, the pending telemetry route and the pickable registry line passed.");
 } finally {
   await browser.close();
 }

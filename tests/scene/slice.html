@@ -5,10 +5,24 @@
 <style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style>
 <canvas></canvas>
 <script type="module">
-  import { createScene } from "../../src/scene/index.js";
+  import { createScene, scene } from "../../src/scene/index.js";
+  import { registryLineFixture } from "./registry-line.js";
   await Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(f => document.fonts.load(f)));
   const list = await (await fetch("./parts.json")).json();
   if (new URL(location.href).searchParams.has("pod"))
     list["fixture-pod"] = { level: "01", kind: "pod", name: "Fixture pod", on: "leg-02-worker" };
-  window.stage = createScene(document.querySelector("canvas"), list);
+  const query = new URL(location.href).searchParams;
+  let defs = scene;
+  if (query.has("line")) defs = registryLineFixture;
+  if (query.has("no-light")) delete list["horizon-registry"];
+  if (query.has("telemetry")) {
+    const routes = new Map(scene.routes);
+    routes.set("telemetry", {
+      cables: [[{ at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" }],
+               [{ at: "cabin", fitting: "collector" }, { open: "loose-end" }]],
+      steps: [[1, 1], [1, 2], [2, 2]], cabin: 3,
+    });
+    defs = { ...scene, routes };
+  }
+  window.stage = createScene(document.querySelector("canvas"), list, defs);
 </script>

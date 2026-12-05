@@ -135,7 +135,7 @@ export function makeBatches(model) {
     if (lines.start.length)
       attach(makeStrokeGeometry(lines, geometry.boundingSphere), root, strokes);
     if (model.shadows.has(model.motion.get(root).frame))
-      shadowSelection.push({ mesh, shadowOnly: false });
+      shadowSelection.push({ mesh, root, shadowOnly: false });
   }
   for (const [frame, proxy] of model.shadows) {
     proxy.updateMatrixWorld(true);
@@ -149,7 +149,7 @@ export function makeBatches(model) {
     if (pieces.length) {
       const mesh = attach(mergeGeometries(pieces), frame, objects);
       mesh.visible = false;
-      shadowSelection.push({ mesh, shadowOnly: true });
+      shadowSelection.push({ mesh, root: frame, shadowOnly: true });
     }
   }
   const width = Math.max(256, 2 ** Math.ceil(Math.log2(model.names.length)));
@@ -163,14 +163,15 @@ export function makeBatches(model) {
     index: { names, contains: () => false },
     sync() {
       for (const [mesh, root] of mounts) {
+        mesh.visible = root.visible;
         mesh.matrix.copy(root.matrixWorld);
         mesh.matrixWorldNeedsUpdate = true;
       }
     },
     // Three calls this before it culls and submits the scene for each pass.
     selectShadowMeshes() {
-      for (const { mesh, shadowOnly } of shadowSelection)
-        mesh.visible = mesh.material.uniforms.shadow.value === shadowOnly;
+      for (const { mesh, root, shadowOnly } of shadowSelection)
+        mesh.visible = root.visible && mesh.material.uniforms.shadow.value === shadowOnly;
     },
   };
 }

@@ -123,6 +123,8 @@ export function createStage(canvas, parts, defs) {
     }
     let first = null;
     for (const instance of model.instances.get(name) ?? []) {
+      const joint = instance.joints.get(instance.body.anchor);
+      if (joint && !joint.visible) continue;
       const reading = fix(location(instance), (id) => model.contains(name, id));
       if (reading?.seen === "seen") return reading;
       first ??= reading;

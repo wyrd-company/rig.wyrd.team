@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { Group, Vector3 } from "three";
 import { load } from "js-yaml";
+import { registryLineFixture } from "./registry-line.js";
 import { KINDS } from "../../src/rig/kinds.ts";
 import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
@@ -152,6 +153,21 @@ test("registered builders can anchor and wire a moving joint", () => {
   assert.deepEqual(location(part, "mount").toArray(), [1, 0.6, 0]);
   assert.deepEqual(location(part), location(part, "mount"));
   assert.deepEqual(location(part, "fixed").toArray(), [0, 10, 0]);
+});
+
+test("the registry line spans the independent light and moving roof in each pose", () => {
+  const model = assemble(parts, registryLineFixture);
+  const [line] = model.instances.get("registry-line");
+  const [roof] = model.instances.get("new-cabin");
+  const [light] = model.instances.get("horizon-registry");
+  const feed = line.joints.get("feed");
+  const end = z => feed.localToWorld(new Vector3(0, 0, z));
+  for (const cabin of [0, 1, 0]) {
+    model.pose({ cabin, apart: cabin / 2 });
+    assert.ok(end(-0.5).distanceTo(location(light, "line")) < 1e-10);
+    assert.ok(end(0.5).distanceTo(location(roof, "feed")) < 1e-10);
+    assert.equal(model.motion.get(feed).id, line.id);
+  }
 });
 
 test("a missing carrier fitting names the child, carrier and fitting", () => {
