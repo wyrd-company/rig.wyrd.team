@@ -81,7 +81,7 @@ const stations = {
 function glass({ frame }) {
   cyl(frame, 0.22, 0.28, 0.54, 8, C.win, 0, -0.27, 0).material = Bm(C.win);
 }
-export default function install({ include, defineBody, placePart, defineDefault, definePlacement }) {
+export default function install({ defineBody, placePart, defineDefault, definePlacement }) {
   const structures = {
     "lantern-lines": [lines(), ({ frame, carrier, part }) => {
       mountAt(frame, carrier, "out", part.slug);
@@ -89,7 +89,6 @@ export default function install({ include, defineBody, placePart, defineDefault,
     "workspace-overlay": rings(40.5),
     "project-overlays": rings(36.7),
   };
-  include(p => p.level === "04" && (p.kind === "lantern" || Object.hasOwn(structures, p.slug)));
   for (const [slug, [body, rule]] of Object.entries(structures)) {
     defineBody(slug, body);
     placePart(slug, rule);

@@ -102,7 +102,7 @@ export default function install({ include, defineBody, defineDefault, definePlac
     cyl(frame, 0.38, 0.02, 1, 12, C.brass, 0, -plumbDrop, 0);
   }, V(0, -plumbDrop + 0.22, 0)), offset(rail.x + 0.22, rail.y, rail.z)];
 
-  include(p => p.level === "04" && (Object.hasOwn(structures, p.slug) || p.kind === "landing" || p.kind === "pennant"));
+  include(p => p.level === "04");
   for (const [slug, [body, rule]] of Object.entries(structures)) {
     defineBody(slug, body);
     placePart(slug, rule);
