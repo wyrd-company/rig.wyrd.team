@@ -1,5 +1,5 @@
 {
-  "bytes": 147633,
+  "bytes": 147642,
   "items": [
     {
       "what": "record cabins",
@@ -10,8 +10,12 @@
       "bytes": 93307
     },
     {
+      "what": "data file",
+      "bytes": 0
+    },
+    {
       "what": "page /parts/xolotl/",
-      "bytes": 2024
+      "bytes": 2033
     },
     {
       "what": "record part-xolotl",
@@ -20,6 +24,10 @@
     {
       "what": "picture part-xolotl",
       "bytes": 48719
+    },
+    {
+      "what": "data file",
+      "bytes": 0
     }
   ]
 }
