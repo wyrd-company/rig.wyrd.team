@@ -16,7 +16,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "collections": "node scripts/copy-to-collections.mjs",
-    "test": "playwright test --config tests/site.config.ts",
+    "test:scene": "node --test tests/scene/contract.test.mjs",
+    "test": "pnpm test:scene && playwright test --config tests/site.config.ts",
     "test:spike": "playwright test --config tests/playwright.config.ts"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
+    "@types/three": "0.187.0",
     "js-yaml": "^4.3.0",
     "puppeteer-core": "26.0.0"
   }

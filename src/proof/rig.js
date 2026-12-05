@@ -1,199 +1,14 @@
 // The Rig — procedural model. All geometry is built here.
 import * as THREE from "three";
 
-export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+import { V, C, M, Bm, WIRE, add, box, cyl, sph, glow, beam, plate, put, figure } from "./primitives.js";
+export { V, C, M, Bm, WIRE, box, cyl, sph, glow, beam, plate, figure } from "./primitives.js";
+import { legDefs, buildLeg, poseLeg, buildPodHousing, mountPod } from "./leg.js";
 
 import { otherRacks, tag, cabinet } from "./catalog.js";
+import { outline, buildTrunk, roofDish } from "./fittings.js";
 import { colors } from "./tokens.js";
 import { buildHead, buildMast, buildRack, finishRig } from "./finish.js";
-
-export const C = Object.fromEntries(
-  Object.entries({
-    bone: "rig-bone",
-    bone2: "rig-bone-shade",
-    oxide: "rig-oxide",
-    oxideD: "rig-oxide-deep",
-    mustard: "rig-mustard",
-    teal: "rig-teal",
-    tealD: "rig-teal-deep",
-    slate: "rig-slate",
-    dark: "rig-iron",
-    brass: "rig-brass",
-    wood: "rig-wood",
-    leaf: "rig-leaf",
-    leaf2: "rig-leaf-light",
-    night: "rig-obsidian",
-    pale: "surface",
-    rope: "primary",
-    win: "rig-window",
-    sand: "sky-dusk-ground",
-  }).map(([k, token]) => [k, colors[token]]),
-);
-export const WIRE = Object.fromEntries(
-  [
-    "ingress",
-    "credentials",
-    "events",
-    "model-exchanges",
-    "telemetry",
-    "skills",
-  ].map((key) => [key, colors["wire-" + key]]),
-);
-const grad = new THREE.DataTexture(
-  new Uint8Array([105, 105, 105, 255, 178, 178, 178, 255, 255, 255, 255, 255]),
-  3,
-  1,
-  THREE.RGBAFormat,
-);
-grad.minFilter = grad.magFilter = THREE.NearestFilter;
-grad.needsUpdate = true;
-
-const mats = new Map();
-export function M(color) {
-  if (!mats.has(color))
-    mats.set(color, new THREE.MeshToonMaterial({ color, gradientMap: grad }));
-  return mats.get(color);
-}
-const bmats = new Map();
-export function Bm(color) {
-  if (!bmats.has(color))
-    bmats.set(color, new THREE.MeshBasicMaterial({ color, fog: false }));
-  return bmats.get(color);
-}
-
-function add(parent, mesh, x = 0, y = 0, z = 0) {
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-export function box(parent, w, h, d, color, x, y, z) {
-  return add(
-    parent,
-    new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(color)),
-    x,
-    y,
-    z,
-  );
-}
-export function cyl(parent, rt, rb, h, seg, color, x, y, z) {
-  return add(
-    parent,
-    new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), M(color)),
-    x,
-    y,
-    z,
-  );
-}
-export function sph(parent, r, color, x, y, z, det = 1) {
-  return add(
-    parent,
-    new THREE.Mesh(new THREE.IcosahedronGeometry(r, det), M(color)),
-    x,
-    y,
-    z,
-  );
-}
-export function glow(parent, w, h, color, x, y, z, ry = 0) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Bm(color));
-  m.position.set(x, y, z);
-  m.rotation.y = ry;
-  parent.add(m);
-  m.userData.emissive = true;
-  return m;
-}
-export function beam(parent, a, b, w, d, color) {
-  const len = a.distanceTo(b);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, len), M(color));
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  const mm = new THREE.Matrix4().lookAt(b, a, V(0, 1, 0));
-  m.quaternion.setFromRotationMatrix(mm);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-
-// painted plates -----------------------------------------------------------
-export function plate(
-  text,
-  w,
-  h,
-  {
-    bg = colors["rig-bone"],
-    fg = colors["rig-iron"],
-    font = "800 100px Syne",
-    pad = 0.14,
-    border = 0,
-  } = {},
-) {
-  const pxh = 96,
-    pxw = Math.min(512, Math.round((pxh * w) / h));
-  const cv = document.createElement("canvas");
-  cv.width = pxw;
-  cv.height = pxh;
-  const g = cv.getContext("2d");
-  g.fillStyle = bg;
-  g.fillRect(0, 0, pxw, pxh);
-  if (border) {
-    g.strokeStyle = fg;
-    g.lineWidth = border;
-    g.strokeRect(border, border, pxw - 2 * border, pxh - 2 * border);
-  }
-  g.fillStyle = fg;
-  g.font = font;
-  g.textBaseline = "middle";
-  g.textAlign = "center";
-  const lines = text.split("\n");
-  let size = (pxh * (1 - 2 * pad)) / lines.length;
-  g.font = font.replace(/\d+px/, size + "px");
-  let maxw = Math.max(...lines.map((l) => g.measureText(l).width));
-  if (maxw > pxw * (1 - pad)) {
-    size *= (pxw * (1 - pad)) / maxw;
-    g.font = font.replace(/\d+px/, size + "px");
-  }
-  lines.forEach((l, i) =>
-    g.fillText(
-      l,
-      pxw / 2,
-      pxh / 2 + (i - (lines.length - 1) / 2) * size * 1.05 + size * 0.04,
-    ),
-  );
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshToonMaterial({
-      map: tex,
-      gradientMap: grad,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-  );
-  m.receiveShadow = true;
-  m.userData.plate = true;
-  return m;
-}
-function put(parent, m, x, y, z, ry = 0, rx = 0) {
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, 0);
-  parent.add(m);
-  return m;
-}
-
-// figures --------------------------------------------------------------------
-export function figure(parent, x, y, z, color = C.dark, head = C.pale, s = 1) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.scale.setScalar(s);
-  parent.add(g);
-  cyl(g, 0.22, 0.3, 1.1, 6, color, 0, 0.55, 0);
-  sph(g, 0.22, head, 0, 1.3, 0, 1);
-  return g;
-}
 
 // ---------------------------------------------------------------------------
 export function buildRig(scene) {
@@ -215,15 +30,6 @@ export function buildRig(scene) {
   };
 
   // ---------- chassis
-  const outline = [
-    [17, 0],
-    [12, 6.2],
-    [-8, 8],
-    [-14.5, 5],
-    [-14.5, -5],
-    [-8, -8],
-    [12, -6.2],
-  ];
   const shape = new THREE.Shape(
     outline.map(([x, z]) => new THREE.Vector2(x, z)),
   );
@@ -321,229 +127,14 @@ export function buildRig(scene) {
   anchor("vaultFace", vault, 0, 0, 3.6);
 
   // ---------- NATS trunk (ring conduit)
-  const ringPts = outline.map(([x, z]) => V(x * 1.07, 19.9, z * 1.13));
-  const ringCurve = new THREE.CatmullRomCurve3(
-    ringPts,
-    true,
-    "catmullrom",
-    0.15,
-  );
-  const trunk = add(
-    body,
-    new THREE.Mesh(
-      new THREE.TubeGeometry(ringCurve, 160, 0.5, 8, true),
-      M(C.slate),
-    ),
-  );
+  const { trunk, ringCurve } = buildTrunk(body);
   part("natsTrunk", trunk);
   R.ringCurve = ringCurve;
-  for (let i = 0; i < 28; i++) {
-    const t = i / 28,
-      p = ringCurve.getPointAt(t),
-      tg = ringCurve.getTangentAt(t);
-    const c = cyl(
-      body,
-      0.62,
-      0.62,
-      0.35,
-      8,
-      i % 4 === 0 ? C.oxide : C.dark,
-      p.x,
-      p.y,
-      p.z,
-    );
-    c.quaternion.setFromUnitVectors(V(0, 1, 0), tg);
-  }
 
   // ---------- legs
-  const L1 = 14.5,
-    L2 = 27;
-  const legDefs = [
-    { id: "infra", n: "01", name: "CORE", th: 42, col: C.oxide, fr: 34.5 },
-    {
-      id: "worker",
-      n: "02",
-      name: "SHARED",
-      th: -42,
-      col: C.mustard,
-      fr: 34.5,
-    },
-    {
-      id: "postgres",
-      n: "03",
-      name: "DATA",
-      th: -112,
-      col: C.teal,
-      fr: 33.5,
-    },
-    {
-      id: "menagerie",
-      n: "04",
-      name: "PROVISION",
-      th: 180,
-      col: C.oxide,
-      fr: 35,
-    },
-    {
-      id: "workstation",
-      n: "05",
-      name: "WORKSTATION",
-      th: 112,
-      col: C.bone2,
-      fr: 32.5,
-      thin: true,
-    },
-  ];
   legDefs.forEach((d, i) => {
-    const th = (d.th * Math.PI) / 180,
-      cx = Math.cos(th),
-      sz = Math.sin(th);
-    const s = d.thin ? 0.78 : 1;
-    const leg = {
-      def: d,
-      hipLocal: V(cx * 15.6, 20.5, sz * 9.4),
-      footHome: V(cx * d.fr, 0, sz * d.fr),
-      phase: [0, 0.4, 0.72, 0.2, 0.6][i],
-      L1,
-      L2,
-    };
-    // hip housing on body
-    const hip = cyl(
-      body,
-      2.1 * s,
-      2.1 * s,
-      2.8 * s,
-      64,
-      C.dark,
-      leg.hipLocal.x,
-      leg.hipLocal.y,
-      leg.hipLocal.z,
-    );
-    hip.rotation.order = "YXZ";
-    hip.rotation.set(Math.PI / 2, -th, 0);
-    {
-      const b = box(
-        body,
-        4.6 * s,
-        2.0,
-        2.6 * s,
-        d.col === C.bone2 ? C.slate : C.tealD,
-        cx * 12.6,
-        20.5,
-        sz * 7.6,
-      );
-      b.rotation.y = -th;
-    }
-    // thigh group (world space)
-    const thigh = new THREE.Group();
-    world.add(thigh);
-    leg.thigh = thigh;
-    box(thigh, 2.3 * s, 2.7 * s, L1, C.bone, 0, 0, L1 / 2);
-    box(thigh, 2.4 * s, 0.9 * s, L1 * 0.62, d.col, 0, -0.4 * s, L1 * 0.5);
-    cyl(
-      thigh,
-      0.38 * s,
-      0.38 * s,
-      L1 * 0.8,
-      8,
-      C.slate,
-      0,
-      -1.9 * s,
-      L1 * 0.5,
-    ).rotation.x = Math.PI / 2;
-    cyl(
-      thigh,
-      0.24 * s,
-      0.24 * s,
-      L1 * 0.5,
-      8,
-      C.pale,
-      0,
-      -1.9 * s,
-      L1 * 0.72,
-    ).rotation.x = Math.PI / 2;
-    // rack on top of thigh for pods
-    leg.rack = new THREE.Group();
-    thigh.add(leg.rack);
-    // knee
-    const knee = cyl(thigh, 2.5 * s, 2.5 * s, 3.3 * s, 64, C.dark, 0, 0, L1);
-    knee.rotation.z = Math.PI / 2;
-    cyl(thigh, 1.5 * s, 1.5 * s, 3.6 * s, 64, d.col, 0, 0, L1).rotation.z =
-      Math.PI / 2;
-    // shin group
-    const shin = new THREE.Group();
-    world.add(shin);
-    leg.shin = shin;
-    const sg = new THREE.CylinderGeometry(0.75 * s, 1.55 * s, L2, 4);
-    sg.rotateX(Math.PI / 2);
-    sg.rotateZ(Math.PI / 4);
-    add(shin, new THREE.Mesh(sg, M(C.slate)), 0, 0, L2 / 2).rotation.y =
-      Math.PI; // wide end at knee
-    const ag = new THREE.BoxGeometry(2.9 * s, 0.5, 10);
-    add(shin, new THREE.Mesh(ag, M(C.bone)), 0, 1.25 * s, 7.5);
-    add(
-      shin,
-      new THREE.Mesh(new THREE.BoxGeometry(2.9 * s, 0.5, 2.2), M(d.col)),
-      0,
-      1.25 * s,
-      14.2,
-    );
-    put(
-      shin,
-      plate(d.n, 2.4 * s, 3.2 * s, {
-        bg: colors["rig-bone"],
-        fg: colors["rig-iron"],
-      }),
-      0,
-      1.52 * s,
-      5.4,
-      0,
-      -Math.PI / 2,
-    ).rotation.z = Math.PI / 2;
-    put(
-      shin,
-      plate(d.name, 5.2, 1.0, {
-        bg: colors["rig-bone"],
-        fg: colors["rig-iron"],
-        font: '700 100px "Martian Mono"',
-      }),
-      0,
-      1.52 * s,
-      9.8,
-      0,
-      -Math.PI / 2,
-    ).rotation.z = Math.PI / 2;
-    cyl(
-      shin,
-      0.2,
-      0.2,
-      L2 * 0.5,
-      6,
-      C.dark,
-      0.9 * s,
-      -0.6,
-      L2 * 0.4,
-    ).rotation.x = Math.PI / 2;
-    // foot (world, stays flat)
-    const foot = new THREE.Group();
-    world.add(foot);
-    leg.foot = foot;
-    sph(foot, 1.25 * s, C.dark, 0, 1.5, 0, 1);
-    cyl(foot, 3.0 * s, 3.9 * s, 1.0, 7, C.bone2, 0, 0.5, 0);
-    cyl(foot, 2.2 * s, 2.6 * s, 0.6, 7, d.col, 0, 1.2, 0);
-    for (let k = 0; k < 3; k++) {
-      const a = th + (k - 1) * 0.9;
-      box(
-        foot,
-        2.2,
-        0.7,
-        1.3,
-        C.dark,
-        Math.cos(a) * 3.6 * s,
-        0.35,
-        Math.sin(a) * 3.6 * s,
-      ).rotation.y = -a;
-    }
+    const leg = buildLeg(d, i, world, body);
+    const { thigh, shin, foot, L1 } = leg;
     R.legs.push(leg);
     R.parts["leg:" + d.id] = thigh;
     R.parts["shin:" + d.id] = shin;
@@ -562,82 +153,7 @@ export function buildRig(scene) {
     g.userData.u = u;
     g.userData.side = side;
     const s = scale;
-    if (kind === "box") {
-      box(g, 2.3 * s, 1.9 * s, 2.3 * s, col, 0, 0.95 * s, 0);
-      box(g, 2.5 * s, 0.25, 2.5 * s, C.dark, 0, 1.95 * s, 0);
-      glow(g, 0.9 * s, 0.45 * s, C.win, 0, 1.1 * s, 1.16 * s);
-      glow(g, 0.9 * s, 0.45 * s, C.win, 0, 1.1 * s, -1.16 * s, Math.PI);
-      glow(g, 0.9 * s, 0.45 * s, C.win, 1.16 * s, 1.1 * s, 0, Math.PI / 2);
-      glow(g, 0.9 * s, 0.45 * s, C.win, -1.16 * s, 1.1 * s, 0, -Math.PI / 2);
-    } else if (kind === "tank") {
-      for (let k = 0; k < 3; k++) {
-        cyl(
-          g,
-          1.35 * s,
-          1.35 * s,
-          0.85 * s,
-          56,
-          k % 2 ? C.bone : col,
-          0,
-          (0.45 + k * 0.95) * s,
-          0,
-        );
-      }
-      cyl(g, 0.4 * s, 0.4 * s, 0.5, 8, C.dark, 0, 3.1 * s, 0);
-    } else if (kind === "drum") {
-      const d = cyl(g, 1.2 * s, 1.2 * s, 3.2 * s, 56, col, 0, 1.3 * s, 0);
-      d.rotation.x = Math.PI / 2;
-      for (const z of [-1, 0, 1])
-        cyl(
-          g,
-          1.3 * s,
-          1.3 * s,
-          0.3,
-          56,
-          C.dark,
-          0,
-          1.3 * s,
-          z * 1.1 * s,
-        ).rotation.x = Math.PI / 2;
-    } else if (kind === "dish") {
-      box(g, 1.9 * s, 1.3 * s, 1.9 * s, col, 0, 0.65 * s, 0);
-      cyl(g, 0.12, 0.12, 1.6, 6, C.dark, 0, 2.0 * s, 0);
-      const dish = cyl(
-        g,
-        1.2 * s,
-        0.25 * s,
-        0.5 * s,
-        12,
-        C.pale,
-        0,
-        2.9 * s,
-        0,
-      );
-      dish.rotation.z = -0.9 * side;
-      glow(g, 0.8 * s, 0.35 * s, C.win, 0, 0.7 * s, 0.96 * s);
-    } else if (kind === "gate") {
-      box(g, 0.5, 2.6 * s, 0.5, col, -1.0 * s, 1.3 * s, 0);
-      box(g, 0.5, 2.6 * s, 0.5, col, 1.0 * s, 1.3 * s, 0);
-      box(g, 2.9 * s, 0.6, 0.7, col, 0, 2.8 * s, 0);
-      glow(g, 1.4 * s, 1.9 * s, C.win, 0, 1.2 * s, 0.05);
-      glow(g, 1.4 * s, 1.9 * s, C.win, 0, 1.2 * s, -0.05, Math.PI);
-    } else if (kind === "screen") {
-      box(g, 2.2 * s, 1.5 * s, 1.6 * s, col, 0, 0.75 * s, 0);
-      const sc = box(g, 2.0 * s, 1.5 * s, 0.2, C.dark, 0, 2.3 * s, 0);
-      glow(g, 1.7 * s, 1.2 * s, C.win, 0, 2.3 * s, 0.12);
-      glow(g, 1.7 * s, 1.2 * s, C.win, 0, 2.3 * s, -0.12, Math.PI);
-    } else if (kind === "lamp") {
-      box(g, 1.8 * s, 1.2 * s, 1.8 * s, col, 0, 0.6 * s, 0);
-      cyl(g, 0.15, 0.15, 1.2, 6, C.dark, 0, 1.8 * s, 0);
-      const l = cyl(g, 0.9 * s, 0.5 * s, 1.2 * s, 10, C.dark, 0, 2.6 * s, 0.3);
-      l.rotation.x = Math.PI / 2;
-      const gl = new THREE.Mesh(
-        new THREE.CircleGeometry(0.8 * s, 12),
-        Bm(C.win),
-      );
-      gl.position.set(0, 2.6 * s, 0.95);
-      g.add(gl);
-    }
+    buildPodHousing(g, kind, col, scale, side);
     R.parts[key] = g;
     g.userData.part = key;
     anchor(key, g, 0, 2.2 * s, 0);
@@ -824,8 +340,7 @@ export function buildRig(scene) {
       );
     }
     // roof kit: trowel dish + vent
-    cyl(g, 0.1, 0.1, 1.0, 6, C.dark, -2.6, CH + 0.6, 1.0);
-    cyl(g, 0.55, 0.12, 0.3, 10, C.pale, -2.6, CH + 1.15, 1.0).rotation.z = 0.6;
+    roofDish(g, -2.6, CH, 1.0);
     box(g, 0.9, 0.4, 0.9, C.slate, 1.8, CH + 0.3, -0.8);
     return g;
   }
@@ -1473,7 +988,6 @@ export function poseRig(
   } = {},
 ) {
   const body = R.body;
-  const stride = 9;
   const cyc = walkPhase;
   const amp = gait * (1 - settle);
   body.position.set(
@@ -1484,73 +998,13 @@ export function poseRig(
   body.rotation.z = amp * Math.sin(cyc * Math.PI * 2) * 0.012;
   body.rotation.x = amp * Math.cos(cyc * Math.PI * 2) * 0.014;
   body.updateMatrixWorld(true);
-  R.legs.forEach((leg, li) => {
+  R.legs.forEach((leg) => {
     const hip = body.localToWorld(leg.hipLocal.clone());
-    // foot
-    const phase = cyc + leg.phase + 1e-10;
-    const cycle = Math.floor(phase);
-    const p = phase - cycle,
-      sw = 0.22;
-    // During stance the contact is fixed in world coordinates. A foot only
-    // advances to the next stride while it is above the ground.
-    const swing = THREE.MathUtils.clamp((p - (1 - sw)) / sw, 0, 1);
-    const foot = leg.footHome.clone();
-    if (gait > 0) {
-      foot.x += stride * (cycle + swing * swing * (3 - 2 * swing));
-      foot.y = Math.sin(swing * Math.PI) * 4.2;
-    } else foot.x += travel;
-    const ankle = foot.clone().setY(foot.y + 1.6);
-    leg.foot.position.copy(foot);
-    // IK
-    const d = ankle.clone().sub(hip);
-    const dist = Math.min(d.length(), leg.L1 + leg.L2 - 0.01);
-    const dir = d.clone().normalize();
-    const a = (leg.L1 * leg.L1 - leg.L2 * leg.L2 + dist * dist) / (2 * dist);
-    const h = Math.sqrt(Math.max(0, leg.L1 * leg.L1 - a * a));
-    const up = V(0, 1, 0).addScaledVector(dir, -dir.y).normalize();
-    const knee = hip.clone().addScaledVector(dir, a).addScaledVector(up, h);
-    const m = new THREE.Matrix4();
-    leg.thigh.position.copy(hip);
-    m.lookAt(knee, hip, V(0, 1, 0));
-    leg.thigh.quaternion.setFromRotationMatrix(m);
-    leg.shin.position.copy(knee);
-    m.lookAt(ankle, knee, V(0, 1, 0));
-    leg.shin.quaternion.setFromRotationMatrix(m);
-    // local "up" for shin plates: face outward. lookAt keeps +Y roughly up; for a downward shin +Y points outward-ish. fine.
-    leg.kneeW = knee;
-    leg.hipW = hip;
+    poseLeg(leg, hip, cyc, gait, travel);
     if (!leg.rackSet) {
       // level the pods in the stand pose: thigh slope
-      const slope = Math.atan2(
-        knee.y - hip.y,
-        Math.hypot(knee.x - hip.x, knee.z - hip.z),
-      );
-      for (const g of leg.rack.children) {
-        const u = g.userData.u,
-          side = g.userData.side;
-        const rise = leg.def.id === "worker" && side < 0 ? 1.25 : 0;
-        g.position.set(
-          side * 1.75,
-          1.3 + rise + (side === 0 ? 0.1 : 0),
-          u * leg.L1,
-        );
-        g.rotation.x = slope;
-        // bracket
-        const br = new THREE.Mesh(
-          new THREE.BoxGeometry(side === 0 ? 3.2 : 2.7, 0.25, 2.9),
-          M(C.dark),
-        );
-        br.position.set(0, -0.02, 0);
-        br.castShadow = true;
-        g.add(br);
-        const st = new THREE.Mesh(
-          new THREE.BoxGeometry(0.3, 1.6 + rise, 0.3),
-          M(C.dark),
-        );
-        st.position.set(-side * 0.9, -0.7 - rise * 0.5, 0);
-        st.rotation.x = -slope;
-        g.add(st);
-      }
+      for (const g of leg.rack.children)
+        mountPod(g, leg.hipW, leg.kneeW, g.userData.u, g.userData.side, leg.def.id === "worker");
       leg.rackSet = true;
     }
   });

@@ -1,0 +1,177 @@
+import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { appendEdges, makeStrokeGeometry } from "../proof/edges.js";
+
+// The proof samples all engraving from one atlas. Pack the source images at
+// its two resolutions, keeping a texel of clearance at their borders.
+function atlas(world) {
+  const maps = new Set();
+  world.traverse((node) => {
+    if (node.material?.map) maps.add(node.material.map);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = 2048;
+  const tiles = new Map();
+  let x = 0,
+    y = 0,
+    row = 0;
+  for (const map of [...maps].sort((a, b) => b.image.height - a.image.height)) {
+    const [w, h] = map.image.height === 192 ? [384, 192] : [256, 64];
+    if (x + w > canvas.width) {
+      x = 0;
+      y += row;
+      row = 0;
+    }
+    tiles.set(map, { x, y, w, h });
+    x += w;
+    row = Math.max(row, h);
+  }
+  canvas.height = Math.max(1, y + row);
+  const ctx = canvas.getContext("2d");
+  for (const [map, tile] of tiles)
+    ctx.drawImage(map.image, tile.x + 1, tile.y + 1, tile.w - 2, tile.h - 2);
+  const texture = new T.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  return { texture, tiles, canvas };
+}
+
+function attribute(tuple, count) {
+  const values = new Float32Array(tuple.length * count);
+  for (let i = 0; i < count; i++) values.set(tuple, i * tuple.length);
+  return new T.BufferAttribute(values, tuple.length);
+}
+
+function bake(mesh, transform, id, art, lines) {
+  const source = mesh.geometry,
+    material = mesh.material;
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", source.attributes.position.clone());
+  geo.setAttribute("normal", source.attributes.normal.clone());
+  const n = geo.attributes.position.count;
+  geo.setIndex(source.index?.clone() ?? Array.from({ length: n }, (_, i) => i));
+  geo.applyMatrix4(transform);
+  if (transform.determinant() < 0) {
+    const indices = geo.index.array;
+    for (let i = 0; i < indices.length; i += 3)
+      [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
+  }
+  const uv = attribute([-1, -1], n);
+  const tile = art.tiles.get(material.map);
+  if (tile)
+    for (let i = 0; i < n; i++) {
+      uv.setXY(
+        i,
+        (tile.x + 2 + source.attributes.uv.getX(i) * (tile.w - 4)) /
+          art.canvas.width,
+        1 -
+          (tile.y + tile.h - 2 - source.attributes.uv.getY(i) * (tile.h - 4)) /
+            art.canvas.height,
+      );
+    }
+  geo.setAttribute("uv", uv);
+  geo.setAttribute(
+    "paint",
+    attribute(material.color.clone().convertLinearToSRGB().toArray(), n),
+  );
+  geo.setAttribute(
+    "part",
+    attribute([1, 0, 0, Number(!!material.isMeshBasicMaterial)], n),
+  );
+  geo.setAttribute("owner", attribute([id], n));
+  if (lines && !material.isMeshBasicMaterial && !mesh.userData.plate)
+    appendEdges(source, transform, lines, [1, 0, 2 * id]);
+  return geo;
+}
+
+export function makeBatches(model) {
+  const art = atlas(model.world);
+  const objects = [],
+    strokes = [],
+    mounts = [],
+    shadowSelection = [];
+  const groups = new Map();
+  function collect(node, root) {
+    if (model.motion.has(node)) root = node;
+    if (!node.visible) return;
+    if (root && node.isMesh && node.material.opacity !== 0) {
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(node);
+    }
+    for (const child of node.children) collect(child, root);
+  }
+  collect(model.world, null);
+  function attach(geometry, root, list) {
+    const mesh = new T.Mesh(geometry, null);
+    mesh.matrixAutoUpdate = false;
+    list.push(mesh);
+    mounts.push([mesh, root]);
+    return mesh;
+  }
+  for (const [root, sources] of groups) {
+    const id = model.motion.get(root).id;
+    const inverse = root.matrixWorld.clone().invert();
+    const lines = {
+      start: [],
+      end: [],
+      left: [],
+      right: [],
+      part: [],
+      runs: [],
+      runCount: 0,
+    };
+    const geometry = mergeGeometries(
+      sources.map((source) =>
+        bake(
+          source,
+          inverse.clone().multiply(source.matrixWorld),
+          id,
+          art,
+          lines,
+        ),
+      ),
+    );
+    geometry.computeBoundingSphere();
+    const mesh = attach(geometry, root, objects);
+    if (lines.start.length)
+      attach(makeStrokeGeometry(lines, geometry.boundingSphere), root, strokes);
+    if (model.shadows.has(model.motion.get(root).frame))
+      shadowSelection.push({ mesh, root, shadowOnly: false });
+  }
+  for (const [frame, proxy] of model.shadows) {
+    proxy.updateMatrixWorld(true);
+    const pieces = [];
+    proxy.traverse((node) => {
+      if (node.isMesh)
+        pieces.push(
+          bake(node, node.matrixWorld, model.motion.get(frame).id, art),
+        );
+    });
+    if (pieces.length) {
+      const mesh = attach(mergeGeometries(pieces), frame, objects);
+      mesh.visible = false;
+      shadowSelection.push({ mesh, root: frame, shadowOnly: true });
+    }
+  }
+  const width = Math.max(256, 2 ** Math.ceil(Math.log2(model.names.length)));
+  const names = [...model.names];
+  names.length = width;
+  return {
+    objects,
+    strokes,
+    texture: art.texture,
+    // The stage expands descendants before passing its exact slugs to the look.
+    index: { names, contains: () => false },
+    sync() {
+      for (const [mesh, root] of mounts) {
+        mesh.visible = root.visible;
+        mesh.matrix.copy(root.matrixWorld);
+        mesh.matrixWorldNeedsUpdate = true;
+      }
+    },
+    // Three calls this before it culls and submits the scene for each pass.
+    selectShadowMeshes() {
+      for (const { mesh, root, shadowOnly } of shadowSelection)
+        mesh.visible = root.visible && mesh.material.uniforms.shadow.value === shadowOnly;
+    },
+  };
+}

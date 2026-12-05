@@ -6,13 +6,12 @@
 // - two parts do not share a name;
 // - a callout, a `speaks_to`, a neighbour or a wire's step names a part or a
 //   wire, `visitor` excepted;
+// - a frame record names parts, the visitor or a numbered step of its own wire;
 // - `on` keeps the table of kinds, names a part, and forms no cycle, and
 //   every part has `on` or `on_unknown`.
 //
-// Two of the design's rules wait on the scene: a part with no registration
-// in the scene is reported here and does not fail, because the proof's
-// scene names 82 of the 173 parts; and a wire's steps are not compared with
-// the scene's routes, which the proof does not export as data.
+// Registration is reported for each level. --strict requires every slug.
+// The route check grows as the other wires arrive.
 //
 // The links out: `src/content/rig/links.yml` lists by hand the sources that
 // may be linked. This check reads it, lists every outside address in the
@@ -21,23 +20,30 @@
 // source rows by source, and fails on a `docs` address that is not under a
 // source the file marks public, or on a file that does not parse.
 //
-//   node scripts/check-rig.mjs [--links file] [--list]
+//   node scripts/check-rig.mjs [--links file] [--frames directory] [--list] [--strict]
 //
 // `--links` reads another list than the checkout's (the suite's fixture);
+// `--frames` reads frame records from another directory;
 // `--list` prints every distinct outside address under its source.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { onProblems } from "../src/rig/kinds.ts";
-import { loadFrames } from "../src/rig/frames-store.ts";
+import { stepMark, wireShot } from "../src/rig/shots.ts";
+import { inspectRoutes } from "../src/scene/routes.js";
+import { inspectSpans } from "../src/scene/fittings.js";
+import { sceneDefinitions } from "../src/scene/discover.node.js";
+import { registry, unknownDefinitions } from "../src/scene/registry.js";
 import { addressesIn, bySource, linkProblems, readLinks, sourceNamed } from "../src/rig/links.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
-const linksFile = args.includes("--links") ? resolve(args[args.indexOf("--links") + 1]) : join(root, "src/content/rig/links.yml");
+const argPath = (name, fallback) => args.includes(name) ? resolve(args[args.indexOf(name) + 1]) : join(root, fallback);
+const linksFile = argPath("--links", "src/content/rig/links.yml");
+const framesDir = argPath("--frames", "public/frames");
 const read = (p) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8"));
 
 execFileSync("node", [join(root, "scripts/copy-to-collections.mjs"), "--check"], { stdio: "inherit", cwd: root });
@@ -61,9 +67,30 @@ for (const [slug, place] of Object.entries(places)) {
   for (const c of place.callouts) if (!parts[c.part]) problems.push(`${slug}'s callout names ${c.part}, which is not a part`);
   if (place.part && !parts[place.part]) problems.push(`${slug} names its part ${place.part}, which is not a part`);
 }
+const stepsByShot = new Map();
 for (const [slug, wire] of Object.entries(wires)) {
+  stepsByShot.set(wireShot(slug), new Set(wire.steps.map((_, i) => stepMark(slug, i + 1))));
   for (const s of wire.steps) if (s.at !== "visitor" && !parts[s.at]) problems.push(`${slug}'s step ${s.title} is at ${s.at}, which is not a part`);
   if (wire.gap && !parts[wire.gap.part]) problems.push(`${slug}'s gap names ${wire.gap.part}, which is not a part`);
+}
+// The registry can be checked before any frames have been rendered.
+if (args.includes("--frames") || existsSync(framesDir)) {
+  const index = JSON.parse(readFileSync(join(framesDir, "index.json"), "utf8"));
+  for (const [name, item] of Object.entries(index)) {
+    if (name === "flight" && typeof item === "string") continue;
+    const match = /^(.+)\.(phone|desk)\.\d+$/.exec(name);
+    if (!match || !item?.record) {
+      problems.push("Invalid indexed frame: " + name);
+      continue;
+    }
+    const [, shot, set] = match;
+    const record = JSON.parse(readFileSync(join(framesDir, item.record), "utf8"));
+    const steps = stepsByShot.get(shot);
+    for (const key of Object.keys(record.parts)) {
+      if (key !== "visitor" && !Object.hasOwn(parts, key) && !steps?.has(key))
+        problems.push(`${set} ${shot}: unknown frame key ${key}`);
+    }
+  }
 }
 const notes = readdirSync(join(root, "docs/foundation")).filter((f) => f.endsWith(".md"));
 
@@ -81,16 +108,28 @@ const rows = Object.values(parts).flatMap((p) => p.source_repo);
 const rowsOf = (name) => rows.filter((r) => r.split(" · ")[0] === name).length;
 const unlistedRows = [...new Set(rows.map((r) => r.split(" · ")[0]))].filter((n) => !sourceNamed(links, n));
 
-// The scene's registry, as far as the frames' records show it.
-const named = new Set();
-const frames = loadFrames(join(root, "public/frames"));
-for (const set of ["phone", "desk"]) for (const r of Object.values(frames.records[set])) for (const k of Object.keys(r.parts)) named.add(k);
-const unregistered = Object.keys(parts).filter((s) => !named.has(s));
-const strangers = [...named].filter((s) => s !== "visitor" && !parts[s]);
-if (strangers.length) problems.push(`the scene registers ${strangers.join(", ")}, which the parts list does not have`);
+const defs = await sceneDefinitions();
+const registered = registry(parts, defs);
+function reportOmitted(subject, missing) {
+  const message = `${subject} omitted; waiting for ${[...missing].join(", ")}`;
+  if (args.includes("--strict")) problems.push(message);
+  else console.log("check-rig: " + message);
+}
+for (const [wire, missing] of inspectRoutes(defs, registered).pending)
+  reportOmitted("Wire " + wire, missing);
+for (const { slug, name, missing } of inspectSpans(registered))
+  if (missing.size) reportOmitted(`Span ${slug}.${name}`, missing);
+const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
+const strangers = unknownDefinitions(parts, defs);
+if (args.includes("--strict") && strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
+if (args.includes("--strict") && unregistered.length)
+  problems.push("Missing scene registrations: " + unregistered.join(", "));
 
 console.log(`check-rig: ${Object.keys(parts).length} parts, ${Object.keys(places).length} places, ${Object.keys(wires).length} wires, ${notes.length} notes`);
-console.log(`check-rig: the scene names ${Object.keys(parts).length - unregistered.length} of ${Object.keys(parts).length} parts; ${unregistered.length} have no registration (reported, not failed)`);
+for (const level of new Set(Object.values(parts).map(p => p.level))) {
+  const slugs = Object.keys(parts).filter(s => parts[s].level === level);
+  console.log(`check-rig: ${level}: ${slugs.filter(s => registered.has(s)).length} of ${slugs.length} parts registered`);
+}
 console.log(`check-rig: ${addresses.length} addresses outside the site in the notes, ${links.filter((s) => s.public).length} of ${links.length} listed sources marked public`);
 for (const g of groups) {
   console.log(`check-rig:   ${g.name}: ${g.count} (${g.addresses.size} distinct), ${g.listed ? (g.public ? "public: shown as links" : "not public: shown as text") : "NOT IN links.yml: shown as text"}${g.listed ? `, ${rowsOf(g.name)} plate source rows` : ""}`);
