@@ -11,12 +11,13 @@ export default function install({ defineRoute }) {
       ],
       [
         { at: "new-cabin", fitting: "collector" },
+        { at: "telemetry-loose-end", fitting: "out", offset: [2, 2, -2.1] },
         { at: "telemetry-loose-end", fitting: "out", offset: [0.25, 1.6, 0] },
         { at: "telemetry-loose-end", fitting: "out", offset: [0.12, 0.5, 0] },
         cabinPorts.telemetry.waypoint,
       ],
     ],
-    steps: [[1, 1], [1, 4], [2, 4]],
+    steps: [[1, 1], [1, 4], [2, 5]],
     cabin: cabinPorts.telemetry.step,
   });
 }

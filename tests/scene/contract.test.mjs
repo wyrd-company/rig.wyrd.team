@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { Group, Vector3 } from "three";
+import { Group, PerspectiveCamera, Vector3 } from "three";
 import { load } from "js-yaml";
 import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from "./registry-line.js";
 import { KINDS } from "../../src/rig/kinds.ts";
@@ -13,6 +13,8 @@ import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { cabinFittings, cabinPorts, inspectRoutes, stepWaypoint } from "../../src/scene/routes.js";
+import { makeCables } from "../../src/scene/cables.js";
+import installTelemetry from "../../src/scene/wires/telemetry.scene.js";
 import installEvents from "../../src/scene/wires/events.scene.js";
 import { surveyed } from "../../src/scene/fittings.js";
 import { fittingNames } from "../../src/scene/defaults.js";
@@ -106,6 +108,39 @@ test("telemetry waits for every endpoint while events remains drawable", () => {
   const complete = inspectRoutes(fixture, registry({ ...list, cabin: { kind: "structure" } }, fixture));
   assert.equal(complete.ready.get("telemetry"), telemetry);
   assert.equal(complete.pending.size, 0);
+});
+
+test("the telemetry pulse reaches the tank, resumes at the collector and stops on the loose end", t => {
+  const sites = { "otel-gateway": [0, 0, 0], clickhouse: [4, 0, 0], "new-cabin": [30, 10, 0], "telemetry-loose-end": [30, 4, 0] };
+  const fixture = definitions([installTelemetry, ({ include, placePart }) => {
+    include(() => true);
+    for (const [slug, position] of Object.entries(sites)) placePart(slug, surveyed(...position));
+  }]);
+  const list = Object.fromEntries(Object.keys(sites).map(slug => [slug, { kind: parts[slug].kind }]));
+  const model = assemble(list, fixture);
+  const cables = makeCables(model, fixture);
+  t.after(() => cables.dispose());
+  const camera = new PerspectiveCamera();
+  const head = cables.scene.children.find(mesh => mesh.renderOrder === 2);
+  const pose = { focus: { wire: "telemetry" } };
+  function pulseAt(pulse) {
+    cables.draw({ ...pose, pulse }, camera, 600);
+    assert.ok(head.visible);
+    return head.position.clone();
+  }
+  const runs = fixture.routes.get("telemetry").cables.map(cable => cable.map(w =>
+    location(model.instances.get(w.at ?? w.open)[0], w.fitting, w.offset)));
+  const [gateway, collector] = runs;
+  const lines = cables.scene.children.filter(o => o.isLine2);
+  assert.equal(lines.length, 2);
+  const lengths = runs.map(run => run.slice(1).reduce((n, p, i) => n + p.distanceTo(run[i]), 0));
+  const split = lengths[0] / (lengths[0] + lengths[1]);
+  const close = (a, b) => assert.ok(a.distanceTo(b) < 1e-5, a.toArray() + " differs from " + b.toArray());
+  close(pulseAt(0), gateway[0]);
+  close(pulseAt(split - 1e-8), gateway.at(-1));
+  close(pulseAt(split + 1e-8), collector[0]);
+  close(pulseAt(1), collector.at(-1));
+  assert.ok(gateway.at(-1).distanceTo(collector[0]) > 20);
 });
 
 test("on and also_on choose the frames; both copies write one slug's index", () => {
@@ -255,9 +290,10 @@ test("check-rig binds the registered cables to the written steps and gap", async
     ["route.steps.pop();", "telemetry has 2 scene steps for 3 written steps"],
     ["route.steps[1] = [1, 42];", "telemetry/2 needs a waypoint at clickhouse"],
     ["route.steps[0] = [1, 4];", "telemetry/1 needs a waypoint at otel-gateway"],
+    ["route.cables[0].reverse(); route.steps[0] = [1, 4]; route.steps[1] = [1, 1];", "telemetry/2 must follow the preceding step along the cables"],
     ["route.cabin = 1;", "telemetry must meet its cabin fitting loose-end at step 3"],
     ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
-    ['route.cables[1][3] = { at: "telemetry-loose-end", fitting: "out" };', "telemetry needs an open cable end at telemetry-loose-end"],
+    ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs an open cable end at telemetry-loose-end"],
     ['route.cables[0][1].at = "missing-part";', "telemetry cable 1 names unknown part missing-part"],
     ["return;", "Missing scene route: telemetry"],
   ]) {
