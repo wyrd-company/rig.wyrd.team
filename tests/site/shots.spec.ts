@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, markLabel } from "../../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel } from "../../src/rig/shots.ts";
 import type { ShotData } from "../../src/rig/shots.ts";
 import { loadFrames } from "../../src/rig/frames-store.ts";
 import { markersIn } from "../../src/rig/site.ts";
@@ -57,14 +57,10 @@ test("nothing is unresolved, unseen or shown by a carrier that the committed lis
   const known = JSON.parse(readFileSync(join(root, "frames.unresolved.json"), "utf8"));
   const standins = JSON.parse(readFileSync(join(root, "frames.standins.json"), "utf8"));
   for (const set of ["phone", "desk"] as const) {
-    const unresolved: string[] = [], unlisted: string[] = [];
-    for (const address of [...addresses, ...steps]) {
-      const r = shotFor(address, set, data);
-      if (r.problem) unresolved.push(address);
-      else if (r.carrier && standins[set][address] !== r.carrier) unlisted.push(`${address} by ${r.carrier}`);
-    }
+    const results = Object.fromEntries([...addresses, ...steps].map((a) => [a, shotFor(a, set, data)]));
+    const unresolved = Object.keys(results).filter((a) => results[a].problem);
     expect(unresolved.filter((a) => !known[set].addresses.includes(a)), `newly unresolved (${set})`).toEqual([]);
-    expect(unlisted, `stand-ins not on the list (${set})`).toEqual([]);
+    expect(unlistedStandins(results, standins[set]), `stand-ins not on the list (${set})`).toEqual([]);
     expect(calloutProblems(places, set, data).filter((c) => !known[set].callouts.includes(c)), `callouts newly unseen (${set})`).toEqual([]);
   }
 });
@@ -175,6 +171,27 @@ test("a wire's page places each step's marker at its fitting, numbered, with an 
   expect(markers.map((m) => m.label)).toEqual(wires.events.map((slug: string) => names(slug)));
   // The ingress wire's first step is the visitor, which has no part.
   expect(markLabel("ingress/1", (w) => wires[w], names)).toBe("Visitor");
+});
+
+test("a destination shown by a carrier that frames.standins.json does not list fails", () => {
+  const results = {
+    "/parts/gh-download/": { carrier: "gh", problem: null },
+    "/parts/gh-copilot/": { carrier: "gh", problem: null },
+    "/parts/xolotl/": { carrier: null, problem: null },
+    "/parts/not-seen/": { carrier: null, problem: { reason: "not-seen" as const, detail: "" } },
+  };
+  // Listed with its carrier: held. Not listed, or listed with another
+  // carrier, or no list for the set at all: reported.
+  expect(unlistedStandins(results, { "/parts/gh-download/": "gh", "/parts/gh-copilot/": "gh" })).toEqual([]);
+  expect(unlistedStandins(results, { "/parts/gh-download/": "gh" })).toEqual([{ address: "/parts/gh-copilot/", carrier: "gh" }]);
+  expect(unlistedStandins(results, { "/parts/gh-download/": "bench-rack", "/parts/gh-copilot/": "gh" })).toEqual([{ address: "/parts/gh-download/", carrier: "gh" }]);
+  expect(unlistedStandins(results, undefined)).toHaveLength(2);
+  // And on the accepted frames, a stand-in taken off the committed list is reported.
+  const standins = JSON.parse(readFileSync(join(root, "frames.standins.json"), "utf8"));
+  const [first] = Object.keys(standins.phone);
+  const { [first]: _, ...shorter } = standins.phone;
+  const phoneResults = Object.fromEntries([...addresses, ...steps].map((a) => [a, shotFor(a, "phone", data)]));
+  expect(unlistedStandins(phoneResults, shorter)).toEqual([{ address: first, carrier: standins.phone[first] }]);
 });
 
 test("every built page shows the shot shotFor gives its address, in both sets", () => {

@@ -275,6 +275,18 @@ export function stepAddresses(data: Pick<ShotData, "parts" | "wires">): string[]
   ];
 }
 
+/** The destinations shown by a carrier that `frames.standins.json` does not
+ * list for the set with that carrier. A stand-in cannot appear unnoticed:
+ * the build's check and the suite both fail on each one returned. */
+export function unlistedStandins(
+  results: Record<string, Pick<Shot, "carrier" | "problem">>,
+  listed: Record<string, string> | undefined,
+): { address: string; carrier: string }[] {
+  return Object.entries(results)
+    .filter(([address, r]) => !r.problem && r.carrier && listed?.[address] !== r.carrier)
+    .map(([address, r]) => ({ address, carrier: r.carrier! }));
+}
+
 /** The places' callouts that are not seen in the place's own shot. */
 export function calloutProblems(
   places: Record<string, { kind: string; callouts: { part: string }[] }>,

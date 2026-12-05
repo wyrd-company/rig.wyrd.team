@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys } from "../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys, unlistedStandins } from "../src/rig/shots.ts";
 import { loadFrames } from "../src/rig/frames-store.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -109,8 +109,8 @@ for (const [set, out] of Object.entries(report.sets)) {
     if (!allow) failures.push(`callout ${c}`);
     else if (!listedCallouts.has(c)) failures.push(`callout ${c}: newly unseen, and not in frames.unresolved.json`);
   }
-  for (const { address, carrier } of out.byCarrier)
-    if (standins[set]?.[address] !== carrier) failures.push(`shotFor ${set} ${address}: shown by its carrier ${carrier}, which frames.standins.json does not list`);
+  for (const { address, carrier } of unlistedStandins(out.shots, standins[set]))
+    failures.push(`shotFor ${set} ${address}: shown by its carrier ${carrier}, which frames.standins.json does not list`);
   const gone = [...listed].filter((a) => !Object.values(out.unresolved).some((list) => list.some((u) => u.address === a)));
   if (gone.length) console.log(`  ${gone.length} ${set} destinations in frames.unresolved.json now resolve and can come off it`);
 }
