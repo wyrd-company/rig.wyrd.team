@@ -1,8 +1,8 @@
 {
-  "build": "33d79ef17178-dirty",
+  "build": "8685646c40ab",
   "files": 327,
   "pages": 192,
-  "bytes": 6136565,
+  "bytes": 6133269,
   "links": 2399,
   "anchors": 534,
   "byKind": {
@@ -24,7 +24,7 @@
     ],
     [
       "manifest/index.html",
-      4027
+      4025
     ],
     [
       "notes/tools/index.html",
