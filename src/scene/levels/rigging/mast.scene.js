@@ -77,10 +77,10 @@ export default function install({ include, defineBody, defineDefault, definePlac
     mast: [structure(mast, V(0, 54 - deck, 5)), ({ frame, carrier, part }) => mountAt(frame, carrier, "mast-foot", part.slug)],
     "skills-repository": [structure(({ frame }) => {
       cyl(frame, 0.46, 0.39, 0.72, 10, C.win, 0, 0, 0);
-    }, V(), { out: V(0, 0.3, 0) }), offset(0, 65 - deck, 0)],
+    }, V(0, 0.18, 0), { out: V(0, 0.3, 0) }), offset(0, 65 - deck, 0)],
     "kaizen-locker": [structure(({ frame }) => {
       box(frame, 1.2, 1.7, 1, C.tealD, 0, 0.85, 0);
-    }, V(0, 1.1, 0)), offset(-1.57, 0, 0.4)],
+    }, V(0, 1.1, 0)), offset(-1.72, 0, 0.4)],
     "operators-and-agents": [structure(({ frame }) => {
       figure(frame, 0, 0, 0, frame.userData.operator ? C.oxide : C.teal, C.bone, 1.12);
     }, V(0, 0.72, 0)), ({ frame, carrier, part }) => {
@@ -94,11 +94,13 @@ export default function install({ include, defineBody, defineDefault, definePlac
     }, V(0, -3.84, 0)), offset(-0.54, 64.8 - deck, 0.1)],
   };
   const plumbDrop = 54 - 35.16;
-  const rail = railPoint(2.5);
+  // The outer post faces an open patch of deck beside the evidence rack.
+  const rail = railPoint(0);
   structures["plumb-line"] = [structure(({ frame }) => {
+    box(frame, 0.26, 0.08, 0.08, C.brass, -0.11, 0, 0);
     box(frame, 0.06, plumbDrop, 0.06, C.brass, 0, -plumbDrop / 2, 0);
     cyl(frame, 0.38, 0.02, 1, 12, C.brass, 0, -plumbDrop, 0);
-  }, V(0, -plumbDrop + 0.22, 0)), offset(rail.x * Math.cos(0.31), rail.y, rail.z * Math.cos(0.31))];
+  }, V(0, -plumbDrop + 0.22, 0)), offset(rail.x + 0.22, rail.y, rail.z)];
 
   include(p => p.level === "04" && (Object.hasOwn(structures, p.slug) || p.kind === "landing" || p.kind === "pennant"));
   for (const [slug, [body, rule]] of Object.entries(structures)) {
