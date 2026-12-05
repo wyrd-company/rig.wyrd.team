@@ -2,7 +2,8 @@
 // `design-challenges.a-frame-for-every-address`: which frame an address
 // shows in each set, and what to mark in it. Used by the page templates,
 // the Rig's data file (which the frames stage reads) and the build's check.
-// Plain TypeScript; its only import is the routes module.
+// Plain TypeScript; it imports the routes module, the one decoder, and
+// the table of close views, which is the scene's.
 //
 // A shot is chosen in two stages. The first lists candidate shots from the
 // data alone. The second reads the records, through `fixFrom`, and takes the
@@ -12,6 +13,7 @@
 import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { site, LANDINGS } from "./routes.ts";
+import { CLOSE_VIEWS } from "./close-views.ts";
 import type { Place } from "./routes.ts";
 
 export type { FrameSet };
@@ -28,31 +30,9 @@ export const CABIN_STEPS = 5;
 /** Each set's width: part of a picture's identity. */
 export const WIDTH: Record<FrameSet, number> = { desk: 1920, phone: 780 };
 
-/** Close views: a part that has a view of its own in a set. The proof's scene
- * defines these; the parts list's `view` field is empty for every part. The
- * desk set adds the views of leg 02, the planning rack and the masthead; a
- * phone has no close views of legs and racks. The new cabin's close view is
- * the cabin fully open. */
-const LANDMARK_VIEWS: Record<string, string> = {
-  xolotl: "part-xolotl",
-  wyrwood: "part-treeTop",
-  "menagerie-crane": "part-crane",
-  beholder: "part-beholder",
-  boat: "part-boat",
-  "deck-horn": "part-deckHorn",
-  "seek-light": "part-seek",
-  "toha-template": "part-toha",
-  [CABIN]: cabinShot(CABIN_STEPS),
-};
-export const CLOSE_VIEWS: Record<FrameSet, Record<string, string>> = {
-  phone: LANDMARK_VIEWS,
-  desk: {
-    ...LANDMARK_VIEWS,
-    "leg-02-worker": "leg02",
-    "rack-plan-build-release": "rack",
-    "skills-repository": "masthead",
-  },
-};
+/** Close views: a part that has a view of its own in a set. The scene's to
+ * say; read through the one import in close-views.ts. */
+export { CLOSE_VIEWS };
 
 /** Every shot key a set uses. */
 export function shotKeys(set: FrameSet): string[] {
