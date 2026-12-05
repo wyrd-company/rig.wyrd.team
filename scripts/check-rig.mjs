@@ -9,10 +9,8 @@
 // - `on` keeps the table of kinds, names a part, and forms no cycle, and
 //   every part has `on` or `on_unknown`.
 //
-// Two of the design's rules wait on the scene: a part with no registration
-// in the scene is reported here and does not fail, because the proof's
-// scene names 82 of the 173 parts; and a wire's steps are not compared with
-// the scene's routes, which the proof does not export as data.
+// Registration is reported for each level. --strict requires every slug.
+// The route check grows as the other wires arrive.
 //
 // The links out: `src/content/rig/links.yml` lists by hand the sources that
 // may be linked. This check reads it, lists every outside address in the
@@ -21,7 +19,7 @@
 // source rows by source, and fails on a `docs` address that is not under a
 // source the file marks public, or on a file that does not parse.
 //
-//   node scripts/check-rig.mjs [--links file] [--list]
+//   node scripts/check-rig.mjs [--links file] [--list] [--strict]
 //
 // `--links` reads another list than the checkout's (the suite's fixture);
 // `--list` prints every distinct outside address under its source.
@@ -32,7 +30,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { onProblems } from "../src/rig/kinds.ts";
-import { loadFrames } from "../src/rig/frames-store.ts";
+import { sceneDefinitions } from "../src/scene/discover.node.js";
+import { registry } from "../src/scene/registry.js";
 import { addressesIn, bySource, linkProblems, readLinks, sourceNamed } from "../src/rig/links.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,16 +80,18 @@ const rows = Object.values(parts).flatMap((p) => p.source_repo);
 const rowsOf = (name) => rows.filter((r) => r.split(" · ")[0] === name).length;
 const unlistedRows = [...new Set(rows.map((r) => r.split(" · ")[0]))].filter((n) => !sourceNamed(links, n));
 
-// The scene's registry, as far as the frames' records show it.
-const named = new Set();
-const frames = loadFrames(join(root, "public/frames"));
-for (const set of ["phone", "desk"]) for (const r of Object.values(frames.records[set])) for (const k of Object.keys(r.parts)) named.add(k);
-const unregistered = Object.keys(parts).filter((s) => !named.has(s));
-const strangers = [...named].filter((s) => s !== "visitor" && !parts[s]);
-if (strangers.length) problems.push(`the scene registers ${strangers.join(", ")}, which the parts list does not have`);
+const registered = registry(parts, await sceneDefinitions());
+const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
+const strangers = [...registered.keys()].filter(slug => !parts[slug]);
+if (strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
+if (args.includes("--strict") && unregistered.length)
+  problems.push("Missing scene registrations: " + unregistered.join(", "));
 
 console.log(`check-rig: ${Object.keys(parts).length} parts, ${Object.keys(places).length} places, ${Object.keys(wires).length} wires, ${notes.length} notes`);
-console.log(`check-rig: the scene names ${Object.keys(parts).length - unregistered.length} of ${Object.keys(parts).length} parts; ${unregistered.length} have no registration (reported, not failed)`);
+for (const level of new Set(Object.values(parts).map(p => p.level))) {
+  const slugs = Object.keys(parts).filter(s => parts[s].level === level);
+  console.log(`check-rig: ${level}: ${slugs.filter(s => registered.has(s)).length} of ${slugs.length} parts registered`);
+}
 console.log(`check-rig: ${addresses.length} addresses outside the site in the notes, ${links.filter((s) => s.public).length} of ${links.length} listed sources marked public`);
 for (const g of groups) {
   console.log(`check-rig:   ${g.name}: ${g.count} (${g.addresses.size} distinct), ${g.listed ? (g.public ? "public: shown as links" : "not public: shown as text") : "NOT IN links.yml: shown as text"}${g.listed ? `, ${rowsOf(g.name)} plate source rows` : ""}`);

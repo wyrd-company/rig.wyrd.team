@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rig scene contract fixture</title>
+<link rel="stylesheet" href="/src/proof/proof.css">
+<style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style>
+<canvas></canvas>
+<script type="module">
+  import { createScene } from "../../src/scene/index.js";
+  await Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(f => document.fonts.load(f)));
+  const list = await (await fetch("./parts.json")).json();
+  if (new URL(location.href).searchParams.has("pod"))
+    list["fixture-pod"] = { level: "01", kind: "pod", name: "Fixture pod", on: "leg-02-worker" };
+  window.stage = createScene(document.querySelector("canvas"), list);
+</script>
