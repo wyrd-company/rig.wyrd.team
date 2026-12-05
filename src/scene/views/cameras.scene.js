@@ -29,10 +29,10 @@ export default function install({ defineView }) {
   function stop(name, phone) {
     defineView(name, { desk: deskFromProof(name), phone });
   }
-  stop("ground", phoneFromProof("ground", 68, [0.5, 0.46]));
+  stop("ground", phoneFromProof("ground", 83, [0.5, 0.46]));
   // Level 01 has five feet on a 68 m circle. Look across them from the
   // quarter in the phone storyboard; the level caption sits above the keel.
-  stop("legs", camera([-49, 24, -140], [-3, 18, 0], 53, 69, [0.5, 0.46]));
+  stop("legs", camera([-49, 24, -140], [0, 18, 0], 53, 86, [0.5, 0.46]));
   stop("cabins", phoneFromProof("cabins", 24, [0.5, 0.45]));
   // Look down between the rails; the rack tops read separately on a phone.
   stop("bench", camera([10, 58, -34], [-4, 35.9, 0], 37, 23, [0.5, 0.46]));

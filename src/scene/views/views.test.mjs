@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
+import { legDefs } from "../../proof/leg.js";
 import { wholeBox } from "../../rig/frame-fit.ts";
 import { CABIN_STEPS, MANIFEST, STOPS, cabinShot, wireShot } from "../../rig/shots.ts";
 import { placeCamera } from "../camera.js";
@@ -42,6 +43,21 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
       assert.ok(focal.every(n => n > 0 && n < 1), key);
       assert.ok(Math.abs((1 + point.x) / 2 - focal[0]) < 1e-9, key);
       assert.ok(Math.abs((1 - point.y) / 2 - focal[1]) < 1e-9, key);
+    }
+  });
+
+  test(set + " holds all five feet at arrival and the legs stop", () => {
+    for (const key of ["ground", "legs"]) {
+      const { camera } = draw(key);
+      for (const leg of legDefs) {
+        const angle = leg.th * Math.PI / 180;
+        const x = Math.cos(angle) * leg.fr, z = Math.sin(angle) * leg.fr;
+        // Allow 3.5 m around each planted centre for the foot and toes.
+        for (const dx of [-3.5, 3.5]) for (const dz of [-3.5, 3.5]) {
+          const p = new Vector3(x + dx, 0, z + dz).project(camera);
+          assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1, key + " " + leg.id);
+        }
+      }
     }
   });
 
