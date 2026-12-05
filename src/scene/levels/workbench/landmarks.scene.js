@@ -1,7 +1,12 @@
 import { CatmullRomCurve3, CircleGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TubeGeometry } from "three";
 import { V, C, M, Bm, add, box, cyl, sph, beam } from "../../../proof/primitives.js";
 import { seat } from "./deck.scene.js";
-import { landmarkPegs, plateBody } from "./tools.js";
+import { plateBody } from "./tools.scene.js";
+
+const landmarkPegs = {
+  beholder: [-2.7, 3, 0.19], boat: [2.7, 1.52, 0.19],
+  "deck-horn": [-2.7, 3, 0.19], "seek-light": [2.7, 1.52, 0.19],
+};
 
 function boats(g) {
   for (const x of [-4.6, 0, 4.6]) {
@@ -40,7 +45,7 @@ function beholder(g) {
 
 function horn(g) {
   cyl(g, 0.18, 0.25, 4.5, 6, C.dark, 0, 2.25, 0);
-  const bell = cyl(g, 1.5, 0.2, 2.6, 12, C.brass, -1.1, 4.8, 0.6);
+  const bell = cyl(g, 1.5, 0.2, 2.6, 12, C.brass, -1.1, 4.8, -0.57);
   bell.rotation.set(0, -0.5, 1.15);
 }
 
@@ -61,12 +66,11 @@ function searchlight(g) {
 const hardware = {
   beholder: { build: beholder, offset: [-12.9, 0, -1.25], angle: Math.PI, point: [5.4, 7.2, -2] },
   boat: { build: boats, offset: [-2.3, -1.4, -15.85], angle: Math.PI, point: [0.2, 0.3, 0] },
-  "deck-horn": { build: horn, offset: [-2.25, 0, 1.6], point: [-1.1, 4.8, 0.6] },
+  "deck-horn": { build: horn, offset: [-2.25, 0, 1.6], point: [-1.1, 4.8, -0.57] },
   "seek-light": { build: searchlight, offset: [14.55, 0, 1.4], point: [0, 3.6, 0] },
 };
 
-export function installLandmarks({ include, defineBody, placePart }) {
-  include(p => p.level === "03" && Object.hasOwn(hardware, p.slug));
+export default function install({ defineBody, placePart }) {
   for (const [slug, { build, offset, angle = 0, point }] of Object.entries(hardware)) {
     placePart(slug, ctx => seat(ctx, "mount"));
     defineBody(slug, {

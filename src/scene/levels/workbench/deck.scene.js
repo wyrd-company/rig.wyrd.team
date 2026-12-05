@@ -48,7 +48,7 @@ function hoist({ frame }) {
 }
 
 export default function install({ include, defineBody, defineDefault, placePart, definePlacement, placeUntilCarried }) {
-  include(p => p.level === "03" && (p.slug === "bench-deck" || p.kind === "rack" || p.kind === "hoist"));
+  include(p => p.level === "03");
   defineBody("bench-deck", {
     anchor: V(-3, -0.12, -7.3),
     fittings: { in: V(-4, -0.5, 0), out: V(-4, 0, 0), mount: V(), collector: V(0, 0, 4), "mast-foot": V(2.2, 0, 0) },

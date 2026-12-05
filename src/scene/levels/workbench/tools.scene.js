@@ -11,7 +11,7 @@ const hasLandmarks = slug => slug === planning || slug === agents;
 
 // Reserve the first upper and last lower pegs for the two landmark plates.
 // Read the intervening tools in the parts list's order, left to right.
-export function toolSeat(ctx) {
+function toolSeat(ctx) {
   const reserved = hasLandmarks(ctx.carrier.part.slug);
   const count = ctx.count + (reserved ? 2 : 0);
   const slot = ctx.index + Number(reserved);
@@ -22,11 +22,6 @@ export function toolSeat(ctx) {
   const x = width === 1 ? 0 : -2.7 + 5.4 * column / (width - 1);
   seat(ctx, "rail", x, lower ? -2.18 : -0.7, 0.19);
 }
-
-export const landmarkPegs = {
-  beholder: [-2.7, 3, 0.19], boat: [2.7, 1.52, 0.19],
-  "deck-horn": [-2.7, 3, 0.19], "seek-light": [2.7, 1.52, 0.19],
-};
 
 // The proof exports its engraved dies as a rack. Keep a local prototype of
 // each named die, so assembly can hang just the ones present in the list.
@@ -84,15 +79,14 @@ export function plateBody(frame, part, upper) {
 }
 
 const tool = {
-  anchor: V(0, 0.05, 0), fittings: { in: V(0, 0.1, 0.12), out: V(0, 0.1, 0.12), mount: V(0, -0.28, 0.02) },
+  anchor: V(0, 0.08, -0.06), fittings: { in: V(0, 0.1, 0.12), out: V(0, 0.1, 0.12), mount: V(0, -0.28, 0.02) },
   build({ frame, part }) {
     plateBody(frame, part, frame.position.y > 2.1);
   },
   shadow({ frame }) { box(frame, 0.5, 0.7, 0.26, C.dark, 0, 0, 0); },
 };
 
-export function installTools({ include, defineBody, defineDefault, definePlacement }) {
-  include(p => p.level === "03" && (p.kind === "tool" || p.kind === "extension"));
+export default function install({ defineBody, defineDefault, definePlacement }) {
   definePlacement("tool", toolSeat);
   defineDefault("tool", tool);
   defineBody("awscli", { ...tool, fittings: { ...tool.fittings, in: V(0, 0.22, 0.32), out: V(0, 0.22, 0.32) } });
