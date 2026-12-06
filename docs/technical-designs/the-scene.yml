@@ -546,8 +546,8 @@ proposed-design:
     1. Every one of the 173 parts is registered from the parts list and
        drawn with its own body or its kind's default, placed by rule on
        what carries it, each of its instances where it has several. The
-       one part with no known carrier is placed by name. The content
-       check finds the scene's registry and the parts list the same.
+       content check finds the scene's registry and the parts list the
+       same.
     2. All six wires are defined as cables and steps, every step at a
        fitting, the telemetry wire's loose end drawn loose, and each
        wire's step at the cabin named.
