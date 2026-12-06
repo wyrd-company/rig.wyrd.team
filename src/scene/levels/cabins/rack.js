@@ -1,7 +1,6 @@
 import { ExtrudeGeometry, Mesh, Shape, Vector2 } from "three";
 import { box, beam, C, M, V, figure, glow } from "../../../proof/primitives.js";
 import { outline, roofDish } from "../../../proof/fittings.js";
-import { tag } from "../../../proof/catalog.js";
 
 // The keel owns the hull through 22 m. The overlay is the walking surface above it.
 export function overlay({ frame }) {
@@ -55,7 +54,10 @@ function onCar({ position, yaw }, x, y, z) {
 
 // Both the visible shell and its lantern-line socket read the same berth.
 export const bankFittings = {
-  ...Object.fromEntries(bays.map((bay, i) => ["roof-" + (i + 1), onCar(bay, 3.5, 3.46, 0)])),
+  ...Object.fromEntries(bays.flatMap((bay, i) => {
+    const roof = "roof-" + (i + 1);
+    return [[roof, onCar(bay, 3.5, 3.46, 0)], [roof + "-lead", onCar(bay, 6.4, 3.51, 0)]];
+  })),
   balcony: onCar(bays[0], 4.25, 0.16, 0.9),
 };
 
@@ -91,7 +93,6 @@ export function cabins({ frame }) {
     box(car, 0.08, 0.08, 3.1, C.dark, 4.75, 1, 0);
     roofDish(car, -2.6, 3.3, 1);
     box(car, 0.9, 0.4, 0.9, C.slate, 1.8, 3.6, -0.8);
-    tag(car, "MENAGERIE", 1.54, 0.42, 2.4, 0.46, 1.94);
     if (i === 5 || i === 8) figure(car, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
   }
 }
