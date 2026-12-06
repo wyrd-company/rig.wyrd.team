@@ -203,15 +203,26 @@ export class Navigator {
 
   private changeMore(open: boolean) {
     const entry = history.state;
-    if (!isEntry(entry) || Boolean(entry.more) === open) return;
+    if (!isEntry(entry)) return;
     if (!open) {
-      history.back();
+      if (entry.more) history.back();
+      return;
+    }
+    // Forward can revisit an open-sheet entry at desk width, where it has
+    // no visible invoker. After rotating back, reuse that same entry.
+    if (entry.more) {
+      this.tour.setMore(true);
       return;
     }
     this.save();
-    history.pushState({ ...history.state, more: true }, "", location.href);
+    const previous = history.state;
+    if (!this.tour.setMore(true)) return;
+    // Opening a modal focuses its first link synchronously. Keep that focus
+    // on the new entry and the invoker on the entry that Back will restore.
+    const sheet = { ...history.state, more: true };
+    history.replaceState(previous, "", location.href);
+    history.pushState(sheet, "", location.href);
     this.counts.pushes += 1;
-    this.tour.setMore(true);
   }
 
   // --- Back and Forward ----------------------------------------------------
@@ -246,6 +257,7 @@ export class Navigator {
     const target = entry.focus ? document.getElementById(entry.focus) : null;
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
+    if (target?.closest("dialog[open]")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
       ? { id: entry.focus, from: heading }
       : null;

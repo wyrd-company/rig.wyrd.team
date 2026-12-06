@@ -14,7 +14,7 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   const tags = page.locator(".callouts .callout:visible");
   const ids = () => tags.evaluateAll(els => els.map(el => el.id.slice("callout-".length)));
   expect(await ids()).toEqual(racks);
-  const button = page.locator('[data-phone-more] > button[aria-controls]');
+  const button = page.locator('button[aria-haspopup="dialog"][aria-controls]');
   await expect(button).toHaveAccessibleName(/more here/);
   await expect(button).toHaveAttribute("aria-expanded", "false");
   const sheet = page.locator(`#${await button.getAttribute("aria-controls")}`);
@@ -73,6 +73,83 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await expect(page).toHaveURL(/\/levels\/cabins\/$/);
 });
 
+test("More opens after rotation and records only an open sheet", async ({ page }) => {
+  await page.addInitScript(() => {
+    const push = history.pushState.bind(history);
+    const opened: boolean[] = [];
+    history.pushState = (state, title, url) => {
+      if (state?.more) {
+        opened.push(!!document.querySelector("dialog:modal"));
+        sessionStorage.setItem("sheet-pushes", JSON.stringify(opened));
+      }
+      push(state, title, url);
+    };
+  });
+  await page.goto(bench);
+  await ready(page);
+  const more = page.getByRole("button", { name: /more here/ });
+  await page.setViewportSize({ width: 680, height: 390 });
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "reading");
+  await more.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const pushes = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("sheet-pushes")!));
+  expect(await pushes()).toEqual([true]);
+  await page.goBack();
+  await expect(more).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settledOn(page, "bench");
+  await more.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await pushes()).toEqual([true, true]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => page.evaluate(() => !!history.state.more)).toBe(false);
+  await page.goForward();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await more.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await pushes()).toEqual([true, true]);
+});
+
+test("Back returns keyboard focus to Zellij inside the visible list", async ({ page }) => {
+  await page.goto(bench);
+  await ready(page);
+  await page.getByRole("button", { name: /more here/ }).click();
+  const zellij = page.getByRole("dialog").getByRole("link", { name: "zellij", exact: true });
+  await zellij.click();
+  await expect(page).toHaveURL(/\/parts\/zellij\/$/);
+  await page.goBack();
+  await expect(zellij).toBeFocused();
+  // A focused link can still be clipped by its list inside the viewport.
+  const visible = await zellij.evaluate(link => {
+    const rect = link.getBoundingClientRect();
+    const list = link.closest("ul")!.getBoundingClientRect();
+    return {
+      topMargin: rect.top - list.top,
+      bottomMargin: list.bottom - rect.bottom,
+      hit: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.id,
+    };
+  });
+  expect(visible.hit).toBe(await zellij.getAttribute("id"));
+  expect(visible.topMargin).toBeGreaterThanOrEqual(0);
+  expect(visible.bottomMargin).toBeGreaterThanOrEqual(0);
+});
+
+test("an offline link in More leaves its error and recovery link reachable", async ({ page }) => {
+  await page.goto(bench);
+  await ready(page);
+  await page.getByRole("button", { name: /more here/ }).click();
+  await page.route("**/parts/boat/", route => route.abort(), { times: 1 });
+  await page.getByRole("dialog").getByRole("link", { name: "Boat", exact: true }).click();
+  const error = page.getByRole("dialog").getByRole("status");
+  await expect(error).toContainText("The selected page did not load");
+  const retry = error.getByRole("link", { name: "/parts/boat/" });
+  await expect(retry).toBeFocused();
+  await expect(retry).toBeInViewport();
+  await retry.press("Enter");
+  await expect(page).toHaveURL(/\/parts\/boat\/$/);
+});
+
 test("other phone stops keep their uncapped callout links", async ({ page }) => {
   // The fixture records the production phone output before the bench acquired its cap.
   for (const address of site.climb.filter(path => path !== bench)) {
@@ -83,6 +160,6 @@ test("other phone stops keep their uncapped callout links", async ({ page }) => 
     const shot = await image.getAttribute("data-shot-phone") as keyof typeof uncapped;
     const tags = await page.locator(".callouts .callout:visible").evaluateAll(els => els.map(el => [el.id, el.textContent, el.getAttribute("href")]));
     expect(tags, address).toEqual(uncapped[shot]);
-    await expect(page.locator("[data-phone-more]")).toHaveCount(0);
+    await expect(page.locator("[data-phone-callouts]")).toHaveCount(0);
   }
 });

@@ -45,8 +45,7 @@ export class Tour {
   readonly status: HTMLElement;
   private callouts: HTMLElement;
   private place: Place | null = null;
-  private moreHome: HTMLElement | null = null;
-  private moreOpen = false;
+  private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
   onMore: (open: boolean) => void = () => {};
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
@@ -96,7 +95,16 @@ export class Tour {
   /** Puts a place's words in place, in one step. */
   show(place: Place, article: Element) {
     this.setMore(false);
-    this.dockMore(null);
+    if (this.more) {
+      // The previous article can still be read behind a part's panel.
+      const { home, button, dialog } = this.more;
+      const details = home.querySelector("details")!;
+      details.append(dialog.querySelector("ul")!);
+      details.hidden = false;
+      button.hidden = true;
+      home.append(button);
+      this.more = null;
+    }
     this.place = place;
     if (slotOf(place) === "page") {
       this.read.replaceChildren(article);
@@ -113,6 +121,7 @@ export class Tour {
       this.panel.hidden = false;
       document.documentElement.classList.add("rig-panel");
     }
+    this.prepareMore(article);
     this.light(place);
     this.pictureFailed = false;
     this.say("");
@@ -145,46 +154,58 @@ export class Tour {
     return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
   }
 
-  /** Restore the sheet alongside the place, including when arriving by Back. */
-  setMore(open: boolean) {
-    this.moreOpen = open;
-    const dialog = this.frame.querySelector<HTMLDialogElement>("[data-phone-more] dialog");
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-    document.getElementById(dialog.id + "-button")?.setAttribute("aria-expanded", String(open));
-  }
-
-  // The reading page owns the links and its declarative modal works without script.
-  // When the phone stage uses it, the navigator also tracks it in history.
-  private dockMore(home: HTMLElement | null) {
-    if (home === this.moreHome) return;
-    const previous = this.frame.querySelector<HTMLElement>("[data-phone-more]");
-    if (previous && this.moreHome) {
-      const hadFocus = previous.contains(document.activeElement);
-      if (this.moreOpen) {
-        this.setMore(false);
-        this.onMore(false);
-      }
-      this.moreHome.append(previous);
-      if (hadFocus) this.heading()?.focus({ preventScroll: true });
-    }
-    this.moreHome = home;
-    const control = home?.querySelector<HTMLElement>("[data-phone-more]");
-    if (!control) return;
-    const dialog = control.querySelector("dialog")!;
-    control.onclick = event => {
-      const button = (event.target as Element).closest("button[command]");
-      if (!button) return;
-      event.preventDefault();
-      this.onMore(button.getAttribute("command") === "show-modal");
+  /** Upgrade the reading page's disclosure using the same list of plain links. */
+  private prepareMore(article: Element) {
+    const home = article.querySelector<HTMLElement>("[data-phone-callouts]");
+    const dialog = home?.querySelector("dialog");
+    if (!home || !dialog?.showModal) return;
+    const details = home.querySelector("details")!;
+    const button = home.querySelector<HTMLButtonElement>(".more-button")!;
+    const list = details.querySelector("ul")!;
+    list.querySelector("a")!.autofocus = true;
+    dialog.append(list);
+    details.hidden = true;
+    button.hidden = false;
+    button.onclick = () => {
+      button.focus({ preventScroll: true });
+      this.onMore(true);
     };
+    dialog.querySelector("button")!.onclick = () => this.onMore(false);
     dialog.oncancel = event => {
       event.preventDefault();
       this.onMore(false);
     };
-    this.frame.append(control);
-    this.setMore(this.moreOpen);
+    this.more = { home, button, dialog };
+  }
+
+  /** Open the sheet only where its invoker is visible. Report its actual state. */
+  setMore(open: boolean): boolean {
+    if (!this.more) return false;
+    const { button, dialog } = this.more;
+    if (open && !dialog.open && button.getClientRects().length) dialog.showModal();
+    if (!open && dialog.open) {
+      dialog.close();
+      dialog.querySelector('[role="status"]')!.replaceChildren();
+    }
+    button.setAttribute("aria-expanded", String(dialog.open));
+    return dialog.open;
+  }
+
+  /** Only the invoker moves between the reading page and the phone picture.
+   * The dialog and its focused link keep their place through a rotation. */
+  private dockMore(phone: boolean) {
+    if (!this.more) return;
+    const { home, button, dialog } = this.more;
+    const parent = phone ? this.frame : home;
+    if (button.parentElement !== parent) {
+      const focused = document.activeElement === button;
+      parent.append(button);
+      if (focused) (button.getClientRects().length ? button : this.heading())?.focus({ preventScroll: true });
+    }
+    if (dialog.open && !button.getClientRects().length) {
+      this.setMore(false);
+      this.onMore(false);
+    }
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
@@ -195,8 +216,8 @@ export class Tour {
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
     const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
+    this.dockMore(phone);
     const home = phone && slug ? this.current()?.querySelector<HTMLElement>("[data-phone-callouts]") : null;
-    this.dockMore(home ?? null);
     const primary = home?.dataset.phoneCallouts?.split(" ");
     const list = slug ? (this.data.places[slug]?.callouts ?? []) : [];
     if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(list.map((c) => c.part));
@@ -383,13 +404,16 @@ export class Tour {
   /** The status line: words, and optionally a link. With none, it says
    * what it knows about the stage. */
   say(text: string, link?: { href: string; text: string }) {
-    this.status.replaceChildren(text || this.stageNote);
+    const sheet = this.more?.dialog;
+    const status = sheet?.open ? sheet.querySelector<HTMLElement>('[role="status"]')! : this.status;
+    status.replaceChildren(text || this.stageNote);
     if (link) {
       const a = document.createElement("a");
       a.href = link.href;
       a.textContent = link.text;
       a.dataset.rigIgnore = "";
-      this.status.append(" ", a);
+      status.append(" ", a);
+      if (sheet?.open) a.focus();
     }
   }
 }

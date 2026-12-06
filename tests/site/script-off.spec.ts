@@ -133,20 +133,26 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
 });
 
 test("script off: the five bench rack tags and the remaining parts are links", async ({ page }) => {
+  // Drop invoker commands before parsing, even on a browser that implements them.
+  await page.route("**/levels/workbench/", async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/\scommand(?:for)?="[^"]*"/gi, "");
+    await route.fulfill({ response, body });
+  });
   await rigPage(page, "/levels/workbench/");
   const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
   expect(await tags.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(racks.map(r => `/parts/${r}/`));
-  const button = page.locator('[data-phone-more] > button[aria-controls]');
-  await expect(button).toHaveAccessibleName(/more here/);
-  const sheet = page.locator(`#${await button.getAttribute("aria-controls")}`);
-  await expect(sheet).toBeHidden();
-  await button.focus();
+  const disclosure = page.locator("[data-phone-callouts]");
+  const control = disclosure.locator(":is(summary, button[aria-controls]):visible");
+  await expect(control).toHaveText(`${overflow.length} more here`);
+  const links = disclosure.getByRole("link");
+  await expect(links).toHaveCount(0);
+  await control.press("Enter");
+  await expect(links.first()).toBeVisible();
+  expect(await links.evaluateAll(els => els.map(el => el.getAttribute("href")).sort())).toEqual(overflow);
+  await expect(disclosure.getByRole("link", { name: "Beholder", exact: true })).toHaveAttribute("href", "/parts/beholder/");
+  await page.keyboard.press("Tab");
+  await expect(links.first()).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(sheet.getByRole("link").first()).toBeFocused();
-  await expect(sheet.getByRole("link", { name: "Beholder", exact: true })).toHaveAttribute("href", "/parts/beholder/");
-  const links = await sheet.getByRole("link").evaluateAll(els => els.map(el => el.getAttribute("href")));
-  expect(links.sort()).toEqual(overflow);
-  await expect(button).toHaveText(`${overflow.length} more here`);
-  await sheet.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
 });
