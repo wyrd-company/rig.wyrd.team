@@ -4,7 +4,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
-import { closedShells, containmentGeometry, weldable } from "./closed-shells.js";
+
 import { interiorVote, spanProfile } from "./clearance-distance.js";
 
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
@@ -170,7 +170,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   // The casting selected for an embedded socket is independent of the cable
   // approach. Re-evaluate whenever its own part has independently moving joints.
   for (const p of points.values()) {
-    const castings = (owners.get(p.socket) ?? []).filter(m => !m.isSpan);
+    const castings = (owners.get(p.socket) ?? []).filter(m => m.topology);
     const invariant = castings.every(m => m.group === p.group);
     let candidates = castings, fixedSeat = invariant, carrier = p.group;
     const seats = new Map();
@@ -211,8 +211,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         const drift = (m.speed(t) + p.speed(t)) * halfWidth;
         const point = p.update().position;
         if (!drift || m.update().box.distanceToPoint(point) > drift + 0.00001) return true;
-        const weld = weldable(m.mesh), geometry = containmentGeometry(m.mesh.geometry, weld);
-        return interiorVote(m.mesh, geometry, closedShells(geometry, weld), point, drift) !== undefined;
+        return interiorVote(m.mesh, m.topology, point, drift) !== undefined;
       }) ? seat : undefined;
     };
     p.seatChanges = !invariant;

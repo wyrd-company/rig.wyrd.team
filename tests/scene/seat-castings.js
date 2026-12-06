@@ -1,13 +1,14 @@
 // A seat needs a complete painted casting. A draw call may expose only a
 // subset of its triangles; those triangles still obstruct foreign segments.
-import { BufferGeometry } from "three";
+import { BufferAttribute, BufferGeometry, Matrix3, Vector3 } from "three";
+import { containmentGeometry, fullRank, positionStorage } from "./closed-shells.js";
 
 function triangleCount(geometry) {
   return geometry.index?.count ?? geometry.attributes.position.count;
 }
 export function fullyDrawn(mesh) {
   const g = mesh.geometry, count = triangleCount(g);
-  if (!g.isBufferGeometry || count < 3 || count % 3 || g.drawRange.start !== 0 || !(g.drawRange.count >= count)) return false;
+  if (!(g instanceof BufferGeometry) || count < 3 || count % 3 || g.drawRange.start !== 0 || !(g.drawRange.count >= count)) return false;
   if (!g.groups.length) return !Array.isArray(mesh.material) && mesh.material.visible;
   if (!Array.isArray(mesh.material) && !mesh.material.visible) return false;
   let cursor = 0;
@@ -35,4 +36,174 @@ export function drawnGeometry(mesh) {
   drawn.setAttribute("position", geometry.attributes.position);
   drawn.setIndex(indices);
   return drawn;
+}
+
+const minimum = 1e-6, maximum = 1e6;
+export function seatTransform(matrix) {
+  if (!fullRank(matrix)) return false;
+  // Frobenius norms bound the largest singular value and its inverse.
+  // Reject an uncertain scale conservatively in either direction.
+  const linear = new Matrix3().setFromMatrix4(matrix);
+  return Math.hypot(...linear.elements) <= maximum && Math.hypot(...linear.invert().elements) <= 1 / minimum;
+}
+
+// Positions stored with p fraction bits are spaced 2^(floor(log2(M))-p)
+// apart at the casting's largest absolute local coordinate M. Four steps
+// accommodate seam/pole evaluations from opposite ends of a revolution.
+// The Euclidean diameter of every cluster must fit this budget: accepting
+// only adjacent pairs would let a chain bridge an arbitrarily wide crack.
+function weldedVertices(solid, tolerance) {
+  const p = solid.attributes.position, exact = new Map(), vertices = [], ids = [];
+  for (let i = 0; i < p.count; i++) {
+    const point = new Vector3().fromBufferAttribute(p, i), key = point.toArray().join(",");
+    if (!exact.has(key)) { exact.set(key, vertices.length); vertices.push(point); }
+    ids.push(exact.get(key));
+  }
+  const order = vertices.map((_, i) => i).sort((a, b) => vertices[a].x - vertices[b].x);
+  const clusters = [], membership = [];
+  let largestGap = 0;
+  for (let j = 0; j < order.length; j++) {
+    const i = order[j], p = vertices[i];
+    let cluster;
+    for (let k = j - 1; k >= 0; k--) {
+      const n = order[k], q = vertices[n];
+      if (p.x - q.x > tolerance) break;
+      if (p.distanceTo(q) > tolerance) continue;
+      if (cluster !== undefined && cluster !== membership[n]) return;
+      cluster = membership[n];
+    }
+    if (cluster === undefined) { cluster = clusters.length; clusters.push([]); }
+    for (const n of clusters[cluster]) {
+      const gap = p.distanceTo(vertices[n]);
+      if (gap > tolerance) return;
+      largestGap = Math.max(largestGap, gap);
+    }
+    membership[i] = cluster;
+    clusters[cluster].push(i);
+  }
+  const points = clusters.map(c => vertices[c[0]]);
+  const source = solid.index;
+  const indices = Array.from({ length: source?.count ?? p.count }, (_, i) =>
+    membership[ids[source ? source.getX(i) : i]]);
+  // Compare the original endpoints on both sides of each proxy edge.
+  // UV/normal splits that were already coincident introduce no crack.
+  const prior = new Map(), seams = [];
+  const raw = indices.map((_, i) => ids[source ? source.getX(i) : i]);
+  for (let i = 0; i < indices.length; i += 3) for (let k = 0; k < 3; k++) {
+    const a = i + k, b = i + (k + 1) % 3;
+    const key = Math.min(indices[a], indices[b]) + "/" + Math.max(indices[a], indices[b]);
+    const mate = prior.get(key);
+    if (!mate) prior.set(key, [raw[a], raw[b]]);
+    else if (raw[a] !== mate[1] || raw[b] !== mate[0]) seams.push([points[indices[a]], points[indices[b]]]);
+  }
+  // A welded vertex can also be a contact even on a triangle away from
+  // the longitudinal seam; include every nontrivial cluster explicitly.
+  for (const [i, cluster] of clusters.entries()) if (cluster.length > 1) seams.push([points[i], points[i]]);
+  return { points, indices, largestGap, seams, sourcePoints: ids.map(i => points[membership[i]]) };
+}
+
+// For an oriented triangle mesh every edge needs an opposite mate and
+// the incident triangles must form one cycle at each vertex (no pinches).
+function manifold(points, indices) {
+  const edges = new Map(), links = points.map(() => new Map());
+  const faces = indices.length / 3, neighbours = Array.from({ length: faces }, () => []);
+  for (let i = 0; i < indices.length; i += 3) {
+    const ids = indices.slice(i, i + 3);
+    const [a, b, c] = ids.map(k => points[k]);
+    if (!a || !b || !c) return;
+    const u = b.clone().sub(a).normalize(), v = c.clone().sub(a).normalize();
+    if (!(u.cross(v).length() > 64 * Number.EPSILON)) return;
+    for (let j = 0; j < 3; j++) {
+      const a = ids[j], b = ids[(j + 1) % 3], c = ids[(j + 2) % 3];
+      if (links[a].has(b)) return;
+      links[a].set(b, c);
+      const key = Math.min(a, b) + "/" + Math.max(a, b), prior = edges.get(key);
+      if (prior === undefined) edges.set(key, { a, face: i / 3 });
+      else {
+        if (!prior || prior.a === a) return;
+        neighbours[prior.face].push(i / 3);
+        neighbours[i / 3].push(prior.face);
+        edges.set(key, null);
+      }
+    }
+  }
+  if ([...edges.values()].some(Boolean)) return;
+  for (const link of links) {
+    if (!link.size) continue;
+    const start = link.keys().next().value;
+    let n = 0, v = start;
+    do { v = link.get(v); n++; } while (v !== start && n < link.size);
+    if (v !== start || n !== link.size) return;
+  }
+  const shells = Array(faces).fill(-1), components = [];
+  for (let face = 0; face < faces; face++) {
+    if (shells[face] >= 0) continue;
+    const origin = points[indices[3 * face]], todo = [face], component = [];
+    let volume = 0, magnitude = 0;
+    while (todo.length) {
+      const f = todo.pop();
+      if (shells[f] >= 0) continue;
+      shells[f] = components.length;
+      component.push(f);
+      const [a, b, c] = indices.slice(f * 3, f * 3 + 3).map(i => points[i].clone().sub(origin));
+      magnitude += a.length() * b.length() * c.length();
+      volume += a.dot(b.cross(c));
+      for (const next of neighbours[f]) if (shells[next] < 0) todo.push(next);
+    }
+    if (!(Math.abs(volume) > (16 + component.length) * Number.EPSILON * magnitude)) return;
+    components.push({ faces: component, volume });
+  }
+  return { shells, components };
+}
+
+const certified = new WeakMap();
+export function seatTopology(geometry) {
+  if (!certified.has(geometry)) certified.set(geometry, validateTopology(geometry));
+  return certified.get(geometry);
+}
+
+function validateTopology(g) {
+  const pos = g.attributes.position, Storage = positionStorage(pos);
+  if (!Storage) return;
+  g.computeBoundingBox();
+  const bounds = g.boundingBox, extent = bounds.getSize(new Vector3());
+  if (extent.toArray().some(x => !(x >= minimum && x <= maximum))) return;
+  const magnitude = Math.max(...bounds.min.toArray().map(Math.abs), ...bounds.max.toArray().map(Math.abs));
+  if (!(magnitude > 0 && magnitude <= maximum)) return;
+  let exponent = Math.floor(Math.log2(magnitude));
+  if (2 ** exponent > magnitude) exponent--; // log2 can round up just below a power of two
+  const step = 2 ** (exponent - (Storage === Float32Array ? 23 : 52));
+  const tolerance = 4 * step;
+  let solid = containmentGeometry(g);
+  // An open radial casting may have a seam larger than the historical
+  // trigonometric residue guard. Try the same cap construction on bounded,
+  // welded rim coordinates. Keep original wall vertices for face contact.
+  if (solid === g && g.index && ["LatheGeometry", "TubeGeometry"].includes(g.type)) {
+    const wall = weldedVertices(g, tolerance);
+    if (!wall) return;
+    if (wall.largestGap) {
+      const snapped = new BufferGeometry();
+      snapped.type = g.type;
+      snapped.parameters = g.parameters;
+      snapped.setAttribute("position", new BufferAttribute(new Storage(wall.sourcePoints.flatMap(p => p.toArray())), 3));
+      snapped.setIndex(g.index);
+      const capped = containmentGeometry(snapped);
+      if (capped !== snapped) {
+        const vertices = Array.from({ length: capped.attributes.position.count }, (_, i) =>
+          new Vector3().fromBufferAttribute(i < pos.count ? pos : capped.attributes.position, i).toArray());
+        solid = new BufferGeometry();
+        solid.setAttribute("position", new BufferAttribute(new Storage(vertices.flat()), 3));
+        solid.setIndex(capped.index);
+      }
+    }
+  }
+  const welded = weldedVertices(solid, tolerance);
+  if (!welded) return;
+  const { points, indices, largestGap, seams } = welded;
+  const topology = manifold(points, indices);
+  if (!topology || topology.components.some(c => c.volume < 0)) return;
+  const proxy = new BufferGeometry();
+  proxy.setAttribute("position", new BufferAttribute(new Storage(points.flatMap(v => v.toArray())), 3));
+  proxy.setIndex(indices);
+  return { geometry: proxy, faces: solid, seams, shells: topology.shells, step, tolerance: largestGap ? tolerance : 0, largestGap };
 }

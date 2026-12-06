@@ -581,10 +581,10 @@ for (const Storage of [Float32Array, Float64Array]) for (const interleaved of [f
   });
 }
 
-test("normalized and integer positions allow strict interior but cannot seat a pin on a radial face", () => {
+test("normalized and integer positions cannot seat centre or radial face pins", () => {
   for (const [Storage, normalized] of [[Float32Array, true], [Int16Array, true], [Int16Array, false]]) {
     const { seats, hits } = radialFixture(Storage, false, normalized);
-    assert.ok(seats(0));
+    assert.equal(seats(0), false);
     assert.equal(seats(1), false);
     assert.deepEqual(hits(1), ["turned housing"]);
   }

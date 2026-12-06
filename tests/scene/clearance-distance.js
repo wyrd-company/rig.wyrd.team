@@ -227,7 +227,7 @@ function probeInteriors(geometry, shells, ray, worldDirection, normalMatrix, rad
     for (const { triangle, box, index } of node.faces) {
       if (!possible(box)) continue;
       triangle.getNormal(normal);
-      if (!normal.lengthSq()) continue;
+      if (!normal.lengthSq()) return false;
       const cosine = normal.dot(ray.direction);
       if (Math.abs(cosine) <= 1e-6 ||
           Math.abs(normal.clone().applyNormalMatrix(normalMatrix).dot(worldDirection)) <= 1e-6) return false;
@@ -255,26 +255,54 @@ function probeInteriors(geometry, shells, ray, worldDirection, normalMatrix, rad
   return visit(treeFor(geometry)) ? inside : undefined;
 }
 
+// An expanded edge box and the plane containing its line and parallel
+// to the ray provide independent separating tests. Avoid subtracting
+// nearly equal squared distances at a near-tangent seam. When the two
+// directions are almost parallel there is no reliable separating plane.
+function nearWeldedSeam(ray, seams, radius) {
+  if (!seams.length) return false;
+  const box = new Box3(), normal = new Vector3(), offset = new Vector3();
+  for (const [a, b] of seams) {
+    const scale = ray.origin.length() + a.length() + b.length();
+    const pad = radius + 64 * Number.EPSILON * scale;
+    if (!ray.intersectsBox(box.setFromPoints([a, b]).expandByScalar(pad))) continue;
+    if (a === b) return true;
+    normal.subVectors(b, a).normalize().cross(ray.direction);
+    const sine = normal.length();
+    if (!(sine > 1e-6)) return true;
+    if (!(Math.abs(offset.subVectors(a, ray.origin).dot(normal)) > pad * sine + 64 * Number.EPSILON * scale)) return true;
+  }
+  return false;
+}
+
 // When drift is positive, certify the same result for every possible
 // socket position in that world-space ball throughout the time interval.
-export function interiorVote(mesh, geometry, shells, point, drift = 0) {
+export function interiorVote(mesh, topology, point, drift = 0) {
+  const { geometry, shells, tolerance } = topology;
   const matrix = mesh.matrixWorld, inverse = matrix.clone().invert();
   const diameter = worldDiameter(mesh);
   const guard = 1e-6 * Math.max(1, diameter); // at least the absolute face encoding cap
   const roundoff = 64 * Number.EPSILON * (point.length() + new Vector3().setFromMatrixPosition(matrix).length() + diameter);
   const reach = drift + roundoff;
-  if (nearBoundary(mesh, geometry, point, guard + reach)) return;
+  if (nearBoundary(mesh, mesh.geometry, point, guard + reach) || nearBoundary(mesh, geometry, point, guard + reach)) return;
   const x = new Vector3().setFromMatrixColumn(matrix, 0).normalize();
   const z = x.clone().cross(new Vector3().setFromMatrixColumn(matrix, 1)).normalize();
   const frame = new Matrix4().makeBasis(x, z.clone().cross(x), z);
   const local = point.clone().applyMatrix4(inverse);
   const normalMatrix = new Matrix3().getNormalMatrix(matrix);
-  const radius = reach * Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
+  // Map the weld halo to world units with an upper bound on the largest
+  // scale and back along with the motion ball. Only genuinely welded
+  // edges and vertices need this extra clearance.
+  const weldReach = tolerance * Math.hypot(...new Matrix3().setFromMatrix4(matrix).elements);
+  const inverseNorm = Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
+  const radius = reach * inverseNorm;
+  const seamRadius = (reach + weldReach) * inverseNorm;
   let common;
   let allOutside = true;
   for (const probe of probes) {
     const direction = probe.clone().transformDirection(frame);
     const ray = new Ray(local, direction.clone().transformDirection(inverse));
+    if (nearWeldedSeam(ray, topology.seams, seamRadius)) return;
     const vote = probeInteriors(geometry, shells, ray, direction, normalMatrix, radius);
     if (!vote) return;
     allOutside &&= vote.size === 0;

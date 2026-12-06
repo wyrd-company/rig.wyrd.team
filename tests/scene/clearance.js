@@ -3,7 +3,7 @@ import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
-import { drawnGeometry, fullyDrawn } from "./seat-castings.js";
+import { drawnGeometry, fullyDrawn, seatTopology, seatTransform } from "./seat-castings.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
@@ -69,7 +69,8 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    meshes.push({ node, mesh, box, complete, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
+    const topology = complete && !spans.has(node) ? seatTopology(geometry) : undefined;
+    meshes.push({ node, mesh, box, topology, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
   return meshes;
 }
@@ -141,13 +142,11 @@ export function socketCasting(meshes, end, self) {
   let best, bestRank = 0;
   for (const candidate of meshes) {
     const { owner, node, mesh, box } = candidate;
-    if (!candidate.complete || candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
-    if (!fullRank(mesh.matrixWorld)) continue;
-    const point = end.position;
-    const weld = weldable(mesh);
-    const geometry = containmentGeometry(mesh.geometry, weld), shells = closedShells(geometry, weld);
-    const inside = interiorVote(mesh, geometry, shells, point) === "inside";
-    if (!inside && !touchesSocketFace(mesh, geometry, shells, point)) continue;
+    if (!candidate.topology || candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
+    if (!seatTransform(mesh.matrixWorld)) continue;
+    const point = end.position, topology = candidate.topology;
+    const inside = interiorVote(mesh, topology, point) === "inside";
+    if (!inside && !touchesSocketFace(mesh, topology.faces, topology.shells, point)) continue;
     const rank = inside ? 2 : 1;
     if (rank > bestRank || (rank === bestRank && candidate.order < best.order)) {
       best = candidate;

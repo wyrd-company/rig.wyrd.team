@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { meshHits, obstacles, socketCasting } from "./clearance.js";
+import { seatTopology } from "./seat-castings.js";
+
+function fixture(geometry, scale = 1) {
+  const mesh = new Mesh(geometry), world = new Group(), socket = {};
+  world.add(mesh); mesh.scale.setScalar(scale); world.updateMatrixWorld(true);
+  const rows = obstacles({ world, motion: new Map([[mesh, socket]]) });
+  return {
+    seat: p => socketCasting(rows, { position: p, socket }),
+    crossing: (a, b) => meshHits(rows, { position: a, socket }, { position: b }).length,
+    topology: rows[0].topology,
+  };
+}
+
+test("the generator's radial seams validate without changing any painted vertex", () => {
+  for (const g of [new CylinderGeometry(1, 1, 2), new SphereGeometry(), new TorusGeometry()]) {
+    const before = g.attributes.position.array.slice();
+    const topology = seatTopology(g);
+    assert.ok(topology, g.type);
+    assert.ok(topology.largestGap > 0 && topology.largestGap <= 4 * topology.step, g.type);
+    assert.deepEqual(g.attributes.position.array, before);
+  }
+  assert.ok(seatTopology(new BoxGeometry().toNonIndexed()));
+});
+
+test("a seam wider than four stored steps has no eligible casting", () => {
+  const g = new CylinderGeometry(1, 1, 2, 8), p = g.attributes.position;
+  const step = 2 ** -23;
+  for (const i of [8, 17]) p.setX(i, p.getX(i) + 5 * step);
+  assert.equal(fixture(g).topology, undefined);
+});
+
+test("open, flipped, nonmanifold, pinched and degenerate triangles cannot seat a pin", () => {
+  const box = () => new BoxGeometry(2, 2, 2);
+  for (const kind of ["open", "flipped", "duplicate", "pinched", "degenerate", "inward"]) {
+    let g = box();
+    const ix = Array.from(g.index.array);
+    if (kind === "open") ix.splice(0, 3);
+    if (kind === "duplicate") ix.push(...ix.slice(0, 3));
+    if (kind === "flipped") [ix[0], ix[1]] = [ix[1], ix[0]];
+    if (kind === "degenerate") ix[1] = ix[0];
+    if (kind === "inward") ix.reverse();
+    g.setIndex(ix); g.clearGroups();
+    if (kind === "pinched") g = mergeGeometries([g, box().translate(2, 2, 2)]);
+    assert.equal(fixture(g).topology, undefined, kind);
+  }
+});
+
+test("ill-scaled storage and world transforms cannot seat even a regular closed solid", () => {
+  for (const [size, scale] of [[1e-7, 1], [1e7, 1], [1, 1e-7], [1, 1e7]]) {
+    const g = new BoxGeometry(size, size, size);
+    assert.equal(fixture(g, scale).seat(new Vector3()), undefined);
+  }
+});
+
+test("all three underflow-prone slab entry tiles still report the paint hit", () => {
+  const d = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
+  const e = d.clone().cross(new Vector3(Math.sqrt(5), -Math.sqrt(7), Math.sqrt(11))).normalize();
+  const xs = [-2, 2], zs = [-2, 2];
+  for (const v of [d, e, d.clone().cross(e)]) {
+    const h = v.clone().multiplyScalar(0.01 / v.y);
+    xs.push(h.x - 1e-7, h.x + 1.5e-7); zs.push(h.z - 1.7e-7, h.z + 1.3e-7);
+  }
+  xs.sort((a, b) => a - b); zs.sort((a, b) => a - b);
+  const positions = [];
+  function quad(a, b, c, d) { positions.push(...a, ...b, ...c, ...a, ...c, ...d); }
+  const lo = 0.01, hi = 0.02;
+  for (let i = 1; i < xs.length; i++) {
+    const a = xs[i - 1], b = xs[i];
+    for (let j = 1; j < zs.length; j++) {
+      const c = zs[j - 1], d = zs[j];
+      quad([a,lo,c],[b,lo,c],[b,lo,d],[a,lo,d]);
+      quad([a,hi,d],[b,hi,d],[b,hi,c],[a,hi,c]);
+    }
+    quad([a,lo,-2],[a,hi,-2],[b,hi,-2],[b,lo,-2]);
+    quad([a,lo,2],[b,lo,2],[b,hi,2],[a,hi,2]);
+  }
+  for (let j = 1; j < zs.length; j++) {
+    const a = zs[j-1], b = zs[j];
+    quad([-2,lo,a],[-2,lo,b],[-2,hi,b],[-2,hi,a]);
+    quad([2,lo,a],[2,hi,a],[2,hi,b],[2,lo,b]);
+  }
+  positions.push(-2,-1,-2, -1,-1,-2, -2,-1,-1);
+  for (const scale of [1, 1e75]) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(Float64Array.from(positions, x => x / scale), 3));
+    const f = fixture(g, scale);
+    assert.equal(f.seat(new Vector3()), undefined);
+    assert.equal(f.crossing(new Vector3(), new Vector3(0, 0.05, 0)), 1);
+  }
+});
+
+test("a ray through or within the tolerance of a welded edge cannot vote inside", () => {
+  const base = new BoxGeometry(2, 2, 2), g = base.clone(), p = g.attributes.position;
+  // Separate the +X paint from its neighbours by one stored step.
+  for (let i = 0; i < 4; i++) p.setX(i, 1 + 2 ** -23);
+  const cast = fixture(g), control = fixture(base), d = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
+  for (const offset of [0, 2 ** -23]) {
+    const pin = new Vector3(1, 0.23, 1 - offset).addScaledVector(d, -0.6);
+    if (offset) assert.ok(control.seat(pin));
+    assert.equal(cast.seat(pin), undefined);
+  }
+});
