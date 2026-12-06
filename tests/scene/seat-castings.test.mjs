@@ -365,3 +365,41 @@ test("world roundoff alone can exhaust the face budget with zero reconstruction 
     }
   }
 });
+
+const cancellingFaces = [
+  { Storage: Float64Array, u: 180000.22363281343, center: [989970.8750000002, -989962.3, -989996.5999999999],
+    w: 2 ** -19, h: 2 ** -18, point: [0.000244140625, -2969886.9000000004, -2969989.8] },
+  { Storage: Float32Array, u: 180000.01638436667, center: [989003.125, -989000.0625, -989012.3125],
+    w: 1, h: 1, point: [0.000091552734375, -2967000.1875, -2967036.9375] },
+];
+
+function cancellingBox({ Storage, u, center: [x, y, z], w, h, point }) {
+  const geometry = new BoxGeometry(2, 2, 2), signs = geometry.attributes.position;
+  const vertices = [];
+  for (let i = 0; i < signs.count; i++) {
+    const sx = signs.getX(i), sy = signs.getY(i), sz = signs.getZ(i);
+    vertices.push(x + sx*w, y + sy*w, z + (sz > 0 ? 0 : -h) - 4*sx*w - 3*sy*w);
+  }
+  geometry.setAttribute("position", new BufferAttribute(new Storage(vertices), 3));
+  const mesh = new Mesh(geometry), world = new Group(), socket = {};
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.set(4*u, 3*u, u, 0, 0, 3, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1);
+  world.add(mesh); world.updateMatrixWorld(true);
+  const [row] = obstacles({ world, motion: new Map([[mesh, socket]]) });
+  const pin = { socket, position: new Vector3(...point) };
+  const end = { position: pin.position.clone().sub(new Vector3(10, 0, 0)) };
+  return { row, pin, end };
+}
+
+for (const spec of cancellingFaces) {
+  test(spec.Storage.name + " linear cancellation at zero translation cannot seat an exterior pin", () => {
+    const { row, pin, end } = cancellingBox(spec);
+    // Admit the intrinsic closed shell directly to isolate the arithmetic from the eligibility envelope.
+    const topology = { ...seatTopology(row.mesh.geometry), weldDisplacement: 0 };
+    assert.ok(topology.geometry);
+    assert.equal(meshHits([row], pin, end, undefined, [null, null]).length, 1);
+    assert.equal(touchesSocketFace(row.mesh, topology.faces, topology.shells, pin.position), false);
+    assert.equal(interiorVote(row.mesh, topology, pin.position), undefined);
+    assert.equal(meshHits([{ ...row, topology }], pin, end).length, 1);
+  });
+}

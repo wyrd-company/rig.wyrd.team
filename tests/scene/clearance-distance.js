@@ -288,8 +288,12 @@ function nearWeldedSeam(ray, seams, radius) {
 
 // Include world-coordinate uncertainty even when reconstruction is exact:
 // the stored world point itself may already have lost low bits.
-function pointRoundoff(point, origin, diameter) {
-  return 64 * Number.EPSILON * (point.length() + origin.length() + diameter);
+function pointRoundoff(point, frame, local, diameter) {
+  // Each row's dot product can lose precision before cancellation. The
+  // Frobenius norm times |local| bounds the norm of the absolute products,
+  // including when the computed residual happens to be exactly zero.
+  const products = Math.hypot(...frame.linear.elements) * local.length();
+  return 64 * Number.EPSILON * (products + point.length() + frame.origin.length() + diameter);
 }
 
 // When drift is positive, certify the same result for every possible
@@ -305,7 +309,7 @@ export function interiorVote(mesh, topology, point, drift = 0) {
   // Moving the vertices by at most weldDisplacement can move its whole
   // face by that far, including locations far from a seam.
   const guard = 1e-6 * Math.max(1, diameter) + weldDisplacement;
-  const roundoff = pointRoundoff(point, coordinates.origin, diameter) + local.clone().applyMatrix3(coordinates.linear).distanceTo(delta);
+  const roundoff = pointRoundoff(point, coordinates, local, diameter) + local.clone().applyMatrix3(coordinates.linear).distanceTo(delta);
   const reach = drift + roundoff;
   if (!(roundoff < 1e-6) || nearBoundary(mesh.geometry, coordinates, delta, local, guard + reach) ||
       nearBoundary(geometry, coordinates, delta, local, guard + reach)) return;
@@ -379,7 +383,7 @@ export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
     if (!(movement < 1e-6 && movement <= stepBound)) return false;
   }
   const residual = pin.clone().applyMatrix3(frame.linear).distanceTo(delta);
-  if (!(residual <= stepBound && residual + pointRoundoff(worldPoint, frame.origin, worldDiameter(mesh)) < 1e-6)) return false;
+  if (!(residual <= stepBound && residual + pointRoundoff(worldPoint, frame, pin, worldDiameter(mesh)) < 1e-6)) return false;
   function visit(node) {
     if (!node.box.containsPoint(pin)) return false;
     if (node.children) return node.children.some(visit);
