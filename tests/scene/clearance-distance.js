@@ -158,7 +158,7 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
       const range = sweepTriangle(vs,profile,direction,margin);
       if (range[0] <= range[1]) {
         ranges.push(range);
-        inspect?.(range, radius => sweepTriangle(vs, profile, direction, radius));
+        inspect?.(range, radius => sweepTriangle(vs, profile, direction, radius), vs);
       }
     }
   }

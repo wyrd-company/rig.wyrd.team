@@ -7,7 +7,7 @@ import { readSceneParts } from "../../src/scene/parts.node.js";
 import { BoxGeometry, CatmullRomCurve3, Group, Mesh, PlaneGeometry, TubeGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { certifyInterval } from "./certify-interval.js";
-import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, pendingPairs, prepared, stalePairs } from "./clearance.js";
+import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, seatedIntervalClear, pendingPairs, prepared, stalePairs } from "./clearance.js";
 
 function canvasFixture(t) {
   // Builders paint textures onto canvases. Mesh dimensions and fittings are
@@ -199,6 +199,20 @@ test("open radial castings enclose foreign lines and seat their own socket in ei
   const seated = { socket, position: new Vector3(8, 0, 0) }, outside = { position: new Vector3(10, 0, 0) };
   assert.deepEqual(hits(seated, outside), []);
   assert.deepEqual(hits(outside, seated), []);
+});
+
+test("a changing axial cable can depart a virtual rim while its painted side stays clear", () => {
+  const world = new Group(), owner = { part: { slug: "tube" } };
+  const tube = new Mesh(new TubeGeometry(new CatmullRomCurve3(
+    [new Vector3(0, 0, -2), new Vector3(0, 0, 2)]), 4, 1, 12, false));
+  world.add(tube);
+  world.updateMatrixWorld(true);
+  const [m] = obstacles({ world, motion: new Map([[tube, owner]]) });
+  const pin = { socket: owner, position: new Vector3(0, 0, 2) };
+  const outside = { position: new Vector3(0, 0, 4) };
+  assert.equal(socketCasting([m], pin), tube);
+  assert.ok(seatedIntervalClear(m, pin, outside, [tube, null], [], 0.001));
+  assert.ok(seatedIntervalClear(m, outside, pin, [null, tube], [], 0.001));
 });
 
 test("a sheet or a tube with a broken rim cannot seat a socket", () => {

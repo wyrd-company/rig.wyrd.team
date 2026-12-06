@@ -144,13 +144,13 @@ export function stalePairs(ready, observed) {
 // Cap triangles are a boundary of the solid, never additional visible paint.
 // At a single pose only penetration matters. Across an interval, the cap
 // can move by drift even if the real side wall remains far from the cable.
-function capRanges(mesh, a, b, direction, section, drift) {
+function capRanges(mesh, a, b, direction, section, drift, inspect) {
   const cap = containmentCaps.get(mesh.geometry);
   if (!cap) return [];
   const proxy = new Mesh(cap, material);
   proxy.matrixWorld.copy(mesh.matrixWorld);
   const radius = Math.max(0, ...section.map(p => p.length()));
-  return surfaceIntervals(proxy, a, b, direction, section, drift, radius + drift);
+  return surfaceIntervals(proxy, a, b, direction, section, drift, radius + drift, inspect);
 }
 
 export function meshHits(meshes, a, b, self, seated, section, distance = margin) {
@@ -293,7 +293,27 @@ export function seatedIntervalClear(m, a, b, seats, profile, drift) {
   let core = intervals(m.mesh, m.box, a.position, d, length);
   // Across a virtual end cap a point can leave the solid without ever
   // touching visible paint. Trim its motion neighbourhood out of the core.
-  const caps = capRanges(m.mesh, a.position, b.position, d, profile, drift);
+  let orientation = 0;
+  const caps = capRanges(m.mesh, a.position, b.position, d, profile, drift, ([lo, hi], _at, vertices) => {
+    if (lo > length || hi < 0 || Number.isNaN(orientation)) return;
+    // Bound changes in the signed triple product of the ray and the two
+    // triangle edges. Each difference of positions can change by 2*drift.
+    const [p, q, r] = vertices;
+    const u = q.clone().sub(p), v = r.clone().sub(p), normal = u.clone().cross(v);
+    const delta = 2 * drift, areaChange = delta * (u.length() + v.length() + delta);
+    const error = delta * normal.length() + (length + delta) * areaChange;
+    const signed = length * d.dot(normal);
+    if (Math.abs(signed) <= error || (orientation && orientation !== Math.sign(signed))) orientation = NaN;
+    else orientation = Math.sign(signed);
+  });
+  // A straight cable ending outside every possible casting box can leave a
+  // radial cap at its socket. If all possible boundary crossings face the
+  // same way and the painted wall is clear, the occupied interval can only
+  // be a prefix at the socket. This also covers a pin exactly on the cap.
+  const other = seats[0] === m.node ? b : a;
+  if (!profile.length && orientation && m.box.distanceToPoint(other.position) > drift &&
+      !surfaceIntervals(m.mesh, a.position, b.position, d, [], high, high)
+        .some(([lo, hi]) => hi >= 0 && lo <= length)) return true;
   for (const [lo, hi] of caps) {
     const trimmed = [];
     for (const [u, v] of core) {
