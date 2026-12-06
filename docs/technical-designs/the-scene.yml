@@ -189,7 +189,8 @@ proposed-design:
       surface, facing the view the part stands in.
     - It is **off** when that point lies outside the box's clear area. Its
       `edge` is then the point on the clear area's border toward it, which
-      is where the tour puts a marker such as "GitHub →".
+      is where the tour puts an edge marker, which points toward the
+      part and may be named "GitHub light".
     - It is **covered** when the point is inside the clear area and
       something that is not the part, or a part standing on it, is drawn
       over it.

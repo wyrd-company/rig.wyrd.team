@@ -193,8 +193,8 @@ proposed-design:
     in `also_on`, each held to the same table: the Arcane agent on each
     worker leg, a foot on each leg. And a part whose carrier the notes do
     not name has `on_unknown` in place of `on`, with what the notes do
-    say; one part has it, the Wyrwood agent. The generator fails when a
-    part has neither.
+    say; no part has it today. The generator fails when a part has
+    neither.
 
     The collection files are generated from `design/copy/copy.yml` by
     `scripts/copy-to-collections.mjs`, which also reads `on` and
