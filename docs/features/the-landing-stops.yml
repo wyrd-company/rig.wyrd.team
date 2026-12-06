@@ -125,7 +125,7 @@ rules:
           - then: the landing stands at the same place and at about the same size in both frames
   - rule: A landing names what it shows
     description: >-
-      The landings have no callouts in the copy yet. These are the parts each stop calls out, at most five, the same in both sets. The step's own name is the stop's heading and is not a callout. The line under each name is the copywriter's, from the foundation notes. Every part named here has to be seen at its anchor in the stop's own picture, which is the milestone's fifth condition.
+      The landings have no callouts in the copy yet. These are the parts each stop calls out, at most five, and the list is the same in both sets. On a phone a landing whose frame cannot hold all of its lanterns shows as tags the callouts its frame holds, and lists the rest behind the control that says how many more parts the view holds. The step's own name is the stop's heading and is not a callout. The line under each name is the copywriter's, from the foundation notes. Every part named here has to be seen at its anchor in the stop's own picture, which is the milestone's fifth condition.
     scenarios:
       frame-names-three:
         steps:
@@ -137,6 +137,7 @@ rules:
           - given: the Own stop
           - when: its callouts are laid out
           - then: they name the figure and the task authoring, task ownership, epic planning and epic orchestration lanterns
+          - but: on a phone the task ownership and epic orchestration lanterns are outside the frame, so the tags name the other three and those two are listed behind the control
       prove-names-five:
         steps:
           - given: the Prove stop

@@ -555,9 +555,7 @@ proposed-design:
     4. The strict build, with no allowance for what does not resolve,
        gives a frame and its marks to all 218 destinations, the 185
        addresses and 33 steps, in each set.
-    5. Every callout of every place is seen in that place's own shot, in
-       each set. Where one is not, the camera moves or the place names
-       another part; either is recorded.
+    5. Every callout a place shows on its picture is seen in that place's own shot, in each set. On the desk a place shows all of its callouts. On a phone it shows five at most, as `DESIGN.md` asks, and a place may declare which: the bench shows its five racks, and Own the three of its five that its frame holds. A callout a phone place does not show is listed behind the control that says how many more parts the view holds, with its caption and its link, and its part has a picture of its own in that set by the fourth condition. Where a shown callout is not seen, the camera moves or the place names another part; either is recorded.
     6. Every destination shown by a carrier and not by its own part is
        on a list that is committed, with the carrier that stands in. The
        check fails on a stand-in that is not on the list, so the list

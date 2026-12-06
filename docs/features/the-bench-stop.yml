@@ -83,7 +83,7 @@ rules:
           - and: the deck and its racks stand in the middle band of the frame, clear of the bottom third where the sheet rises
   - rule: The stop names its racks first
     description: >-
-      The copy gives the bench seven callouts: the five racks, Boat and Beholder. The desk shows all seven. A phone shows five at most, and those are the five racks, since the level's sentence is about them; Boat and Beholder are behind the control that says how many more. Each called-out part is seen at its anchor in this picture. A tool is too small to read from here, and its name is its rack's close view's job.
+      The copy gives the bench seven callouts: the five racks, Boat and Beholder. The desk shows all seven. A phone shows five at most, and those are the five racks, since the level's sentence is about them; Boat and Beholder are behind the control that says how many more. On a phone each rack's tag carries a short name, since the full names are too long for a phone's tag. The desk's callouts, the plates and the reading lists keep the full names. Each called-out part is seen at its anchor in this picture. A tool is too small to read from here, and its name is its rack's close view's job.
     scenarios:
       the-desk-names-seven:
         steps:
@@ -97,6 +97,7 @@ rules:
           - given: the bench stop on the phone
           - when: its tags are laid out
           - then: they name the five racks, each on open deck, ground or sky beside its rack
+          - and: each tag carries its rack's short name, which are Planning, Agent tools, Evidence, Shell and Commands
           - and: Boat and Beholder are listed behind the control that says how many more parts the view holds
       painted-tool-names-are-not-read-from-here:
         steps:
