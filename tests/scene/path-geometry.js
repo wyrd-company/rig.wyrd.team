@@ -147,6 +147,10 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     m.visible = node.visible;
     m.update = () => {
       if (m.epoch === epoch) return m;
+      if (span || coordinate === "apart") {
+        node.updateWorldMatrix(true, false);
+        requirePaintTransform(node);
+      }
       if (span) {
         const parent = node.parent.matrixWorld.clone();
         if (coordinate !== "apart") { node.parent.updateWorldMatrix(true, false); parent.copy(node.parent.matrixWorld); }
@@ -206,15 +210,13 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     // An invalid matrix can move a casting outside every broad-phase query.
     // Validate the composed paint before any pair can be skipped, including
     // hidden paint and the fitted spans reconstructed from the posed pins.
-    if (active.length) {
-      model.world.updateMatrixWorld(true);
-      for (const node of paint) requirePaintTransform(node);
-    }
+    model.world.updateMatrixWorld(true);
+    for (const node of paint) requirePaintTransform(node);
     for (const span of joints.values()) span.painted?.update();
     if (coordinate === "apart") {
       // A manifest lift changes just this entry of an already validated affine matrix.
       for (const m of meshes) if (!m.isSpan && !Number.isFinite(restY.get(m.node) + value * m.rise))
-        requirePaintTransform(m.node, m.update().mesh.matrixWorld);
+        m.update(); // validates the lifted matrix
     }
     for (const [node, initial] of monitored) {
       if (node.matrixAutoUpdate !== (initial.linearMatrix === undefined) ||
