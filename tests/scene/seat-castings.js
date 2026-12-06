@@ -60,7 +60,7 @@ function weldedVertices(solid, tolerance) {
     ids.push(exact.get(key));
   }
   const order = vertices.map((_, i) => i).sort((a, b) => vertices[a].x - vertices[b].x);
-  const clusters = [], membership = [];
+  const clusters = [], membership = [], welds = [];
   let largestGap = 0;
   for (let j = 0; j < order.length; j++) {
     const i = order[j], p = vertices[i];
@@ -77,6 +77,7 @@ function weldedVertices(solid, tolerance) {
       const gap = p.distanceTo(vertices[n]);
       if (gap > tolerance) return;
       largestGap = Math.max(largestGap, gap);
+      welds.push({ delta: p.clone().sub(vertices[n]), toRepresentative: n === clusters[cluster][0] });
     }
     membership[i] = cluster;
     clusters[cluster].push(i);
@@ -99,7 +100,7 @@ function weldedVertices(solid, tolerance) {
   // A welded vertex can also be a contact even on a triangle away from
   // the longitudinal seam; include every nontrivial cluster explicitly.
   for (const [i, cluster] of clusters.entries()) if (cluster.length > 1) seams.push([points[i], points[i]]);
-  return { points, indices, largestGap, seams, sourcePoints: ids.map(i => points[membership[i]]) };
+  return { points, indices, largestGap, welds, seams, sourcePoints: ids.map(i => points[membership[i]]) };
 }
 
 // For an oriented triangle mesh every edge needs an opposite mate and
@@ -192,6 +193,31 @@ export function seatTopology(geometry) {
   return certified.get(geometry);
 }
 
+// A local cluster is shareable across instances; its physical size is not.
+export function measureWeld(topology, matrix) {
+  let pairBound = 0, displacement = 0;
+  if (topology.welds.length) {
+    const linear = new Matrix3().setFromMatrix4(matrix), column = new Vector3();
+    const scales = [0, 1, 2].map(i => column.setFromMatrixColumn(matrix, i).length());
+    for (const { delta, toRepresentative } of topology.welds) {
+      // A*d is a sum of scaled columns. The triangle inequality bounds
+      // every pair in metres, even under shear. Translation cancels.
+      const bound = Math.abs(delta.x) * scales[0] + Math.abs(delta.y) * scales[1] + Math.abs(delta.z) * scales[2];
+      pairBound = Math.max(pairBound, bound);
+      if (toRepresentative) displacement = Math.max(displacement, column.copy(delta).applyMatrix3(linear).length());
+    }
+  }
+  return { pairBound, displacement };
+}
+
+export function registeredSeatTopology(geometry, matrix) {
+  if (!seatTransform(matrix)) return;
+  const topology = seatTopology(geometry);
+  if (!topology) return;
+  const weld = measureWeld(topology, matrix);
+  if (weld.pairBound <= 1e-6) return { ...topology, weldDisplacement: weld.displacement };
+}
+
 function validateTopology(g) {
   const pos = g.attributes.position, Storage = positionStorage(pos);
   if (!Storage) return;
@@ -229,7 +255,7 @@ function validateTopology(g) {
   }
   const welded = weldedVertices(solid, tolerance);
   if (!welded) return;
-  const { points, indices, largestGap, seams } = welded;
+  const { points, indices, largestGap, welds, seams } = welded;
   const topology = manifold(points, indices);
   if (!topology || !outwardComponents(topology.components, points, indices, tolerance)) return;
   const proxy = new BufferGeometry();
@@ -241,5 +267,5 @@ function validateTopology(g) {
     cap.setAttribute("position", proxy.attributes.position);
     cap.setIndex(indices.slice(triangleCount(g)));
   }
-  return { geometry: proxy, faces: solid, cap, seams, shells: topology.shells, step, tolerance: largestGap ? tolerance : 0, largestGap };
+  return { geometry: proxy, faces: solid, cap, seams, welds, shells: topology.shells, step, tolerance: largestGap ? tolerance : 0, largestGap };
 }

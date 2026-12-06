@@ -147,3 +147,47 @@ test("registration reads the current indices and positions even after an earlier
     assert.equal(fixture(g).seat(origin), undefined, change);
   }
 });
+
+function offsetWall(scale = 1) {
+  // At storage X = 65536 one Float32 step is 2^-7. Move just the −X
+  // wall two steps inward; the four side walls still end at the old X.
+  const g = new BoxGeometry(2, 2, 2).translate(65537, 0, 0);
+  const p = g.attributes.position, step = 2 ** -7;
+  for (let i = 4; i < 8; i++) p.setX(i, 65536 + 2 * step);
+  const mesh = new Mesh(g), world = new Group(), socket = {};
+  world.add(mesh);
+  mesh.scale.setScalar(scale);
+  mesh.position.x = -65536 * scale;
+  world.updateMatrixWorld(true);
+  return { rows: obstacles({ world, motion: new Map([[mesh, socket]]) }), socket, step };
+}
+
+test("a locally admissible weld moving a wall 15.625 mm cannot register a seat", () => {
+  const { rows, socket, step } = offsetWall();
+  const pin = { socket, position: new Vector3(step, 0.23, 0.17) };
+  const free = { position: new Vector3(3, 0.23, 0.17) };
+  assert.ok(seatTopology(rows[0].mesh.geometry)); // passes the four-step local cap
+  assert.equal(meshHits(rows, pin, free).length, 1);
+  assert.equal(rows[0].topology, undefined);
+  assert.equal(socketCasting(rows, pin), undefined);
+});
+
+test("the physical weld limit follows each instance's linear transform", () => {
+  const geometry = offsetWall().rows[0].node.geometry, world = new Group(), motion = new Map();
+  // The gap is along X. Stretching Y cannot enlarge it. Sharing the same
+  // geometry between differently scaled or sheared instances must be safe.
+  for (const xScale of [2 ** -14, 2 ** -13]) {
+    const mesh = new Mesh(geometry);
+    mesh.scale.set(xScale, 4, 1);
+    motion.set(mesh, {}); world.add(mesh);
+  }
+  const sheared = new Mesh(geometry);
+  sheared.matrixAutoUpdate = false;
+  sheared.matrix.set(2 ** -14, 0, 0, 0, 2 ** -14, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  motion.set(sheared, {}); world.add(sheared);
+  world.updateMatrixWorld(true);
+  const [small, large, shear] = obstacles({ world, motion });
+  assert.equal(small.topology.weldDisplacement, 2 ** -20);
+  assert.equal(large.topology, undefined);
+  assert.equal(shear.topology, undefined);
+});
