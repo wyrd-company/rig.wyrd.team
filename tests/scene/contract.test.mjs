@@ -289,8 +289,8 @@ test("check-rig binds the registered cables to the written steps and gap", async
   for (const [mutation, message] of [
     ["route.steps.pop();", "telemetry has 2 scene steps for 3 written steps"],
     ["route.steps[1] = [1, 42];", "telemetry/2 needs a waypoint at clickhouse"],
-    ["route.steps[0] = [1, 4];", "telemetry/1 needs a waypoint at otel-gateway"],
-    ["route.cables[0].reverse(); route.steps[0] = [1, 4]; route.steps[1] = [1, 1];", "telemetry/2 must follow the preceding step along the cables"],
+    ["route.steps[0] = [1, route.cables[0].length];", "telemetry/1 needs a waypoint at otel-gateway"],
+    ["route.cables[0].reverse(); route.steps[0] = [1, route.cables[0].length]; route.steps[1] = [1, 1];", "telemetry/2 must follow the preceding step along the cables"],
     ["route.cabin = 1;", "telemetry must meet its cabin fitting loose-end at step 3"],
     ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
     ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs exactly one open cable end at telemetry-loose-end"],
