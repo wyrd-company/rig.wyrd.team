@@ -345,3 +345,11 @@ test("shared translation can revoke a seat during an otherwise rigid cable depar
     assert.equal(meshHits([row], a.update(), b.update(), undefined, [seat, null]).length, valid ? 0 : 1);
   }
 });
+
+test("switching to a manual carrier matrix during motion requires a new bound", () => {
+  const { engine, path } = slidingBox((node, t) => { node.matrixAutoUpdate = t < 0.5; });
+  for (const t of [0, 0.75, 0]) {
+    path.set(t);
+    assert.equal(path.deformedCarrier(), t < 0.5 ? undefined : engine);
+  }
+});

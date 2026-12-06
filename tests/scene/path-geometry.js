@@ -201,7 +201,8 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   if (active.length) track(model.world, true);
   function deformedCarrier() {
     for (const [node, initial] of monitored) {
-      if (!node.scale.equals(initial.scale) || initial.rotation && !node.quaternion.equals(initial.rotation) ||
+      if (node.matrixAutoUpdate !== (initial.linearMatrix === undefined) ||
+          !node.scale.equals(initial.scale) || initial.rotation && !node.quaternion.equals(initial.rotation) ||
           initial.linearMatrix && linear.some(i => node.matrix.elements[i] !== initial.linearMatrix.elements[i])) return node;
     }
   }
