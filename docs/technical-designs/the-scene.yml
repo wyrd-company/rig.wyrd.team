@@ -376,6 +376,8 @@ proposed-design:
     or the blueprint, and the contour line reads it for its strength.
     Easing the weights over `focus-change` in `DESIGN.md` gives the
     cross-fade.
+  unfocused-line: >-
+    The assembled scene draws an unfocused contour or eligible crease 0.75 CSS pixels wide and a focused one 1.5 CSS pixels wide, scaled to the drawing buffer. In dusk and night views, each visible unfocused face takes 92% of the colour already behind it and 8% of `focus.line-drawing`. Paint the focused bodies first, mark the visible unfocused surfaces in stencil while writing their depth, then tint the marked samples once. Crossing rings and slings share that single tint, even where they pass over a painted rack. Unfocused ink blends at 32% strength over the result. Wire views keep the navy blueprint fill, dim windows and 78% blueprint line strength with the same hairline width. Focused ink retains its full strength, and both widths keep the contour's existing distance fade.
   the-look: >-
     The look is the proof's, moved into one module that owns it: three flat
     tones from the angle to the sun, one cast shadow, haze, unlit lights,
