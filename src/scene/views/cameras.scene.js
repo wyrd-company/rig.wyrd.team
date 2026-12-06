@@ -115,8 +115,8 @@ export default function install({ defineView }) {
     // Sight along the outbound cable: its distant light stays above the
     // machine while the nearby exchange fittings keep their scale.
     "model-exchanges": {
-      desk: camera([-43, 24, -33], [11, 28, -2], 43, 43, [0.47, 0.48]),
-      phone: camera([-46, 22, -31], [12, 29, -3], 43, 41, [0.5, 0.43]),
+      desk: camera([-3.875, 27.625, -14.125], [36.56, 31.52, 4.74], 77.1, 2, [0.493, 0.659]),
+      phone: camera([-3.875, 27.625, -14.125], [37.89, 35.87, 0.43], 76.8, 2, [0.353, 0.58]),
     },
     telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
