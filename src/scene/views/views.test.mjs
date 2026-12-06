@@ -93,7 +93,7 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
     // Standing survey of the ear tip and the four physical fittings.
     const anchors = {
       cheek: [19.466531, 28.441658, -1.646], mouth: [24.312612, 26.505600, -0.789],
-      trunk: [17.27, 20.02, -2.53], tank: [16.379206, 28.744520, -10.268676],
+      trunk: [17.27, 20.02, -2.53], tank: [15.481158, 28.845020, -8.795759],
       ear: [18.544359, 33.101542, -1.482060],
     };
     const projected = {};

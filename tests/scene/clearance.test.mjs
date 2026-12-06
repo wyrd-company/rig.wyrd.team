@@ -305,33 +305,42 @@ test("a longitudinal gap in a scaled lathe leaves its painted wall unseated", ()
 
 // All four pins are deliberately just inside their paint. Allow 5 cm of
 // depth along the camera ray for the owning surface to cover a fitted pin.
-function visibleFitting(meshes, eye, end) {
+function visibleFitting(meshes, eye, end, requireLid = false) {
   const casting = socketCasting(meshes, end);
   if (!casting) return false;
   const ray = new Raycaster(eye, end.position.clone().sub(eye).normalize());
-  let first, nearest = Infinity;
+  let first, face, nearest = Infinity;
   for (const m of meshes) {
     if (!ray.ray.intersectsBox(m.box)) continue;
     const hit = ray.intersectObject(m.mesh, false)[0];
-    if (hit && hit.distance < nearest) { first = m.node; nearest = hit.distance; }
+    if (hit && hit.distance < nearest) {
+      first = m.node;
+      face = hit.face;
+      nearest = hit.distance;
+    }
   }
   const depth = eye.distanceTo(end.position) - nearest;
-  return first === casting && depth >= -1e-8 && depth <= 0.05;
+  // The tank lid is the upper face of the mustard cylinder in its own frame.
+  return first === casting && depth >= -1e-8 && depth <= 0.05 && (!requireLid || face.normal.y > 0.999);
 }
 
-test("both exchange cameras see each fitting’s own casting within 5 cm of its pin", async t => {
+test("stock views see the exchange fittings and the tank lid within 5 cm of their pins", async t => {
   canvasFixture(t);
   const defs = await sceneDefinitions();
   const { model } = prepared(readSceneParts(), defs);
   model.pose({ cabin: 0, apart: 0, stride: 0 });
   const meshes = obstacles(model);
   const [request, voice, record] = defs.routes.get("model-exchanges").cables;
-  for (const [set, view] of Object.entries(defs.views.get("wire-model-exchanges"))) {
+  const shots = [
+    ["model-exchanges", [request.at(-1), voice[0], record[1], record.at(-1)]],
+    ["telemetry", [defs.routes.get("telemetry").cables[0].at(-1)]],
+  ];
+  for (const [wire, pins] of shots) for (const [set, view] of Object.entries(defs.views.get("wire-" + wire))) {
     const eye = new Vector3(...view.eye);
-    for (const wp of [request.at(-1), voice[0], record[1], record.at(-1)]) {
+    for (const wp of pins) {
       const end = endpoint(model, defs, wp);
-      const label = set + " " + wp.at + "." + wp.fitting;
-      assert.ok(visibleFitting(meshes, eye, end), label);
+      const label = wire + " " + set + " " + wp.at + "." + wp.fitting;
+      assert.ok(visibleFitting(meshes, eye, end, wp.at === "clickhouse"), label);
       const cube = new Mesh(new BoxGeometry(0.3, 0.3, 0.3));
       cube.position.copy(eye).sub(end.position).setLength(3).add(end.position);
       const world = new Group();
