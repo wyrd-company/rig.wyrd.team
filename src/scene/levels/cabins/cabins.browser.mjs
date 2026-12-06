@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 
-export default async function verify({ parts, capture, draw, expectPick }) {
+export default async function verify({ page, parts, capture, draw, expectPick }) {
+  // The runner opens a fresh page for each level. Use the proof camera when
+  // this checkout does not yet include the corresponding scene view.
+  await page.evaluate(async () => {
+    const { scene } = await import("/src/scene/index.js");
+    const { places } = await import("/src/proof/places.js");
+    const { phoneCameras } = await import("/src/proof/shots.js");
+    for (const name of ["cabins", ...[1, 2, 3, 4, 5].map(step => "cabin-step-" + step)]) {
+      if (scene.views.has(name)) continue;
+      const shot = name === "cabins" ? "cabins" : "cabin";
+      const { eye, target, fov, width, far, cx = 0.54, cy = 0.45 } = places[shot];
+      const [phoneEye, phoneTarget, phoneFov] = phoneCameras[shot] ?? [eye, target, fov];
+      scene.views.set(name, {
+        desk: { eye, target, fov, width, far, focal: [cx, cy] },
+        phone: { eye: phoneEye, target: phoneTarget, fov: phoneFov, width: phoneCameras[shot] ? 0.01 : width, far, focal: [0.5, 0.5] },
+      });
+    }
+  });
   const slugs = Object.keys(parts).filter(s => parts[s].level === "02");
   const inside = ["new-cabin", ...slugs.filter(s => parts[s].on === "cabin")];
   for (const set of ["desk", "phone"]) {
