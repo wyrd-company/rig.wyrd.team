@@ -125,9 +125,12 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .marker { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: auto; }
 .marker::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); box-sizing: border-box; }
 .marker-label { position: absolute; left: 16px; top: -6px; white-space: nowrap; background: var(--paper); border: 1.5px solid var(--ink); padding: 0 6px; font: 700 0.75rem/1.6 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
-.step-marker { width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--bp-surface); color: var(--bp-on); border: 1.5px solid var(--bp-on); font: 0.85rem var(--mono); text-decoration: none; }
-.step-marker::before { content: none; }
-.step-marker.filled { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.step-marker { width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--bp-surface); color: var(--bp-on); border: 0; font: 0.85rem var(--mono); text-decoration: none; }
+/* Keep the disc rim out of the caption’s coordinate system, including on
+   displays that paint a 1.5px border without rounding it to a whole pixel. */
+.step-marker::before { background: transparent; border: 1.5px solid var(--bp-on); }
+.step-marker.filled { background: var(--accent); color: var(--paper); }
+.step-marker.filled::before { border-color: var(--accent); }
 .step-marker.edge-marker { --arrow: "↑"; }
 .edge-marker[data-direction="left"] { --arrow: "←"; }
 .edge-marker[data-direction="right"] { --arrow: "→"; }
@@ -212,10 +215,9 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   display: var(--caption-display);
   width: var(--text-width);
   height: var(--text-height);
-  left: calc(var(--caption-x) - var(--cx) + var(--half) - var(--border, 0px));
-  top: calc(var(--caption-y) - var(--cy) + var(--half) - var(--border, 0px));
+  left: calc(var(--caption-x) - var(--cx) + var(--half));
+  top: calc(var(--caption-y) - var(--cy) + var(--half));
 }
-.marks .step-marker { --border: 1px; }
 .marks .picture-leader {
   left: var(--fit-x);
   top: var(--fit-y);
@@ -228,4 +230,4 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 @media (max-width: 700px) {
   html.rig-panel .page:has(.frames-stage):not(:has(.read > *)) { padding-bottom: 0; gap: 0; }
 }
-.callouts.compact-captions .marker-label { line-height: 14px; letter-spacing: normal; padding-inline: 3px; }
+.callouts.compact-captions .marker-label { line-height: 13px; letter-spacing: normal; padding-inline: 3px; }
