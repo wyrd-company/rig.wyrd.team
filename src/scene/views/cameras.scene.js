@@ -106,7 +106,7 @@ export default function install({ defineView }) {
   // edge marker, so it need not shrink the physical fittings to a speck.
   const events = {
     desk: deskFromProof("events"),
-    phone: phoneFromProof("events", 33, [0.5, 0.5]),
+    phone: camera([-17.31, 32.89, -22.04], [2.79, 26.89, -13.09], 65.08, 2, [0.7, 0.55]),
   };
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
