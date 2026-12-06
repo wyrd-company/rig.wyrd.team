@@ -105,3 +105,32 @@ test("a ray through or within the tolerance of a welded edge cannot vote inside"
     assert.equal(cast.seat(pin), undefined);
   }
 });
+
+test("three signed probes distinguish material from a reverse-wound cavity", () => {
+  const outer = new BoxGeometry(4, 4, 4), inner = new BoxGeometry(2, 2, 2);
+  inner.index.array.reverse();
+  const f = fixture(mergeGeometries([outer, inner]));
+  assert.ok(f.topology);
+  assert.ok(f.seat(new Vector3(1.4, 0.17, 0.29)));
+  assert.equal(f.seat(new Vector3()), undefined);
+  assert.equal(f.crossing(new Vector3(), new Vector3(3, 0, 0)), 1);
+  assert.equal(f.crossing(new Vector3(), new Vector3(0.2, 0.1, 0.3)), 0); // wholly inside the void
+  assert.equal(f.crossing(new Vector3(-1.4, 0.1, 0.2), new Vector3(3, 0.1, 0.2)), 1); // re-entry after the void
+  inner.translate(6, 0, 0);
+  assert.equal(fixture(mergeGeometries([outer, inner])).topology, undefined);
+});
+
+test("winding minus one in a folded corner and plus two in overlapping shells give no seat", () => {
+  const folded = new BoxGeometry(2, 2, 2), p = folded.attributes.position;
+  for (let i = 0; i < p.count; i++)
+    if (p.getX(i) === 1 && p.getY(i) === 1 && p.getZ(i) === 1) p.setXYZ(i, -1.2, -1.2, -1.2);
+  const f = fixture(folded), pin = new Vector3(-1.08, -1.08, -1.08);
+  assert.ok(f.topology);
+  assert.equal(f.seat(pin), undefined);
+  assert.equal(f.crossing(pin, new Vector3(-2, -2, -2)), 1);
+  const positive = new BoxGeometry(2, 2, 2);
+  const doubled = fixture(mergeGeometries([positive, positive.clone().translate(0.6, 0.3, 0.2)]));
+  assert.ok(doubled.topology);
+  assert.equal(doubled.seat(new Vector3()), undefined);
+  assert.ok(doubled.seat(new Vector3(-0.8, 0.1, 0.2)));
+});

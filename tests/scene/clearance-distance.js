@@ -212,19 +212,20 @@ function worldDiameter(mesh) {
   return diameter;
 }
 
-// Count forward crossings independently per closed shell. A triangle whose
+// Sum signed forward crossings over the entire oriented casting. A triangle whose
 // bounds the ray visits can invalidate the vote even if intersection would
 // round to a miss. Require |unit normal · unit direction| > 1e-6 in both
 // spaces: ray/plane division then amplifies error by less than one million.
 // A crossing within 1e-10 barycentric units of an edge is ambiguous too.
-function probeInteriors(geometry, shells, ray, worldDirection, normalMatrix, radius) {
-  const inside = new Set(), normal = new Vector3(), hit = new Vector3(), bary = new Vector3();
+function probeWinding(geometry, ray, worldDirection, normalMatrix, radius) {
+  let winding = 0;
+  const normal = new Vector3(), hit = new Vector3(), bary = new Vector3();
   const padded = new Box3();
   function possible(box) { return ray.intersectsBox(padded.copy(box).expandByScalar(radius)); }
   function visit(node) {
     if (!possible(node.box)) return true;
     if (node.children) return node.children.every(visit);
-    for (const { triangle, box, index } of node.faces) {
+    for (const { triangle, box } of node.faces) {
       if (!possible(box)) continue;
       triangle.getNormal(normal);
       if (!normal.lengthSq()) return false;
@@ -247,12 +248,11 @@ function probeInteriors(geometry, shells, ray, worldDirection, normalMatrix, rad
       if (!Number.isFinite(t + ex + ey + ez + bary.x + bary.y + bary.z)) return false;
       if (bary.x < -ex || bary.y < -ey || bary.z < -ez) continue;
       if (t <= patch || bary.x <= ex || bary.y <= ey || bary.z <= ez) return false;
-      const shell = shells[index];
-      if (shell >= 0 && !inside.delete(shell)) inside.add(shell);
+      winding += Math.sign(cosine); // exit +1, entry -1
     }
     return true;
   }
-  return visit(treeFor(geometry)) ? inside : undefined;
+  return visit(treeFor(geometry)) ? winding : undefined;
 }
 
 // An expanded edge box and the plane containing its line and parallel
@@ -278,7 +278,7 @@ function nearWeldedSeam(ray, seams, radius) {
 // When drift is positive, certify the same result for every possible
 // socket position in that world-space ball throughout the time interval.
 export function interiorVote(mesh, topology, point, drift = 0) {
-  const { geometry, shells, tolerance } = topology;
+  const { geometry, tolerance } = topology;
   const matrix = mesh.matrixWorld, inverse = matrix.clone().invert();
   const diameter = worldDiameter(mesh);
   const guard = 1e-6 * Math.max(1, diameter); // at least the absolute face encoding cap
@@ -297,22 +297,16 @@ export function interiorVote(mesh, topology, point, drift = 0) {
   const inverseNorm = Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
   const radius = reach * inverseNorm;
   const seamRadius = (reach + weldReach) * inverseNorm;
-  let common;
-  let allOutside = true;
+  let agreed;
   for (const probe of probes) {
     const direction = probe.clone().transformDirection(frame);
     const ray = new Ray(local, direction.clone().transformDirection(inverse));
     if (nearWeldedSeam(ray, topology.seams, seamRadius)) return;
-    const vote = probeInteriors(geometry, shells, ray, direction, normalMatrix, radius);
-    if (!vote) return;
-    allOutside &&= vote.size === 0;
-    if (common === undefined) common = vote;
-    else for (const shell of common) {
-      if (!vote.has(shell)) common.delete(shell);
-    }
-    if (!allOutside && !common.size) return;
+    const vote = probeWinding(geometry, ray, direction, normalMatrix, radius);
+    if (vote === undefined || (agreed !== undefined && vote !== agreed)) return;
+    agreed = vote;
   }
-  return allOutside ? "outside" : "inside";
+  return agreed === 1 ? "inside" : "outside";
 }
 
 // Bit-exact orientation for the few closed triangles whose local bounds

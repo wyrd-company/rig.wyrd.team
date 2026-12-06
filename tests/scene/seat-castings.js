@@ -1,6 +1,6 @@
 // A seat needs a complete painted casting. A draw call may expose only a
 // subset of its triangles; those triangles still obstruct foreign segments.
-import { BufferAttribute, BufferGeometry, Matrix3, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Matrix3, Vector3 } from "three";
 import { containmentGeometry, fullRank, positionStorage } from "./closed-shells.js";
 
 function triangleCount(geometry) {
@@ -156,6 +156,36 @@ function manifold(points, indices) {
   return { shells, components };
 }
 
+// A reverse-oriented component can bound an actual cavity. Require its
+// entire boundary to be disjoint from every other component, and the
+// winding of those components at a witness on it to be +1. Disjointness
+// makes winding constant on the connected wall. Overlapping triangle
+// bounds leave nesting unproved and conservatively disqualify this proxy.
+function outwardComponents(components, points, indices, tolerance) {
+  const cavities = components.filter(c => c.volume < 0);
+  if (!cavities.length) return true;
+  const triangles = Array.from({ length: indices.length / 3 }, (_, i) => {
+    const v = indices.slice(3 * i, 3 * i + 3).map(j => points[j]);
+    return { v, box: new Box3().setFromPoints(v).expandByScalar(tolerance) };
+  });
+  for (const cavity of cavities) {
+    const witness = triangles[cavity.faces[0]].v[0];
+    let angle = 0;
+    for (const other of components) if (other !== cavity) {
+      for (const f of other.faces) {
+        const { box, v } = triangles[f];
+        if (cavity.faces.some(k => box.intersectsBox(triangles[k].box))) return false;
+        // Oriented solid angle of a triangle at a point off the surface.
+        const [a, b, c] = v.map(p => p.clone().sub(witness).normalize());
+        const denom = 1 + a.dot(b) + b.dot(c) + c.dot(a);
+        angle += 2 * Math.atan2(a.dot(b.clone().cross(c)), denom);
+      }
+    }
+    if (!(Math.abs(angle / (4 * Math.PI) - 1) < 1e-8)) return false;
+  }
+  return true;
+}
+
 const certified = new WeakMap();
 export function seatTopology(geometry) {
   if (!certified.has(geometry)) certified.set(geometry, validateTopology(geometry));
@@ -201,9 +231,15 @@ function validateTopology(g) {
   if (!welded) return;
   const { points, indices, largestGap, seams } = welded;
   const topology = manifold(points, indices);
-  if (!topology || topology.components.some(c => c.volume < 0)) return;
+  if (!topology || !outwardComponents(topology.components, points, indices, tolerance)) return;
   const proxy = new BufferGeometry();
   proxy.setAttribute("position", new BufferAttribute(new Storage(points.flatMap(v => v.toArray())), 3));
   proxy.setIndex(indices);
-  return { geometry: proxy, faces: solid, seams, shells: topology.shells, step, tolerance: largestGap ? tolerance : 0, largestGap };
+  let cap;
+  if (indices.length > triangleCount(g)) {
+    cap = new BufferGeometry();
+    cap.setAttribute("position", proxy.attributes.position);
+    cap.setIndex(indices.slice(triangleCount(g)));
+  }
+  return { geometry: proxy, faces: solid, cap, seams, shells: topology.shells, step, tolerance: largestGap ? tolerance : 0, largestGap };
 }

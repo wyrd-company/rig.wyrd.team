@@ -51,7 +51,8 @@ export function obstacles(model, hiddenSpans = new Set()) {
     if (!node.isMesh) return;
     // Validate even hidden paint: a later pose may expose it. The proxy
     // represents one rigid transform of the geometry's stored vertices.
-    const unsupported = Object.getPrototypeOf(node) !== Mesh.prototype ? node.constructor.name :
+    const unsupported = node.isSkinnedMesh ? "SkinnedMesh" : node.isInstancedMesh ? "InstancedMesh" :
+      Object.getPrototypeOf(node) !== Mesh.prototype ? node.constructor.name :
       Object.keys(node.geometry.morphAttributes).length ? "morph attributes" : undefined;
     if (unsupported) throw Error(`Clearance mesh "${node.name || node.uuid}" uses unsupported ${unsupported}`);
     const index = order++;
@@ -69,7 +70,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    const topology = complete && !spans.has(node) ? seatTopology(geometry) : undefined;
+    const topology = complete && !spans.has(node) && seatTransform(node.matrixWorld) ? seatTopology(geometry) : undefined;
     meshes.push({ node, mesh, box, topology, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
   return meshes;
@@ -95,7 +96,7 @@ function worldHits(ray, mesh) {
 // Intersect the entire line through each candidate mesh. Pair front/back
 // surfaces, preserving unpaired faces as sheets. This also detects a segment
 // entirely inside a closed casting, even when neither end crosses a face.
-function intervals(mesh, box, start, direction, length) {
+function intervals(mesh, box, start, direction, length, topology) {
   // Seating requires a reliable inverse. Foreign obstruction still counts.
   const reliableInverse = fullRank(mesh.matrixWorld);
   const retreat = box.getSize(new Vector3()).length() + epsilon;
@@ -107,7 +108,8 @@ function intervals(mesh, box, start, direction, length) {
   // and painted-width tests still use the original triangles. Open sheets
   // and other fitted spans cannot seat an incident cable or span.
   const weld = weldable(mesh);
-  const geometry = containmentGeometry(mesh.geometry, weld), shells = closedShells(geometry, weld);
+  const geometry = topology?.geometry ?? containmentGeometry(mesh.geometry, weld);
+  const shells = topology?.shells ?? closedShells(geometry, weld);
   let solid = mesh;
   if (geometry !== mesh.geometry) {
     solid = new Mesh(geometry, material);
@@ -126,6 +128,22 @@ function intervals(mesh, box, start, direction, length) {
     if (last && Math.abs(x - last.x) < 1e-9) last.sides |= side;
     else crossings.push({ x, sides: side });
   }
+  if (topology) {
+    // Preserve voids between the walls of an oriented solid. Group hits
+    // on a tessellation edge within each shell before summing shells.
+    const changes = [];
+    for (const crossings of events.values()) for (const { x, sides } of crossings)
+      if (sides !== 3) changes.push({ x, delta: sides === 1 ? 1 : -1 });
+    let winding = 0, previous;
+    for (const { x, delta } of changes.sort((a, b) => a.x - b.x)) {
+      if (winding !== 0) ranges.push([previous, x]);
+      previous = x;
+      winding += delta;
+    }
+    return ranges;
+  }
+  // Unvalidated geometry never grants an allowance. Preserve its painted
+  // surfaces and the conservative obstruction from individually closed shells.
   for (const crossings of events.values()) {
     let start;
     for (const { x, sides } of crossings) {
@@ -172,8 +190,8 @@ export function stalePairs(ready, observed) {
 // Cap triangles are a boundary of the solid, never additional visible paint.
 // At a single pose only penetration matters. Across an interval, the cap
 // can move by drift even if the real side wall remains far from the cable.
-function capRanges(mesh, a, b, direction, section, drift, inspect) {
-  const cap = containmentCaps.get(containmentGeometry(mesh.geometry, weldable(mesh)));
+function capRanges(mesh, a, b, direction, section, drift, inspect, topology) {
+  const cap = topology ? topology.cap : containmentCaps.get(containmentGeometry(mesh.geometry, weldable(mesh)));
   if (!cap) return [];
   const proxy = new Mesh(cap, material);
   proxy.matrixWorld.copy(mesh.matrixWorld);
@@ -194,9 +212,9 @@ export function meshHits(meshes, a, b, self, seated, section, distance = margin)
   for (const candidate of meshes) {
     const { node, mesh, box } = candidate;
     if (node === self || !segment.intersectsBox(box)) continue;
-    const occupied = intervals(mesh, box, a.position, direction, length);
+    const occupied = intervals(mesh, box, a.position, direction, length, candidate.topology);
     if (profile.length || distance > margin)
-      occupied.push(...capRanges(mesh, a.position, b.position, direction, profile, Math.max(0, distance - margin)));
+      occupied.push(...capRanges(mesh, a.position, b.position, direction, profile, Math.max(0, distance - margin), undefined, candidate.topology));
     occupied.push(...surfaceIntervals(mesh, a.position, b.position, direction, profile, distance, reach));
     const ranges = [];
     for (const [lo, hi] of occupied.sort((a, b) => a[0] - b[0])) {
@@ -320,7 +338,7 @@ export function seatedIntervalClear(m, a, b, seats, profile, drift) {
   d.divideScalar(length);
   const radius = Math.max(0, ...profile.map(p => p.length()));
   const low = margin - drift, high = margin + drift;
-  let core = intervals(m.mesh, m.box, a.position, d, length);
+  let core = intervals(m.mesh, m.box, a.position, d, length, m.topology);
   // Across a virtual end cap a point can leave the solid without ever
   // touching visible paint. Trim its motion neighbourhood out of the core.
   let orientation = 0;
@@ -335,7 +353,7 @@ export function seatedIntervalClear(m, a, b, seats, profile, drift) {
     const signed = length * d.dot(normal);
     if (Math.abs(signed) <= error || (orientation && orientation !== Math.sign(signed))) orientation = NaN;
     else orientation = Math.sign(signed);
-  });
+  }, m.topology);
   // A straight cable ending outside every possible casting box can leave a
   // radial cap at its socket. If all possible boundary crossings face the
   // same way and the painted wall is clear, the occupied interval can only
