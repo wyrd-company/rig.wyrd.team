@@ -126,6 +126,16 @@ const wireRecord = (parts: Record<string, [number, number, 0 | 1]>): FrameRecord
 const wireFixture = (parts: Record<string, [number, number, 0 | 1]>) =>
   ({ parts, wires: { events: wires.events }, records: { phone: { "wire-events": wireRecord(parts) }, desk: {} } }) as unknown as ShotData;
 
+test("a cabin fitting must be visible in an opened step or in its level view", () => {
+  const hidden = wireRecord({ "key-operator": [0.4, 0.5, 0] });
+  const open = { ...hidden, parts: { "key-operator": [0.4, 0.5, 1] as [number, number, 1] } };
+  const phone = Object.fromEntries(["cabins", ...Array.from({ length: 5 }, (_, i) => `cabin-step-${i + 1}`)].map(key => [key, hidden]));
+  const fixture = { parts, wires, records: { desk: {}, phone } };
+  expect(shotFor("/parts/key-operator/", "phone", fixture).problem?.reason).toBe("not-seen");
+  phone["cabin-step-3"] = open;
+  expect(shotFor("/parts/key-operator/", "phone", fixture)).toMatchObject({ shot: "cabin-step-3", marks: ["key-operator"], carrier: null, problem: null });
+});
+
 test("a wire's marks are its steps, read from the record's entry for each step", () => {
   const withFittings = wireFixture({ ...bodies, ...fittings });
   // Every step resolves at its fitting, the one that is out included.

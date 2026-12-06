@@ -148,6 +148,8 @@ proposed-design:
     | A horizon light | The candidates of the part its line reaches, its `reaches` in the relations data | That part, then the light |
     | Any other part | Its own close view, if this set has one; then the close view of each part that carries it, nearest first, following `on`, and `also_on` after it; then its level's stop | The part |
 
+    A fitting carried by a closed cabin also tries the five existing opening steps after its carriers’ close views and before its level stop, starting with the fully open cabin. These are the pictures of the shared interior. Each candidate must show the fitting at its own recorded anchor under the ordinary visibility rule.
+
     The second stage reads the records, and takes the first candidate in
     which every mark can be drawn, not the first in which one of them
     can. For a part that is the first candidate in which the part is

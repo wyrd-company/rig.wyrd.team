@@ -149,7 +149,12 @@ export function partCandidates(slug: string, set: FrameSet, parts: Record<string
   const list: string[] = [];
   const add = (k: string | null | undefined) => k && !list.includes(k) && list.push(k);
   add(views[slug]);
-  for (const c of carriersOf(slug, parts)) add(views[c]);
+  const carriers = carriersOf(slug, parts);
+  for (const carrier of carriers) add(views[carrier]);
+  // The bank represents closed cabins. Their shared interior is drawn once,
+  // on the crane, and the opening exposes different fittings at each step.
+  if (carriers.includes("cabin"))
+    for (let step = CABIN_STEPS; step >= 1; step--) add(cabinShot(step));
   add(levelStop(parts[slug]?.level ?? ""));
   return list;
 }
