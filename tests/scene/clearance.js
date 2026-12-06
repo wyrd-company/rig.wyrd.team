@@ -2,7 +2,7 @@ import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "t
 import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
-import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
+import { closedShells, finiteAffine, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
 import { drawnGeometry, fullyDrawn, posedSeatTopology, seatTopology } from "./seat-castings.js";
 import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
@@ -41,6 +41,10 @@ export function endpoint(model, defs, wp) {
   return { position, node, local, ...(wp.offset ? {} : { socket }) };
 }
 
+export function requirePaintTransform(node, matrix = node.matrixWorld) {
+  if (!finiteAffine(matrix)) throw Error(`Clearance mesh "${node.name || node.uuid}" requires a finite affine world matrix`);
+}
+
 // Build world bounds for this pose. The narrow phase uses both sides of the
 // actual paint triangles. Proxies share geometry without changing its material.
 export function obstacles(model, hiddenSpans = new Set()) {
@@ -51,6 +55,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
   let order = 0;
   model.world.traverse(node => {
     if (!node.isMesh) return;
+    requirePaintTransform(node);
     // Validate even hidden paint: a later pose may expose it. The proxy
     // represents one rigid transform of the geometry's stored vertices.
     const unsupported = node.isSkinnedMesh ? "SkinnedMesh" : node.isInstancedMesh ? "InstancedMesh" :

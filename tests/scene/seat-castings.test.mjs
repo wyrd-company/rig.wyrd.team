@@ -403,3 +403,31 @@ for (const spec of cancellingFaces) {
     assert.equal(meshHits([{ ...row, topology }], pin, end).length, 1);
   });
 }
+
+test("projective or non-finite painted matrices fail registration before seating or foreign collisions", () => {
+  for (const [name, index, value] of [["tapered socket", 3, 0.5], ["doubled foreign box", 15, 0.5],
+    ["projective Y", 7, 1e-20], ["projective Z", 11, 1e-20], ["non-finite origin", 12, Infinity],
+    ["non-finite linear entry", 2, NaN]]) {
+    const mesh = new Mesh(new BoxGeometry(2, 2, 2)), world = new Group();
+    mesh.name = name; mesh.matrixAutoUpdate = false; mesh.matrix.elements[index] = value;
+    world.add(mesh); world.updateMatrixWorld(true);
+    assert.throws(() => obstacles({ world, motion: new Map([[mesh, {}]]) }), new RegExp(name + ".*finite affine"));
+  }
+});
+
+test("a painted world matrix must remain finite and affine at every replay pose", () => {
+  for (const [index, value] of [[3, 0.5], [15, 0.5], [12, Infinity]]) {
+    const { mesh, path } = slidingBox((node, t) => {
+      node.matrixAutoUpdate = false;
+      node.matrix.identity();
+      if (t === 0.5) node.matrix.elements[index] = value;
+    });
+    mesh.name = "swept paint";
+    path.set(0.5);
+    assert.throws(() => path.deformedCarrier(), /swept paint.*finite affine/);
+    assert.throws(() => path.meshes[0].update(), /swept paint.*finite affine/);
+    path.set(1);
+    assert.equal(path.deformedCarrier(), undefined);
+    assert.ok(path.meshes[0].update().topology);
+  }
+});

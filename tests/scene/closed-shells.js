@@ -192,6 +192,11 @@ function withCaps(geometry) {
 // value. Normalize first, so each product in the determinant is at most 1;
 // subtract 64 double epsilons before division to cover cancellation even
 // when the cofactor norm is tiny. Ill-conditioned matrices fail closed.
+export function finiteAffine(matrix) {
+  const e = matrix.elements;
+  return e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1 && e.every(Number.isFinite);
+}
+
 export function rankRatio(matrix) {
   const a = new Vector3().setFromMatrixColumn(matrix, 0);
   const b = new Vector3().setFromMatrixColumn(matrix, 1);

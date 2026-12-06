@@ -2,7 +2,7 @@
 // Local positions, scales, fittings and paint geometry come from the assembly.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
-import { endpoint, obstacles, socketCasting } from "./clearance.js";
+import { endpoint, obstacles, requirePaintTransform, socketCasting } from "./clearance.js";
 import { originDistance, posedSeatTopology, seatOriginLimit } from "./seat-castings.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
 
@@ -147,7 +147,6 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     m.visible = node.visible;
     m.update = () => {
       if (m.epoch === epoch) return m;
-      m.epoch = epoch;
       if (span) {
         const parent = node.parent.matrixWorld.clone();
         if (coordinate !== "apart") { node.parent.updateWorldMatrix(true, false); parent.copy(node.parent.matrixWorld); }
@@ -167,6 +166,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         m.mesh.matrixWorld.copy(node.matrixWorld);
       }
       const current = m.mesh.matrixWorld;
+      requirePaintTransform(node, current);
       if (m.localTopology) {
         const allowed = originDistance(current) <= seatOriginLimit;
         if (allowed !== inRange || linear.some(i => measured.elements[i] !== current.elements[i])) {
@@ -177,6 +177,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       }
       m.mesh.matrix.copy(current);
       m.box.copy(m.mesh.geometry.boundingBox).applyMatrix4(m.mesh.matrixWorld);
+      m.epoch = epoch;
       return m;
     };
     if (!owners.has(m.owner)) owners.set(m.owner, []);
@@ -199,7 +200,22 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     for (const child of node.children) track(child, similarity);
   }
   if (active.length) track(model.world, true);
+  const paint = [];
+  model.world.traverse(n => { if (n.isMesh) paint.push(n); });
   function deformedCarrier() {
+    // An invalid matrix can move a casting outside every broad-phase query.
+    // Validate the composed paint before any pair can be skipped, including
+    // hidden paint and the fitted spans reconstructed from the posed pins.
+    if (active.length) {
+      model.world.updateMatrixWorld(true);
+      for (const node of paint) requirePaintTransform(node);
+    }
+    for (const span of joints.values()) span.painted?.update();
+    if (coordinate === "apart") {
+      // A manifest lift changes just this entry of an already validated affine matrix.
+      for (const m of meshes) if (!m.isSpan && !Number.isFinite(restY.get(m.node) + value * m.rise))
+        requirePaintTransform(m.node, m.update().mesh.matrixWorld);
+    }
     for (const [node, initial] of monitored) {
       if (node.matrixAutoUpdate !== (initial.linearMatrix === undefined) ||
           !node.scale.equals(initial.scale) || initial.rotation && !node.quaternion.equals(initial.rotation) ||

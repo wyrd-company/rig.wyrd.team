@@ -1,7 +1,7 @@
 // A seat needs a complete painted casting. A draw call may expose only a
 // subset of its triangles; those triangles still obstruct foreign segments.
 import { Box3, BufferAttribute, BufferGeometry, Matrix3, Vector3 } from "three";
-import { containmentGeometry, fullRank, positionStorage } from "./closed-shells.js";
+import { containmentGeometry, finiteAffine, fullRank, positionStorage } from "./closed-shells.js";
 
 function triangleCount(geometry) {
   return geometry.index?.count ?? geometry.attributes.position.count;
@@ -46,7 +46,7 @@ export function originDistance(matrix) {
 }
 
 export function seatTransform(matrix) {
-  if (!(originDistance(matrix) <= seatOriginLimit) || !fullRank(matrix)) return false;
+  if (!finiteAffine(matrix) || !(originDistance(matrix) <= seatOriginLimit) || !fullRank(matrix)) return false;
   // Frobenius norms bound the largest singular value and its inverse.
   // Reject an uncertain scale conservatively in either direction.
   const linear = new Matrix3().setFromMatrix4(matrix);
