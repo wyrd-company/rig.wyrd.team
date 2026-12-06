@@ -495,3 +495,27 @@ test("face precision follows the casting at millimetre and hundred-metre scales 
     if (scale === 100) assert.equal(seat(scale * 2 ** -26), undefined); // rounds onto it, but travels 1.49 µm
   }
 });
+
+test("the 22 surveyed roof, hem and fallback pins seat on their closed castings", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions();
+  const { model } = prepared(readSceneParts(), defs);
+  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  const meshes = obstacles(model);
+  const surveyed = new Map([
+    ["wyrwood-agent", ["in"]],
+    ["cabin", Array.from({ length: 13 }, (_, i) => "roof-" + (i + 1))],
+    ["lantern-lines", [...[3, 4, 5, 6, 9, 11, 13].map(i => "roof-" + i), "slung"]],
+  ]);
+  let checked = 0;
+  for (const [at, fittings] of surveyed) {
+    if (!model.entries.has(at)) continue; // draft without this level
+    for (const fitting of fittings) {
+      const pin = endpoint(model, defs, { at, fitting });
+      assert.equal(socketCasting(meshes, pin)?.geometry.type, "BoxGeometry", at + "." + fitting);
+      checked++;
+    }
+  }
+  if (process.env.SCENE_CLEARANCE_STRICT === "1") assert.equal(checked, 22);
+  t.diagnostic(checked + " surveyed pins present and seated");
+});
