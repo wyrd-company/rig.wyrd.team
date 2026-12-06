@@ -66,7 +66,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
     seat("mount")(ctx);
     ctx.frame.rotateY(1.53);
   });
-  defineBody("new-cabin", structure(ctx => {
+  const floor = structure(ctx => {
     ctx.frame.add(cutaway().slides.shell.clone());
     const die = cutaway().define.clone(), ward = cutaway().provision.clone();
     ctx.frame.add(die, ward);
@@ -79,19 +79,19 @@ export default function install({ include, defineBody, placePart, definePlacemen
   }, V(0, 0, 1.51), {
     ...cabinFittings, mount: V(), collector: pin("otel-collector", "out"),
     roof: pin("cabin-shell", "lug"), feed: pin("cabin-shell", "feed"), "roof-seat": pin("cabin-shell", "roof"),
-  }));
+  });
+  defineBody("new-cabin", floor);
   placePart("cabin-shell", seat("mount"));
   defineBody("cabin-shell", structure(ctx => {
     const roof = slide(ctx, "roof", 0.4);
     slide(ctx, "front", 0.4);
     ctx.joint("lug", roof, V(3.28, 0.59, 0.03));
-    ctx.joint("feed", roof, V(3.73, 0.84, -0.23));
     ctx.joint("bonnet", roof, V(0, -0.4, 1.57));
     ctx.joint("cleat", roof, V(-2.83, 0.69, 0.26));
     ctx.joint("lantern", roof, V(-3.15, 0.70, 0.31));
     roofCorners.forEach(([x, z], i) => ctx.joint("sling" + i, roof, V(x, 0.15, z)));
   }, "bonnet", {
-    roof: "roof", mount: "roof", skills: "cleat", lantern: "lantern", lug: "lug", feed: "feed",
+    roof: "roof", mount: "roof", skills: "cleat", lantern: "lantern", lug: "lug", feed: pin("registry-line", "in"),
     ...Object.fromEntries(roofCorners.map((_, i) => ["sling" + i, "sling" + i])),
   }));
 
@@ -167,12 +167,15 @@ export default function install({ include, defineBody, placePart, definePlacemen
   for (const [i, [slug, name]] of Object.entries(stores).entries()) {
     const fittings = { mount: "bin", bin: "bin" };
     const ends = [-1, 1].map((side, j) => {
-      const which = name + j, dx = side * crateWidths[i] * 0.48;
+      const which = name + j;
+      // Seat the free tie halfway along the front brace, clear of the rear brace at their apex.
+      const dx = side * crateWidths[i] * 0.43;
       const x = [-2.93, -0.98, 1, 2.98][i];
-      // The end cheeks hang below the deck. Both castings have a 12 mm bevel.
-      const soffit = (Math.abs(x + dx) > 3.54 ? -0.23 : -0.145) - 0.012;
-      cradle.fittings[which] = V(x + dx, soffit, 0.24);
-      cradle.spans[which] = [pin("crates", which), pin(slug, which)];
+      const onCheek = Math.abs(x + dx) > 3.54;
+      const soffit = onCheek ? -0.205 : -0.15;
+      const support = onCheek ? cradle : floor;
+      support.fittings[which] = V(x + dx, soffit, 0.33);
+      cradle.spans[which] = [pin(onCheek ? "crates" : "new-cabin", which), pin(slug, which)];
       fittings[which] = which;
       return { which, dx, soffit };
     });
@@ -182,10 +185,10 @@ export default function install({ include, defineBody, placePart, definePlacemen
       ctx.joint("case", bin, name === "shared" ? V(0, 0, 0.5) : V(-0.3, 0, 0.51));
       // Only the free length below the underframe is exposed. The eye
       // retracts into the cradle as the crate rises home.
-      const eyeHeight = crateHeights[i] / 2 + 0.49;
+      const eyeHeight = crateHeights[i] / 2 + 0.245;
       for (const { which, dx, soffit } of ends) {
         const eye = new Group();
-        eye.position.set(dx, eyeHeight, 0.24);
+        eye.position.set(dx, eyeHeight, 0.33);
         bin.add(eye);
         ctx.joint(which, eye);
         ctx.onPose(() => { eye.position.y = Math.min(eyeHeight, soffit - bin.position.y); });
@@ -203,10 +206,9 @@ export default function install({ include, defineBody, placePart, definePlacemen
     ctx.frame.add(cast("registry-line"));
     rope(ctx, "supply", 0.021);
     rope(ctx, "drop", 0.021);
-  }, V(3.28, 0.72, 0.03), { in: V(3.73, 0.84, -0.23), out: V(3.28, 0.59, 0.03) });
-  const fairlead = pin("menagerie-crane", "fairlead");
+  }, V(3.28, 0.72, 0.03), { in: V(3.72, 0.83, -0.22), out: V(3.28, 0.59, 0.03) });
   defineBody("registry-line", { ...line, spans: {
-    supply: [pin("horizon-registry", "line"), fairlead],
-    drop: [fairlead, pin("new-cabin", "feed")],
+    supply: [pin("horizon-registry", "line"), pin("menagerie-crane", "fairlead-in")],
+    drop: [pin("menagerie-crane", "fairlead-out"), pin("new-cabin", "feed")],
   } });
 }
