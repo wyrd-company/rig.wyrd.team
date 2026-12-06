@@ -120,7 +120,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
         ctx.joint("body", machine, pt);
         ctx.joint("extras", machine, V(0, 0.05, -1.1));
         // The front face of the left harness stand stays exposed beside the stowed Toolchains casting.
-        if (name === "t3") ctx.joint("outlet", machine, V(-0.917, 0.544, 0.445));
+        if (name === "t3") ctx.joint("outlet", machine, V(-0.917, 0.544, 0.444));
       },
     });
   }
