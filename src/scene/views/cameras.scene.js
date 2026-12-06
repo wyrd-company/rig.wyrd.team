@@ -110,7 +110,7 @@ export default function install({ defineView }) {
   };
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
-    credentials: close([1, 29, -70], [-4, 26, -6], 43, 49, 41),
+    credentials: close([27, 17, -62], [-4, 26, -6], 43, 49, 41),
     events,
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
