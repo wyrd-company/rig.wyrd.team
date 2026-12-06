@@ -4,23 +4,11 @@ import { buildRack } from "../../../proof/finish.js";
 import { otherRacks, tag } from "../../../proof/catalog.js";
 import { toolNames } from "../../../proof/tools.js";
 import { seat } from "./deck.scene.js";
+import { toolColumn } from "./pegs.js";
 
-const planning = "rack-plan-build-release";
-const agents = "rack-agents-search-comms";
-const hasLandmarks = slug => slug === planning || slug === agents;
-
-// Reserve the first upper and last lower pegs for the two landmark plates.
-// Read the intervening tools in the parts list's order, left to right.
 function toolSeat(ctx) {
-  const reserved = hasLandmarks(ctx.carrier.part.slug);
-  const count = ctx.count + (reserved ? 2 : 0);
-  const slot = ctx.index + Number(reserved);
-  const upper = Math.ceil(count / 2);
-  const lower = slot >= upper;
-  const width = lower ? count - upper : upper;
-  const column = lower ? slot - upper : slot;
-  const x = width === 1 ? 0 : -2.7 + 5.4 * column / (width - 1);
-  seat(ctx, "rail", x, lower ? -2.18 : -0.7, 0.19);
+  const { upper, x } = toolColumn(ctx);
+  seat(ctx, "rail", x, upper ? -0.7 : -2.18, 0.19);
 }
 
 // The proof exports its engraved dies as a rack. Keep a local prototype of

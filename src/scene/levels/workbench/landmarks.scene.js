@@ -2,11 +2,7 @@ import { CatmullRomCurve3, CircleGeometry, CylinderGeometry, Group, Mesh, Sphere
 import { V, C, M, Bm, add, box, cyl, sph, beam } from "../../../proof/primitives.js";
 import { seat } from "./deck.scene.js";
 import { plateBody } from "./tools.scene.js";
-
-const landmarkPegs = {
-  beholder: [-2.7, 3, 0.19], boat: [2.7, 1.52, 0.19],
-  "deck-horn": [-2.7, 3, 0.19], "seek-light": [2.7, 1.52, 0.19],
-};
+import { landmarkPeg } from "./pegs.js";
 
 function boats(g) {
   for (const x of [-4.6, 0, 4.6]) {
@@ -75,10 +71,10 @@ export default function install({ defineBody, placePart }) {
     placePart(slug, ctx => seat(ctx, "mount"));
     defineBody(slug, {
       anchor: "hardware", fittings: { in: "hardware", out: "hardware", mount: "peg" },
-      build({ frame, part, joint }) {
+      build({ frame, part, siblings, joint }) {
         const peg = new Group(), machine = new Group();
         frame.add(peg, machine);
-        peg.position.set(...landmarkPegs[slug]);
+        peg.position.set(...landmarkPeg(part, siblings));
         plateBody(peg, part, peg.position.y > 2.1);
         joint("peg", peg);
         machine.position.set(...offset);
