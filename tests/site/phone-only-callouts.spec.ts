@@ -224,6 +224,66 @@ test("an offline link in More leaves its error and recovery link reachable", asy
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
 });
 
+test("resizing across the phone width swaps short and full bench names on reused anchors", async ({ page }) => {
+  await page.goto(bench);
+  await ready(page);
+  await settledOn(page, "bench");
+  // Carry each set's decoded bench frame across stage replacement so the new
+  // stage settles synchronously on resize and Tour.layout() reuses the existing
+  // callout anchors instead of tearing them down while veiled.
+  await page.evaluate(() => {
+    type StageLike = { set: string; decoded: Map<string, unknown>; dispose(): void };
+    type RigLike = HTMLElement & { host: { stage: StageLike; makeFrames: (c: HTMLElement, s: string) => StageLike } };
+    const rig = document.querySelector<RigLike>("the-rig")!;
+    const cache = new Map<string, Map<string, unknown>>();
+    const wrap = (stage: StageLike) => {
+      const prior = cache.get(stage.set);
+      if (prior) for (const [k, v] of prior) stage.decoded.set(k, v);
+      const dispose = stage.dispose.bind(stage);
+      stage.dispose = () => {
+        cache.set(stage.set, new Map(stage.decoded));
+        dispose();
+      };
+      return stage;
+    };
+    wrap(rig.host.stage);
+    const make = rig.host.makeFrames;
+    rig.host.makeFrames = (container, set) => wrap(make(container, set));
+  });
+  // Warm the desk bench frame once so both sets are decoded before checking reuse.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await settledOn(page, "bench");
+  const tags = page.locator(".callouts .callout:visible");
+  await expect(tags).toHaveCount(7);
+  await page.evaluate((rackIds) => {
+    (window as unknown as { __benchAnchors?: (Element | null)[] }).__benchAnchors =
+      rackIds.map(id => document.getElementById(`callout-${id}`));
+  }, racks);
+  expect(await tags.evaluateAll(els => els.slice(0, 5).map(el => el.textContent))).toEqual(fullRackNames);
+  // Resize to phone: the five rack anchors must be the exact same DOM nodes with short names.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tags).toHaveCount(5);
+  const phoneReuse = await page.evaluate((rackIds) => {
+    const saved = (window as unknown as { __benchAnchors: (Element | null)[] }).__benchAnchors;
+    return rackIds.map((id, i) => {
+      const el = document.getElementById(`callout-${id}`);
+      return { sameNode: el !== null && el === saved[i], text: el?.textContent ?? null };
+    });
+  }, racks);
+  expect(phoneReuse).toEqual(shortRackNames.map(text => ({ sameNode: true, text })));
+  // Resize back to desk: the same five DOM nodes must restore full canonical names.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(tags).toHaveCount(7);
+  const deskReuse = await page.evaluate((rackIds) => {
+    const saved = (window as unknown as { __benchAnchors: (Element | null)[] }).__benchAnchors;
+    return rackIds.map((id, i) => {
+      const el = document.getElementById(`callout-${id}`);
+      return { sameNode: el !== null && el === saved[i], text: el?.textContent ?? null };
+    });
+  }, racks);
+  expect(deskReuse).toEqual(fullRackNames.map(text => ({ sameNode: true, text })));
+});
+
 test("Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure", async ({ page }) => {
   await page.goto(own);
   await ready(page);
