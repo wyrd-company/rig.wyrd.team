@@ -10,7 +10,8 @@ import { inspectRoutes } from "../../src/scene/routes.js";
 
 export async function captureWires(capture) {
   const defs = await sceneDefinitions();
-  const { pending } = inspectRoutes(defs, registry(readSceneParts(), defs));
+  const entries = registry(readSceneParts(), defs);
+  const { pending } = inspectRoutes(defs, entries);
   const words = load(await readFile(new URL("../../src/content/rig/wires.yml", import.meta.url), "utf8"));
   for (const [wire, { steps }] of Object.entries(words)) {
     const camera = "wire-" + wire;
@@ -27,6 +28,18 @@ export async function captureWires(capture) {
     if (wire === "model-exchanges") {
       await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
       await capture("model-cheek", { ...pose, camera: "model-cheek" }, 1280, 800);
+    }
+    // The preview fittings use different positions until the cabin is installed.
+    if (wire === "events" && entries.has("cabin-shell")) {
+      const phone = await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
+      const ends = [4, 5].map(n => {
+        const hit = phone.read[wire + "/" + n];
+        assert.equal(hit.where.seen, "seen", steps[n - 1].at);
+        assert.equal(hit.picked, steps[n - 1].at);
+        return hit.where;
+      });
+      // Stock step markers are 30 px across. Keep both clickable discs distinct.
+      assert.ok(Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) >= 30);
     }
     let seen = 0;
     for (const [i, { at }] of steps.entries()) {

@@ -3,20 +3,20 @@ import { cabinPorts } from "../routes.js";
 export default function install({ defineRoute }) {
   defineRoute("skills", {
     cables: [
-      // Belay at the aft end of the long yard and follow the outer rims of both overlay rings.
+      // Leave the masthead for the upper yard tip, then the two overlay rings.
       [
         { at: "skills-repository", fitting: "out" },
-        { at: "skills-repository", fitting: "out", offset: [-5.79, -2.16, -3.29] },
-        { at: "skills-repository", fitting: "out", offset: [0.5, -11.3, -7.7] },
+        { at: "skills-repository", fitting: "out", offset: [-0.09, -5.25, -4.38] },
         { at: "workspace-overlay", fitting: "mount" },
         { at: "project-overlays", fitting: "mount" },
         { at: "skills-sync", fitting: "in" },
-        { at: "skills-sync", fitting: "in", offset: [-12.87, 1.19, 7.7] },
+        // Cross the perimeter rail on the side facing the cabin.
+        { at: "skills-sync", fitting: "in", offset: [-1.25, -0.52, 7.92] },
         { at: "group-agent-sessions", fitting: "in", offset: [-0.4, 0, -0.95] },
         cabinPorts.skills.waypoint,
       ],
     ],
-    steps: [[1, 1], [1, 4], [1, 5], [1, 6], [1, 9]],
+    steps: [[1, 1], [1, 3], [1, 4], [1, 5], [1, 8]],
     cabin: cabinPorts.skills.step,
   });
 }
