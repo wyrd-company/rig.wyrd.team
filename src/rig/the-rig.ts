@@ -64,7 +64,7 @@ export class TheRig extends HTMLElement {
       frames ? "frames" : "spike",
       frames,
     );
-    this.host.onLayout = () => tour.layout();
+    this.host.onLayout = moving => tour.layout(moving);
     this.host.onSettle = () => tour.settled();
     this.host.watch(tour.panel);
     this.navigator = new Navigator(tour, data, this.dataset.build ?? data.build, (next) => {

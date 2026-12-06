@@ -131,11 +131,12 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .step-marker::before { background: transparent; border: 1.5px solid var(--bp-on); }
 .step-marker.filled { background: var(--accent); color: var(--paper); }
 .step-marker.filled::before { border-color: var(--accent); }
-.step-marker.edge-marker { --arrow: "↑"; }
+.edge-marker { --arrow: "↑"; }
 .edge-marker[data-direction="left"] { --arrow: "←"; }
 .edge-marker[data-direction="right"] { --arrow: "→"; }
 .edge-marker[data-direction="bottom"] { --arrow: "↓"; }
 .edge-marker .marker-label::after { content: " " var(--arrow, "→"); }
+.edge-marker .marker-arrow::after { content: var(--arrow); }
 .still-small { margin-top: 8px; max-width: 220px; }
 
 /* With the Rig running the frame is the stage's box: on a phone it fills the
@@ -180,9 +181,9 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 
 .callouts .callout { z-index: 1; }
 .callout[data-angled]::after { content: none; }
-.callouts .marker-label { width: max-content; white-space: normal; overflow-wrap: anywhere; }
+.callouts .marker-label { width: max-content; white-space: nowrap; }
 .step-marker .marker-label { color: var(--bp-on); background: var(--bp-surface); border-color: var(--bp-on); font-size: 0.7rem; }
-.marks .marker-label { white-space: normal; overflow-wrap: anywhere; font: 700 12px/20px monospace; letter-spacing: 0.04em; text-align: center; padding: 0 4px; }
+.marks .marker-label { white-space: nowrap; font: 700 12px/20px monospace; letter-spacing: 0.04em; text-align: center; padding: 0 4px; }
 .picture-leader { position: absolute; height: 1.5px; margin-top: -0.75px; background: var(--ink); transform-origin: 0 50%; }
 .picture-leader::before { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 4px; border-radius: 50%; background: inherit; transform: translate(-50%, -50%); }
 .wire-leader, .picture-leader[id^="leader-marker-step-"] { background: var(--bp-on); }
@@ -203,10 +204,11 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   --cy: clamp(var(--half), calc(var(--fit-y) + var(--dy)), calc(100cqh - var(--half)));
   --vx: calc(var(--cx) - var(--fit-x));
   --vy: calc(var(--cy) - var(--fit-y));
+  --text-height: 22px;
   --right-side: calc(var(--cx) + var(--half) + 4px);
   --left-side: calc(var(--cx) - var(--half) - 4px - var(--text-width));
   --centred-x: clamp(0px, calc(var(--cx) - var(--text-width) / 2), calc(100cqw - var(--text-width)));
-  --centred-y: clamp(0px, calc(var(--cy) - var(--text-height) / 2), calc(100cqh - var(--text-height)));
+  --centred-y: calc(var(--cy) - var(--text-height) / 2);
   --above: calc(var(--cy) - var(--half) - 4px - var(--text-height));
   --below: calc(var(--cy) + var(--half) + 4px);
 }
@@ -218,6 +220,7 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   left: calc(var(--caption-x) - var(--cx) + var(--half));
   top: calc(var(--caption-y) - var(--cy) + var(--half));
 }
+.marks .marker-arrow { display: var(--arrow-display); }
 .marks .picture-leader {
   left: var(--fit-x);
   top: var(--fit-y);
@@ -230,4 +233,3 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 @media (max-width: 700px) {
   html.rig-panel .page:has(.frames-stage):not(:has(.read > *)) { padding-bottom: 0; gap: 0; }
 }
-.callouts.compact-captions .marker-label { line-height: 13px; letter-spacing: normal; padding-inline: 3px; }

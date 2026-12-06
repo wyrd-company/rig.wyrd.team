@@ -8,7 +8,7 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
-import { placeMarkers, clamp } from "./marker-layout.ts";
+import { placeMarkers, placeNames, clamp, type NamePlace } from "./marker-layout.ts";
 import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
@@ -52,6 +52,8 @@ export class Tour {
   private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
   private moreHadFocus = false;
   onMore: (open: boolean) => void = () => {};
+  private previousNames = new Map<string, NamePlace>();
+  private stillMarks: Element[] | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -98,7 +100,8 @@ export class Tour {
   }
 
   /** Puts a place's words in place, in one step. */
-  show(place: Place, article: Element) {
+  show(place: Place, article: Element, stillMarks: Element[] | null = null) {
+    this.stillMarks = stillMarks;
     this.setMore(false);
     if (this.more) {
       // The previous article can still be read behind a part's panel.
@@ -227,7 +230,7 @@ export class Tour {
   /** Lays the callouts and markers out from the stage's `where()`; none
    * without a stage, and none while the stage is unsettled. A tag keeps its
    * element across layouts, so focus on it survives a stage being replaced. */
-  layout() {
+  layout(sheetMoving = false) {
     const host = this.host();
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
@@ -288,7 +291,7 @@ export class Tour {
           this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
         } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
-      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
+      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag, sheetMoving);
     }
     // A focused tag that is going away hands focus to the heading; the
     // navigator returns it when the stage settles.
@@ -337,11 +340,11 @@ export class Tour {
    * an edge marker toward each that is out; a wire's are its steps, each
    * placed from the record's entry for that step (its fitting), as numbered
    * links to the steps, the chosen one filled. */
-  private layoutMarks(stage: FramesStage, tag: Tag) {
+  private layoutMarks(stage: FramesStage, tag: Tag, sheetMoving: boolean) {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
     const area = stage.clearArea();
-    this.callouts.classList.remove("compact-captions");
+
     const visible = marks.flatMap((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return [];
@@ -357,7 +360,7 @@ export class Tour {
         el = tag(`marker-step-${step.n}`, () => {
           const a = document.createElement("a");
           a.className = "marker step-marker";
-          a.append(String(step.n), document.createElement("span"));
+          a.append(String(step.n), document.createElement("span"), document.createElement("span"));
           return a;
         });
         const a = el as HTMLAnchorElement;
@@ -368,7 +371,7 @@ export class Tour {
         el = tag(`marker-${name}`, () => {
           const s = document.createElement("span");
           s.className = "marker";
-          s.append(document.createElement("span"));
+          s.append(document.createElement("span"), document.createElement("span"));
           return s;
         });
       }
@@ -377,43 +380,37 @@ export class Tour {
       el.dataset.mark = name;
       el.dataset.seen = fix.seen;
       el.classList.toggle("edge-marker", fix.seen === "off");
-      const caption = el.lastElementChild as HTMLElement;
+      const arrow = el.lastElementChild as HTMLElement;
+      const caption = arrow.previousElementSibling as HTMLElement;
       caption.className = "marker-label";
-      caption.textContent = label;
-      caption.style.maxWidth = `${area.right - area.left}px`;
+      arrow.className = "marker-label marker-arrow";
+      if (caption.textContent !== label) caption.textContent = label;
       el.hidden = false;
       caption.hidden = false;
-      return [{ el, caption, x, y, pin: el.getBoundingClientRect(), text: caption.getBoundingClientRect() }];
+      arrow.hidden = !fix.edge;
+      return [{ el, caption, arrow, x, y, edge: !!fix.edge, step: !!step, chosen: filled === i }];
     });
-    let placements = placeMarkers(visible, area, "quick");
-    if (placements.some(p => !p.label)) {
-      // Two pin-and-caption columns leave the longest names room to wrap.
-      const regular = visible.map(m => ({ ...m }));
-      this.callouts.classList.add("compact-captions");
-      for (const m of visible) {
-        m.caption.style.maxWidth = `${Math.max(1, (area.right - area.left) / 2 - m.pin.width - 6)}px`;
-        m.text = m.caption.getBoundingClientRect();
-      }
-      placements = placeMarkers(visible, area);
-      if (placements.some(p => !p.label)) {
-        const unwrapped = placeMarkers(regular, area);
-        if (unwrapped.filter(p => p.label).length > placements.filter(p => p.label).length) {
-          this.callouts.classList.remove("compact-captions");
-          for (const m of visible) m.caption.style.maxWidth = `${area.right - area.left}px`;
-          placements = unwrapped;
-        }
-      }
-    }
-    visible.forEach(({ el, caption, x, y }, i) => {
-      el.hidden = !placements[i];
+    // Finish all DOM writes before reading the intrinsic sizes.
+    const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
+      text: m.caption.getBoundingClientRect(), arrow: m.arrow.getBoundingClientRect() }));
+    const positions = placeMarkers(sizes, area);
+    const names = placeNames(positions.map(p => p.pin), sizes, area,
+      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
+    this.previousNames.clear();
+    visible.forEach(({ el, caption, arrow, x, y }, i) => {
+      el.hidden = !positions[i];
       if (el.hidden) return;
-      const { pin, label: box } = placements[i];
+      const { pin } = positions[i];
       el.style.left = `${pin.left + pin.width / 2}px`;
       el.style.top = `${pin.top + pin.height / 2}px`;
-      caption.hidden = !box;
-      if (box) {
-        caption.style.left = `${box.left - pin.left - el.clientLeft}px`;
-        caption.style.top = `${box.top - pin.top - el.clientTop}px`;
+      const name = names[i];
+      caption.hidden = !name || name.arrowOnly;
+      arrow.hidden = !name?.arrowOnly;
+      if (name) {
+        this.previousNames.set(el.id, name);
+        const shown = name.arrowOnly ? arrow : caption;
+        shown.style.left = `${name.box.left - pin.left}px`;
+        shown.style.top = `${name.box.top - pin.top}px`;
       }
       if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
         this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
@@ -456,8 +453,18 @@ export class Tour {
     if (img && !img.src.endsWith(desk)) {
       img.src = desk;
       if (source) source.srcset = phone;
-      // The page's markers were placed for the address it was loaded at.
-      this.frame.querySelectorAll(".marks").forEach((m) => m.setAttribute("hidden", ""));
+    }
+    if (this.stillMarks && img) {
+      const still = img.closest("[data-still]")!;
+      still.querySelectorAll(":scope > style, :scope > .marks").forEach(el => el.remove());
+      still.append(...this.stillMarks.map(el => document.importNode(el, true)));
+      this.stillMarks = null;
+    }
+    for (const layer of this.frame.querySelectorAll<HTMLElement>(".marks")) {
+      const chosen = this.place.at === "wire" ? this.place.step : null;
+      layer.dataset.chosen = String(chosen ?? "");
+      for (const pin of layer.querySelectorAll(".step-marker"))
+        pin.classList.toggle("filled", !!chosen && pin.getAttribute("href") === `#step-${chosen}`);
     }
   }
 

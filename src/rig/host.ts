@@ -26,7 +26,7 @@ export class StageHost {
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
-  onLayout: () => void = () => {};
+  onLayout: (sheetMoving: boolean) => void = () => {};
   /** Called when the stage settles: its picture swapped in, or failed. */
   onSettle: () => void = () => {};
 
@@ -37,7 +37,22 @@ export class StageHost {
     private mode: Mode = "spike",
     private makeFrames: ((container: HTMLElement, set: FrameSet) => Stage) | null = null,
   ) {
-    this.observer = new ResizeObserver(() => this.resize());
+    let viewport = [innerWidth, innerHeight];
+    let restTimer = 0;
+    const windowChanged = () => {
+      clearTimeout(restTimer);
+      viewport = [innerWidth, innerHeight];
+      if (this.want() !== this.choice) this.evaluate("window");
+      else this.resize();
+    };
+    window.addEventListener("resize", windowChanged);
+    this.observer = new ResizeObserver(entries => {
+      if (entries.some(entry => entry.target === container) || viewport[0] !== innerWidth || viewport[1] !== innerHeight)
+        return windowChanged();
+      clearTimeout(restTimer);
+      this.resize(true);
+      restTimer = window.setTimeout(() => this.resize(), 120);
+    });
     this.observer.observe(container);
   }
 
@@ -115,9 +130,9 @@ export class StageHost {
     return { width: r.width, height: r.height, clear };
   }
 
-  resize() {
+  resize(sheetMoving = false) {
     this.stage?.resize(this.box());
     this.stage?.show(this.state(), 0);
-    this.onLayout();
+    this.onLayout(sheetMoving);
   }
 }

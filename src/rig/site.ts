@@ -4,7 +4,7 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
-import { placeMarkers } from "./marker-layout.ts";
+import { placeMarkers, placeNames } from "./marker-layout.ts";
 import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
@@ -128,66 +128,48 @@ export function framesUsed(rig: Rig): string[] {
   return Object.values(frames.files).flatMap((byKey) => Object.values(byKey).flat());
 }
 
-/** Upper bound for the lines in a fixed-width monospace caption, including
- * the edge arrow. At narrow widths the browser can also break a long word. */
-function captionLines(label: string, width: number) {
-  const capacity = Math.max(1, Math.floor((width - 10) / 8));
-  let lines = 1, used = 0;
-  for (const word of label.split(/\s+/)) {
-    if (used && used + 1 + word.length > capacity) { lines++; used = 0; }
-    const length = used + (used ? 1 : 0) + word.length;
-    lines += Math.floor((length - 1) / capacity);
-    used = (length - 1) % capacity + 1;
-  }
-  return lines;
-}
-
-/** The reading page has no script to measure it. Container queries choose
- * the same offset and label side the layout would choose at its actual
- * width. Contiguous widths with the same decision share one rule. The CSS
- * still projects the fitting continuously, including between whole pixels. */
+/** The reading picture is rounded down to whole CSS pixels, up to 1200px.
+ * Emit a container rule only when a decision changes. A wire has one
+ * additional set of name decisions per selectable step in reading mode. */
 export function stillAnnotations(still: Still) {
-  const ratio = still.height / still.width;
   const marks = still.markers.map((m, i) => ({
-    ...m,
-    selector: `still-${still.set}-mark-${i}`,
-    size: m.n ? 30 : 12,
-    // A 12px monospace face, its tracking, padding and optional edge arrow.
+    ...m, selector: `still-${still.set}-mark-${i}`, size: m.n ? 30 : 12,
     textWidth: 14 + 8 * (m.label.length + (m.direction ? 2 : 0)),
   }));
   const rules: string[] = [];
-  const previous = marks.map(() => new Map<string, string>());
-  // The frame's maximum width is 1200px. CSS rounds the still down to
-  // a whole CSS pixel, so every rendered width selects its own decision.
+  const previous = new Map<string, Record<string, string>>();
   for (let width = 1; marks.length && width <= 1200; width++) {
-    const height = width * ratio;
+    const height = width * still.height / still.width;
+    const area = { left: 0, top: 0, right: width, bottom: height };
     const inputs = marks.map(m => ({
       x: m.x * width / 100, y: m.y * height / 100,
-      pin: { width: m.size, height: m.size },
-      text: { width: Math.min(width, m.textWidth), height: m.textWidth > width ? 2 + 20 * captionLines(m.label + (m.direction ? " →" : ""), width) : 22 },
+      pin: { width: m.size, height: m.size }, text: { width: m.textWidth, height: 22 },
+      arrow: { width: 22, height: 22 }, step: !!m.n, edge: !!m.direction, chosen: false,
     }));
-    const positions = placeMarkers(inputs, { left: 0, top: 0, right: width, bottom: height });
+    const positions = placeMarkers(inputs, area);
     let changes = "";
+    function emit(selector: string, style: Record<string, string>) {
+      const last = previous.get(selector);
+      const declarations = Object.entries(style).filter(([key, value]) => last?.[key] !== value);
+      if (declarations.length) changes += `${selector}{${declarations.map(([k, v]) => k + ":" + v).join(";")}}`;
+      previous.set(selector, { ...last, ...style });
+    }
     marks.forEach((m, i) => {
-      const position = positions[i];
-      const style: Record<string, string> = { display: position ? "block" : "none" };
-      if (position) {
-        const { dx, dy, side, grid } = position;
-        const moveX = grid ? `calc(${grid.edge * 100}cqw ${grid.fromRight ? "-" : "+"} var(--half) - var(--fit-x))` : `${dx.toFixed(3)}px`;
-        const moveY = grid ? `calc(50cqh + ${grid.rowOffset} * max(${100 / grid.rows}cqh, ${grid.minimumRow}px) - var(--fit-y))` : `${dy.toFixed(3)}px`;
+      const p = positions[i];
+      emit("." + m.selector, p ? { display: "block", "--dx": p.dx.toFixed(3) + "px", "--dy": p.dy.toFixed(3) + "px" } : { display: "none" });
+    });
+    const pins = positions.map(p => p.pin);
+    for (const chosen of [null, ...marks.flatMap(m => m.n ? [m.n] : [])]) {
+      const names = placeNames(pins, inputs.map((m, i) => ({ ...m, chosen: chosen !== null && chosen === marks[i].n })), area);
+      names.forEach((name, i) => {
+        const scope = chosen ? `.marks[data-chosen="${chosen}"] ` : "";
+        const side = name?.side ?? -1;
         const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
         const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
-        Object.assign(style, { "--dx": moveX, "--dy": moveY, "--caption-x": left ?? "0px", "--caption-y": top ?? "0px",
-          "--caption-display": side < 0 ? "none" : "block", "--text-height": `${inputs[i].text.height}px` });
-      }
-      const declarations = [];
-      for (const [key, value] of Object.entries(style)) {
-        if (previous[i].get(key) === value) continue;
-        declarations.push(`${key}:${value}`);
-        previous[i].set(key, value);
-      }
-      if (declarations.length) changes += `.${m.selector}{${declarations.join(";")}}`;
-    });
+        emit(scope + "." + marks[i].selector, { "--caption-display": name && !name.arrowOnly ? "block" : "none",
+          "--text-width": name?.arrowOnly ? "22px" : "var(--name-width)", "--arrow-display": name?.arrowOnly ? "block" : "none", "--caption-x": left ?? "0px", "--caption-y": top ?? "0px" });
+      });
+    }
     if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);
   }
   return { marks, css: rules.join("") };

@@ -2,7 +2,7 @@ import { expect, type Page, type APIRequestContext, type Locator } from "@playwr
 import { fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 
 export const markerViewports = [
-  { width: 320, height: 501 }, { width: 701, height: 768 },
+  { width: 320, height: 440 }, { width: 320, height: 501 }, { width: 701, height: 768 },
   { width: 320, height: 568 }, { width: 390, height: 844 },
   { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1280, height: 800 },
 ];
@@ -38,29 +38,56 @@ function measure(layer: Element) {
     return { start, end, painted, dotPainted };
   }
   const pins = [...layer.querySelectorAll<HTMLElement>(".marker")].map(el => {
-    const caption = el.querySelector<HTMLElement>(".marker-label")!;
-    // In a still the fitting's segment immediately precedes its marker.
+    const full = el.querySelector<HTMLElement>(".marker-label")!;
+    const arrow = el.querySelector<HTMLElement>(".marker-arrow");
+    const visible = (node: HTMLElement | null) => node?.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
+    const shown = visible(full) ? full : visible(arrow) ? arrow : null;
+    function intrinsic(node: HTMLElement, arrowOnly: boolean) {
+      const probe = node.cloneNode(true) as HTMLElement;
+      probe.hidden = false;
+      probe.style.setProperty("display", "block", "important");
+      probe.style.visibility = "hidden";
+      if (!staged) probe.style.width = arrowOnly ? "22px" : "var(--name-width, var(--text-width))";
+      el.append(probe);
+      const size = box(probe);
+      probe.remove();
+      return size;
+    }
     const leader = staged ? document.getElementById("leader-" + el.id) : el.previousElementSibling;
     return {
-      name: el.dataset.mark!, pin: box(el), label: caption.checkVisibility() ? box(caption) : null,
-      overflow: caption.scrollWidth > caption.clientWidth + 1 || caption.scrollHeight > caption.clientHeight + 1,
+      name: el.dataset.mark!, numeral: el.firstChild?.textContent, chosen: el.classList.contains("filled"), pin: box(el), label: shown && box(shown), arrowOnly: !!arrow && shown === arrow,
+      both: !!(visible(full) && visible(arrow)), text: intrinsic(full, false), arrow: arrow ? intrinsic(arrow, true) : null,
+      arrowGlyph: shown && getComputedStyle(shown, "::after").content,
+      overflow: !!shown && (shown.scrollWidth > shown.clientWidth + 1 || shown.scrollHeight > shown.clientHeight + 1),
       leader: leader?.matches(".picture-leader") ? line(leader) : null,
     };
   });
   return { bounds: { ...bounds, right, bottom }, picture, pins };
 }
 
-function markerProblems(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean) {
+type Side = "right" | "left" | "above" | "below";
+type History = Map<string, { side: Side; arrowOnly: boolean }>;
+const sides: Side[] = ["right", "left", "above", "below"];
+
+function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History) {
   const { bounds, picture, pins } = read;
   const placed = { ...bounds, x: picture.left, y: picture.top, w: picture.width, h: picture.height };
-  const problems: string[] = [];
+  const problems: string[] = [], history: History = new Map();
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-  const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom));
   const apart = (a: Box, b: Box, pad: number) => a.right + pad <= b.left || b.right + pad <= a.left || a.bottom + pad <= b.top || b.bottom + pad <= a.top;
-  const inside = (box: Box, tolerance = 0.1) => box.left >= bounds.left - tolerance && box.right <= bounds.right + tolerance && box.top >= bounds.top - tolerance && box.bottom <= bounds.bottom + tolerance;
+  const inside = (b: Box, tol = 0.05) => b.left >= bounds.left - tol && b.right <= bounds.right + tol && b.top >= bounds.top - tol && b.bottom <= bounds.bottom + tol;
+  function candidates(pin: Box, size: Box) {
+    const { width, height } = size;
+    const midX = (pin.left + pin.right) / 2, midY = (pin.top + pin.bottom) / 2;
+    const centred = Math.max(bounds.left, Math.min(midX - width / 2, bounds.right - width));
+    return [[pin.right + 4, midY - height / 2], [pin.left - 4 - width, midY - height / 2],
+      [centred, pin.top - 4 - height], [centred, pin.bottom + 4]].map(([left, top]) =>
+      ({ left, top, right: left + width, bottom: top + height, width, height }));
+  }
   const expected = names.filter(name => !staged || fixFrom(record.parts[name], placed).seen !== "covered");
   if (JSON.stringify(pins.map(p => p.name)) !== JSON.stringify(expected)) problems.push("marker membership differs from the frame record");
-  for (const m of pins) {
+  const obstacles = pins.map(m => m.pin);
+  for (const m of [...pins].sort((a, b) => Number(b.name === chosen) - Number(a.name === chosen))) {
     const { name, pin, label, leader } = m;
     const centre = { x: pin.left + pin.width / 2, y: pin.top + pin.height / 2 };
     const fix = fixFrom(record.parts[name], placed);
@@ -71,37 +98,84 @@ function markerProblems(read: ReturnType<typeof measure>, record: FrameRecord, n
       if (leader && distance(leader.end, centre) > 1) problems.push(name + " leader misses the marker");
     }
     if (!inside(pin)) problems.push(name + " marker outside uncovered picture");
-    if (!label) problems.push(name + " has no visible label");
-    if (label && !inside(label)) problems.push(name + " label outside uncovered picture");
-    if (m.overflow) problems.push(name + " text overflows its label");
-    const others = pins.filter(p => p !== m);
-    for (const other of others) {
-      if (gap(other.pin, pin) < 7.95) problems.push(name + " within 8px of " + other.name);
-      if (label && (!apart(label, other.pin, 0) || (other.label && !apart(label, other.label, 0)))) problems.push(name + " covers " + other.name);
-    }
-    if (!label) continue;
-    const top = Math.max(bounds.top, Math.min(bounds.bottom - label.height, centre.y - label.height / 2));
-    const sides = [pin.right + 4, pin.left - 4 - label.width];
-    const centred = Math.max(bounds.left, Math.min(bounds.right - label.width, centre.x - label.width / 2));
-    const horizontal = sides.some(left => Math.abs(label.left - left) < 0.1 && Math.abs(label.top - top) < 0.1);
-    const vertical = Math.abs(label.left - centred) < 0.1 && [pin.top - label.height - 4, pin.bottom + 4].some(y => Math.abs(label.top - y) < 0.1);
-    if (!horizontal && !vertical) problems.push(name + " label is detached from its marker");
-    for (const left of sides) {
-      if (Math.abs(label.left - left) < 0.1 && Math.abs(label.top - top) < 0.1) break;
-      const candidate = { ...label, left, right: left + label.width, top, bottom: top + label.height };
-      // A hypothetical side must actually fit. The paint tolerance for a
-      // rendered box would admit a caption projecting just past the edge.
-      if (inside(candidate, 0) && others.every(p => apart(candidate, p.pin, 2.05) && (!p.label || apart(candidate, p.label, 2.05)))) {
-        problems.push(name + " skipped an available " + (left === sides[0] ? "right" : "left") + " label");
-        break;
+    if (pins.some(p => p !== m && !apart(p.pin, pin, 7.95))) problems.push(name + " violates 8px marker clearance");
+    const edge = fix.seen === "off";
+    const step = name.split("/")[1];
+    if (step && (m.numeral !== step || m.chosen !== (name === chosen))) problems.push(name + " has the wrong numeral or selection");
+    const eligible = !step || name === chosen || edge;
+    if (!eligible && label) problems.push(name + " unchosen non-edge step shows a name");
+    if (m.both) problems.push(name + " shows two labels");
+    if (label) {
+      if (!inside(label) || obstacles.some(b => !apart(b, label, 1.95))) problems.push(name + " label lacks 2px clearance or escapes the clear area");
+      if (m.overflow) problems.push(name + " text overflows its label");
+      if (edge) {
+        const [x, y] = fix.edge!;
+        const glyph = Math.abs(x - bounds.left) < 0.05 ? "←" : Math.abs(x - bounds.right) < 0.05 ? "→" : Math.abs(y - bounds.top) < 0.05 ? "↑" : "↓";
+        if (!m.arrowGlyph?.includes(glyph)) problems.push(name + " edge arrow points the wrong way");
       }
     }
+    // Independently try the four places using the measured intrinsic size.
+    // The browser snaps CSS boxes to layout units, including exact tangencies.
+    const old = previous?.get(name);
+    for (const arrowOnly of eligible && edge ? [false, true] : [false]) {
+      if (!eligible) break;
+      const size = arrowOnly ? m.arrow : m.text;
+      if (!size) continue;
+      const boxes = candidates(pin, size);
+      const painted = label && m.arrowOnly === arrowOnly ? boxes.findIndex(b =>
+        Math.abs(label.left - b.left) < 0.06 && Math.abs(label.top - b.top) < 0.06) : -1;
+      const priority = [...sides];
+      if (old?.arrowOnly === arrowOnly) priority.unshift(...priority.splice(priority.indexOf(old.side), 1));
+      for (const side of priority) {
+        const i = sides.indexOf(side), b = boxes[i];
+        if (i === painted) break;
+        if (inside(b, 0.0001) && obstacles.every(other => apart(b, other, 2.025))) {
+          if (old?.side === side && old.arrowOnly === arrowOnly) problems.push(name + " changed place while its old place still fit");
+          problems.push(name + " skipped an available " + side + (arrowOnly ? " arrow" : " label"));
+          break;
+        }
+      }
+      if (painted >= 0) {
+        history.set(name, { side: sides[painted], arrowOnly });
+        break;
+      }
+      if (label && m.arrowOnly === arrowOnly) problems.push(name + " label is detached from its marker");
+    }
+    if (label) obstacles.push(label);
   }
-  return problems;
+  return { problems, history };
 }
 
-export async function checkMarkerOverlay(layer: Locator, record: FrameRecord, names: string[], staged: boolean) {
-  return markerProblems(await layer.evaluate(measure), record, names, staged);
+export async function checkMarkerOverlay(layer: Locator, record: FrameRecord, names: string[], staged: boolean, chosen: string | null = null) {
+  return check(await layer.evaluate(measure), record, names, staged, chosen).problems;
+}
+
+export async function sheetSweep(page: Page, request: APIRequestContext, chosen: string | null) {
+  const address = "/wires/credentials/" + (chosen ? "#step-" + chosen.split("/")[1] : "");
+  await page.setViewportSize({ width: 320, height: 501 });
+  await page.goto(address);
+  const layer = page.locator(".callouts");
+  await expect(layer.locator(".marker")).toHaveCount(5);
+  const { shots, frames } = await (await request.get((await page.locator("the-rig").getAttribute("data-rig"))!)).json();
+  const [shot, names] = shots[address].phone;
+  const record = await (await request.get(frames.base + frames.files.phone[shot][1])).json();
+  let prior: History | undefined;
+  const problems: string[] = [];
+  // Reverse direction as well: a formerly preferred side can become free
+  // again while the place the reader is following continues to fit.
+  const heights = Array.from({ length: 41 }, (_, i) => 310 + i);
+  for (const h of [...heights, ...heights.slice(0, -1).reverse()]) {
+    await page.locator(".panel").evaluate(async (el, height) => {
+      el.style.maxHeight = "none";
+      el.style.height = height + "px";
+      await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    }, h);
+    const result = check(await layer.evaluate(measure), record, names, true, chosen, prior);
+    problems.push(...result.problems.map(p => h + "px " + p));
+    prior = result.history;
+  }
+  if (!problems.length) await expect.poll(() => checkMarkerOverlay(layer, record, names, true, chosen)).toEqual([]);
+  return problems;
 }
 
 export async function markerSweep(page: Page, request: APIRequestContext, size: {width: number; height: number}, scripts: boolean) {
@@ -110,7 +184,7 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
   const href = await page.locator("the-rig").getAttribute("data-rig");
   const { shots, frames } = await (await request.get(href!)).json();
   const set = size.width <= 700 ? "phone" : "desk";
-  const staged = scripts && size.height > 500;
+  const staged = scripts && !(size.width > size.height && size.height <= 500);
   const addresses = Object.keys(shots);
   expect(addresses).toHaveLength(218);
   const records = new Map<string, FrameRecord>();
@@ -141,8 +215,11 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
         el.style.height = height;
         await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
       }, height);
-      const problems = await checkMarkerOverlay(layer, records.get(shot)!, names, staged);
-      expect.soft(problems, `${size.width}×${size.height} ${address} ${height}`).toEqual([]);
+      const step = scripts && address.match(/^\/wires\/([^/]+)\/#step-(\d+)$/);
+      // These are resting pictures. A real sheet transition may retain its
+      // old side until the final fresh placement; sheetSweep checks motion.
+      await expect.poll(() => checkMarkerOverlay(layer, records.get(shot)!, names, staged, step ? step[1] + "/" + step[2] : null),
+        { message: `${size.width}×${size.height} ${address} ${height}` }).toEqual([]);
     }
   }
 }

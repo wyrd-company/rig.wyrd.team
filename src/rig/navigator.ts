@@ -22,6 +22,10 @@ export type Outcome = "shown" | "overtaken" | "offline" | "loading";
 const isEntry = (v: unknown): v is Entry =>
   !!v && typeof v === "object" && "place" in v && "scrollY" in v && "inside" in v;
 
+function stillMarks(doc: Document) {
+  return [...doc.querySelectorAll("[data-frame] > [data-still] > :is(style, .marks)")];
+}
+
 export class Navigator {
   private seq = 0;
   private controller: AbortController | null = null;
@@ -29,7 +33,7 @@ export class Navigator {
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of
    * pages, not of state: history stays the only record of where to go. */
-  private pages = new Map<string, { article: Element; title: string }>();
+  private pages = new Map<string, { article: Element; title: string; marks: Element[] }>();
   private saveTimer = 0;
   /** Requests started and pushes made, for the suite to read. */
   readonly counts = { requests: 0, pushes: 0, fullLoads: 0 };
@@ -66,7 +70,7 @@ export class Navigator {
     const article = document.querySelector("article[data-words]");
     if (article) {
       this.shown = url.pathname;
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: document.title });
+      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: document.title, marks: stillMarks(document).map(el => el.cloneNode(true) as Element) });
       this.tour.show(place, article);
       this.placed(place);
     }
@@ -160,8 +164,8 @@ export class Navigator {
       const article = doc.querySelector<HTMLElement>("article[data-words]");
       if (!article || article.dataset.address !== url.pathname) return this.fullLoad(url, pop);
       if (article.dataset.build !== this.build) return this.fullLoad(url, pop);
-      page = { article, title: doc.title };
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title });
+      page = { article, title: doc.title, marks: stillMarks(doc) };
+      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title, marks: page.marks });
     }
 
     // Accepted: in one step, push, place, words, title and focus.
@@ -172,7 +176,7 @@ export class Navigator {
     }
     this.shown = url.pathname;
     this.pendingFocus = null;
-    this.tour.show(place, document.importNode(page.article, true));
+    this.tour.show(place, document.importNode(page.article, true), page.marks);
     this.placed(place);
     document.title = page.title;
     if (pop) this.restore(pop);
