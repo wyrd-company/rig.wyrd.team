@@ -11,7 +11,7 @@ export default function install({ defineRoute }) {
         { at: "workspace-overlay", fitting: "mount" },
         { at: "project-overlays", fitting: "mount" },
         { at: "skills-sync", fitting: "in" },
-        { at: "skills-sync", fitting: "in", offset: [-10.79, 5.04, 12.29] },
+        { at: "skills-sync", fitting: "in", offset: [-12.87, 1.19, 7.7] },
         { at: "group-agent-sessions", fitting: "in", offset: [-0.4, 0, -0.95] },
         cabinPorts.skills.waypoint,
       ],

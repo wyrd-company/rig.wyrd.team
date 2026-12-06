@@ -9,7 +9,7 @@ export default function install({ defineRoute }) {
       [
         cabinPorts["model-exchanges"].waypoint,
         { at: "group-agent-sessions", fitting: "out", offset: [-3.61, 2.49, 1.46] },
-        { ...cheek, offset: [2, 0.2, -2.8] },
+        { ...cheek, offset: [-7, 1, -5] },
         cheek,
       ],
       [{ at: "xolotl", fitting: "out" }, { at: "horizon-models", fitting: "line" }],

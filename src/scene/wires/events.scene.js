@@ -10,7 +10,7 @@ export default function install({ defineRoute }) {
         { at: "trowel-pod", fitting: "in" },
         { at: "trowel-pod", fitting: "in", offset: [3, -2, -2] },
         { at: "nats-trunk", fitting: "in" },
-        { at: "nats-trunk", fitting: "in", offset: [-1.15, 9.55, -11.65] },
+        { at: "nats-trunk", fitting: "in", offset: [-1.23, 9.31, -11.87] },
         cabinPorts.events.waypoint,
         { at: "trowel-dish", fitting: "in", offset: [-0.3, 0, 0.7] },
         { at: "dagu", fitting: "in" },
