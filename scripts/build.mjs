@@ -86,6 +86,10 @@ try {
         recursive: true,
         filter: (src) => !leaveOut.some((p) => src === p || src.startsWith(p + "/")),
       });
+    if (withRoutes.has("proof")) {
+      mkdirSync(join(copy, "design/copy"), { recursive: true });
+      copyFileSync(join(root, "design/copy/copy.yml"), join(copy, "design/copy/copy.yml"));
+    }
     // Only the frames the addresses use: the pictures and records the
     // site's data file names, as check-frames computed them.
     const shots = JSON.parse(readFileSync(shotsReport, "utf8"));
