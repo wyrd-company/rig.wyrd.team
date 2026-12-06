@@ -20,6 +20,8 @@ export type FrameRecord = {
   width: number;
   height: number;
   bytes: number;
+  /** Absent when the encoder used the pinned toolchain quality. */
+  quality?: number;
   focal: [number, number];
   parts: Record<string, Entry>;
 };

@@ -440,7 +440,7 @@ proposed-design:
     | Submitted for one frame | 1,000,000 triangles without the part index, 1,450,000 with it, and 250 draw calls | 334,266 and 137 at arrival | A planning figure, not what decides. The benchmark does not yet report the peak for each kind of frame |
     | Frame time in each phase of the fixed run, as the benchmark prints it, with the buffer at its cap, on the Radeon 610M at sixty frames a second | 20 ms mean and 33.4 ms at the 95th percentile. Frames that draw the part index are read apart and held to the same two | On the benchmark's copies at 6 megapixels, with the index, at four times the proof's triangles: means of 16.8 to 19.4 ms and a 95th percentile of 33.3 ms or less | Working limit. Verified on the finished scene |
     | Drawing buffer | 6 megapixels, and a device pixel ratio of 2 | Uncapped in the proof; the benchmark caps it by a switch | Working limit |
-    | A desk frame | 120 kB | 73 kB in the proof | Held |
+    | A desk frame | 120 kB | 73 kB in the proof | Frames encode at Q76. A frame over its byte limit steps down one quality point at a time to a floor of Q74. |
 
     The four limits on drawing are working limits: numbers to build to,
     which a reading of the finished scene verifies. They were candidates
