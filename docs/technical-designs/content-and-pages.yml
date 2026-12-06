@@ -486,14 +486,6 @@ proposed-design:
     The build is a Node script and needs no tool on a runner but Node
     and pnpm. `task build` is a convenience that calls it.
 
-    While the scene cannot yet resolve every destination there is a
-    second command for a laptop, `pnpm build:draft`. It allows only the
-    destinations and callouts that a committed list,
-    `frames.unresolved.json`, already names, so a draft cannot get worse
-    unnoticed, and it says what it allowed. It is never what a
-    deployment runs, and it and its list go when the first milestone is
-    done.
-
     A deployment is three steps, and both of the repository's deployment
     actions, for Cloudflare Pages and for GitHub Pages, run the same
     three and upload only if all pass:
