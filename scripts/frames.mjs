@@ -11,6 +11,7 @@
 // For a draft, add --allow-unresolved to the check. After validation succeeds, copy the staged assets into public/frames/ first, then copy the merged index there under a temporary name and rename it to index.json.
 
 import { build } from "astro";
+import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -221,10 +222,12 @@ try {
       const id = key + "." + set + "." + width;
       const source = join(scratch, "frame.png");
       await writeFile(source, png);
-      const webp = execFileSync(
-        "cwebp",
-        [...config.webp, "-o", "-", "--", source],
-        { maxBuffer: 16e6, stdio: ["pipe", "pipe", "ignore"] },
+      const { webp, quality, initialQuality, initialBytes, overage } = encodeFrame(
+        id, limits[set], config.webp,
+        flags => execFileSync(
+          "cwebp", [...flags, "-o", "-", "--", source],
+          { maxBuffer: 16e6, stdio: ["pipe", "pipe", "ignore"] },
+        ),
       );
       const file = id + "." + hash(webp).slice(0, 12) + ".webp";
       const record = {
@@ -238,6 +241,11 @@ try {
         drawnWires,
         parts,
       };
+      // Records without a quality override use the pinned toolchain default.
+      if (quality !== initialQuality) {
+        record.quality = quality;
+        console.error(`${id}: Q${initialQuality} (${initialBytes} bytes) → Q${quality} (${webp.length} bytes)`);
+      }
       const json = JSON.stringify(record) + "\n",
         metadata = id + "." + hash(json).slice(0, 12) + ".json";
       await save(file, webp);
@@ -248,10 +256,11 @@ try {
         set,
         width,
         picture: webp.length,
+        quality,
         record: Buffer.byteLength(json),
       });
       console.error(id, webp.length);
-      if (webp.length > limits[set]) overBudget.push(`${id}: ${webp.length} > ${limits[set]} bytes`);
+      if (overage) overBudget.push(overage);
     }
   }
   if (!sizes.length) throw Error("No registered shots");
@@ -282,7 +291,7 @@ try {
         2,
       ) + "\n",
     );
-  if (overBudget.length) throw Error("Picture limits exceeded\n" + overBudget.join("\n"));
+  checkPictureLimits(overBudget);
 } finally {
   await browser?.close();
   server?.close();
