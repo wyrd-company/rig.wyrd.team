@@ -167,6 +167,7 @@ export class Tour {
       }
       return el;
     };
+    this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage && settled && !failed) {
       const occupied: DOMRect[] = [];
       for (const c of list) {
@@ -189,7 +190,6 @@ export class Tour {
     // A focused tag that is going away hands focus to the heading; the
     // navigator returns it when the stage settles.
     for (const el of [...this.callouts.children]) if (!keep.has(el.id)) el.remove();
-    this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage instanceof FramesStage) this.reportPicture(settled, failed);
     if (!stage) this.stillForPlace();
     else if (this.routes === spike) this.spikeStill();
