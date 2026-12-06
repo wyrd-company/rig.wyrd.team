@@ -95,9 +95,14 @@ export default function install({ include, defineBody, placePart, definePlacemen
   }));
 
   definePlacement("module", fitted("module", featureSeats));
+  const inlets = {
+    "caddy-door": V(-1.24, 1.99, -0.005),
+    // Mount on the outer collar's right side, clear of the support post.
+    "trowel-dish": V(0.62, 1.92, -0.22),
+  };
   for (const [slug, point] of Object.values(featureSeats).flatMap(Object.entries)) {
     const origin = slug === "caddy-header-auth" ? doorOrigin : V();
-    const inlet = slug === "caddy-door" ? V(-1.24, 1.99, -0.005).sub(point) : V();
+    const inlet = inlets[slug]?.clone().sub(point) ?? V();
     // The collector empties into Vector at its centre. Its cable exits at the outboard rim.
     const outlet = slug === "otel-collector" ? V(-1.07, 0.52, -0.13).sub(point) : V();
     defineBody(slug, { anchor: V(), fittings: { in: inlet, out: outlet }, build: () => [cast(slug, point, origin)] });
@@ -119,8 +124,8 @@ export default function install({ include, defineBody, placePart, definePlacemen
         ctx.joint("machine", machine);
         ctx.joint("body", machine, pt);
         ctx.joint("extras", machine, V(0, 0.05, -1.1));
-        // The front face of the left harness stand stays exposed beside the stowed Toolchains casting.
-        if (name === "t3") ctx.joint("outlet", machine, V(-0.917, 0.544, 0.444));
+        // The deck lip projects beyond the left stand, leaving the outlet in a single casting.
+        if (name === "t3") ctx.joint("outlet", machine, V(-0.92, 0.54, 0.45));
       },
     });
   }
