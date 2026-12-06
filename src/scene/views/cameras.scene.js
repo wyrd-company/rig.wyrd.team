@@ -63,14 +63,15 @@ export default function install({ defineView }) {
   const landmarks = {
     xolotl: {
       desk: camera([26, 23, 24], head, 32, 12.6, [0.37, 0.46]),
-      phone: camera([26, 23, 24], head, 32, 12.6, [0.5, 0.44]),
+      phone: camera([26, 23, 24], head, 32, 15, [0.5, 0.44]),
     },
-    wyrwood: close([14, 47, -24], [-7, 42, 4], 49, 19),
+    // Look across the trunk from deck height, with the mast clear of the crown.
+    wyrwood: close([30.4, 36, 38.4], [-5, 34, 3], 58, 26),
     "menagerie-crane": close([15, 45, -43], [-10, 39, -8], 43, 23),
     beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
-    "deck-horn": close([-11, 36.7, -5], [-13.3, 37.5, 6.8], 30, 5.6),
-    "seek-light": close([-4, 37.6, 14], [4.6, 36.9, 6.2], 31, 4.8),
+    "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
+    "seek-light": close([13, 39, 8], [3, 37, 6], 38, 6.5),
     "toha-template": close([-13, 27, -10.5], [-13, 27.5, -6.7], 28, 4.6),
   };
   for (const [slug, view] of Object.entries(landmarks)) {
@@ -91,8 +92,8 @@ export default function install({ defineView }) {
   // Approach the commands rack from negative Z to clear the Wyrwood trunk.
   const racks = [
     ["rack-plan-build-release", -7.7, -7.7, -4],
-    ["rack-agents-search-comms", -10.5, 4.6, 2.1],
-    ["rack-evidence-publishing", 1.5, 4.6, 2.1],
+    ["rack-agents-search-comms", -9.95, 4.6, 2.5],
+    ["rack-evidence-publishing", 1.5, 4.6, 2.6],
     ["rack-shell-data-infra", 1.5, -4.6, 3.7],
     ["rack-workspace-commands", -5, 0.5, -3.5],
   ];

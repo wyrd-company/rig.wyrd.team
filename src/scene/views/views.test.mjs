@@ -20,7 +20,7 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
     return { camera, focal };
   }
 
-  test(set + " frames every subject in the inventory at its focal point", () => {
+  test(set + " lists every required view and places each camera target at its declared focal point", () => {
     const close = CLOSE_VIEWS[set];
     const subjects = parts.filter(([slug, part]) =>
       slug === "new-cabin" || part.kind === "landmark" || (set === "desk" && ["leg", "rack"].includes(part.kind))
