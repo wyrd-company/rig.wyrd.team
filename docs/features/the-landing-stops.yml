@@ -125,7 +125,7 @@ rules:
           - then: the landing stands at the same place and at about the same size in both frames
   - rule: A landing names what it shows
     description: >-
-      The copy carries a callout for each of these parts, written from the foundation notes. These are the parts each stop calls out, at most five, and the list is the same in both sets. On a phone a landing whose frame cannot hold all of its lanterns shows as tags the callouts its frame holds, and lists the rest behind the control that says how many more parts the view holds. The step's own name is the stop's heading and is not a callout. Every part named here has to be seen at its anchor in the stop's own picture, which is the milestone's fifth condition.
+      The copy carries a callout for each of these parts, written from the foundation notes. These are the parts each stop calls out, at most five, and the list is the same in both sets. On a phone a landing whose frame cannot hold all of its lanterns shows as tags the callouts its frame holds, and lists the rest behind the control that says how many more parts the view holds. The step's own name is the stop's heading and is not a callout. Every part a stop shows as a callout has to be seen at its anchor in the stop's own picture, which is the milestone's fifth condition.
     scenarios:
       frame-names-three:
         steps:
