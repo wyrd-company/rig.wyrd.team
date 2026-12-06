@@ -79,6 +79,7 @@ export type Camera = {
   eye: Coordinates;
   target: Coordinates;
   fov: number;
+  far?: number;
   width: number;
   focal: [number, number];
 };
@@ -110,6 +111,8 @@ export interface SceneStage {
   where(partOrStep: string): Fix | null;
   fixAll(): Record<string, Fix>;
   partAt(x: number, y: number): string | null;
-  resize(box: Box): void;
+  resize(box: Box, cap?: number | null): { width: number; height: number; deviceDpr: number; capped: boolean };
+  readonly samples: number;
+  sampleIndex(points: { x: number; y: number }[], frame: FrameStats): Promise<number[]>;
   dispose(): void;
 }

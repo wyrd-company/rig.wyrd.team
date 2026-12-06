@@ -5,6 +5,7 @@ import { fixFrom, wholeBox } from "../rig/frame-fit.ts";
 import { assemble, location } from "./assembly.js";
 import { makeBatches } from "./batches.js";
 import { makeCables } from "./cables.js";
+import { scenery } from "./scenery.js";
 import { placeCamera } from "./camera.js";
 
 export const standing = {
@@ -23,6 +24,7 @@ export function createStage(canvas, parts, defs) {
   const model = assemble(parts, defs);
   const batches = makeBatches(model);
   const cables = makeCables(model, defs);
+  const plain = scenery(cables.scene, model);
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -34,7 +36,7 @@ export function createStage(canvas, parts, defs) {
     renderer.render(cables.pins, look.cam),
   );
   let box, area, current, focal;
-  function resize(value) {
+  function resize(value, cap = 4) {
     box = value;
     area = {
       x: 0,
@@ -46,9 +48,10 @@ export function createStage(canvas, parts, defs) {
       left: box.clear.left,
       right: box.width - box.clear.right,
     };
-    const size = look.resize(box.width, box.height, false, 4);
+    const size = look.resize(box.width, box.height, false, cap, 2);
     index.resize(size.width, size.height);
     if (current) drawPose(current);
+    return size;
   }
   const levels = {
     "legs-and-keel": "01",
@@ -68,10 +71,7 @@ export function createStage(canvas, parts, defs) {
         .map((p) => p.at)
         .filter(Boolean);
     }
-    if (focus.parts)
-      return [...model.entries]
-        .filter(([, e]) => focus.parts.some((s) => model.contains(s, e.id)))
-        .map(([s]) => s);
+    if (focus.parts) return batches.focusCopies(focus.parts);
     return [...model.entries]
       .filter(([, e]) => e.part.level === (levels[focus.level] ?? focus.level))
       .map(([s]) => s);
@@ -84,6 +84,7 @@ export function createStage(canvas, parts, defs) {
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
     look.focusParts(focusParts(pose.focus));
+    plain.pose(pose);
     cables.draw(pose, look.cam, box.height);
     index.invalidate();
     current = pose;
@@ -95,13 +96,14 @@ export function createStage(canvas, parts, defs) {
     );
   }
 
-  function fix(point, covers) {
+  function fix(point, covers, route) {
     point.project(look.cam);
     if (point.z < -1 || point.z > 1) return null;
     const u = (1 + point.x) / 2,
       v = (1 - point.y) / 2;
-    const result = fixFrom([u, v, 0], area);
+    const result = fixFrom([u, v, 0, route], area);
     if (result.seen !== "off" && covers(index.at(u, v))) result.seen = "seen";
+    if (route?.length) result.route = route;
     return result;
   }
   function where(name) {
@@ -109,7 +111,7 @@ export function createStage(canvas, parts, defs) {
     const step = cables.steps.get(name);
     if (step)
       return step.name === current.focus?.wire
-        ? fix(step.marker.position.clone(), (id) => id === step.id)
+        ? fix(step.marker.position.clone(), (id) => id === step.id, step.projectRoute(look.cam))
         : null;
     if (defs.points.has(name) && !model.instances.has(name)) {
       const terminal = [...cables.steps.values()].find(
@@ -119,13 +121,14 @@ export function createStage(canvas, parts, defs) {
         return fix(
           terminal.marker.position.clone(),
           (id) => id === terminal.id,
+          terminal.projectRoute(look.cam),
         );
     }
     let first = null;
     for (const instance of model.instances.get(name) ?? []) {
       const joint = instance.joints.get(instance.body.anchor);
       if (joint && !joint.visible) continue;
-      const reading = fix(location(instance), (id) => model.contains(name, id));
+      const reading = fix(location(instance), (id) => batches.covers(instance, id));
       if (reading?.seen === "seen") return reading;
       first ??= reading;
     }
@@ -157,16 +160,26 @@ export function createStage(canvas, parts, defs) {
     get focal() {
       return focal;
     },
+    get samples() { return look.samples; },
+    sampleIndex(points, frame) {
+      const reading = index.sample(points);
+      const totals = renderer.info.render;
+      frame.passes.index = { calls: totals.calls - frame.calls, triangles: totals.triangles - frame.triangles };
+      frame.calls = totals.calls;
+      frame.triangles = totals.triangles;
+      return reading;
+    },
     get gpu() {
       return look.gpu;
     },
     partAt(x, y) {
       return current
-        ? (model.names[index.at(x / box.width, y / box.height)] ?? null)
+        ? (batches.index.names[index.at(x / box.width, y / box.height)] ?? null)
         : null;
     },
     dispose() {
       index.dispose();
+      plain.dispose();
       cables.dispose();
       look.dispose();
     },

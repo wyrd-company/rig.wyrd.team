@@ -35,7 +35,9 @@ export default function install({ defineView }) {
   stop("legs", camera([-49, 24, -140], [0, 18, 0], 53, 86, [0.5, 0.46]));
   stop("cabins", phoneFromProof("cabins", 24, [0.5, 0.45]));
   // Look down between the rails; the rack tops read separately on a phone.
-  stop("bench", camera([10, 58, -34], [-0.8, 36, -1.3], 37, 31, [0.5, 0.46]));
+  stop("bench",
+    camera([16, 53, -20], [-4, 36, 0], 44, 30, [0.5, 0.46]),
+    camera([20, 55, -26], [-4, 36, 0], 35, 32, [0.52, 0.46]));
   stop("mast", phoneFromProof("mast", 19, [0.5, 0.44]), {
     ...deskFromProof("mast"), target: [1, 50.3, 0], fov: 39,
   });
@@ -106,11 +108,14 @@ export default function install({ defineView }) {
   // edge marker, so it need not shrink the physical fittings to a speck.
   const events = {
     desk: deskFromProof("events"),
-    phone: camera([9.3, 30.89, -27.71], [2.79, 26.89, -13.09], 112.39, 2, [0.517, 0.507]),
+    phone: camera([6.6, 31.9, -25.4], [2, 28.8, -8.9], 124, 2, [0.56, 0.47]),
   };
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
-    credentials: close([27, 17, -62], [-4, 26, -6], 43, 49, 41),
+    credentials: {
+      desk: camera([32.3, 13, -58.6], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
+      phone: camera([24.1, 11.9, -49.8], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
+    },
     events,
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {

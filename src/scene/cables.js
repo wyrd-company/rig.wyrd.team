@@ -82,7 +82,19 @@ export function makeCables(model, defs) {
       marker.renderOrder = 1;
       scene.add(marker);
       pins.add(index);
+      const [run, point] = route.steps[n];
+      const path = route.cables[run - 1];
+      const toward = point === path.length ? path.slice(0, -1).reverse() : path.slice(point);
       const step = {
+        projectRoute(camera) {
+          const projected = [];
+          for (const waypoint of toward) {
+            const p = resolve(waypoint).project(camera);
+            if (p.z < -1 || p.z > 1) break;
+            projected.push([(1 + p.x) / 2, (1 - p.y) / 2]);
+          }
+          return projected;
+        },
         marker,
         index,
         wp,

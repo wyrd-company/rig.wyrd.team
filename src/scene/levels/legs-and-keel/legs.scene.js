@@ -1,6 +1,5 @@
 import { Group, Matrix4, Vector3 } from "three";
 import { buildLeg, legDefs, poseLeg } from "../../../proof/leg.js";
-import { C, plate } from "../../../proof/primitives.js";
 import { finishWorkerLeg } from "../../../proof/finish.js";
 import { tag } from "../../../proof/catalog.js";
 import { defaultBodies } from "../../defaults.js";
@@ -14,26 +13,6 @@ function bearing(index, count) {
   return count <= legDefs.length
     ? legDefs[index].th
     : 42 - (360 * index) / count;
-}
-
-function finishSharedLeg(leg) {
-  finishWorkerLeg(leg);
-  // The proof engraves WORKER in both thigh panels. Use its shin's role
-  // on those same two plates, keeping their metalwork and typography.
-  leg.thigh.traverse((mesh) => {
-    if (!mesh.userData.plate) return;
-    const badge = plate(leg.def.n + "   " + leg.def.name, 4.1, 0.69, {
-      bg: C.mustard,
-      fg: C.dark,
-      font: '700 80px "Martian Mono"',
-      pad: 0.12,
-      border: 2,
-    });
-    mesh.material.map.dispose();
-    mesh.material.dispose();
-    mesh.material = badge.material;
-    badge.geometry.dispose();
-  });
 }
 
 function legBody(role) {
@@ -57,7 +36,7 @@ function legBody(role) {
       );
       rig.position.copy(leg.hipLocal).negate();
       poseLeg(leg, leg.hipLocal);
-      if (role.id === "worker") finishSharedLeg(leg);
+      if (role.id === "worker") finishWorkerLeg(leg);
 
       // The foot stays level as its shin rotates. Hand the proof's actual
       // sole and toes to the separately indexed feet body at this fitting.
@@ -71,7 +50,7 @@ function legBody(role) {
       joint(
         "shin-plate",
         leg.shin,
-        new Vector3(0, 1.25 * (role.thin ? 0.78 : 1), 9),
+        new Vector3(0, 1.25 * (role.thin ? 0.78 : 1), role.thin ? 14.2 : 9),
       );
       const basis = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3();
       onPose(({ stride }) => {

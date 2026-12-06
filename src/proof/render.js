@@ -238,12 +238,12 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)
       : gl.getParameter(gl.RENDERER),
     samples: gl.getParameter(gl.SAMPLES),
-    resize(w, h, quality, cap) {
+    resize(w, h, quality, cap, maxDpr = Infinity) {
       width = w;
       height = h;
       dpr = quality
         ? 2
-        : Math.min(window.devicePixelRatio, contourInk ? Infinity : 1.5);
+        : Math.min(window.devicePixelRatio, contourInk ? maxDpr : 1.5);
       const windowDpr = dpr;
       if (cap) dpr = Math.min(dpr, Math.sqrt((cap * 1e6) / (w * h)));
       renderer.setDrawingBufferSize(w, h, dpr);

@@ -89,6 +89,16 @@ export function makeBatches(model) {
     strokes = [],
     mounts = [],
     shadowSelection = [];
+  // Keep the primary picking IDs (including route pins). Give extra copies their
+  // own mask slots, so both ink and paint can select the actual mounted body.
+  const names = [...model.names], owners = [], paintIds = new Map();
+  for (const [slug, instances] of model.instances) {
+    for (const [i, instance] of instances.entries()) {
+      const id = i ? names.push(slug) - 1 : instance.id;
+      owners[id] = instance;
+      paintIds.set(instance, id);
+    }
+  }
   const groups = new Map();
   function collect(node, root) {
     if (model.motion.has(node)) root = node;
@@ -108,7 +118,7 @@ export function makeBatches(model) {
     return mesh;
   }
   for (const [root, sources] of groups) {
-    const id = model.motion.get(root).id;
+    const id = paintIds.get(model.motion.get(root));
     const inverse = root.matrixWorld.clone().invert();
     const lines = {
       start: [],
@@ -143,7 +153,7 @@ export function makeBatches(model) {
     proxy.traverse((node) => {
       if (node.isMesh)
         pieces.push(
-          bake(node, node.matrixWorld, model.motion.get(frame).id, art),
+          bake(node, node.matrixWorld, paintIds.get(model.motion.get(frame)), art),
         );
     });
     if (pieces.length) {
@@ -152,15 +162,28 @@ export function makeBatches(model) {
       shadowSelection.push({ mesh, root: frame, shadowOnly: true });
     }
   }
-  const width = Math.max(256, 2 ** Math.ceil(Math.log2(model.names.length)));
-  const names = [...model.names];
-  names.length = width;
+  names.length = Math.max(256, 2 ** Math.ceil(Math.log2(names.length)));
   return {
     objects,
     strokes,
     texture: art.texture,
-    // The stage expands descendants before passing its exact slugs to the look.
-    index: { names, contains: () => false },
+    focusCopies(slugs) {
+      const ids = [];
+      for (const [id, instance] of owners.entries()) {
+        for (let at = instance; at; at = at.carrier) {
+          if (!slugs.includes(at.part.slug)) continue;
+          ids.push(id);
+          break;
+        }
+      }
+      return ids;
+    },
+    index: { names, contains: (key, id) => key === id },
+    covers(instance, id) {
+      for (let at = owners[id]; at; at = at.carrier)
+        if (at === instance) return true;
+      return false;
+    },
     sync() {
       for (const [mesh, root] of mounts) {
         mesh.visible = root.visible;
