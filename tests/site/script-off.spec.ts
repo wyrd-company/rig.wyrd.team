@@ -45,8 +45,8 @@ test("script off: a part's page marks its part at the recorded position", async 
 });
 
 test("script off: a part shown by its carrier marks the carrier", async ({ page }) => {
-  await rigPage(page, "/parts/gh-poi/");
-  await expect(page.locator('.marks[data-set="phone"] [data-mark="gh"]')).toBeVisible();
+  await rigPage(page, "/parts/menagerie-pod/");
+  await expect(page.locator('.marks[data-set="phone"] [data-mark="leg-05-workstation"]')).toBeVisible();
 });
 
 test("script off: a wire's page marks each step its record holds, by step, numbered", async ({ page, request }) => {
@@ -116,7 +116,7 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     item.record = `wire-events.phone.780.${hash}.json`;
     writeFileSync(join(frames, item.record), json);
     writeFileSync(join(frames, "index.json"), JSON.stringify(catalog));
-    execFileSync("node", ["scripts/build.mjs", "--allow-unresolved", "--frames", frames, "--out", dist]);
+    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
     await page.goto("/wires/events/");

@@ -9,7 +9,7 @@
 //   mv "$stage/merged.json" "$stage/index.json"
 //   node scripts/check-frames.mjs --frames "$stage" && node scripts/install-frames.mjs "$stage"
 //
-// For a draft, add --allow-unresolved to check-frames. The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
+// The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
 
 import { build } from "astro";
 import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";

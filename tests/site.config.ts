@@ -27,10 +27,10 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
   webServer: {
     // A deployment has built `dist` already (RIG_DIST) and the suite runs
-    // against that; otherwise the suite builds a draft of its own.
+    // against that; otherwise the suite builds the production site.
     command: process.env.RIG_DIST
       ? `node tests/serve.mjs ${process.env.RIG_DIST} ${PORT}`
-      : `node scripts/build.mjs --allow-unresolved --out node_modules/.rigsite/dist && node tests/serve.mjs node_modules/.rigsite/dist ${PORT}`,
+      : `node scripts/build.mjs --out node_modules/.rigsite/dist && node tests/serve.mjs node_modules/.rigsite/dist ${PORT}`,
     cwd: "..",
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,

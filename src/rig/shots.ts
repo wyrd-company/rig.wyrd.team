@@ -292,25 +292,6 @@ export function unlistedStandins(
     .map(([address, r]) => ({ address, carrier: r.carrier! }));
 }
 
-/** Whether a wire's shot records any of that wire's fittings by step. The
- * proof's records hold none; the renderer's will hold them all. */
-export function recordsFittings(record: FrameRecord | undefined, wire: string): boolean {
-  return Object.keys(record?.parts ?? {}).some((k) => stepOf(k)?.wire === wire);
-}
-
-/** Whether a draft build may leave an address unresolved. It must be on the
- * committed list, frames.unresolved.json. A wire's destination is held more
- * closely: the list excuses it only while the wire's shot records none of
- * its fittings, as with the proof's records. Once the shot records them, a
- * step that is covered or missing fails even a draft, so a fitting that
- * resolved cannot go bad behind an entry made before fittings existed. */
-export function draftAllows(address: string, set: FrameSet, data: ShotData, listed: Iterable<string>): boolean {
-  if (![...listed].includes(address)) return false;
-  const place = site.placeFromAddress(new URL(address, "https://rig.wyrd.team"));
-  if (place?.at !== "wire") return true;
-  return !recordsFittings(data.records[set][wireShot(place.wire)], place.wire);
-}
-
 /** The places' callouts that are not seen in the place's own shot. */
 export function calloutProblems(
   places: Record<string, { kind: string; callouts: { part: string }[] }>,

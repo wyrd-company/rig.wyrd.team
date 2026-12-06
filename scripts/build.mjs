@@ -13,7 +13,7 @@
 //   4. check-dist    every link and anchor, the byte limits, and that nothing
 //                    is in dist that is not on the address list
 //
-//   node scripts/build.mjs [--out dist] [--with proof,spike] [--allow-unresolved] [--deploy] [--links file] [--frames directory]
+//   node scripts/build.mjs [--out dist] [--with proof,spike] [--deploy] [--links file] [--frames directory]
 //
 // `--with` builds the proof's or the spike's routes as well, as the
 // development address does; check-dist then fails, as it would a deployment.
@@ -36,7 +36,6 @@ const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const out = resolve(arg("--out", join(root, "dist")));
 const withRoutes = new Set((arg("--with", "") || "").split(",").filter(Boolean));
-const allowUnresolved = args.includes("--allow-unresolved");
 const deploy = args.includes("--deploy");
 const linksArg = arg("--links", null);
 const linksFile = linksArg ? resolve(linksArg) : null;
@@ -70,7 +69,6 @@ try {
   step("check-rig", () => node("check-rig.mjs", [...linksFlag, ...framesFlag]));
   step("check-frames", () => node("check-frames.mjs", [
     ...framesFlag, "--report", shotsReport,
-    ...(allowUnresolved ? ["--allow-unresolved"] : []),
   ]));
 
   step(`astro build → ${relative(root, out) || "."}${withRoutes.size ? ` (with ${[...withRoutes].join(", ")})` : ""}`, () => {
