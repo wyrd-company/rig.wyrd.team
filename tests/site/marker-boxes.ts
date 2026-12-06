@@ -71,8 +71,21 @@ const sides: Side[] = ["right", "left", "above", "below"];
 
 function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History) {
   const { bounds, picture, pins } = read;
-  const placed = { ...bounds, x: picture.left, y: picture.top, w: picture.width, h: picture.height };
   const problems: string[] = [], history: History = new Map();
+  const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
+  const placed = { left: 0, right: width, top: 0, bottom: height,
+    x: picture.left - bounds.left, y: picture.top - bounds.top, w: picture.width, h: picture.height };
+  if (staged) {
+    // CSS snaps the painted picture to a layout unit. Recover the continuous
+    // projection for deciding which side of a crop boundary a fitting is on.
+    const scale = Math.max(width / record.width, height / record.height);
+    const w = record.width * scale, h = record.height * scale;
+    const x = Math.min(0, Math.max(width - w, width / 2 - w * record.focal[0]));
+    const y = Math.min(0, Math.max(height - h, height / 2 - h * record.focal[1]));
+    if (Math.max(Math.abs(placed.x - x), Math.abs(placed.y - y), Math.abs(placed.w - w), Math.abs(placed.h - h)) > 0.06)
+      problems.push("picture differs from its projected frame");
+    Object.assign(placed, { x, y, w, h });
+  }
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   const apart = (a: Box, b: Box, pad: number) => a.right + pad <= b.left || b.right + pad <= a.left || a.bottom + pad <= b.top || b.bottom + pad <= a.top;
   const inside = (b: Box, tol = 0.05) => b.left >= bounds.left - tol && b.right <= bounds.right + tol && b.top >= bounds.top - tol && b.bottom <= bounds.bottom + tol;
@@ -91,7 +104,7 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     const { name, pin, label, leader } = m;
     const centre = { x: pin.left + pin.width / 2, y: pin.top + pin.height / 2 };
     const fix = fixFrom(record.parts[name], placed);
-    const target = fix.edge ? { x: fix.edge[0], y: fix.edge[1] } : fix;
+    const target = { x: bounds.left + (fix.edge?.[0] ?? fix.x), y: bounds.top + (fix.edge?.[1] ?? fix.y) };
     if (distance(centre, target) > 1 || (leader && distance(leader.start, leader.end) > 1)) {
       if (!leader?.painted || !leader.dotPainted) problems.push(name + " missing painted leader or fitting dot");
       if (leader && distance(leader.start, target) > 1) problems.push(name + " leader misses the fitting");
@@ -110,7 +123,7 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
       if (m.overflow) problems.push(name + " text overflows its label");
       if (edge) {
         const [x, y] = fix.edge!;
-        const glyph = Math.abs(x - bounds.left) < 0.05 ? "←" : Math.abs(x - bounds.right) < 0.05 ? "→" : Math.abs(y - bounds.top) < 0.05 ? "↑" : "↓";
+        const glyph = Math.abs(x) < 0.01 ? "←" : Math.abs(x - width) < 0.01 ? "→" : Math.abs(y) < 0.01 ? "↑" : "↓";
         if (!m.arrowGlyph?.includes(glyph)) problems.push(name + " edge arrow points the wrong way");
       }
     }
