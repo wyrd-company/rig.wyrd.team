@@ -4,7 +4,7 @@ import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, InstancedMesh, SkinnedMesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BatchedMesh, BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, InstancedMesh, SkinnedMesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { convexCasting, fullRank } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
@@ -675,3 +675,17 @@ for (const kind of ["SkinnedMesh", "InstancedMesh", "morph attributes"]) {
       new RegExp("test-casting.*" + kind));
   });
 }
+
+test("a batch with translated paint and an unknown Mesh subclass cannot register as rigid paint", () => {
+  const batch = new BatchedMesh(1, 24, 36);
+  const instance = batch.addInstance(batch.addGeometry(new BoxGeometry(2, 2, 2)));
+  batch.setMatrixAt(instance, batch.matrix.clone().makeTranslation(4, 0, 0));
+  class CustomMesh extends Mesh {}
+  for (const mesh of [batch, new CustomMesh(new BoxGeometry())]) {
+    mesh.name = "moving-paint";
+    const world = new Group();
+    world.add(mesh);
+    assert.throws(() => obstacles({ world, motion: new Map([[mesh, {}]]) }),
+      new RegExp("moving-paint.*" + mesh.constructor.name));
+  }
+});

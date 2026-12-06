@@ -50,7 +50,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
     if (!node.isMesh) return;
     // Validate even hidden paint: a later pose may expose it. The proxy
     // represents one rigid transform of the geometry's stored vertices.
-    const unsupported = node.isSkinnedMesh ? "SkinnedMesh" : node.isInstancedMesh ? "InstancedMesh" :
+    const unsupported = Object.getPrototypeOf(node) !== Mesh.prototype ? node.constructor.name :
       Object.keys(node.geometry.morphAttributes).length ? "morph attributes" : undefined;
     if (unsupported) throw Error(`Clearance mesh "${node.name || node.uuid}" uses unsupported ${unsupported}`);
     const index = order++;
