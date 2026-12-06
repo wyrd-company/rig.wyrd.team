@@ -239,7 +239,7 @@ async function checkFixture(t) {
   return { installer, run, dir };
 }
 
-test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
+test("check-rig requires every span fitting by default and with --strict", async (t) => {
   const { installer, run } = await checkFixture(t);
   const fixture = new URL("./registry-line.js", import.meta.url).href;
   for (const [selection, reports] of [
@@ -258,8 +258,8 @@ test("check-rig reports missing span fittings in a draft and requires them in st
       }
     `);
     const draft = run();
-    assert.equal(draft.status, 0, draft.stderr);
-    assert.deepEqual(draft.stdout.match(/Span [^\n]+/g) ?? [], reports);
+    assert.equal(draft.status, reports.length ? 1 : 0, draft.stderr);
+    assert.deepEqual(draft.stderr.trim().split("\n").filter(Boolean), reports);
     const strict = run("--strict");
     assert.equal(strict.status, reports.length ? 1 : 0, strict.stderr);
     assert.deepEqual(strict.stderr.trim().split("\n").filter(Boolean), reports);
@@ -313,8 +313,8 @@ test("check-rig binds the registered cables to the written steps and gap", async
   await change('route.cables[0][1].fitting = "missing-socket";');
   const pending = "Wire telemetry omitted; waiting for otel-gateway.missing-socket";
   const draft = run(), strict = run("--strict");
-  assert.equal(draft.status, 0, draft.stderr);
-  assert.ok(draft.stdout.includes(pending));
+  assert.equal(draft.status, 1);
+  assert.equal(draft.stderr.trim(), pending);
   assert.equal(strict.status, 1);
   assert.equal(strict.stderr.trim(), pending);
 

@@ -10,7 +10,7 @@
 // - `on` keeps the table of kinds, names a part, and forms no cycle, and
 //   every part has `on` or `on_unknown`.
 //
-// Registration is reported for each level. --strict requires every slug.
+// Registration is strict by default and reported for each level.
 // Each route follows its written steps and names its cabin fitting and open end.
 //
 // The links out: `src/content/rig/links.yml` lists by hand the sources that
@@ -112,8 +112,7 @@ const defs = await sceneDefinitions();
 const registered = registry(parts, defs);
 function reportOmitted(subject, missing) {
   const message = `${subject} omitted; waiting for ${[...missing].join(", ")}`;
-  if (args.includes("--strict")) problems.push(message);
-  else console.log("check-rig: " + message);
+  problems.push(message);
 }
 for (const name of Object.keys(wires))
   if (!defs.routes.has(name)) problems.push(`Missing scene route: ${name}`);
@@ -166,9 +165,14 @@ try {
 for (const { slug, name, missing } of inspectSpans(registered))
   if (missing.size) reportOmitted(`Span ${slug}.${name}`, missing);
 const unregistered = Object.keys(parts).filter(slug => !registered.has(slug));
+for (const slug of defs.fallbacks.keys()) {
+  const entry = registered.get(slug);
+  if (entry?.carriers.every(carrier => registered.has(carrier)))
+    problems.push(slug + " still defines a standing position after its carriers registered");
+}
 const strangers = unknownDefinitions(parts, defs);
-if (args.includes("--strict") && strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
-if (args.includes("--strict") && unregistered.length)
+if (strangers.length) problems.push("Unknown scene parts: " + strangers.join(", "));
+if (unregistered.length)
   problems.push("Missing scene registrations: " + unregistered.join(", "));
 
 console.log(`check-rig: ${Object.keys(parts).length} parts, ${Object.keys(places).length} places, ${Object.keys(wires).length} wires, ${notes.length} notes`);

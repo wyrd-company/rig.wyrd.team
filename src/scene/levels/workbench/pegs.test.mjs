@@ -17,6 +17,8 @@ const ink = {
 
 test("each rack instance gives every tool and landmark plate a distinct peg", async () => {
   const defs = await sceneDefinitions();
+  // This fixture contains only the bench and its inventory.
+  defs.fallbacks.set("bench-deck", ({ frame }) => frame.position.set(0, 34.6, 0));
   globalThis.document = { createElement: () => ({ getContext: () => ink }) };
   try {
     for (const [scenario, inventory] of Object.entries({

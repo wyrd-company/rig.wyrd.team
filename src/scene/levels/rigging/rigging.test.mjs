@@ -3,6 +3,7 @@ import test from "node:test";
 import { Vector3 } from "three";
 import { assemble, location } from "../../assembly.js";
 import { readSceneParts } from "../../parts.node.js";
+import { surveyed } from "../../fittings.js";
 import { definitions } from "../../registry.js";
 import mast from "./mast.scene.js";
 import lanterns from "./lanterns.scene.js";
@@ -11,7 +12,10 @@ const modules = { "./levels/rigging/mast.scene.js": mast, "./levels/rigging/lant
 const parts = Object.fromEntries(Object.entries(readSceneParts()).filter(([, p]) => p.level === "04"));
 
 test("the five steps climb from the surveyed foot and the figures stand on every named carrier", () => {
-  const model = assemble(parts, definitions(modules));
+  const model = assemble(parts, definitions({ ...modules, fixture({ placeUntilCarried }) {
+    placeUntilCarried("mast", surveyed(2.2, 34.6, 0));
+    placeUntilCarried("operators-and-agents", surveyed(4.95, 22.66, 5.3));
+  } }));
   const positions = ["frame", "own", "prove", "review", "merge"].map(step =>
     location(model.instances.get("landing-" + step)[0]).y);
   assert.deepEqual(positions, [37, 42, 47, 53, 61]);
