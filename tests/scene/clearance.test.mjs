@@ -478,3 +478,20 @@ test("the real mouth and lid lose their allowance five micrometres in front of t
     assert.deepEqual(intersections([casting], lifted, { position: eye }), [wp.at]);
   }
 });
+
+test("face precision follows the casting at millimetre and hundred-metre scales with a world cap", () => {
+  for (const scale of [0.001, 100]) {
+    const world = new Group(), box = new Mesh(new BoxGeometry(2, 2, 2));
+    const socket = { part: { slug: "scaled box" } };
+    box.scale.setScalar(scale);
+    world.add(box);
+    world.updateMatrixWorld(true);
+    const meshes = obstacles({ world, motion: new Map([[box, socket]]) });
+    const seat = offset => socketCasting(meshes, { socket, position: new Vector3(0, 0, scale + offset) });
+    assert.equal(seat(0), box);
+    assert.equal(seat(scale * 2 ** -27), box); // rounds onto the face in less than 1 µm
+    assert.equal(seat(scale * 2 ** -23), undefined); // the next local Float32
+    assert.equal(seat(0.000005), undefined);
+    if (scale === 100) assert.equal(seat(scale * 2 ** -26), undefined); // rounds onto it, but travels 1.49 µm
+  }
+});
