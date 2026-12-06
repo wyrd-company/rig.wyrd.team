@@ -2,7 +2,7 @@ import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "t
 import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
-import { closedShells, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
+import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
@@ -69,6 +69,9 @@ export function obstacles(model, hiddenSpans = new Set()) {
 // surfaces, preserving unpaired faces as sheets. This also detects a segment
 // entirely inside a closed casting, even when neither end crosses a face.
 function intervals(mesh, box, start, direction, length, closedOnly = false) {
+  // A rank-deficient transform has no solid interior or inverse for a
+  // local-space ray. Its world triangles still participate in the margin.
+  if (!fullRank(mesh.matrixWorld)) return [];
   const retreat = box.getSize(new Vector3()).length() + epsilon;
   const ray = new Raycaster(start.clone().addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
   const local = mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone()));
@@ -84,9 +87,8 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
     solid = new Mesh(geometry, material);
     solid.matrixWorld.copy(mesh.matrixWorld);
   }
-  const hasVolume = solid.matrixWorld.determinant() !== 0;
   for (const hit of ray.intersectObject(solid, false)) {
-    const x = hit.distance - retreat, shell = hasVolume ? shells[hit.faceIndex] : -1;
+    const x = hit.distance - retreat, shell = shells[hit.faceIndex];
     if (shell >= 0 || !closedOnly) ranges.push([x, x]);
     if (shell < 0) continue;
     if (!events.has(shell)) events.set(shell, []);

@@ -173,13 +173,29 @@ function withCaps(geometry) {
   return solid;
 }
 
+// Choose the largest parallelogram spanned by two columns as the base.
+// The third column's height above it must exceed roundoff at the scale of
+// the transform. A rotated zero-scale parent can leave a tiny residual
+// height in its child's composed matrix. Uniform scaling preserves rank.
+export function fullRank(matrix) {
+  const a = new Vector3().setFromMatrixColumn(matrix, 0);
+  const b = new Vector3().setFromMatrixColumn(matrix, 1);
+  const c = new Vector3().setFromMatrixColumn(matrix, 2);
+  const scale = Math.max(a.length(), b.length(), c.length());
+  if (!scale || !Number.isFinite(scale)) return false;
+  for (const column of [a, b, c]) column.divideScalar(scale);
+  const ab = a.clone().cross(b), bc = b.clone().cross(c), ca = c.clone().cross(a);
+  const base = Math.sqrt(Math.max(ab.lengthSq(), bc.lengthSq(), ca.lengthSq()));
+  return base > 64 * Number.EPSILON && Math.abs(ab.dot(c)) > 64 * Number.EPSILON * base;
+}
+
 const convexity = new WeakMap();
 // For a closed convex shell every triangle supports all the other vertices
 // on one side of its plane. A dented or disconnected casting takes the
 // general connected-interval path, regardless of its generation parameters.
 export function convexCasting(mesh) {
   const g = mesh.geometry;
-  if (!weldable(mesh) || mesh.matrixWorld.determinant() === 0 || !["BoxGeometry", "CylinderGeometry"].includes(g.type)) return false;
+  if (!weldable(mesh) || !fullRank(mesh.matrixWorld) || !["BoxGeometry", "CylinderGeometry"].includes(g.type)) return false;
   if (convexity.has(g)) return convexity.get(g);
   const pos = g.attributes.position, ix = g.index;
   const vertices = Array.from({ length: pos.count }, (_, k) => new Vector3().fromBufferAttribute(pos, k));

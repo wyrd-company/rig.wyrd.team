@@ -2,6 +2,8 @@
 // interval along the sweep within the given world-space distance of a triangle.
 import { Box3, Matrix4, Ray, Triangle, Vector3 } from "three";
 
+import { fullRank } from "./closed-shells.js";
+
 const epsilon = 1e-8;
 const geometryTrees = new WeakMap();
 
@@ -137,16 +139,21 @@ function sweepTriangle(vertices, profile, direction, margin) {
 }
 
 export function surfaceIntervals(mesh, start, end, direction, profile, margin, reach, inspect) {
-  const matrix = mesh.matrixWorld, inverse = new Matrix4().copy(matrix).invert();
+  const matrix = mesh.matrixWorld;
+  // A collapsed casting still has painted triangles. Its local-space
+  // inverse is meaningless, so prune using their transformed world bounds.
+  const invertible = fullRank(matrix);
+  const inverse = invertible ? new Matrix4().copy(matrix).invert() : new Matrix4();
   const a = start.clone().applyMatrix4(inverse), b = end.clone().applyMatrix4(inverse);
   const m = inverse.elements;
-  // Per-axis projection of a world sphere under the inverse affine transform.
-  const pad = new Vector3(...[0,1,2].map(i => reach*Math.hypot(m[i],m[i+4],m[i+8])));
+  const pad = new Vector3(...[0,1,2].map(i => reach * Math.hypot(m[i],m[i+4],m[i+8])));
   const lineBox = new Box3().setFromPoints([a,b]);
   const ray = new Ray(a,b.clone().sub(a).normalize());
   const box = new Box3(), ranges = [];
   function possible(bounds) {
-    box.copy(bounds).expandByVector(pad);
+    box.copy(bounds);
+    if (!invertible) box.applyMatrix4(matrix);
+    box.expandByVector(pad);
     return box.intersectsBox(lineBox) && ray.intersectsBox(box);
   }
   function visit(node) {
@@ -169,6 +176,7 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
 // A socket can change containment rank only by reaching a boundary.
 // Walk the same local BVH and measure candidate triangle distances in world units.
 export function nearBoundary(mesh, geometry, point, distance) {
+  if (!fullRank(mesh.matrixWorld)) return true; // never certify an invariant seat from a singular inverse
   const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
   const p = point.clone().applyMatrix4(inverse), e = inverse.elements;
   const pad = new Vector3(...[0, 1, 2].map(i => distance * Math.hypot(e[i], e[i + 4], e[i + 8])));

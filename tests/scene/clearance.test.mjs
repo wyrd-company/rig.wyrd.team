@@ -420,3 +420,24 @@ test("a named socket in open air has no departure allowance on its part", () => 
   const pin = { socket: seated.socket, position: new Vector3(-2, 0, 0) };
   assert.deepEqual(hits(pin, { position: new Vector3(2, 0, 0) }), ["socket housing"]);
 });
+
+test("a rotated parent flattened on one axis cannot seat its box or certify its departure", () => {
+  const world = new Group(), parent = new Group(), box = new Mesh(new BoxGeometry(2, 2, 2));
+  const socket = { part: { slug: "flattened box" } };
+  world.add(parent);
+  parent.add(box);
+  parent.scale.set(1, 0, 1);
+  parent.rotation.set(0.6460046705324203, 0.16028594970703125, 0.20650406903587282);
+  box.rotation.set(0.4215799090452492, 0.534171516308561, 0.07925148028880358);
+  world.updateMatrixWorld(true);
+  const meshes = obstacles({ world, motion: new Map([[box, socket]]) });
+  const pin = { socket, position: parent.localToWorld(new Vector3(-1, 0, -1)) };
+  const end = { position: parent.localToWorld(new Vector3(-2, 0, -1)) };
+  assert.equal(convexCasting(meshes[0].mesh), false);
+  assert.equal(socketCasting(meshes, pin), undefined);
+  // The review segment starts 4.52 cm outside the projected corner.
+  assert.deepEqual(intersections(meshes, pin, end), []);
+  const painted = { socket, position: parent.localToWorld(new Vector3(-0.8, 0, -1)) };
+  assert.equal(socketCasting(meshes, painted), undefined);
+  assert.deepEqual(intersections(meshes, painted, end), ["flattened box"]);
+});
