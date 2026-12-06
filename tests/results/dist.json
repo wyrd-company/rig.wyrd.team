@@ -1,17 +1,17 @@
 {
-  "build": "8685646c40ab",
-  "files": 327,
+  "build": "ddc59f4bbcc0",
+  "files": 341,
   "pages": 192,
-  "bytes": 6133269,
-  "links": 2399,
-  "anchors": 534,
+  "bytes": 5535704,
+  "links": 2540,
+  "anchors": 590,
   "byKind": {
     "html": 193,
     "astro": 3,
-    "frames": 126,
-    "framesBytes": 5297096
+    "frames": 140,
+    "framesBytes": 4648837
   },
-  "phoneSet": 2077442,
+  "phoneSet": 1413950,
   "linksOut": {
     "sourcesPublic": [],
     "shown": 0,
@@ -20,11 +20,11 @@
   "largestPages": [
     [
       "notes/development/index.html",
-      4095
+      4093
     ],
     [
       "manifest/index.html",
-      4025
+      4023
     ],
     [
       "notes/tools/index.html",
@@ -32,11 +32,11 @@
     ],
     [
       "notes/workspaces/index.html",
-      2793
+      2791
     ],
     [
-      "notes/skills/index.html",
-      2424
+      "levels/workbench/index.html",
+      2711
     ]
   ],
   "failures": []
