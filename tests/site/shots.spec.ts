@@ -81,8 +81,9 @@ test("shotFor follows the design's rules on known cases", () => {
   expect(phone("/wires/telemetry/")).toMatchObject({ shot: "wire-telemetry", marks: ["telemetry/1", "telemetry/2", "telemetry/3"], filled: null });
   // A tool on a phone: no rack view, so its level's stop.
   expect(phone("/parts/gh/")).toMatchObject({ shot: "bench", marks: ["gh"], problem: null });
-  // An extension the scene does not name: shown by its carrier, marked there.
-  expect(phone("/parts/gh-download/")).toMatchObject({ shot: "bench", marks: ["gh"], carrier: "gh" });
+  // One extension is visible, while the rack hides another behind its carrier.
+  expect(phone("/parts/gh-download/")).toMatchObject({ shot: "bench", marks: ["gh-download"] });
+  expect(phone("/parts/gh-poi/")).toMatchObject({ shot: "bench", marks: ["gh"], carrier: "gh" });
   // A desk has a rack's close view; a phone does not.
   expect(desk("/parts/gh/").shot).toBe("rack");
   // A light: from the view of the part its line reaches, marked there, then the light.

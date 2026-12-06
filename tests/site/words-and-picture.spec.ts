@@ -146,7 +146,7 @@ test("a request overtaken by a newer one is dropped: only the last picture is sh
     await route.continue().catch(() => {});
   });
   const before = (await stage(page))!.log.length;
-  await page.locator("#callout-wyrwood").click();
+  await page.locator('article[data-words] a[data-part="wyrwood"]').click();
   await shown(page, "/parts/wyrwood/");
   expect((await stage(page))!.wanted).toBe(slow);
   // Before the slow picture arrives, select the part that carries Wyrwood.
@@ -201,8 +201,10 @@ test("a wire's steps are marked from the record's entry for each step: numbered,
       picture: [pic.left, pic.top, pic.width, pic.height],
       clear: [frame.left + clear.left, frame.top + clear.top, frame.right - clear.right, frame.bottom - clear.bottom],
       markers: [...document.querySelectorAll<HTMLElement>(".callouts .step-marker")].map((m) => {
-        const r = m.getBoundingClientRect();
-        return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [r.left + r.width / 2, r.top + r.height / 2] };
+        const r = m.getBoundingClientRect(), side = m.dataset.direction;
+        const x = side === "left" ? r.left : side === "right" ? r.right : r.left + r.width / 2;
+        const y = side === "top" ? r.top : side === "bottom" ? r.bottom : r.top + r.height / 2;
+        return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [x, y] };
       }),
     };
   });

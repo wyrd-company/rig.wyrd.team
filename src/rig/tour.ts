@@ -8,6 +8,7 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
+import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice } from "./host.ts";
@@ -167,6 +168,7 @@ export class Tour {
       return el;
     };
     if (stage && settled && !failed) {
+      const occupied: DOMRect[] = [];
       for (const c of list) {
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
@@ -180,6 +182,7 @@ export class Tour {
         });
         a.style.left = `${fix.x}px`;
         a.style.top = `${fix.y}px`;
+        if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
       if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
     }
@@ -190,6 +193,28 @@ export class Tour {
     if (stage instanceof FramesStage) this.reportPicture(settled, failed);
     if (!stage) this.stillForPlace();
     else if (this.routes === spike) this.spikeStill();
+  }
+
+  /** Keep labels clickable where several visible fittings share a few pixels.
+   * The vertical leader still ends at the measured position on the part. */
+  private placeLabel(label: HTMLElement, x: number, y: number, occupied: DOMRect[]) {
+    const width = label.offsetWidth, height = label.offsetHeight;
+    const left = Math.max(0, Math.min(this.callouts.clientWidth - width, x - width / 2));
+    const limit = this.callouts.clientHeight;
+    for (let gap = 10; gap <= limit; gap += height + 3) {
+      for (const below of [false, true]) {
+        const top = below ? y + gap : y - gap - height;
+        if (top < 0 || top + height > limit) continue;
+        const box = new DOMRect(left, top, width, height);
+        if (occupied.some(b => b.left < box.right + 2 && box.left < b.right + 2 && b.top < box.bottom + 2 && box.top < b.bottom + 2)) continue;
+        occupied.push(box);
+        label.style.transform = `translate(${left - x}px, ${top - y}px)`;
+        label.style.setProperty("--pin", `${x - left}px`);
+        label.style.setProperty("--leader", `${gap}px`);
+        label.toggleAttribute("data-below", below);
+        return;
+      }
+    }
   }
 
   /** The marks `shotFor` gives the address: a marker on each that is seen,
@@ -219,6 +244,9 @@ export class Tour {
         const a = el as HTMLAnchorElement;
         if (a.getAttribute("href") !== href) a.href = href;
         a.textContent = String(step.n);
+        a.dataset.stepName = label;
+        if (fix.edge) a.dataset.direction = edgeSide(fix, stage.clearArea())!;
+        else delete a.dataset.direction;
         a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
       } else {

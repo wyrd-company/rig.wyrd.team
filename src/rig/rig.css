@@ -81,7 +81,8 @@ the-rig { display: contents; }
 html.rig-staged .frame > img[data-frame-img] { visibility: hidden; }
 .callouts { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .callout { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: auto; background: var(--paper); border: 1.5px solid var(--ink); padding: 2px 8px; font: 0.7rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; white-space: nowrap; min-height: 24px; }
-.callout::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 10px; background: var(--ink); }
+.callout::after { content: ""; position: absolute; left: var(--pin, 50%); top: 100%; width: 1.5px; height: var(--leader, 10px); background: var(--ink); pointer-events: none; }
+.callout[data-below]::after { top: auto; bottom: 100%; }
 
 .rig-status { position: fixed; left: var(--margin); bottom: 16px; margin: 0; z-index: 30; background: var(--paper); border: 1.5px solid var(--ink); padding: 8px 12px; max-width: min(40rem, calc(100vw - 2 * var(--margin))); }
 .rig-status:empty { display: none; }
@@ -127,6 +128,16 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .step-marker { width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--bp-surface); color: var(--bp-on); border: 1.5px solid var(--bp-on); font: 0.85rem var(--mono); text-decoration: none; }
 .step-marker::before { content: none; }
 .step-marker.filled { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.step-marker.edge-marker { --arrow: "↑"; }
+.step-marker[data-direction="left"] { --arrow: "←"; transform: translateX(50%); }
+.step-marker[data-direction="right"] { --arrow: "→"; transform: translateX(-50%); }
+.step-marker[data-direction="top"] { transform: translateY(50%); }
+.step-marker[data-direction="bottom"] { --arrow: "↓"; transform: translateY(-50%); }
+.step-marker.edge-marker::after { content: var(--arrow); position: absolute; left: 100%; padding: 0 0.2em; background: var(--bp-surface); color: var(--bp-on); }
+.step-marker[data-direction="right"]::after { left: auto; right: 100%; }
+@media (max-width: 700px) {
+  .step-marker.edge-marker::after { content: var(--arrow) " " attr(data-step-name); white-space: nowrap; font-size: 0.7rem; }
+}
 .edge-marker .marker-label::after { content: " →"; }
 .still-small { margin-top: 8px; max-width: 220px; }
 
