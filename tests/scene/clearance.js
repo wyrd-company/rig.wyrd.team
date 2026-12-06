@@ -3,6 +3,7 @@ import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
+import { drawnGeometry, fullyDrawn } from "./seat-castings.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
@@ -59,13 +60,16 @@ export function obstacles(model, hiddenSpans = new Set()) {
     }
     let parent = node;
     while (!model.motion.has(parent)) parent = parent.parent;
-    const mesh = new Mesh(node.geometry, material);
+    const complete = fullyDrawn(node);
+    const geometry = complete ? node.geometry : drawnGeometry(node);
+    if (!complete && !geometry.index.count) return;
+    const mesh = new Mesh(geometry, material);
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(node.matrixWorld);
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    meshes.push({ node, mesh, box, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
+    meshes.push({ node, mesh, box, complete, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
   return meshes;
 }
@@ -137,7 +141,7 @@ export function socketCasting(meshes, end, self) {
   let best, bestRank = 0;
   for (const candidate of meshes) {
     const { owner, node, mesh, box } = candidate;
-    if (candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
+    if (!candidate.complete || candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
     if (!fullRank(mesh.matrixWorld)) continue;
     const point = end.position;
     const weld = weldable(mesh);

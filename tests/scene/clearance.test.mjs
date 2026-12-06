@@ -689,3 +689,20 @@ test("a batch with translated paint and an unknown Mesh subclass cannot register
       new RegExp("moving-paint.*" + mesh.constructor.name));
   }
 });
+
+test("partial draw ranges and incomplete material groups cannot supply missing walls for a seat", () => {
+  for (const kind of ["range", "group gap", "group overlap", "missing material"]) {
+    const g = new BoxGeometry(2, 2, 2), node = new Mesh(g), world = new Group(), socket = {};
+    if (kind === "range") g.setDrawRange(0, 6); // only +X is painted
+    if (kind === "group gap") g.groups.pop();
+    if (kind === "group overlap") g.groups.push({ ...g.groups[0] });
+    if (kind === "missing material") node.material = [node.material];
+    world.add(node); world.updateMatrixWorld(true);
+    const meshes = obstacles({ world, motion: new Map([[node, socket]]) });
+    const pin = { socket, position: new Vector3(0.99, 0.1, 0.2) };
+    assert.equal(socketCasting(meshes, pin), undefined, kind);
+    assert.equal(meshHits(meshes, pin, { position: new Vector3(3, 0.1, 0.2) }).length, 1, kind);
+    if (kind === "range" || kind === "missing material")
+      assert.equal(meshHits(meshes, { position: new Vector3() }, { position: new Vector3(-2, 0, 0) }).length, 0, kind);
+  }
+});
