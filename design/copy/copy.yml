@@ -220,7 +220,7 @@ landings:
         source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
       lantern-task-ownership:
         name: "Task ownership lantern"
-        line: "Governs kanban-md task claims, logs and executor handoffs"
+        line: "Covers kanban-md task claims, logs and executor handoffs"
         source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/tools.md#planning-build-and-release"
       lantern-epic-planning:
         name: "Epic planning lantern"
