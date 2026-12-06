@@ -1,3 +1,15 @@
+// Installing a render from the repository root
+// On a fresh checkout, copy the frozen proof build's frames/ directory to public/frames/. The staged catalog keeps its alternate widths, flight and other entries alongside the new shots.
+//
+//   stage=$(mktemp -d)
+//   cp -R public/frames/. "$stage/"
+//   node scripts/frames.mjs --out "$stage"
+//   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
+//   mv "$stage/merged.json" "$stage/index.json"
+//   node scripts/check-frames.mjs --frames "$stage"
+//
+// For a draft, add --allow-unresolved to the check. After validation succeeds, copy the staged assets into public/frames/ first, then copy the merged index there under a temporary name and rename it to index.json.
+
 import { build } from "astro";
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
