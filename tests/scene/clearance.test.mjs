@@ -450,3 +450,11 @@ test("a pin five micrometres outside a box has no face-contact exemption", () =>
   assert.deepEqual(hits(pin(-1.000005), outside), ["socket housing"]);
   assert.deepEqual(hits(outside, pin(-1.000005)), ["socket housing"]);
 });
+
+test("one representable Float32 step beyond a box face has no socket allowance", () => {
+  const { seated, hits } = socketFixture();
+  const outside = { position: new Vector3(0, 0, -3) };
+  const pin = { ...seated, position: new Vector3(0, 0, -1 - 2 ** -23) };
+  assert.equal(Math.fround(pin.position.z), pin.position.z);
+  assert.deepEqual(hits(pin, outside), ["socket housing"]);
+});
