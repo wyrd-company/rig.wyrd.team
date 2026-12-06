@@ -61,6 +61,24 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
     }
   });
 
+  test(set + " leaves room around the mast, Beholder and the Models light", () => {
+    // Standing-world survey from the rigging, workbench and horizon bodies.
+    // Check the mast tip as well as the repository fitting just beneath it.
+    const anchors = [
+      ["mast", "masthead", [2.2, 65.5, 0]],
+      ["mast", "skills-repository", [2.2, 65.18, 0]],
+      ["mast", "pennant-core", [0.21, 64.48, 0.1]],
+      ["mast", "plumb-line", [4.094, 35.38, 2.420]],
+      ["bench", "beholder", [10.6, 41.8, -7.2]],
+      [wireShot("model-exchanges"), "horizon-models", [360, 135, 70]],
+    ];
+    for (const [key, slug, position] of anchors) {
+      const p = new Vector3(...position).project(draw(key).camera);
+      assert.ok(p.z > -1 && p.z < 1, key + " depth: " + slug);
+      assert.ok(Math.abs(p.x) <= 0.9 && Math.abs(p.y) <= 0.9, key + " margin: " + slug);
+    }
+  });
+
   test(set + " can address every flight through to the next held view", () => {
     for (let i = 1; i < STOPS.length; i++) {
       const from = STOPS[i - 1], to = STOPS[i];
@@ -77,3 +95,15 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
     }
   });
 }
+
+test("the hook stays at its accepted position through the phone cabin opening", () => {
+  const width = 780, height = 1688;
+  const hook = new Vector3(-1.82, 43.172, -13.77);
+  for (let step = 1; step <= CABIN_STEPS; step++) {
+    const camera = new PerspectiveCamera();
+    placeCamera(camera, views, { set: "phone", camera: cabinShot(step), yaw: 0 }, wholeBox({ width, height }));
+    const p = hook.clone().project(camera);
+    assert.ok(Math.abs((1 + p.x) * width / 2 - 390) < 1);
+    assert.ok(Math.abs((1 - p.y) * height / 2 - 41) < 1);
+  }
+});

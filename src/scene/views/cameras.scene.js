@@ -26,8 +26,8 @@ function close(eye, target, fov, width, phoneWidth = width) {
 }
 
 export default function install({ defineView }) {
-  function stop(name, phone) {
-    defineView(name, { desk: deskFromProof(name), phone });
+  function stop(name, phone, desk = deskFromProof(name)) {
+    defineView(name, { desk, phone });
   }
   stop("ground", phoneFromProof("ground", 83, [0.5, 0.46]));
   // Level 01 has five feet on a 68 m circle. Look across them from the
@@ -35,8 +35,10 @@ export default function install({ defineView }) {
   stop("legs", camera([-49, 24, -140], [0, 18, 0], 53, 86, [0.5, 0.46]));
   stop("cabins", phoneFromProof("cabins", 24, [0.5, 0.45]));
   // Look down between the rails; the rack tops read separately on a phone.
-  stop("bench", camera([10, 58, -34], [-4, 35.9, 0], 37, 23, [0.5, 0.46]));
-  stop("mast", phoneFromProof("mast", 19, [0.5, 0.44]));
+  stop("bench", camera([10, 58, -34], [-0.8, 36, -1.3], 37, 31, [0.5, 0.46]));
+  stop("mast", phoneFromProof("mast", 19, [0.5, 0.44]), {
+    ...deskFromProof("mast"), target: [1, 50.3, 0], fov: 39,
+  });
   // Approach each landing from the sun side, staying clear of Wyrwood.
   for (const [i, name] of landingNames.entries()) {
     const { target } = places[name];
@@ -50,7 +52,7 @@ export default function install({ defineView }) {
   const cabin = {
     desk: { ...deskFromProof("cabin"), far: places.cabin.far },
     phone: {
-      ...camera(places.cabin.eye, places.cabin.target, places.cabin.fov, places.cabin.width, [0.5, 0.43]),
+      ...camera(places.cabin.eye, places.cabin.target, places.cabin.fov, places.cabin.width, [0.5, 0.5]),
       far: places.cabin.far,
     },
   };
@@ -109,7 +111,12 @@ export default function install({ defineView }) {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
     credentials: close([1, 29, -70], [-4, 26, -6], 43, 49, 41),
     events,
-    "model-exchanges": close([38, 37, -47], [12, 26, -7], 38, 36, 32),
+    // Sight along the outbound cable: its distant light stays above the
+    // machine while the nearby exchange fittings keep their scale.
+    "model-exchanges": {
+      desk: camera([-43, 24, -33], [11, 28, -2], 43, 43, [0.47, 0.48]),
+      phone: camera([-46, 22, -31], [12, 29, -3], 43, 41, [0.5, 0.43]),
+    },
     telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
   };
