@@ -98,7 +98,8 @@ export default function install({ include, defineBody, placePart, definePlacemen
   for (const [slug, point] of Object.values(featureSeats).flatMap(Object.entries)) {
     const origin = slug === "caddy-header-auth" ? doorOrigin : V();
     const inlet = slug === "caddy-door" ? V(-1.24, 1.99, -0.005).sub(point) : V();
-    const outlet = slug === "otel-collector" ? V(-0.94, 0.55, -0.13).sub(point) : V();
+    // The collector empties into Vector at its centre. Its cable exits at the outboard rim.
+    const outlet = slug === "otel-collector" ? V(-1.07, 0.52, -0.13).sub(point) : V();
     defineBody(slug, { anchor: V(), fittings: { in: inlet, out: outlet }, build: () => [cast(slug, point, origin)] });
   }
 
@@ -111,14 +112,15 @@ export default function install({ include, defineBody, placePart, definePlacemen
     defineBody(slug, {
       anchor: "body",
       fittings: { mount: "extras", seats: "machine", in: "body", out: "body",
-        ...(name === "t3" && { in: pin("cabin-shell", "skills"), out: "conduit" }) },
+        ...(name === "t3" && { in: pin("cabin-shell", "skills"), out: "outlet" }) },
       build(ctx) {
         const root = slide(ctx, name, name === "ansible" ? 0.55 : ["t3", "dagu"].includes(name) ? 0.76 : 0.4);
         const machine = root.children.find(n => n.name);
         ctx.joint("machine", machine);
         ctx.joint("body", machine, pt);
         ctx.joint("extras", machine, V(0, 0.05, -1.1));
-        if (name === "t3") ctx.joint("conduit", machine, V(-1.75, 0.34, 0.9));
+        // The front face of the left harness stand stays exposed beside the stowed Toolchains casting.
+        if (name === "t3") ctx.joint("outlet", machine, V(-0.917, 0.544, 0.445));
       },
     });
   }
