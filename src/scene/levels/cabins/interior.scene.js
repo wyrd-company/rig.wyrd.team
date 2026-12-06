@@ -88,9 +88,10 @@ export default function install({ include, defineBody, placePart, definePlacemen
     ctx.joint("feed", roof, V(3.73, 0.84, -0.23));
     ctx.joint("bonnet", roof, V(0, -0.4, 1.57));
     ctx.joint("cleat", roof, V(-2.83, 0.69, 0.26));
+    ctx.joint("lantern", roof, V(-3.15, 0.70, 0.31));
     roofCorners.forEach(([x, z], i) => ctx.joint("sling" + i, roof, V(x, 0.15, z)));
   }, "bonnet", {
-    roof: "roof", mount: "roof", skills: "cleat", lug: "lug", feed: "feed",
+    roof: "roof", mount: "roof", skills: "cleat", lantern: "lantern", lug: "lug", feed: "feed",
     ...Object.fromEntries(roofCorners.map((_, i) => ["sling" + i, "sling" + i])),
   }));
 
