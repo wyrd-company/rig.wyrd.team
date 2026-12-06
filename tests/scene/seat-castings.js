@@ -39,8 +39,14 @@ export function drawnGeometry(mesh, geometry) {
 }
 
 const minimum = 1e-6, maximum = 1e6;
+export const seatOriginLimit = 1e6;
+export function originDistance(matrix) {
+  const e = matrix.elements;
+  return Math.hypot(e[12], e[13], e[14]);
+}
+
 export function seatTransform(matrix) {
-  if (!fullRank(matrix)) return false;
+  if (!(originDistance(matrix) <= seatOriginLimit) || !fullRank(matrix)) return false;
   // Frobenius norms bound the largest singular value and its inverse.
   // Reject an uncertain scale conservatively in either direction.
   const linear = new Matrix3().setFromMatrix4(matrix);

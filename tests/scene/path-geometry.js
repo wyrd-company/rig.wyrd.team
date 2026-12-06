@@ -3,7 +3,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
-import { posedSeatTopology } from "./seat-castings.js";
+import { originDistance, posedSeatTopology, seatOriginLimit } from "./seat-castings.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
 
 import { localFrame, interiorVote, spanProfile } from "./clearance-distance.js";
@@ -140,9 +140,10 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       span.radius = Math.max(...spanProfile(node).map(v => v.length()));
       span.painted = m;
     }
-    // Translation drops out of every norm. Reuse a posed measurement only
-    // when all nine coefficients that act on local differences are identical.
+    // Linear measurements survive translation; eligibility also depends on
+    // which side of the physical world-origin limit this pose occupies.
     const measured = matrix.clone();
+    let inRange = originDistance(matrix) <= seatOriginLimit;
     m.visible = node.visible;
     m.update = () => {
       if (m.epoch === epoch) return m;
@@ -166,9 +167,13 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         m.mesh.matrixWorld.copy(node.matrixWorld);
       }
       const current = m.mesh.matrixWorld;
-      if (m.localTopology && linear.some(i => measured.elements[i] !== current.elements[i])) {
-        m.topology = posedSeatTopology(m.localTopology, current);
-        measured.copy(current);
+      if (m.localTopology) {
+        const allowed = originDistance(current) <= seatOriginLimit;
+        if (allowed !== inRange || linear.some(i => measured.elements[i] !== current.elements[i])) {
+          m.topology = posedSeatTopology(m.localTopology, current);
+          measured.copy(current);
+          inRange = allowed;
+        }
       }
       m.mesh.matrix.copy(current);
       m.box.copy(m.mesh.geometry.boundingBox).applyMatrix4(m.mesh.matrixWorld);
@@ -176,55 +181,6 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     };
     if (!owners.has(m.owner)) owners.set(m.owner, []);
     owners.get(m.owner).push(m);
-  }
-  // The casting selected for an embedded socket is independent of the cable
-  // approach. Re-evaluate whenever its own part has independently moving joints.
-  for (const p of points.values()) {
-    const castings = (owners.get(p.socket) ?? []).filter(m => m.localTopology);
-    const invariant = castings.every(m => m.group === p.group);
-    let candidates = castings, fixedSeat = invariant, carrier = p.group;
-    const seats = new Map();
-    p.prepareSeat = (left, t, width) => {
-      if (invariant) return 0;
-      seats.clear();
-      // Cabins clamps each crate eye to min(soffit, bin.y + eyeHeight).
-      // On the exposed side of its visibility cut it translates exactly
-      // with the bin. Cancel that shared motion for this whole block.
-      const release = paidFrom.get(p.group);
-      carrier = release !== undefined && left >= release ? cabin.get(p.group).travelNode : p.group;
-      const position = p.update().position;
-      let speed = 0;
-      candidates = castings.filter(m => {
-        const relative = m.group === carrier ? 0 : m.speed(t) + p.speed(t);
-        if (m.update().box.distanceToPoint(position) > relative * width + 0.00001) return false;
-        speed = Math.max(speed, relative);
-        return true;
-      });
-      fixedSeat = candidates.every(m => m.group === carrier);
-      return speed;
-    };
-    p.seat = self => {
-      if (!p.socket) return;
-      const previous = seats.get(self);
-      if (previous?.epoch === epoch) return previous.node;
-      const node = socketCasting(candidates.map(m => m.update()).filter(m => m.visible), p.update(), self);
-      seats.set(self, { epoch, node });
-      return node;
-    };
-    p.stableSeat = (self, t, halfWidth) => {
-      const seat = p.seat(self);
-      if (!seat || fixedSeat) return seat;
-      // All candidate ranks must stay fixed. A swept box can exclude the
-      // socket; otherwise repeat the three votes for its entire drift ball.
-      return candidates.every(m => {
-        if (m.group === carrier) return true;
-        const drift = (m.speed(t) + p.speed(t)) * halfWidth;
-        const point = p.update().position;
-        if (!drift || m.update().box.distanceToPoint(point) > drift + 0.00001) return true;
-        return !m.topology || interiorVote(m.mesh, m.topology, point, drift) !== undefined;
-      }) ? seat : undefined;
-    };
-    p.seatChanges = !invariant;
   }
   const active = callbacks.filter(c => coordinate === "stride" ? model.motion.get(c.frame).part.kind === "leg" :
     coordinate === "cabin" && model.motion.get(c.frame).part.kind !== "leg");
@@ -298,6 +254,70 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       if (release !== undefined) paidFrom.set(eye, release);
     }
     set(0);
+  }
+  // Cancelling a shared rigid motion preserves the cable gap, but can
+  // carry its casting across the absolute seat limit. Integrate the origin's
+  // own piecewise speed bound over the path to rule that out where possible.
+  const stops = [...new Set(cuts)].sort((a, b) => a - b);
+  for (const m of meshes) {
+    if (!m.localTopology) continue;
+    const origin = new Vector3().setFromMatrixPosition(m.update().mesh.matrixWorld);
+    const { speed } = motion(m.node, [origin]);
+    let travel = 0;
+    for (let i = 1; i < stops.length; i++)
+      travel += (stops[i] - stops[i - 1]) * speed((stops[i] + stops[i - 1]) / 2);
+    if (travel && Math.abs(origin.length() - seatOriginLimit) <= travel + 1e-8) m.rangeSpeed = speed;
+  }
+  // The casting selected for an embedded socket is independent of the cable
+  // approach. Re-evaluate whenever its own part has independently moving joints.
+  for (const p of points.values()) {
+    const castings = (owners.get(p.socket) ?? []).filter(m => m.localTopology);
+    const invariant = castings.every(m => m.group === p.group && !m.rangeSpeed);
+    let candidates = castings, fixedSeat = invariant, carrier = p.group;
+    const seats = new Map();
+    p.prepareSeat = (left, t, width) => {
+      if (invariant) return 0;
+      seats.clear();
+      // Cabins clamps each crate eye to min(soffit, bin.y + eyeHeight).
+      // On the exposed side of its visibility cut it translates exactly
+      // with the bin. Cancel that shared motion for this whole block.
+      const release = paidFrom.get(p.group);
+      carrier = release !== undefined && left >= release ? cabin.get(p.group).travelNode : p.group;
+      const position = p.update().position;
+      let speed = 0;
+      candidates = castings.filter(m => {
+        const relative = m.group === carrier ? 0 : m.speed(t) + p.speed(t);
+        if (m.update().box.distanceToPoint(position) > relative * width + 0.00001) return false;
+        speed = Math.max(speed, relative, m.rangeSpeed?.(t) ?? 0);
+        return true;
+      });
+      fixedSeat = candidates.every(m => m.group === carrier && !m.rangeSpeed);
+      return speed;
+    };
+    p.seat = self => {
+      if (!p.socket) return;
+      const previous = seats.get(self);
+      if (previous?.epoch === epoch) return previous.node;
+      const node = socketCasting(candidates.map(m => m.update()).filter(m => m.visible), p.update(), self);
+      seats.set(self, { epoch, node });
+      return node;
+    };
+    p.stableSeat = (self, t, halfWidth) => {
+      const seat = p.seat(self);
+      if (!seat || fixedSeat) return seat;
+      // All candidate ranks must stay fixed. A swept box can exclude the
+      // socket; otherwise repeat the three votes for its entire drift ball.
+      return candidates.every(m => {
+        const travel = (m.rangeSpeed?.(t) ?? 0) * halfWidth;
+        if (travel && Math.abs(originDistance(m.update().mesh.matrixWorld) - seatOriginLimit) <= travel + 1e-8) return false;
+        if (m.group === carrier) return true;
+        const drift = (m.speed(t) + p.speed(t)) * halfWidth;
+        const point = p.update().position;
+        if (!drift || m.update().box.distanceToPoint(point) > drift + 0.00001) return true;
+        return !m.topology || interiorVote(m.mesh, m.topology, point, drift) !== undefined;
+      }) ? seat : undefined;
+    };
+    p.seatChanges = !invariant;
   }
   return { set, meshes, segments, cuts, deformedCarrier };
 }

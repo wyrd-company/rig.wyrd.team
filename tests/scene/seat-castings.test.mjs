@@ -304,3 +304,44 @@ for (const spec of distantFaces) {
     assert.equal(meshHits([admitted], pin, end).length, 1);
   });
 }
+
+test("the world-origin limit independently disqualifies every distant casting", () => {
+  for (const spec of distantFaces) {
+    const { row, pin, end } = distantBox(spec);
+    assert.ok(row.localTopology);
+    assert.equal(row.topology, undefined); // registration, before either point predicate
+    assert.equal(meshHits([row], pin, end).length, 1);
+  }
+});
+
+function slidingBox(apply) {
+  const world = new Group(), frame = new Group(), engine = new Group();
+  const mesh = new Mesh(new BoxGeometry(2, 2, 2));
+  world.add(frame); frame.add(engine); engine.add(mesh);
+  const owner = { frame, part: { slug: "machine", kind: "machine" },
+    body: { fittings: { out: "engine" } }, joints: new Map([["engine", engine]]) };
+  const motion = new Map([[frame, owner]]), instances = new Map([["machine", [owner]]]);
+  const callback = { frame, apply: ({ cabin }) => apply(engine, cabin) };
+  const model = { world, motion, instances, pose(pose) { callback.apply(pose); world.updateMatrixWorld(true); } };
+  const ready = new Map([["wire", { cables: [[{ at: "machine", fitting: "out" }, { at: "machine", fitting: "out", offset: [3, 0, 0] }]] }]]);
+  return { engine, mesh, path: pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [callback], "cabin", []) };
+}
+
+test("shared translation can revoke a seat during an otherwise rigid cable departure", () => {
+  const { mesh, path } = slidingBox((engine, t) => {
+    const u = Math.max(0, Math.min(1, (t - 0.4) / 0.23));
+    engine.position.set(600000 + 2 * u * u * (3 - 2 * u), 799999.8, 0);
+  });
+  const [{ a, b }] = path.segments, [row] = path.meshes;
+  path.set(0.4);
+  assert.ok(a.prepareSeat(0.4, 0.515, 0.23) > 0);
+  assert.equal(a.seat(), mesh);
+  assert.equal(a.stableSeat(undefined, 0.515, 0.115), undefined);
+  for (const [t, valid] of [[0.5, false], [1, false], [0, true]]) {
+    path.set(t);
+    const seat = a.seat();
+    assert.equal(!!row.update().topology, valid);
+    assert.equal(seat === mesh, valid);
+    assert.equal(meshHits([row], a.update(), b.update(), undefined, [seat, null]).length, valid ? 0 : 1);
+  }
+});
