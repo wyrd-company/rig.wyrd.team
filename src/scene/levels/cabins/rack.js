@@ -2,6 +2,14 @@ import { ExtrudeGeometry, Mesh, Shape, Vector2 } from "three";
 import { box, beam, C, M, V, figure, glow } from "../../../proof/primitives.js";
 import { outline, roofDish } from "../../../proof/fittings.js";
 
+// The bank reads against the blueprint through its floor sills and long girders.
+// The other surfaces keep their paint; the plate flag omits the extra ink contour.
+function outlineOnly(root, outlined = []) {
+  root.traverse(mesh => {
+    if (mesh.isMesh && !outlined.includes(mesh)) mesh.userData.plate = true;
+  });
+}
+
 // The keel owns the hull through 22 m. The overlay is the walking surface above it.
 export function overlay({ frame }) {
   const skin = new ExtrudeGeometry(new Shape(outline.map(([x, z]) => new Vector2(x, z))), {
@@ -21,20 +29,23 @@ export function overlay({ frame }) {
     }
     for (const y of [0.6, 1.1]) beam(frame, a.setY(y), b.setY(y), 0.1, 0.1, C.dark);
   }
+  outlineOnly(frame);
 }
 
 export function scaffold({ frame }) {
+  const girders = [];
   for (const x of [-12.7, -5.3, -2.7, 4.7])
     for (const z of [-6.4, -2.2, 2.2, 6.4])
       box(frame, 0.3, 12.48, 0.3, C.dark, x, 6.36, z);
   for (const y of [0.38, 4.15, 8.05, 11.95]) {
-    for (const z of [-6.4, 6.4]) box(frame, 17.8, 0.22, 0.22, C.dark, -4, y, z);
+    for (const z of [-6.4, 6.4]) girders.push(box(frame, 17.8, 0.22, 0.22, C.dark, -4, y, z));
     for (const x of [-12.7, -5.3, -2.7, 4.7]) box(frame, 0.22, 0.22, 12.8, C.dark, x, y, 0);
   }
   for (let i = 0; i < 12; i++) {
     box(frame, 1.6, 0.14, 0.5, C.dark, -4, 0.6 + i * 0.33, -5.4 + i * 0.42);
     box(frame, 1.6, 0.14, 0.5, C.dark, -4, 4.5 + i * 0.33, 5.4 - i * 0.42);
   }
+  outlineOnly(frame, girders);
 }
 
 // A single part in the list denotes the bank of running workspaces. Its bays,
@@ -82,7 +93,8 @@ export function cabins({ frame }) {
     frame.add(car);
     car.position.copy(position);
     car.rotation.y = yaw;
-    for (const y of [0.05, 3.35]) box(car, 7.2, 0.22, 3.8, C.dark, 0, y, 0);
+    const sill = box(car, 7.2, 0.22, 3.8, C.dark, 0, 0.05, 0);
+    box(car, 7.2, 0.22, 3.8, C.dark, 0, 3.35, 0);
     box(car, 0.15, 2.7, 3, C.dark, 3.53, 1.65, 0);
     glow(car, 1, 1.9, C.win, 3.62, 1.25, -0.6, Math.PI / 2);
     glow(car, 1.1, 0.8, C.win, 3.62, 2.1, 0.9, Math.PI / 2);
@@ -94,5 +106,6 @@ export function cabins({ frame }) {
     roofDish(car, -2.6, 3.3, 1);
     box(car, 0.9, 0.4, 0.9, C.slate, 1.8, 3.6, -0.8);
     if (i === 5 || i === 8) figure(car, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
+    outlineOnly(car, [sill]);
   }
 }

@@ -17,8 +17,11 @@ export function crane({ frame }) {
     for (const z of [-0.8, 0.8]) box(frame, 0.3, 24, 0.3, C.oxide, x, 12, z);
   for (let y = 1.5; y < 24; y += 2.2) {
     for (const sign of [-1, 1]) {
-      beam(frame, V(sign * 0.8, y, sign * 0.8), V(-sign * 0.8, y + 2.2, sign * 0.8), 0.14, 0.14, C.oxide);
-      beam(frame, V(sign * 0.8, y, -sign * 0.8), V(sign * 0.8, y + 2.2, sign * 0.8), 0.14, 0.14, C.oxide);
+      const crossBrace = beam(frame, V(sign * 0.8, y, sign * 0.8), V(-sign * 0.8, y + 2.2, sign * 0.8), 0.14, 0.14, C.oxide);
+      const sideBrace = beam(frame, V(sign * 0.8, y, -sign * 0.8), V(sign * 0.8, y + 2.2, sign * 0.8), 0.14, 0.14, C.oxide);
+      // These narrow members already draw a line at the scale of the bank.
+      crossBrace.userData.plate = true;
+      sideBrace.userData.plate = true;
     }
   }
   box(frame, 2.8, 2.4, 2.8, C.oxide, 0, 25.2, 0);
@@ -26,7 +29,10 @@ export function crane({ frame }) {
   glow(frame, 2, 1, C.win, 0, 25.4, -1.42, Math.PI);
   tag(frame, "MENAGERIE CRANE", 2.7, 0.6, 0, 24.4, -1.42, Math.PI);
   beam(frame, jibBack, jibEnd, 0.9, 0.9, C.oxide);
-  for (const tip of [jibEnd, jibBack]) beam(frame, V(0, 31.5, 0), tip, 0.12, 0.12, C.dark);
+  for (const tip of [jibEnd, jibBack]) {
+    const stay = beam(frame, V(0, 31.5, 0), tip, 0.12, 0.12, C.dark);
+    stay.userData.plate = true;
+  }
   box(frame, 0.5, 5, 0.5, C.oxide, 0, 29, 0);
   box(frame, 2.2, 1.8, 2.2, C.dark, jibBack.x, 26.2, jibBack.z);
   beam(frame, hoist, hook, 0.1, 0.1, C.dark);
