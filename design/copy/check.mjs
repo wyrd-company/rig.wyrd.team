@@ -16,13 +16,27 @@ for (const [k, v] of Object.entries(d.levels)) {
   limit(`levels.${k}.sentence`, v.sentence, 32);
   limit(`levels.${k}.sentence_short`, v.sentence_short, 16);
   if (Object.keys(v.callouts).length > 7) errors.push(`levels.${k}: more than 7 callouts`);
-  for (const [c, x] of Object.entries(v.callouts)) limit(`levels.${k}.callouts.${c}.line`, x.line, 9);
+  for (const [c, x] of Object.entries(v.callouts)) {
+    need(`levels.${k}.callouts.${c}`, x, ['name', 'line', 'source']);
+    limit(`levels.${k}.callouts.${c}.line`, x.line, 9);
+    if (x.name_short) limit(`levels.${k}.callouts.${c}.name_short`, x.name_short, 3);
+    if (!d.plates[c]) errors.push(`levels.${k}.callouts.${c}: no plate`);
+  }
 }
 for (const [k, v] of Object.entries(d.landings)) {
   need(`landings.${k}`, v, ['name', 'who_acts', 'sentence', 'sentence_short', 'leaves_behind', 'source']);
   limit(`landings.${k}.sentence`, v.sentence, 28);
   limit(`landings.${k}.sentence_short`, v.sentence_short, 16);
   limit(`landings.${k}.leaves_behind`, v.leaves_behind, 8);
+  if (v.callouts) {
+    if (Object.keys(v.callouts).length > 7) errors.push(`landings.${k}: more than 7 callouts`);
+    for (const [c, x] of Object.entries(v.callouts)) {
+      need(`landings.${k}.callouts.${c}`, x, ['name', 'line', 'source']);
+      limit(`landings.${k}.callouts.${c}.line`, x.line, 9);
+      if (x.name_short) limit(`landings.${k}.callouts.${c}.name_short`, x.name_short, 3);
+      if (!d.plates[c]) errors.push(`landings.${k}.callouts.${c}: no plate`);
+    }
+  }
 }
 for (const [k, v] of Object.entries(d.wires)) {
   limit(`wires.${k}.title`, v.title, 8);

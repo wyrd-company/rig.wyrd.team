@@ -60,7 +60,7 @@ export async function sitePage(type: SiteType, slug = "") {
       phoneTags: (type === "level" || type === "landing") ? phoneCallouts[slug]?.map(part => {
         const callout = rig.places[slug].callouts.find(c => c.part === part);
         if (!callout) throw Error(`Phone callout ${part} is missing from ${slug}`);
-        return { href: rig.partAddress(part), text: callout.label ?? rig.parts[part].name };
+        return { href: rig.partAddress(part), text: callout.label_short ?? callout.label ?? rig.parts[part].name };
       }) : undefined,
       frameAlt: type === "ground" ? "The Rig on the plain at dusk" : `The Rig at ${name}`,
       dataHref: data.href,
