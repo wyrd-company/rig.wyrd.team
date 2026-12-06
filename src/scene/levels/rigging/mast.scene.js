@@ -108,7 +108,7 @@ export default function install({ include, defineBody, defineDefault, definePlac
     box(frame, 0.26, 0.08, 0.08, C.brass, -0.11, 0, 0);
     box(frame, 0.06, plumbDrop, 0.06, C.brass, 0, -plumbDrop / 2, 0);
     cyl(frame, 0.38, 0.02, 1, 12, C.brass, 0, -plumbDrop, 0);
-  }, V(0, -plumbDrop + 0.22, 0)), offset(rail.x + 0.22, rail.y, rail.z)];
+  }, V(-0.11, 0, 0)), offset(rail.x + 0.22, rail.y, rail.z)];
 
   include(p => p.level === "04");
   for (const [slug, [body, rule]] of Object.entries(structures)) {

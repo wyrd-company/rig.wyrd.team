@@ -124,8 +124,10 @@ export function createStage(canvas, parts, defs) {
           terminal.projectRoute(look.cam),
         );
     }
+    const landing = name === "operators-and-agents" && current.focus?.parts?.find(part => part.startsWith("landing-"));
     let first = null;
     for (const instance of model.instances.get(name) ?? []) {
+      if (landing && instance.carrier?.part.slug !== landing) continue;
       const joint = instance.joints.get(instance.body.anchor);
       if (joint && !joint.visible) continue;
       const reading = fix(location(instance), (id) => batches.covers(instance, id));
