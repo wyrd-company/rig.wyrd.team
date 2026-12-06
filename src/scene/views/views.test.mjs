@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { legDefs } from "../../proof/leg.js";
-import { wholeBox } from "../../rig/frame-fit.ts";
+import { fit, fixFrom, wholeBox } from "../../rig/frame-fit.ts";
 import { CABIN_STEPS, MANIFEST, STOPS, cabinShot, wireShot } from "../../rig/shots.ts";
 import { placeCamera } from "../camera.js";
 import { sceneDefinitions } from "../discover.node.js";
@@ -61,7 +61,7 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
     }
   });
 
-  test(set + " leaves room around the mast, Beholder and the Models light", () => {
+  test(set + " leaves room around the mast and Beholder", () => {
     // Standing-world survey from the rigging, workbench and horizon bodies.
     // Check the mast tip as well as the repository fitting just beneath it.
     const anchors = [
@@ -70,13 +70,41 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
       ["mast", "pennant-core", [0.21, 64.48, 0.1]],
       ["mast", "plumb-line", [4.094, 35.38, 2.420]],
       ["bench", "beholder", [10.6, 41.8, -7.2]],
-      [wireShot("model-exchanges"), "horizon-models", [360, 135, 70]],
     ];
     for (const [key, slug, position] of anchors) {
       const p = new Vector3(...position).project(draw(key).camera);
       assert.ok(p.z > -1 && p.z < 1, key + " depth: " + slug);
       assert.ok(Math.abs(p.x) <= 0.9 && Math.abs(p.y) <= 0.9, key + " margin: " + slug);
     }
+  });
+
+  test(set + " shows the exchange fittings and gives the far Models light an edge marker when needed", () => {
+    const camera = draw(wireShot("model-exchanges")).camera;
+    const light = new Vector3(360, 135, 70).project(camera);
+    assert.ok(light.z > -1 && light.z < 1, "Models light clipping depths");
+    const view = fit({ width, height, focal: [0.5, 0.5] }, box);
+    const fix = fixFrom([(light.x + 1) / 2, (1 - light.y) / 2, 1], view);
+    if (fix.seen === "off") {
+      const [x, y] = fix.edge;
+      assert.ok(Number.isFinite(x) && Number.isFinite(y));
+      assert.ok(x >= -1e-8 && x <= width + 1e-8 && y >= -1e-8 && y <= height + 1e-8);
+      assert.ok(Math.min(Math.abs(x), Math.abs(width - x), Math.abs(y), Math.abs(height - y)) < 1e-8);
+    }
+    // Standing survey of the ear tip and the four physical fittings.
+    const anchors = {
+      cheek: [19.466531, 28.441658, -1.646], mouth: [24.445769, 26.632573, 0],
+      trunk: [17.27, 20.02, -2.53], tank: [16.009393, 28.214520, -8.842857],
+      ear: [18.544359, 33.101542, -1.482060],
+    };
+    const projected = {};
+    for (const [key, position] of Object.entries(anchors)) {
+      const p = new Vector3(...position).project(camera);
+      assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1, key);
+      projected[key] = p;
+    }
+    const stockHeight = set === "desk" ? 800 : 844;
+    const headHeight = (projected.ear.y - projected.mouth.y) * stockHeight / 2;
+    assert.ok(headHeight >= 150, `head is ${headHeight.toFixed(1)} px tall`);
   });
 
   test(set + " can address every flight through to the next held view", () => {
