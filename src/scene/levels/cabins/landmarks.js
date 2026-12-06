@@ -4,6 +4,11 @@ import { tag } from "../../../proof/catalog.js";
 
 // All heights are relative to the shoulder of leg 04.
 const jibEnd = V(13, 27.2, -9.5), jibBack = V(-4.5, 27.2, 3.3);
+// The registry supply enters the upper face of the jib near the counterweight.
+export const registryFairleads = {
+  "fairlead-in": jibBack.clone().lerp(jibEnd, 0.10).add(V(0, 0.35, 0)),
+  "fairlead-out": jibBack.clone().lerp(jibEnd, 0.36).add(V(0, -0.35, 0)),
+};
 export const hoist = V(0, 27, 0).lerp(jibEnd, 0.86);
 export const hook = hoist.clone().add(V(0, -6, 0));
 

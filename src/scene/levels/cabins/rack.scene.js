@@ -1,7 +1,7 @@
 import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
 import { bankFittings, cabins, overlay, scaffold } from "./rack.js";
-import { crane, hook, hoist, stencil, tree } from "./landmarks.js";
+import { crane, hook, hoist, registryFairleads, stencil, tree } from "./landmarks.js";
 import { pin, roofCorners, rope, seat, structure } from "./fittings.js";
 
 export default function install({ include, defineBody, placePart }) {
@@ -28,7 +28,7 @@ export default function install({ include, defineBody, placePart }) {
   }, V(-0.8, 18, -0.8), {
     in: V(0, 25.98, -1.39), out: V(0, 25.98, -1.39), mount: V(hoist.x, 7.5, hoist.z),
     ...hookSeats, hook: hook.clone().add(V(0, -0.4, 0)),
-    "fairlead-in": V(-0.14, 31.48, 0.21), "fairlead-out": V(-0.2, 31.38, -0.16), stencil: V(0, 5.5, -0.95),
+    ...registryFairleads, stencil: V(0, 5.5, -0.95),
   });
   defineBody("menagerie-crane", { ...derrick, spans: slings });
   placePart("menagerie-crane", surveyed(-13, 22, -5.6));
