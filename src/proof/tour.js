@@ -66,6 +66,10 @@ export async function mount(root, signal, replaceStage, state = {}) {
   const fixedHeading = "Fixed run, 30 s · " + ink + " ink";
   let M,
     raf = 0;
+  function setLoad(load) {
+    M.setLoad(load);
+    $(".load-notice").hidden = load === 1;
+  }
   function fallback() {
     cancelAnimationFrame(raf);
     replaceStage();
@@ -82,7 +86,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
     ]);
     if (signal.aborted) return;
     M = module.machine(canvas, ink === "contour", matrix ? 4 : config.load);
-    M.setLoad(config.load);
+    setLoad(config.load);
   } catch (error) {
     console.warn("Rig scene unavailable", error);
     fallback();
@@ -716,7 +720,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
         startupMs = null;
         startupGaps = [];
         config = configs[runs.length];
-        M.setLoad(config.load);
+        setLoad(config.load);
         resetRoute();
         recentIntervals = [];
         consecutiveGaps = 0;

@@ -36,9 +36,8 @@ import { readSceneParts } from "../src/scene/parts.node.js";
 import { registry } from "../src/scene/registry.js";
 import { inspectRoutes } from "../src/scene/routes.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
-import { geometryForShot } from "../src/scene/motion-paths.js";
-import { CABIN, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
-import { LANDINGS, LEVELS } from "../src/rig/routes.ts";
+import { shotPose } from "../src/scene/shot-pose.js";
+import { WIDTH } from "../src/rig/shots.ts";
 
 const candidateDirectory = ".astro/frames";
 const { values: options } = parseArgs({
@@ -61,35 +60,11 @@ const partsList = readSceneParts();
 // Cables draws every ready route, even when the camera clips all its fittings.
 const { ready } = inspectRoutes(definitions, registry(partsList, definitions));
 const drawnWires = [...ready.keys()];
-const cabinParts = [
-  CABIN,
-  ...Object.keys(partsList).filter(slug => partsList[slug].on === "cabin"),
-];
 // Read the scene's inventory as soon as it exists. On the initial legs
 // slice the site still owns the table of close views.
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
 const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
 const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
-
-function shotPose(key, camera, set, subject) {
-  const pose = { camera, set, ...geometryForShot(key) };
-  if (key.startsWith("wire-")) {
-    const wire = key.slice(5);
-    pose.ground = "blueprint";
-    pose.focus = definitions.routes.has(wire) ? { wire, step: null } : { parts: [] };
-  } else if (key.startsWith("cabin-step-")) {
-    pose.focus = { parts: cabinParts };
-  } else if (key === MANIFEST) {
-    return pose;
-  } else if (subject) {
-    pose.focus = { parts: [subject] };
-  } else {
-    const stop = STOPS.indexOf(key);
-    if (stop > 0 && stop <= LEVELS.length) pose.focus = { level: LEVELS[stop - 1] };
-    if (stop > LEVELS.length) pose.focus = { parts: ["landing-" + LANDINGS[stop - LEVELS.length - 1]] };
-  }
-  return pose;
-}
 
 function* shots(set) {
   const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
@@ -101,7 +76,7 @@ function* shots(set) {
     const key = definitions.routes.has(camera) ? "wire-" + camera : camera;
     if (camera !== key && definitions.views.has(key)) continue;
     if (allClose.has(key) && !close.has(key)) continue;
-    yield { key, pose: shotPose(key, camera, set, close.get(key)) };
+    yield { key, pose: shotPose(key, camera, set, close.get(key), definitions, partsList) };
   }
 }
 

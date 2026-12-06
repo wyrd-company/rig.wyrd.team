@@ -44,6 +44,7 @@ const notesURL='/proof/foundation/#events-and-telemetry';
  <script type="application/json" class="frame-copy" set:html={JSON.stringify(frameCopy).replaceAll("<","\\u003c")}></script>
  <main class="stage" aria-label="The Rig">
   <picture class="poster"><source media="(max-width:700px)" srcset={initialPhone}/><img fetchpriority="high" elementtiming="rig-still" src={`/proof/${still}.webp`} alt={part?'The plated dog-headed figurehead on the Rig’s prow.':'The five-legged Rig on the plain at dusk.'}/></picture>
+  <p class="load-notice" hidden>Extra bodies are measurement copies. They do not represent Rig parts.</p>
   <canvas class="field" tabindex="0" aria-label="View of the Rig. Drag or use the left and right arrow keys to look round. Use Page Down to climb."></canvas>
   <header><a class="brand" href="/proof/" aria-label="Wyrd Company, The Rig">WYRD</a>
     <nav class="modes" aria-label="Tour modes"><button data-go="ground">Climb</button><button data-go="events">Wires</button><button data-go="manifest">Manifest</button></nav>

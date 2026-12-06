@@ -70,6 +70,8 @@ export function newPhases() {
         otherFrames: [],
         peakDrawCalls: 0,
         peakTriangles: 0,
+        trianglesWithIndex: null,
+        trianglesWithoutIndex: null,
         passes: Object.fromEntries(
           passes.map((p) => [
             p,
@@ -83,6 +85,8 @@ export function newPhases() {
   );
 }
 export function recordCounts(phase, stats) {
+  const kind = stats.passes.index ? "trianglesWithIndex" : "trianglesWithoutIndex";
+  phase[kind] = Math.max(phase[kind] ?? 0, stats.triangles);
   phase.peakDrawCalls = Math.max(phase.peakDrawCalls, stats.calls);
   phase.peakTriangles = Math.max(phase.peakTriangles, stats.triangles);
   for (const p of passes) {
@@ -159,7 +163,7 @@ export function report(runs, matrix) {
     return [`Run ${i + 1} is unusable for performance comparison. Repeat this run. Of ${totalSeconds.toFixed(1)} s in timed intervals, ${(run.gapMs / 1000).toFixed(1)} s were gaps and ${(run.afterPaceChangeMs / 1000).toFixed(1)} s were measured after a pace change.`];
   });
   const rows = [
-    ...(matrix ? ["Benchmark matrix · 10 runs × 42 s", ...warnings] : [...warnings, first.headline]),
+    ...(matrix ? [`Benchmark matrix · ${runs.length} runs × ${duration} s`, ...warnings] : [...warnings, first.headline]),
     "",
     `Ink: ${first.ink} · MSAA: ${first.samples} samples · Reduced motion: ${first.reduced}`,
     `Renderer: ${first.gpu}`,
@@ -212,7 +216,7 @@ export function report(runs, matrix) {
   );
   for (const [i, run] of runs.entries()) {
     const details = [
-      ["Phase", "Intervals", "Measured (s)", "Gaps", "Gap lengths (ms)", "Worst (ms)", "Total", ...passes, "Index draws"],
+      ["Phase", "Intervals", "Measured (s)", "Gaps", "Gap lengths (ms)", "Worst (ms)", "Total", "With index (triangles)", "Without index (triangles)", ...passes, "Index draws"],
     ];
     for (const [name, p] of Object.entries(run.phases))
       details.push([
@@ -223,6 +227,8 @@ export function report(runs, matrix) {
         p.gaps.map(ms).join(", ") || "—",
         ms(p.worst),
         `${p.peakTriangles} / ${p.peakDrawCalls}`,
+        p.trianglesWithIndex ?? "—",
+        p.trianglesWithoutIndex ?? "—",
         ...passes.map((k) => `${p.passes[k].triangles} / ${p.passes[k].calls}`),
         p.passes.index.draws,
       ]);
