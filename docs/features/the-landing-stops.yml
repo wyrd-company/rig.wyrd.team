@@ -1,0 +1,155 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  set: string
+  subject-share-of-width: number
+  behind-the-subject: string
+  seen: array
+  lit: array
+  told-apart-by: array
+  callouts: array
+background:
+  description: >-
+    The last five of the climb's ten stops are the five landings on the mast, in order from its foot to the masthead: Frame, Own, Prove, Review and Merge. `docs/concepts/rigging.yml` says what each landing is. This document says what a visitor has to be able to see at each stop, on the desk and on a phone, so that a camera can be set for it and judged. A landing's subject is four things together: the landing with its rail, the figure who acts there, what that figure leaves behind, and the lanterns of the skills behind it. The numbers here are floors to judge a picture against, and a camera that cannot meet one says so and why.
+  steps:
+    - given: the scene is assembled from the parts list and the climb has ten stops
+    - and: a landing stop focuses its landing and what stands on it
+    - and: each stop is drawn for the desk frame set and for the phone frame set
+rules:
+  - rule: The landing is the subject, and it is large enough to read
+    description: >-
+      At the first assembled checkpoint each landing was about an eighth of the frame's width and the frame was mostly pale rigging. A landing stop is a part's view in the sense of `DESIGN.md`: the camera comes to the thing. Where the three floors below cannot all hold, they give way in this order: the landing's size first, then the figure and what it leaves behind, then the lanterns. A lantern that cannot be brought into a landing's frame is recorded, and is still seen at the mast stop and reached by name.
+    scenarios:
+      the-landing-fills-its-share-of-the-desk-frame:
+        description: The landing is not a small ring in a wide picture.
+        steps:
+          - given: a landing stop drawn for the desk
+          - when: the picture is measured
+          - then: the landing, rail to rail, spans at least a quarter of the frame's width
+          - and: the figure on it is tall enough that its coat or its visor can be told
+      the-landing-fills-its-share-of-the-phone-frame:
+        description: On a phone the landing is the picture.
+        steps:
+          - given: a landing stop drawn for the phone
+          - when: the picture is measured
+          - then: the landing, rail to rail, spans at least two fifths of the frame's width
+          - and: the landing stands in the middle band of the frame, below the level's names at the top and above where the sheet rises from the bottom
+      the-subject-stands-against-sky:
+        description: Nothing of the line-drawn Rig lies behind the landing.
+        steps:
+          - given: a landing stop in either set
+          - when: the picture is looked at
+          - then: sky or open ground is behind the landing, its figure and what the figure leaves behind
+          - and: the mast and the ladder are seen passing through the landing, since the landing stands on them
+          - but: no yard, line, tree, crane or deck of the unfocused Rig stands between the camera and the landing
+  - rule: A landing shows who acts there, what they leave behind and the skills behind it
+    description: >-
+      This is the concept's own sentence for a landing, made checkable. The figure is one part, `operators-and-agents`, which stands on all five landings and in the cabin; at a landing stop it is the copy on that landing that is painted and called out, and no other copy. The lanterns are parts of their own. What the figure leaves behind is part of the landing's body in this milestone and has no address of its own.
+    scenarios:
+      the-figure-on-this-landing-is-the-one-painted:
+        description: Focus goes to the copy standing on the focused landing.
+        steps:
+          - given: a landing stop whose frame also holds another landing, above or below
+          - when: the picture is drawn
+          - then: the figure on the stop's own landing is painted
+          - and: the figure on any other landing in the frame is in the unfocused tone
+          - and: the figure's callout points to the copy on the stop's own landing
+      the-lanterns-behind-the-landing-are-lit-and-in-frame:
+        description: The skills behind a step are seen with it.
+        steps:
+          - given: a landing stop
+          - when: the picture is drawn
+          - then: every lantern that hangs behind that landing is in the frame, painted and lit
+          - and: lanterns that hang behind another landing are in the unfocused tone
+  - rule: Each landing is told apart from the other four without its name
+    description: >-
+      Five frames of a ring, a rail and a figure are one frame five times. Each landing has something only it has, and its stop shows it. The list is from the concept. Where a landing's own furniture is still a default body, the surroundings carry the difference in this milestone and the furniture is finished later. How the reviewer is marked apart from the agent at Prove is the figure's finish and not this camera's.
+    scenarios:
+      frame-is-the-foot-of-the-mast:
+        description: Frame, at 37 m, where the operator confirms the outcome.
+        steps:
+          - given: the Frame stop
+          - when: the picture is drawn
+          - then: the chart table is seen on the landing with the operator, in a coat, at it
+          - and: the bench deck is seen close below, so the landing reads as the first step off the bench
+          - and: the Kaizen locker at the mast's foot is in the frame
+          - and: the designing lantern is lit behind the landing
+      own-is-the-board:
+        description: Own, at 42 m, where the work gets an owner and a finish line.
+        steps:
+          - given: the Own stop
+          - when: the picture is drawn
+          - then: the board is seen on the landing, facing the camera, with an agent, visored, at it
+          - and: the four lanterns behind it are lit, for task authoring, task ownership, epic planning and epic orchestration
+      prove-looks-down-on-the-lifeboats:
+        description: Prove, at 47 m, where the result is exercised.
+        steps:
+          - given: the Prove stop
+          - when: the picture is drawn
+          - then: an agent stands at the rail
+          - and: Boat's lifeboats on their davits are seen below the landing, at the bench deck's side
+          - and: the four lanterns behind it are lit, for executing, boat, public assets and reporting
+      review-is-the-crows-nest-with-the-plumb-line:
+        description: Review, at 53 m, where an independent reviewer checks the change.
+        steps:
+          - given: the Review stop
+          - when: the picture is drawn
+          - then: the reviewer is seen whole on the landing
+          - and: the plumb line is seen leaving the landing's rail and falling toward the bench, for as much of its length as the frame holds
+          - and: the review and standards lanterns are lit behind it
+      merge-is-the-masthead:
+        description: Merge, at 61 m, where the pennant is run up.
+        steps:
+          - given: the Merge stop
+          - when: the picture is drawn
+          - then: the figure who holds the authority to merge is seen on the landing
+          - and: the four instruction pennants and the masthead light are in the frame above it
+          - and: nothing of the Rig is above the masthead, so the sky is all round the top of the picture
+  - rule: The five stops read as one climb
+    description: >-
+      On a phone the climb is a cross-fade between stills, and in the live scene it is a flight between cameras. Both read as climbing only if the five cameras are made as a set.
+    scenarios:
+      each-stop-is-higher-and-further-round:
+        description: The cameras follow the ladder.
+        steps:
+          - given: the five landing stops in order
+          - when: one stop's camera is set beside the next
+          - then: each camera is higher than the one before
+          - and: each has turned round the mast in the direction the ladder winds
+          - and: the horizon stands lower in each frame than in the one before
+      the-landing-holds-its-place-in-the-frame:
+        description: Across a cross-fade the landing stays put and the world moves.
+        steps:
+          - given: two neighbouring landing stops in the same set
+          - when: one still fades into the other
+          - then: the landing stands at the same place and at about the same size in both frames
+  - rule: A landing names what it shows
+    description: >-
+      The landings have no callouts in the copy yet. These are the parts each stop calls out, at most five, the same in both sets. The step's own name is the stop's heading and is not a callout. The line under each name is the copywriter's, from the foundation notes. Every part named here has to be seen at its anchor in the stop's own picture, which is the milestone's fifth condition.
+    scenarios:
+      frame-names-three:
+        steps:
+          - given: the Frame stop
+          - when: its callouts are laid out
+          - then: they name the figure, the designing lantern and the Kaizen locker
+      own-names-five:
+        steps:
+          - given: the Own stop
+          - when: its callouts are laid out
+          - then: they name the figure and the task authoring, task ownership, epic planning and epic orchestration lanterns
+      prove-names-five:
+        steps:
+          - given: the Prove stop
+          - when: its callouts are laid out
+          - then: they name the figure and the executing, boat, public assets and reporting lanterns
+          - but: Boat's lifeboats are seen and not called out here, since they are called out at the bench
+      review-names-four:
+        steps:
+          - given: the Review stop
+          - when: its callouts are laid out
+          - then: they name the figure, the review lantern, the standards lantern and the plumb line
+      merge-names-three:
+        steps:
+          - given: the Merge stop
+          - when: its callouts are laid out
+          - then: they name the figure, the instruction pennants and the skills repository at the masthead
