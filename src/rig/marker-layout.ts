@@ -3,9 +3,9 @@ export type Bounds = { left: number; top: number; right: number; bottom: number 
 type Size = { width: number; height: number };
 type Rect = Bounds & Size;
 type Mark = { x: number; y: number; pin: Size };
-export type Name = { text: Size; edge: boolean; step: boolean; chosen: boolean; arrow: Size };
+export type Name = { text: Size; edge: boolean; step: boolean; chosen: boolean };
 type Placement = { pin: Rect; dx: number; dy: number };
-export type NamePlace = { side: number; arrowOnly: boolean; box: Rect };
+export type NamePlace = { side: number; box: Rect };
 
 function rect(left: number, top: number, width: number, height: number): Rect {
   return { left, top, right: left + width, bottom: top + height, width, height };
@@ -28,8 +28,7 @@ function labelsAt(pin: Rect, text: Size, area: Bounds) {
   ];
 }
 
-/** The chosen name gets first use of the clear area. Each remaining edge
- * gets four places for its name, then the same four for its arrow alone. */
+/** The chosen name gets first use of the clear area, followed by edge names in step order. */
 export function placeNames(pins: Rect[], names: Name[], area: Bounds, prior: (NamePlace | null)[] = []) {
   const placed: (NamePlace | null)[] = pins.map(() => null);
   const occupied = [...pins];
@@ -37,22 +36,19 @@ export function placeNames(pins: Rect[], names: Name[], area: Bounds, prior: (Na
   for (const i of order) {
     const name = names[i];
     if (name.step && !name.chosen && !name.edge) continue;
-    for (const arrowOnly of name.edge ? [false, true] : [false]) {
-      const boxes = labelsAt(pins[i], arrowOnly ? name.arrow : name.text, area);
-      const previous = prior[i];
-      const sides = [0, 1, 2, 3];
-      if (previous && previous.arrowOnly === arrowOnly) sides.unshift(...sides.splice(previous.side, 1));
-      const side = sides.find(s => {
-        const b = boxes[s];
-        return b.left >= area.left && b.right <= area.right && b.top >= area.top && b.bottom <= area.bottom
-          && occupied.every(other => apart(b, other, 2));
-      });
-      if (side === undefined) continue;
-      const box = boxes[side];
-      placed[i] = { side, arrowOnly, box };
-      occupied.push(box);
-      break;
-    }
+    const boxes = labelsAt(pins[i], name.text, area);
+    const previous = prior[i];
+    const sides = [0, 1, 2, 3];
+    if (previous) sides.unshift(...sides.splice(previous.side, 1));
+    const side = sides.find(s => {
+      const b = boxes[s];
+      return b.left >= area.left && b.right <= area.right && b.top >= area.top && b.bottom <= area.bottom
+        && occupied.every(other => apart(b, other, 2));
+    });
+    if (side === undefined) continue;
+    const box = boxes[side];
+    placed[i] = { side, box };
+    occupied.push(box);
   }
   return placed;
 }

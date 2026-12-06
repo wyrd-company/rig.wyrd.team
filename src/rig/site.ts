@@ -134,7 +134,7 @@ export function framesUsed(rig: Rig): string[] {
 export function stillAnnotations(still: Still) {
   const marks = still.markers.map((m, i) => ({
     ...m, selector: `still-${still.set}-mark-${i}`, size: m.n ? 30 : 12,
-    textWidth: 14 + 8 * (m.label.length + (m.direction ? 2 : 0)),
+    textWidth: 14 + 8 * m.label.length,
   }));
   const rules: string[] = [];
   const previous = new Map<string, Record<string, string>>();
@@ -144,7 +144,7 @@ export function stillAnnotations(still: Still) {
     const inputs = marks.map(m => ({
       x: m.x * width / 100, y: m.y * height / 100,
       pin: { width: m.size, height: m.size }, text: { width: m.textWidth, height: 22 },
-      arrow: { width: 22, height: 22 }, step: !!m.n, edge: !!m.direction, chosen: false,
+      step: !!m.n, edge: !!m.direction, chosen: false,
     }));
     const positions = placeMarkers(inputs, area);
     let changes = "";
@@ -166,8 +166,8 @@ export function stillAnnotations(still: Still) {
         const side = name?.side ?? -1;
         const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
         const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
-        emit(scope + "." + marks[i].selector, { "--caption-display": name && !name.arrowOnly ? "block" : "none",
-          "--text-width": name?.arrowOnly ? "22px" : "var(--name-width)", "--arrow-display": name?.arrowOnly ? "block" : "none", "--caption-x": left ?? "0px", "--caption-y": top ?? "0px" });
+        emit(scope + "." + marks[i].selector, { "--caption-display": name ? "block" : "none",
+          "--caption-x": left ?? "0px", "--caption-y": top ?? "0px" });
       });
     }
     if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);

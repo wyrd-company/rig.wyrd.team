@@ -351,66 +351,57 @@ export class Tour {
       const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
       const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
       const step = place.at === "wire" ? stepOf(name) : null;
-      let el: HTMLElement;
+      const id = step ? `marker-step-${step.n}` : `marker-${name}`;
+      const el = tag(id, () => {
+        const pin = document.createElement(step ? "a" : "span");
+        pin.className = step ? "marker step-marker" : "marker";
+        if (step) pin.append(String(step.n));
+        const caption = document.createElement("span");
+        caption.className = "marker-label";
+        const head = document.createElement("span");
+        head.className = "marker-head";
+        head.setAttribute("aria-hidden", "true");
+        pin.append(caption, head);
+        return pin;
+      });
       if (step) {
+        // Reuse the focused link even if the next picture shows another wire.
         const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
-        // A step's marker keeps its element from one layout to the next, so
-        // focus on it survives; a cached picture of another wire can be
-        // swapped in under it, so its link and name are set every time.
-        el = tag(`marker-step-${step.n}`, () => {
-          const a = document.createElement("a");
-          a.className = "marker step-marker";
-          a.append(String(step.n), document.createElement("span"), document.createElement("span"));
-          return a;
-        });
         const a = el as HTMLAnchorElement;
         if (a.getAttribute("href") !== href) a.href = href;
         a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
-      } else {
-        el = tag(`marker-${name}`, () => {
-          const s = document.createElement("span");
-          s.className = "marker";
-          s.append(document.createElement("span"), document.createElement("span"));
-          return s;
-        });
       }
       if (fix.edge) el.dataset.direction = edgeSide(fix, area)!;
       else delete el.dataset.direction;
       el.dataset.mark = name;
       el.dataset.seen = fix.seen;
       el.classList.toggle("edge-marker", fix.seen === "off");
-      const arrow = el.lastElementChild as HTMLElement;
-      const caption = arrow.previousElementSibling as HTMLElement;
-      caption.className = "marker-label";
-      arrow.className = "marker-label marker-arrow";
+      const caption = el.firstElementChild as HTMLElement;
       if (caption.textContent !== label) caption.textContent = label;
       el.hidden = false;
       caption.hidden = false;
-      arrow.hidden = !fix.edge;
-      return [{ el, caption, arrow, x, y, edge: !!fix.edge, step: !!step, chosen: filled === i }];
+      return [{ el, caption, x, y, edge: !!fix.edge, step: !!step, chosen: filled === i }];
     });
     // Finish all DOM writes before reading the intrinsic sizes.
     const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
-      text: m.caption.getBoundingClientRect(), arrow: m.arrow.getBoundingClientRect() }));
+      text: m.caption.getBoundingClientRect() }));
     const positions = placeMarkers(sizes, area);
     const names = placeNames(positions.map(p => p.pin), sizes, area,
       sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
     this.previousNames.clear();
-    visible.forEach(({ el, caption, arrow, x, y }, i) => {
+    visible.forEach(({ el, caption, x, y }, i) => {
       el.hidden = !positions[i];
       if (el.hidden) return;
       const { pin } = positions[i];
       el.style.left = `${pin.left + pin.width / 2}px`;
       el.style.top = `${pin.top + pin.height / 2}px`;
       const name = names[i];
-      caption.hidden = !name || name.arrowOnly;
-      arrow.hidden = !name?.arrowOnly;
+      caption.hidden = !name;
       if (name) {
         this.previousNames.set(el.id, name);
-        const shown = name.arrowOnly ? arrow : caption;
-        shown.style.left = `${name.box.left - pin.left}px`;
-        shown.style.top = `${name.box.top - pin.top}px`;
+        caption.style.left = `${name.box.left - pin.left}px`;
+        caption.style.top = `${name.box.top - pin.top}px`;
       }
       if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
         this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);

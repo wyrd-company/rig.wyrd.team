@@ -38,27 +38,35 @@ function measure(layer: Element) {
     return { start, end, painted, dotPainted };
   }
   const pins = [...layer.querySelectorAll<HTMLElement>(".marker")].map(el => {
-    const full = el.querySelector<HTMLElement>(".marker-label")!;
-    const arrow = el.querySelector<HTMLElement>(".marker-arrow");
-    const visible = (node: HTMLElement | null) => node?.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
-    const shown = visible(full) ? full : visible(arrow) ? arrow : null;
-    function intrinsic(node: HTMLElement, arrowOnly: boolean) {
-      const probe = node.cloneNode(true) as HTMLElement;
-      probe.hidden = false;
-      probe.style.setProperty("display", "block", "important");
-      probe.style.visibility = "hidden";
-      if (!staged) probe.style.width = arrowOnly ? "22px" : "var(--name-width, var(--text-width))";
-      el.append(probe);
-      const size = box(probe);
-      probe.remove();
-      return size;
-    }
+    const caption = el.querySelector<HTMLElement>(".marker-label")!;
+    const visible = (node: HTMLElement) => node.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true });
+    const shown = visible(caption);
+    // Measure even a name that was omitted; its box may fit an earlier side.
+    const probe = caption.cloneNode(true) as HTMLElement;
+    probe.hidden = false;
+    probe.style.setProperty("display", "block", "important");
+    probe.style.visibility = "hidden";
+    el.append(probe);
+    const text = box(probe);
+    probe.remove();
+    const head = el.querySelector<HTMLElement>(":scope > .marker-head");
+    const css = head && visible(head) ? getComputedStyle(head) : null;
+    const edges = ["top", "right", "bottom", "left"] as const;
+    const borders = css && edges.map(side => ({
+      side,
+      width: parseFloat(css.getPropertyValue(`border-${side}-width`)),
+      solid: css.getPropertyValue(`border-${side}-style`) === "solid",
+      color: css.getPropertyValue(`border-${side}-color`),
+    }));
+    const dot = getComputedStyle(el, "::before");
     const leader = staged ? document.getElementById("leader-" + el.id) : el.previousElementSibling;
+    const captionText = [caption.textContent, getComputedStyle(caption, "::before").content, getComputedStyle(caption, "::after").content].join(" ");
     return {
-      name: el.dataset.mark!, numeral: el.firstChild?.textContent, chosen: el.classList.contains("filled"), pin: box(el), label: shown && box(shown), arrowOnly: !!arrow && shown === arrow,
-      both: !!(visible(full) && visible(arrow)), text: intrinsic(full, false), arrow: arrow ? intrinsic(arrow, true) : null,
-      arrowGlyph: shown && getComputedStyle(shown, "::after").content,
-      overflow: !!shown && (shown.scrollWidth > shown.clientWidth + 1 || shown.scrollHeight > shown.clientHeight + 1),
+      name: el.dataset.mark!, numeral: el.firstChild?.textContent, chosen: el.classList.contains("filled"), pin: box(el),
+      label: shown ? box(caption) : null, text, captionText,
+      head: head && borders ? { box: box(head), borders } : null, color: getComputedStyle(el).color,
+      dot: dot.content !== "none" && dot.display !== "none",
+      overflow: shown && (caption.scrollWidth > caption.clientWidth + 1 || caption.scrollHeight > caption.clientHeight + 1),
       leader: leader?.matches(".picture-leader") ? line(leader) : null,
     };
   });
@@ -66,7 +74,7 @@ function measure(layer: Element) {
 }
 
 type Side = "right" | "left" | "above" | "below";
-type History = Map<string, { side: Side; arrowOnly: boolean }>;
+type History = Map<string, Side>;
 const sides: Side[] = ["right", "left", "above", "below"];
 
 function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History) {
@@ -117,42 +125,54 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     if (step && (m.numeral !== step || m.chosen !== (name === chosen))) problems.push(name + " has the wrong numeral or selection");
     const eligible = !step || name === chosen || edge;
     if (!eligible && label) problems.push(name + " unchosen non-edge step shows a name");
-    if (m.both) problems.push(name + " shows two labels");
+    if (/[\u2190-\u21ff]/u.test(m.captionText)) problems.push(name + " name carries an arrow");
+    if (edge) {
+      const [x, y] = fix.edge!;
+      const direction = Math.abs(x) < 0.01 ? "left" : Math.abs(x - width) < 0.01 ? "right" : Math.abs(y) < 0.01 ? "top" : "bottom";
+      const opposite = { top: "bottom", right: "left", bottom: "top", left: "right" }[direction];
+      const size = step ? 6 : pin.width;
+      const head = m.head;
+      // A CSS triangle is formed by one coloured border opposite its tip
+      // and two transparent wings. Read its paint and position on the pin.
+      const pointsTowardEdge = head && head.borders.every(border => {
+        if (border.side === direction) return border.width === 0;
+        if (border.side === opposite) return border.solid && border.width === size && border.color === m.color;
+        return border.solid && border.width === size / 2 && border.color === "rgba(0, 0, 0, 0)";
+      });
+      if (!pointsTowardEdge) problems.push(name + " lacks a painted arrowhead toward its fitting");
+      if (head) {
+        const b = head.box;
+        const lip = { top: b.top - pin.top, right: pin.right - b.right, bottom: pin.bottom - b.bottom, left: b.left - pin.left }[direction];
+        const offset = direction === "left" || direction === "right" ? (b.top + b.bottom) / 2 - centre.y : (b.left + b.right) / 2 - centre.x;
+        if (Math.abs(lip - (step ? 1.5 : 0)) > 0.06 || Math.abs(offset) > 0.06
+          || Math.abs(b.width - size) > 0.06 || Math.abs(b.height - size) > 0.06)
+          problems.push(name + " arrowhead has the wrong size or position on its marker");
+      }
+      if (!step && m.dot) problems.push(name + " edge part still paints a dot");
+    } else if (m.head) problems.push(name + " on-frame marker paints an arrowhead");
     if (label) {
       if (!inside(label) || obstacles.some(b => !apart(b, label, 1.95))) problems.push(name + " label lacks 2px clearance or escapes the clear area");
       if (m.overflow) problems.push(name + " text overflows its label");
-      if (edge) {
-        const [x, y] = fix.edge!;
-        const glyph = Math.abs(x) < 0.01 ? "←" : Math.abs(x - width) < 0.01 ? "→" : Math.abs(y) < 0.01 ? "↑" : "↓";
-        if (!m.arrowGlyph?.includes(glyph)) problems.push(name + " edge arrow points the wrong way");
-      }
     }
     // Independently try the four places using the measured intrinsic size.
     // The browser snaps CSS boxes to layout units, including exact tangencies.
-    const old = previous?.get(name);
-    for (const arrowOnly of eligible && edge ? [false, true] : [false]) {
-      if (!eligible) break;
-      const size = arrowOnly ? m.arrow : m.text;
-      if (!size) continue;
-      const boxes = candidates(pin, size);
-      const painted = label && m.arrowOnly === arrowOnly ? boxes.findIndex(b =>
+    if (eligible) {
+      const boxes = candidates(pin, m.text);
+      const painted = label ? boxes.findIndex(b =>
         Math.abs(label.left - b.left) < 0.06 && Math.abs(label.top - b.top) < 0.06) : -1;
-      const priority = [...sides];
-      if (old?.arrowOnly === arrowOnly) priority.unshift(...priority.splice(priority.indexOf(old.side), 1));
+      const old = previous?.get(name);
+      const priority = old ? [old, ...sides.filter(s => s !== old)] : sides;
       for (const side of priority) {
         const i = sides.indexOf(side), b = boxes[i];
         if (i === painted) break;
         if (inside(b, 0.0001) && obstacles.every(other => apart(b, other, 2.025))) {
-          if (old?.side === side && old.arrowOnly === arrowOnly) problems.push(name + " changed place while its old place still fit");
-          problems.push(name + " skipped an available " + side + (arrowOnly ? " arrow" : " label"));
+          if (old === side) problems.push(name + " changed place while its old place still fit");
+          problems.push(name + " skipped an available " + side + " label");
           break;
         }
       }
-      if (painted >= 0) {
-        history.set(name, { side: sides[painted], arrowOnly });
-        break;
-      }
-      if (label && m.arrowOnly === arrowOnly) problems.push(name + " label is detached from its marker");
+      if (painted >= 0) history.set(name, sides[painted]);
+      else if (label) problems.push(name + " label is detached from its marker");
     }
     if (label) obstacles.push(label);
   }
@@ -163,20 +183,22 @@ export async function checkMarkerOverlay(layer: Locator, record: FrameRecord, na
   return check(await layer.evaluate(measure), record, names, staged, chosen).problems;
 }
 
-export async function sheetSweep(page: Page, request: APIRequestContext, chosen: string | null) {
-  const address = "/wires/credentials/" + (chosen ? "#step-" + chosen.split("/")[1] : "");
+export async function sheetSweep(page: Page, request: APIRequestContext, wire: string, step: number | null, from: number, to: number) {
+  const chosen = step ? `${wire}/${step}` : null;
+  const address = `/wires/${wire}/` + (step ? "#step-" + step : "");
   await page.setViewportSize({ width: 320, height: 501 });
   await page.goto(address);
   const layer = page.locator(".callouts");
-  await expect(layer.locator(".marker")).toHaveCount(5);
   const { shots, frames } = await (await request.get((await page.locator("the-rig").getAttribute("data-rig"))!)).json();
   const [shot, names] = shots[address].phone;
+  await expect(layer.locator(".marker")).toHaveCount(names.length);
   const record = await (await request.get(frames.base + frames.files.phone[shot][1])).json();
   let prior: History | undefined;
   const problems: string[] = [];
+  let sawName = false;
   // Reverse direction as well: a formerly preferred side can become free
   // again while the place the reader is following continues to fit.
-  const heights = Array.from({ length: 41 }, (_, i) => 310 + i);
+  const heights = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   for (const h of [...heights, ...heights.slice(0, -1).reverse()]) {
     await page.locator(".panel").evaluate(async (el, height) => {
       el.style.maxHeight = "none";
@@ -186,7 +208,9 @@ export async function sheetSweep(page: Page, request: APIRequestContext, chosen:
     const result = check(await layer.evaluate(measure), record, names, true, chosen, prior);
     problems.push(...result.problems.map(p => h + "px " + p));
     prior = result.history;
+    if (prior.size) sawName = true;
   }
+  if (!sawName) problems.push(wire + " sweep never exercised a full name");
   if (!problems.length) await expect.poll(() => checkMarkerOverlay(layer, record, names, true, chosen)).toEqual([]);
   return problems;
 }

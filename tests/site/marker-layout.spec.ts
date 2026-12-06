@@ -9,10 +9,14 @@ for (const size of markerViewports) {
   });
 }
 
-for (const chosen of [null, "credentials/2"]) {
-  test(`moving Credentials sheet keeps each name while its place fits (${chosen ?? "overview"})`, async ({ page, request }, info) => {
+for (const [wire, step, from, to] of [
+  ["credentials", null, 310, 350],
+  ["credentials", 2, 310, 350],
+  ["events", null, 250, 360],
+] as const) {
+  test(`moving ${wire} sheet keeps each full name while its place fits (${step ?? "overview"})`, async ({ page, request }, info) => {
     test.skip(!info.project.name.endsWith("-phone"));
     test.setTimeout(180_000);
-    expect(await sheetSweep(page, request, chosen)).toEqual([]);
+    expect(await sheetSweep(page, request, wire, step, from, to)).toEqual([]);
   });
 }

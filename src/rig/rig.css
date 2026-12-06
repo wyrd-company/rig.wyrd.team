@@ -131,12 +131,18 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .step-marker::before { background: transparent; border: 1.5px solid var(--bp-on); }
 .step-marker.filled { background: var(--accent); color: var(--paper); }
 .step-marker.filled::before { border-color: var(--accent); }
-.edge-marker { --arrow: "↑"; }
-.edge-marker[data-direction="left"] { --arrow: "←"; }
-.edge-marker[data-direction="right"] { --arrow: "→"; }
-.edge-marker[data-direction="bottom"] { --arrow: "↓"; }
-.edge-marker .marker-label::after { content: " " var(--arrow, "→"); }
-.edge-marker .marker-arrow::after { content: var(--arrow); }
+.marker-head { display: none; }
+.edge-marker { --head: 12px; --wing: calc(var(--head) / 2); }
+.step-marker.edge-marker { --head: 6px; --rim: 1.5px; }
+.edge-marker:not(.step-marker)::before { content: none; }
+.edge-marker > .marker-head {
+  display: block; position: absolute; inset: var(--rim, 0); margin: auto;
+  width: 0; height: 0; border: 0 solid transparent;
+}
+.edge-marker[data-direction="top"] > .marker-head { margin-top: 0; border-width: 0 var(--wing) var(--head); border-bottom-color: currentColor; }
+.edge-marker[data-direction="right"] > .marker-head { margin-right: 0; border-width: var(--wing) 0 var(--wing) var(--head); border-left-color: currentColor; }
+.edge-marker[data-direction="bottom"] > .marker-head { margin-bottom: 0; border-width: var(--head) var(--wing) 0; border-top-color: currentColor; }
+.edge-marker[data-direction="left"] > .marker-head { margin-left: 0; border-width: var(--wing) var(--head) var(--wing) 0; border-right-color: currentColor; }
 .still-small { margin-top: 8px; max-width: 220px; }
 
 /* With the Rig running the frame is the stage's box: on a phone it fills the
@@ -220,7 +226,6 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   left: calc(var(--caption-x) - var(--cx) + var(--half));
   top: calc(var(--caption-y) - var(--cy) + var(--half));
 }
-.marks .marker-arrow { display: var(--arrow-display); }
 .marks .picture-leader {
   left: var(--fit-x);
   top: var(--fit-y);
