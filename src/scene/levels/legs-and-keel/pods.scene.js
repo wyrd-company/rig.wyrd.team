@@ -152,8 +152,13 @@ export default function install({
   defineDefault("pod", { ...defaultBodies.pod, anchor: v(0, 0.95, 0) });
   placeUntilCarried("wyrwood-agent", surveyed(-9, 0, -10));
   definePlacement("pod", alongThigh);
-  for (const [slug, style] of Object.entries(podStyles))
-    defineBody(slug, servicePod(style));
+  for (const [slug, style] of Object.entries(podStyles)) {
+    const body = servicePod(style);
+    // Seat the outlet inside the drum wall between its circumferential bands.
+    if (slug === "nats") body.fittings.out = v(0.6, 2.1, -0.4);
+    if (slug === "clickhouse") body.fittings.in = v(0.375, 3.0505, -0.375);
+    defineBody(slug, body);
+  }
   defineBody("docker-socket-proxy", {
     anchor: v(0, 0.03, 0.27),
     fittings: { in: v(-0.29, 0, 0), out: v(0.29, 0, 0) },

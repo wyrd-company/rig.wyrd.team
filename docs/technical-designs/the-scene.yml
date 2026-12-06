@@ -146,6 +146,8 @@ proposed-design:
     show at that moment. Reduced motion changes how the eased values move,
     not what a pose can say.
 
+    The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The cabin opens to its selected stop. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
+
     A body that moves takes its position from the pose and from nothing else. What it sets does not depend on a clock or on the pose drawn before, so a cold render of a pose and a return to that pose give the same picture and the same fixes. `parts-from-the-list` says how a body moves.
   the-stage: |
     ```ts
@@ -336,6 +338,8 @@ proposed-design:
     the wire in `wires.yml` has a waypoint; the part at that waypoint is
     the step's `at`; every fitting exists on its part's body; and a wire
     has a `gap` exactly when one of its cables ends open.
+
+    Clearance is measured in world space. A cable follows its centreline with a 0.02 metre margin from other bodies, including sheets. A spanning mesh keeps that margin around its rendered cross-section. A segment touching its fitting can leave one casting’s margin neighbourhood once, continuously from the socket. Every other casting keeps the margin everywhere.
 
     Steps, cables and waypoints are all counted from one, as the words count a wire's steps. A waypoint at a fitting may carry an offset in that fitting's own axes, so a bend beside a fitting moves with it; a `through` point is a place in the world and does not move. An open end is a named point, or a part with a fitting where the loose end has a body of its own. `where("events/2")` answers for a step while its wire is the focus, since a route is lit only then.
 

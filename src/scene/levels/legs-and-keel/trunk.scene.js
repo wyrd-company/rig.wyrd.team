@@ -6,9 +6,10 @@ import { surveyed } from "../../fittings.js";
 export default function install({ include, defineBody, placePart }) {
   include((p) => p.slug === "nats-trunk");
   const tap = new Vector3(4, 0.1, -8.8);
+  const modelRecord = new Vector3(17.27, 0.12, -2.53);
   defineBody("nats-trunk", {
     anchor: tap,
-    fittings: { ...defaultBodies.structure.fittings, in: tap, out: tap },
+    fittings: { ...defaultBodies.structure.fittings, in: tap, out: tap, "model-record": modelRecord },
     build({ frame }) {
       buildTrunk(frame, 0);
     },

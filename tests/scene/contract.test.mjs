@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { Group, Vector3 } from "three";
+import { Group, PerspectiveCamera, Vector3 } from "three";
 import { load } from "js-yaml";
 import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from "./registry-line.js";
 import { KINDS } from "../../src/rig/kinds.ts";
@@ -13,6 +13,10 @@ import { WIDTH } from "../../src/rig/shots.ts";
 import { assemble, location } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { cabinFittings, cabinPorts, inspectRoutes, stepWaypoint } from "../../src/scene/routes.js";
+import { makeCables } from "../../src/scene/cables.js";
+import installTelemetry from "../../src/scene/wires/telemetry.scene.js";
+import installEvents from "../../src/scene/wires/events.scene.js";
+import { surveyed } from "../../src/scene/fittings.js";
 import { fittingNames } from "../../src/scene/defaults.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { definitions, registry, unknownDefinitions } from "../../src/scene/registry.js";
@@ -91,15 +95,52 @@ test("telemetry waits for every endpoint while events remains drawable", () => {
     ],
     steps: [[1, 1], [1, 2], [2, 2]], cabin: 3,
   };
-  const routes = new Map(defs.routes).set("telemetry", telemetry);
-  const entries = registry(parts, defs);
-  const pending = inspectRoutes({ ...defs, routes }, entries);
+  const fixture = definitions([({ include, defineRoute, definePoint }) => {
+    include(() => true);
+    defineRoute("events", { cables: [telemetry.cables[0]], steps: [[1, 1], [1, 2]] });
+    defineRoute("telemetry", telemetry);
+    definePoint("loose-end", [2, 1, 0]);
+  }]);
+  const list = { "otel-gateway": { kind: "pod" }, clickhouse: { kind: "pod" } };
+  const pending = inspectRoutes({ ...fixture, points: new Map() }, registry(list, fixture));
   assert.deepEqual([...pending.ready.keys()], ["events"]);
   assert.deepEqual(pending.pending.get("telemetry"), ["cabin", "loose-end"]);
-  entries.set("cabin", { body: defs.defaults.get("structure") });
-  const complete = inspectRoutes({ ...defs, routes, points: new Map([["loose-end", [2, 1, 0]]]) }, entries);
+  const complete = inspectRoutes(fixture, registry({ ...list, cabin: { kind: "structure" } }, fixture));
   assert.equal(complete.ready.get("telemetry"), telemetry);
   assert.equal(complete.pending.size, 0);
+});
+
+test("the telemetry pulse reaches the tank, resumes at the collector and stops on the loose end", t => {
+  const sites = { "otel-gateway": [0, 0, 0], clickhouse: [4, 0, 0], "new-cabin": [30, 10, 0], "telemetry-loose-end": [30, 4, 0] };
+  const fixture = definitions([installTelemetry, ({ include, placePart }) => {
+    include(() => true);
+    for (const [slug, position] of Object.entries(sites)) placePart(slug, surveyed(...position));
+  }]);
+  const list = Object.fromEntries(Object.keys(sites).map(slug => [slug, { kind: parts[slug].kind }]));
+  const model = assemble(list, fixture);
+  const cables = makeCables(model, fixture);
+  t.after(() => cables.dispose());
+  const camera = new PerspectiveCamera();
+  const head = cables.scene.children.find(mesh => mesh.renderOrder === 2);
+  const pose = { focus: { wire: "telemetry" } };
+  function pulseAt(pulse) {
+    cables.draw({ ...pose, pulse }, camera, 600);
+    assert.ok(head.visible);
+    return head.position.clone();
+  }
+  const runs = fixture.routes.get("telemetry").cables.map(cable => cable.map(w =>
+    location(model.instances.get(w.at ?? w.open)[0], w.fitting, w.offset)));
+  const [gateway, collector] = runs;
+  const lines = cables.scene.children.filter(o => o.isLine2);
+  assert.equal(lines.length, 2);
+  const lengths = runs.map(run => run.slice(1).reduce((n, p, i) => n + p.distanceTo(run[i]), 0));
+  const split = lengths[0] / (lengths[0] + lengths[1]);
+  const close = (a, b) => assert.ok(a.distanceTo(b) < 1e-5, a.toArray() + " differs from " + b.toArray());
+  close(pulseAt(0), gateway[0]);
+  close(pulseAt(split - 1e-8), gateway.at(-1));
+  close(pulseAt(split + 1e-8), collector[0]);
+  close(pulseAt(1), collector.at(-1));
+  assert.ok(gateway.at(-1).distanceTo(collector[0]) > 20);
 });
 
 test("on and also_on choose the frames; both copies write one slug's index", () => {
@@ -183,18 +224,24 @@ test("the registry line hides only segments waiting for a fitting", () => {
   }
 });
 
-test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "rig-span-check-"));
+async function checkFixture(t) {
+  const dir = await mkdtemp(join(tmpdir(), "rig-scene-check-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  // Discover only the fixture's installer. Include the whole parts list so
-  // missing registrations cannot mask the strict result for a segment.
+  // Keep the real wire routes and replace the level installers. Include all parts so
+  // missing registrations cannot mask the strict result for a segment. Retain the
+  // trunk installer for its two distinct wire taps.
   for (const path of ["scripts", "src"])
-    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") });
+    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") || path.includes("/scene/wires/") || path.endsWith("/legs-and-keel/trunk.scene.js") });
   for (const path of ["docs", "design", "node_modules", "package.json"])
     await symlink(fileURLToPath(new URL(path, root)), join(dir, path));
   const installer = join(dir, "src/scene/levels/cabins/line.scene.js");
-  const fixture = new URL("./registry-line.js", import.meta.url).href;
   const run = (...args) => spawnSync(process.execPath, ["scripts/check-rig.mjs", ...args], { cwd: dir, encoding: "utf8" });
+  return { installer, run, dir };
+}
+
+test("check-rig reports missing span fittings in a draft and requires them in strict mode", async (t) => {
+  const { installer, run } = await checkFixture(t);
+  const fixture = new URL("./registry-line.js", import.meta.url).href;
   for (const [selection, reports] of [
     ["lineWithDefaultCabin()", [
       "Span registry-line.feed omitted; waiting for new-cabin.feed",
@@ -219,6 +266,73 @@ test("check-rig reports missing span fittings in a draft and requires them in st
   }
 });
 
+test("check-rig binds the registered cables to the written steps and gap", async t => {
+  const { dir, installer, run } = await checkFixture(t);
+  await writeFile(installer, "export default ({ include }) => include(() => true);");
+  const path = join(dir, "src/scene/wires/telemetry.scene.js");
+  const production = new URL("../../src/scene/wires/telemetry.scene.js", import.meta.url).href;
+  async function change(statement) {
+    await writeFile(path, `
+      import telemetry from ${JSON.stringify(production)};
+      export default function install({ defineRoute }) {
+        telemetry({ defineRoute(name, source) {
+          const route = structuredClone(source);
+          ${statement}
+          defineRoute(name, route);
+        } });
+      }
+    `);
+  }
+  await change("");
+  const valid = run("--strict");
+  assert.equal(valid.status, 0, valid.stderr);
+
+  for (const [mutation, message] of [
+    ["route.steps.pop();", "telemetry has 2 scene steps for 3 written steps"],
+    ["route.steps[1] = [1, 42];", "telemetry/2 needs a waypoint at clickhouse"],
+    ["route.steps[0] = [1, route.cables[0].length];", "telemetry/1 needs a waypoint at otel-gateway"],
+    ["route.cables[0].reverse(); route.steps[0] = [1, route.cables[0].length]; route.steps[1] = [1, 1];", "telemetry/2 must follow the preceding step along the cables"],
+    ["route.cabin = 1;", "telemetry must meet its cabin fitting loose-end at step 3"],
+    ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
+    ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs exactly one open cable end at telemetry-loose-end"],
+    ['route.cables[0][1].at = "missing-part";', "telemetry cable 1 names unknown part missing-part"],
+    ['route.cables[0][0] = { ground: "otel-gateway" };', "telemetry cable 1 names unknown ground point otel-gateway"],
+    ["return;", "Missing scene route: telemetry"],
+  ]) {
+    await change(mutation);
+    const failed = run();
+    assert.equal(failed.status, 1, mutation);
+    assert.ok(failed.stderr.split("\n").includes(message), failed.stderr);
+  }
+  for (const extra of ["caddy-door", "telemetry-loose-end"]) {
+    await change(`route.cables[0].push({ open: "${extra}", fitting: "in" });`);
+    const surplus = run("--strict");
+    assert.equal(surplus.status, 1, surplus.stdout);
+    assert.equal(surplus.stderr.trim(), "telemetry needs exactly one open cable end at telemetry-loose-end");
+  }
+  await change('route.cables[0][1].fitting = "missing-socket";');
+  const pending = "Wire telemetry omitted; waiting for otel-gateway.missing-socket";
+  const draft = run(), strict = run("--strict");
+  assert.equal(draft.status, 0, draft.stderr);
+  assert.ok(draft.stdout.includes(pending));
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stderr.trim(), pending);
+
+  // Make a connected wire end open, preserving the part and fitting of its step.
+  await change("");
+  const events = new URL("../../src/scene/wires/events.scene.js", import.meta.url).href;
+  await writeFile(join(dir, "src/scene/wires/events.scene.js"), `
+    import events from ${JSON.stringify(events)};
+    export default api => events({ defineRoute(name, route) {
+      route.cables[0].splice(-1, 1, { open: "dagu", fitting: "in" });
+      api.defineRoute(name, route);
+    } });
+  `);
+  const unexpectedGap = run();
+  assert.equal(unexpectedGap.status, 1);
+  assert.equal(unexpectedGap.stderr.trim(), "events has an open cable end without a written gap");
+});
+
 test("a missing carrier fitting names the child, carrier and fitting", () => {
   const d = definitions([({ include }) => include(() => true)]);
   assert.throws(() => assemble({
@@ -228,26 +342,31 @@ test("a missing carrier fitting names the child, carrier and fitting", () => {
 });
 
 test("surveyed events fittings and cable bends keep their positions when carriers arrive", () => {
-  const slugs = ["nats-trunk", "trowel-dish", "dagu"];
-  const subset = Object.fromEntries(slugs.map(s => [s, parts[s]]));
-  const before = assemble(subset, defs);
-  const carriers = ["keel", "group-workflows-events"];
-  const rules = new Map(defs.placements);
-  for (const [i, slug] of carriers.entries()) {
-    subset[slug] = { ...parts[slug], on: null };
-    rules.set(slug, ({ frame }) => {
-      frame.position.set(2, i * 8 + 12, -3);
-      frame.rotation.y = 0.7;
-    });
-  }
-  const after = assemble(subset, { ...defs, placements: rules,
-    includes: [...defs.includes, p => carriers.includes(p.slug)] });
-  const route = defs.routes.get("events");
+  const children = {
+    "nats-trunk": { kind: "structure", on: "keel" },
+    "trowel-dish": { kind: "module", on: "new-cabin" },
+    dagu: { kind: "module", on: "group-workflows-events" },
+  };
+  const fixture = definitions([installEvents, ({ include, placePart }) => {
+    include(() => true);
+    placePart("nats-trunk", surveyed(7, 19.6, -8.8));
+    placePart("trowel-dish", surveyed(-1.3, 25.8, -3.4));
+    placePart("dagu", surveyed(2.7, 23.4, -6.22));
+    for (const [i, { on }] of Object.values(children).entries()) {
+      placePart(on, ({ frame }) => {
+        frame.position.set(2, i * 8 + 12, -3);
+        frame.rotation.y = 0.7;
+      });
+    }
+  }]);
+  const carriers = Object.fromEntries(Object.values(children).map(({ on }) => [on, { kind: "structure" }]));
+  const before = assemble(children, fixture), after = assemble({ ...children, ...carriers }, fixture);
+  const route = fixture.routes.get("events");
   const read = (m, p) => location(m.instances.get(p.at)[0], p.fitting, p.offset);
   const close = (v, expected) => assert.ok(v.distanceTo(expected) < 1e-10, v + " differs from " + expected);
-  for (const p of route.cables.flat().filter(p => slugs.includes(p.at))) {
+  for (const p of route.cables.flat().filter(p => Object.hasOwn(children, p.at))) {
     close(read(after, p), read(before, p));
-    assert.ok(after.instances.get(p.at)[0].carrier);
+    assert.equal(after.instances.get(p.at)[0].carrier.part.slug, children[p.at].on);
   }
   close(read(after, stepWaypoint(route, 3)), new Vector3(4, 20, -8.8));
 });

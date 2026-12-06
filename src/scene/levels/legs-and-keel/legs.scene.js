@@ -1,4 +1,4 @@
-import { Group, Vector3 } from "three";
+import { Group, Matrix4, Vector3 } from "three";
 import { buildLeg, legDefs, poseLeg } from "../../../proof/leg.js";
 import { C, plate } from "../../../proof/primitives.js";
 import { finishWorkerLeg } from "../../../proof/finish.js";
@@ -73,9 +73,19 @@ function legBody(role) {
         leg.shin,
         new Vector3(0, 1.25 * (role.thin ? 0.78 : 1), 9),
       );
-      onPose(({ stride }) =>
-        poseLeg(leg, leg.hipLocal, stride, Number(stride !== 0)),
-      );
+      const basis = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3();
+      onPose(({ stride }) => {
+        poseLeg(leg, leg.hipLocal, stride, Number(stride !== 0));
+        // The shin plates keep facing out as the ankle passes under the knee.
+        // The hip and ankle define the walk plane even when the shin is vertical.
+        const foot = leg.foot.position;
+        x.set(foot.z - leg.hipLocal.z, 0, leg.hipLocal.x - foot.x).normalize();
+        z.copy(foot);
+        z.y += 1.6;
+        z.sub(leg.shin.position).normalize();
+        y.crossVectors(z, x);
+        leg.shin.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
+      });
     },
   };
 }

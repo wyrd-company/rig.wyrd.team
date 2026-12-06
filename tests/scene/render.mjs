@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { dev } from "astro";
+import { captureWires } from "./wires.browser.mjs";
 import { chromium } from "@playwright/test";
 
 const [address = process.env.BASE ?? "http://localhost:4321", output] =
@@ -158,6 +159,8 @@ try {
   for (const row of views) console.log(JSON.stringify(row));
   assert.ok(views.some(row => row.status === "passed"), "no registered close view passed");
   assert.deepEqual(views.filter(row => row.status === "failed"), [], "close-view framing or sightline failures");
+  await open();
+  await captureWires(capture);
 
   const levels = new URL("../../src/scene/levels/", import.meta.url);
   const files = (await readdir(levels, { recursive: true })).filter(f => f.endsWith(".browser.mjs")).sort();

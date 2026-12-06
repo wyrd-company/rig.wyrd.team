@@ -106,17 +106,16 @@ export default function install({ defineView }) {
   // edge marker, so it need not shrink the physical fittings to a speck.
   const events = {
     desk: deskFromProof("events"),
-    phone: phoneFromProof("events", 33, [0.5, 0.5]),
+    phone: camera([9.3, 30.89, -27.71], [2.79, 26.89, -13.09], 112.39, 2, [0.517, 0.507]),
   };
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
-    credentials: close([1, 29, -70], [-4, 26, -6], 43, 49, 41),
+    credentials: close([27, 17, -62], [-4, 26, -6], 43, 49, 41),
     events,
-    // Sight along the outbound cable: its distant light stays above the
-    // machine while the nearby exchange fittings keep their scale.
+    // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
-      desk: camera([-43, 24, -33], [11, 28, -2], 43, 43, [0.47, 0.48]),
-      phone: camera([-46, 22, -31], [12, 29, -3], 43, 41, [0.5, 0.43]),
+      desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
+      phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
     },
     telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
