@@ -17,7 +17,7 @@
     "astro": "astro",
     "collections": "node scripts/copy-to-collections.mjs",
     "test:scene:browser": "node tests/scene/render.mjs --serve",
-    "test:scene": "node --test tests/scene/contract.test.mjs",
+    "test:scene": "node --test \"tests/scene/*.test.mjs\" \"src/scene/**/*.test.mjs\"",
     "test": "pnpm test:scene && playwright test --config tests/site.config.ts",
     "test:spike": "playwright test --config tests/playwright.config.ts"
   },
