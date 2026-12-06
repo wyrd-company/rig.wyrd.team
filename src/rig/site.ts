@@ -156,7 +156,7 @@ export function stillAnnotations(still: Still) {
     textWidth: 14 + 8 * (m.label.length + (m.direction ? 2 : 0)),
   }));
   const rules: string[] = [];
-  const previous: string[] = [];
+  const previous = marks.map(() => new Map<string, string>());
   // The frame's maximum width is 1200px. CSS rounds the still down to
   // a whole CSS pixel, so every rendered width selects its own decision.
   for (let width = 1; marks.length && width <= 1200; width++) {
@@ -170,17 +170,23 @@ export function stillAnnotations(still: Still) {
     let changes = "";
     marks.forEach((m, i) => {
       const position = positions[i];
-      let style = "display:none";
+      const style: Record<string, string> = { display: position ? "block" : "none" };
       if (position) {
         const { dx, dy, side, grid } = position;
         const moveX = grid ? `calc(${grid.edge * 100}cqw ${grid.fromRight ? "-" : "+"} var(--half) - var(--fit-x))` : `${dx.toFixed(3)}px`;
         const moveY = grid ? `calc(50cqh + ${grid.rowOffset} * max(${100 / grid.rows}cqh, ${grid.minimumRow}px) - var(--fit-y))` : `${dy.toFixed(3)}px`;
         const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
         const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
-        style = `display:block;--dx:${moveX};--dy:${moveY};--caption-x:${left ?? "0px"};--caption-y:${top ?? "0px"};--caption-display:${side < 0 ? "none" : "block"};--text-height:${inputs[i].text.height}px`;
+        Object.assign(style, { "--dx": moveX, "--dy": moveY, "--caption-x": left ?? "0px", "--caption-y": top ?? "0px",
+          "--caption-display": side < 0 ? "none" : "block", "--text-height": `${inputs[i].text.height}px` });
       }
-      if (style !== previous[i]) changes += `.${m.selector}{${style}}`;
-      previous[i] = style;
+      const declarations = [];
+      for (const [key, value] of Object.entries(style)) {
+        if (previous[i].get(key) === value) continue;
+        declarations.push(`${key}:${value}`);
+        previous[i].set(key, value);
+      }
+      if (declarations.length) changes += `.${m.selector}{${declarations.join(";")}}`;
     });
     if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);
   }

@@ -385,15 +385,24 @@ export class Tour {
       caption.hidden = false;
       return [{ el, caption, x, y, pin: el.getBoundingClientRect(), text: caption.getBoundingClientRect() }];
     });
-    let placements = placeMarkers(visible, area);
+    let placements = placeMarkers(visible, area, "quick");
     if (placements.some(p => !p.label)) {
       // Two pin-and-caption columns leave the longest names room to wrap.
+      const regular = visible.map(m => ({ ...m }));
       this.callouts.classList.add("compact-captions");
       for (const m of visible) {
         m.caption.style.maxWidth = `${Math.max(1, (area.right - area.left) / 2 - m.pin.width - 6)}px`;
         m.text = m.caption.getBoundingClientRect();
       }
       placements = placeMarkers(visible, area);
+      if (placements.some(p => !p.label)) {
+        const unwrapped = placeMarkers(regular, area);
+        if (unwrapped.filter(p => p.label).length > placements.filter(p => p.label).length) {
+          this.callouts.classList.remove("compact-captions");
+          for (const m of visible) m.caption.style.maxWidth = `${area.right - area.left}px`;
+          placements = unwrapped;
+        }
+      }
     }
     visible.forEach(({ el, caption, x, y }, i) => {
       el.hidden = !placements[i];

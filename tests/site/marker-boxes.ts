@@ -2,6 +2,7 @@ import { expect, type Page, type APIRequestContext, type Locator } from "@playwr
 import { fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 
 export const markerViewports = [
+  { width: 320, height: 501 }, { width: 701, height: 768 },
   { width: 320, height: 568 }, { width: 390, height: 844 },
   { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1280, height: 800 },
 ];
@@ -56,7 +57,7 @@ function markerProblems(read: ReturnType<typeof measure>, record: FrameRecord, n
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom));
   const apart = (a: Box, b: Box, pad: number) => a.right + pad <= b.left || b.right + pad <= a.left || a.bottom + pad <= b.top || b.bottom + pad <= a.top;
-  const inside = (box: Box) => box.left >= bounds.left - 0.1 && box.right <= bounds.right + 0.1 && box.top >= bounds.top - 0.1 && box.bottom <= bounds.bottom + 0.1;
+  const inside = (box: Box, tolerance = 0.1) => box.left >= bounds.left - tolerance && box.right <= bounds.right + tolerance && box.top >= bounds.top - tolerance && box.bottom <= bounds.bottom + tolerance;
   const expected = names.filter(name => !staged || fixFrom(record.parts[name], placed).seen !== "covered");
   if (JSON.stringify(pins.map(p => p.name)) !== JSON.stringify(expected)) problems.push("marker membership differs from the frame record");
   for (const m of pins) {
@@ -88,7 +89,9 @@ function markerProblems(read: ReturnType<typeof measure>, record: FrameRecord, n
     for (const left of sides) {
       if (Math.abs(label.left - left) < 0.1 && Math.abs(label.top - top) < 0.1) break;
       const candidate = { ...label, left, right: left + label.width, top, bottom: top + label.height };
-      if (inside(candidate) && others.every(p => apart(candidate, p.pin, 2.05) && (!p.label || apart(candidate, p.label, 2.05)))) {
+      // A hypothetical side must actually fit. The paint tolerance for a
+      // rendered box would admit a caption projecting just past the edge.
+      if (inside(candidate, 0) && others.every(p => apart(candidate, p.pin, 2.05) && (!p.label || apart(candidate, p.label, 2.05)))) {
         problems.push(name + " skipped an available " + (left === sides[0] ? "right" : "left") + " label");
         break;
       }
@@ -125,7 +128,13 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
     await expect(layer).toBeVisible();
     if (!records.has(shot)) records.set(shot, await (await request.get(frames.base + frames.files[set][shot][1])).json());
     const panel = page.locator(".panel:not([hidden])");
-    const heights = staged && set === "phone" && await panel.count() ? ["natural", "30vh", "45vh"] : ["natural"];
+    const heights = ["natural"];
+    if (staged && set === "phone" && await panel.count()) {
+      const resting = await panel.evaluate(el => el.getBoundingClientRect().height);
+      const raised = size.height * 0.45;
+      for (const fraction of [1 / 3, 2 / 3]) heights.push(`${resting + (raised - resting) * fraction}px`);
+      heights.push("45vh", "30vh");
+    }
     for (const height of heights) {
       if (height !== "natural") await panel.evaluate(async (el, height) => {
         el.style.maxHeight = "none";

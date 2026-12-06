@@ -1,3 +1,5 @@
+import { packCaptions } from "./caption-packing.ts";
+
 /** All coordinates are CSS pixels in the picture, measured from the callout layer. */
 export type Bounds = { left: number; top: number; right: number; bottom: number };
 type Size = { width: number; height: number };
@@ -75,7 +77,7 @@ function place(mark: MarkSize, area: Bounds, previous: Placement[], withLabel: b
   return reserve;
 }
 
-export function placeMarkers(marks: MarkSize[], area: Bounds): Placement[] {
+export function placeMarkers(marks: MarkSize[], area: Bounds, search: "quick" | "complete" = "complete"): Placement[] {
   if (!marks.length) return [];
   const width = area.right - area.left, height = area.bottom - area.top;
   const columns = Math.floor((width + 8) / (marks[0].pin.width + 8));
@@ -124,6 +126,32 @@ export function placeMarkers(marks: MarkSize[], area: Bounds): Placement[] {
       for (const [i, p] of pins.entries()) Object.assign(p, caption(p.pin, marks[i].text, area, pins.filter(other => other !== p)));
       if (pins.every(p => p.label)) return pins;
       if (!packed || pins.filter(p => p.label).length > packed.filter(p => p.label).length) packed = pins;
+    }
+  }
+  if (search === "complete") {
+    const full = packCaptions(marks, width, height);
+    if (full) {
+      const result = full.map(({ left, top, labelLeft, labelTop }, i) => {
+        const m = marks[i];
+        const pin = rect(area.left + left, area.top + top, m.pin.width, m.pin.height);
+        const labels = labelsAt(pin, m.text, area);
+        const side = labels.findIndex(b => Math.abs(b.left - area.left - labelLeft) < 1e-6 && Math.abs(b.top - area.top - labelTop) < 1e-6);
+        return { pin, label: labels[side], side, dx: pin.left + pin.width / 2 - m.x, dy: pin.top + pin.height / 2 - m.y };
+      });
+      // Moving one caption can free the preferred side for another.
+      // Each move strictly improves one side, so this loop terminates.
+      let improved;
+      do {
+        improved = false;
+        for (const [i, p] of result.entries()) {
+          const next = caption(p.pin, marks[i].text, area, result.filter(other => other !== p));
+          if (next.label && next.side < p.side) {
+            Object.assign(p, next);
+            improved = true;
+          }
+        }
+      } while (improved);
+      return result;
     }
   }
   // Reserve the discs before spending the remaining space on captions.
