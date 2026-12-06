@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,7 @@ test("a first install preserves the frozen phone fittings across an interrupted 
     return { [key]: entry };
   };
   const frozen = source("111111111111", 1), assembled = source("222222222222", 0);
+  for (const name of Object.values(frozen[key])) copyFileSync(join(stage, name), join(installed, name));
   writeFileSync(join(installed, "index.json"), JSON.stringify(frozen));
   writeFileSync(join(stage, "proof-index.json"), JSON.stringify(frozen));
   writeFileSync(join(stage, "index.json"), JSON.stringify(assembled));
