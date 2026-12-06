@@ -1,29 +1,29 @@
 {
-  "bytes": 147640,
+  "bytes": 127751,
   "items": [
     {
       "what": "record cabins",
-      "bytes": 1807
+      "bytes": 4994
     },
     {
       "what": "picture cabins",
-      "bytes": 93307
-    },
-    {
-      "what": "page /parts/xolotl/",
-      "bytes": 2031
-    },
-    {
-      "what": "record part-xolotl",
-      "bytes": 1776
-    },
-    {
-      "what": "picture part-xolotl",
-      "bytes": 48719
+      "bytes": 66855
     },
     {
       "what": "data file",
       "bytes": 0
+    },
+    {
+      "what": "page /parts/xolotl/",
+      "bytes": 2032
+    },
+    {
+      "what": "record part-xolotl",
+      "bytes": 5055
+    },
+    {
+      "what": "picture part-xolotl",
+      "bytes": 48815
     }
   ]
 }

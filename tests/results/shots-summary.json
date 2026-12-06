@@ -1,8 +1,8 @@
 {
   "phone": {
-    "resolved": 163,
+    "resolved": 218,
     "of": 218,
-    "byCarrier": 98,
+    "byCarrier": 3,
     "byKind": {
       "ground": [
         1,
@@ -17,11 +17,11 @@
         5
       ],
       "parts": [
-        147,
+        168,
         168
       ],
       "wires": [
-        0,
+        6,
         6
       ],
       "manifest": [
@@ -29,92 +29,17 @@
         1
       ],
       "step": [
-        5,
+        33,
         33
       ]
     },
-    "unresolved": {
-      "not-seen": [
-        "/parts/wyrwood-agent/ — wyrwood-agent and its carriers are covered or outside every candidate (legs)",
-        "/parts/hoist-homebrew/ — hoist-homebrew and its carriers are covered or outside every candidate (bench)",
-        "/parts/hoist-uv/ — hoist-uv and its carriers are covered or outside every candidate (bench)",
-        "/parts/plumb-line/ — plumb-line and its carriers are covered or outside every candidate (mast)",
-        "/parts/kaizen-locker/ — kaizen-locker and its carriers are covered or outside every candidate (mast)",
-        "/parts/operators-and-agents/ — operators-and-agents and its carriers are covered or outside every candidate (mast)"
-      ],
-      "not-in-scene": [
-        "/parts/keel/ — the scene names neither keel nor its carriers (none)",
-        "/parts/owner-marks/ — the scene names neither owner-marks nor its carriers (none)",
-        "/parts/overlay-deck/ — the scene names neither overlay-deck nor its carriers (keel)",
-        "/parts/cabin-rack/ — the scene names neither cabin-rack nor its carriers (overlay-deck, keel)",
-        "/parts/bench-deck/ — the scene names neither bench-deck nor its carriers (cabin-rack, overlay-deck, keel)",
-        "/parts/mast/ — the scene names neither mast nor its carriers (bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/instruction-pennants/ — the scene names neither instruction-pennants nor its carriers (mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-core/ — the scene names neither pennant-core nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-harness/ — the scene names neither pennant-harness nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-workspace/ — the scene names neither pennant-workspace nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-repository/ — the scene names neither pennant-repository nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
-      ],
-      "light-target-not-seen": [
-        "/parts/horizon-github/ — trowel-pod, which horizon-github's line reaches, is not seen in legs",
-        "/parts/horizon-discord/ — deck-pod, which horizon-discord's line reaches, is not seen in legs",
-        "/parts/horizon-r2/ — awscli, which horizon-r2's line reaches, is not seen in bench"
-      ],
-      "mark-not-in-record": [
-        "/parts/horizon-registry/ — horizon-registry is not in cabin-step-5's record",
-        "/wires/ingress/ — ingress/1 is not in wire-ingress's record",
-        "/wires/credentials/ — credentials/1 is not in wire-credentials's record",
-        "/wires/events/ — events/1 is not in wire-events's record",
-        "/wires/model-exchanges/ — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/telemetry/ — telemetry/1 is not in wire-telemetry's record",
-        "/wires/skills/ — skills/1 is not in wire-skills's record",
-        "/wires/ingress/#step-1 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-2 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-3 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-4 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-5 — ingress/1 is not in wire-ingress's record",
-        "/wires/credentials/#step-1 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-2 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-3 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-4 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-5 — credentials/1 is not in wire-credentials's record",
-        "/wires/events/#step-1 — events/1 is not in wire-events's record",
-        "/wires/events/#step-2 — events/1 is not in wire-events's record",
-        "/wires/events/#step-3 — events/1 is not in wire-events's record",
-        "/wires/events/#step-4 — events/1 is not in wire-events's record",
-        "/wires/events/#step-5 — events/1 is not in wire-events's record",
-        "/wires/model-exchanges/#step-1 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-2 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-3 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-4 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-5 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/telemetry/#step-1 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/telemetry/#step-2 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/telemetry/#step-3 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/skills/#step-1 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-2 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-3 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-4 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-5 — skills/1 is not in wire-skills's record"
-      ]
-    },
-    "callouts": [
-      "cabins: callout crates is not in the record in cabins (phone)",
-      "cabins: callout identity-keys is not in the record in cabins (phone)",
-      "workbench: callout boat is covered in bench (phone)",
-      "workbench: callout beholder is out in bench (phone)",
-      "rigging: callout landing-frame is covered in mast (phone)",
-      "rigging: callout plumb-line is covered in mast (phone)",
-      "rigging: callout lantern-lines is not in the record in mast (phone)",
-      "rigging: callout instruction-pennants is not in the record in mast (phone)",
-      "rigging: callout kaizen-locker is covered in mast (phone)",
-      "rigging: callout operators-and-agents is not in the record in mast (phone)"
-    ]
+    "unresolved": {},
+    "callouts": []
   },
   "desk": {
-    "resolved": 129,
+    "resolved": 218,
     "of": 218,
-    "byCarrier": 64,
+    "byCarrier": 0,
     "byKind": {
       "ground": [
         1,
@@ -129,11 +54,11 @@
         5
       ],
       "parts": [
-        113,
+        168,
         168
       ],
       "wires": [
-        0,
+        6,
         6
       ],
       "manifest": [
@@ -141,125 +66,11 @@
         1
       ],
       "step": [
-        5,
+        33,
         33
       ]
     },
-    "unresolved": {
-      "not-seen": [
-        "/parts/wyrwood-agent/ — wyrwood-agent and its carriers are covered or outside every candidate (legs)",
-        "/parts/hoist-npm/ — hoist-npm and its carriers are covered or outside every candidate (bench)",
-        "/parts/hoist-uv/ — hoist-uv and its carriers are covered or outside every candidate (bench)",
-        "/parts/hoist-vendor-script/ — hoist-vendor-script and its carriers are covered or outside every candidate (bench)",
-        "/parts/rack-agents-search-comms/ — rack-agents-search-comms and its carriers are covered or outside every candidate (bench)",
-        "/parts/rack-evidence-publishing/ — rack-evidence-publishing and its carriers are covered or outside every candidate (bench)",
-        "/parts/rack-shell-data-infra/ — rack-shell-data-infra and its carriers are covered or outside every candidate (bench)",
-        "/parts/rack-workspace-commands/ — rack-workspace-commands and its carriers are covered or outside every candidate (bench)",
-        "/parts/ntfy/ — ntfy and its carriers are covered or outside every candidate (bench)",
-        "/parts/opencode/ — opencode and its carriers are covered or outside every candidate (bench)",
-        "/parts/skate/ — skate and its carriers are covered or outside every candidate (bench)",
-        "/parts/agent-browser/ — agent-browser and its carriers are covered or outside every candidate (bench)",
-        "/parts/mnemonic-mcp/ — mnemonic-mcp and its carriers are covered or outside every candidate (bench)",
-        "/parts/t3c/ — t3c and its carriers are covered or outside every candidate (bench)",
-        "/parts/discli/ — discli and its carriers are covered or outside every candidate (bench)",
-        "/parts/agent-svgtools/ — agent-svgtools and its carriers are covered or outside every candidate (bench)",
-        "/parts/awscli/ — awscli and its carriers are covered or outside every candidate (bench)",
-        "/parts/freeze/ — freeze and its carriers are covered or outside every candidate (bench)",
-        "/parts/gifsicle/ — gifsicle and its carriers are covered or outside every candidate (bench)",
-        "/parts/glow/ — glow and its carriers are covered or outside every candidate (bench)",
-        "/parts/imagemagick/ — imagemagick and its carriers are covered or outside every candidate (bench)",
-        "/parts/vhs/ — vhs and its carriers are covered or outside every candidate (bench)",
-        "/parts/postplan/ — postplan and its carriers are covered or outside every candidate (bench)",
-        "/parts/dotenvx/ — dotenvx and its carriers are covered or outside every candidate (bench)",
-        "/parts/envconsul/ — envconsul and its carriers are covered or outside every candidate (bench)",
-        "/parts/gum/ — gum and its carriers are covered or outside every candidate (bench)",
-        "/parts/jq/ — jq and its carriers are covered or outside every candidate (bench)",
-        "/parts/bao/ — bao and its carriers are covered or outside every candidate (bench)",
-        "/parts/otel-cli/ — otel-cli and its carriers are covered or outside every candidate (bench)",
-        "/parts/ripgrep/ — ripgrep and its carriers are covered or outside every candidate (bench)",
-        "/parts/usql/ — usql and its carriers are covered or outside every candidate (bench)",
-        "/parts/yq/ — yq and its carriers are covered or outside every candidate (bench)",
-        "/parts/zellij/ — zellij and its carriers are covered or outside every candidate (bench)",
-        "/parts/git-shim/ — git-shim and its carriers are covered or outside every candidate (bench)",
-        "/parts/gh-shim/ — gh-shim and its carriers are covered or outside every candidate (bench)",
-        "/parts/ledger/ — ledger and its carriers are covered or outside every candidate (bench)",
-        "/parts/skills-sync/ — skills-sync and its carriers are covered or outside every candidate (bench)",
-        "/parts/plumb-line/ — plumb-line and its carriers are covered or outside every candidate (mast)",
-        "/parts/kaizen-locker/ — kaizen-locker and its carriers are covered or outside every candidate (mast)",
-        "/parts/operators-and-agents/ — operators-and-agents and its carriers are covered or outside every candidate (mast)"
-      ],
-      "not-in-scene": [
-        "/parts/keel/ — the scene names neither keel nor its carriers (none)",
-        "/parts/owner-marks/ — the scene names neither owner-marks nor its carriers (none)",
-        "/parts/overlay-deck/ — the scene names neither overlay-deck nor its carriers (keel)",
-        "/parts/cabin-rack/ — the scene names neither cabin-rack nor its carriers (overlay-deck, keel)",
-        "/parts/bench-deck/ — the scene names neither bench-deck nor its carriers (cabin-rack, overlay-deck, keel)",
-        "/parts/mast/ — the scene names neither mast nor its carriers (bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/instruction-pennants/ — the scene names neither instruction-pennants nor its carriers (mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-core/ — the scene names neither pennant-core nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-harness/ — the scene names neither pennant-harness nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-workspace/ — the scene names neither pennant-workspace nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)",
-        "/parts/pennant-repository/ — the scene names neither pennant-repository nor its carriers (instruction-pennants, mast, bench-deck, cabin-rack, overlay-deck, keel)"
-      ],
-      "mark-not-in-record": [
-        "/parts/horizon-models/ — horizon-models is not in part-xolotl's record",
-        "/parts/horizon-discord/ — horizon-discord is not in leg02's record",
-        "/parts/horizon-registry/ — horizon-registry is not in cabin-step-5's record",
-        "/wires/ingress/ — ingress/1 is not in wire-ingress's record",
-        "/wires/credentials/ — credentials/1 is not in wire-credentials's record",
-        "/wires/events/ — events/1 is not in wire-events's record",
-        "/wires/model-exchanges/ — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/telemetry/ — telemetry/1 is not in wire-telemetry's record",
-        "/wires/skills/ — skills/1 is not in wire-skills's record",
-        "/wires/ingress/#step-1 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-2 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-3 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-4 — ingress/1 is not in wire-ingress's record",
-        "/wires/ingress/#step-5 — ingress/1 is not in wire-ingress's record",
-        "/wires/credentials/#step-1 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-2 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-3 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-4 — credentials/1 is not in wire-credentials's record",
-        "/wires/credentials/#step-5 — credentials/1 is not in wire-credentials's record",
-        "/wires/events/#step-1 — events/1 is not in wire-events's record",
-        "/wires/events/#step-2 — events/1 is not in wire-events's record",
-        "/wires/events/#step-3 — events/1 is not in wire-events's record",
-        "/wires/events/#step-4 — events/1 is not in wire-events's record",
-        "/wires/events/#step-5 — events/1 is not in wire-events's record",
-        "/wires/model-exchanges/#step-1 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-2 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-3 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-4 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/model-exchanges/#step-5 — model-exchanges/1 is not in wire-model-exchanges's record",
-        "/wires/telemetry/#step-1 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/telemetry/#step-2 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/telemetry/#step-3 — telemetry/1 is not in wire-telemetry's record",
-        "/wires/skills/#step-1 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-2 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-3 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-4 — skills/1 is not in wire-skills's record",
-        "/wires/skills/#step-5 — skills/1 is not in wire-skills's record"
-      ],
-      "light-target-not-seen": [
-        "/parts/horizon-r2/ — awscli, which horizon-r2's line reaches, is not seen in bench"
-      ]
-    },
-    "callouts": [
-      "cabins: callout menagerie-crane is out in cabins (desk)",
-      "cabins: callout crates is not in the record in cabins (desk)",
-      "cabins: callout identity-keys is not in the record in cabins (desk)",
-      "workbench: callout rack-agents-search-comms is covered in bench (desk)",
-      "workbench: callout rack-evidence-publishing is covered in bench (desk)",
-      "workbench: callout rack-shell-data-infra is covered in bench (desk)",
-      "workbench: callout rack-workspace-commands is covered in bench (desk)",
-      "workbench: callout boat is covered in bench (desk)",
-      "rigging: callout skills-repository is out in mast (desk)",
-      "rigging: callout landing-frame is covered in mast (desk)",
-      "rigging: callout plumb-line is covered in mast (desk)",
-      "rigging: callout lantern-lines is not in the record in mast (desk)",
-      "rigging: callout instruction-pennants is not in the record in mast (desk)",
-      "rigging: callout kaizen-locker is covered in mast (desk)",
-      "rigging: callout operators-and-agents is not in the record in mast (desk)"
-    ]
+    "unresolved": {},
+    "callouts": []
   }
 }
