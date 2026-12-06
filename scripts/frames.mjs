@@ -7,9 +7,9 @@
 //   node scripts/frames.mjs --out "$stage"
 //   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
 //   mv "$stage/merged.json" "$stage/index.json"
-//   node scripts/check-frames.mjs --frames "$stage"
+//   node scripts/check-frames.mjs --frames "$stage" && node scripts/install-frames.mjs "$stage"
 //
-// For a draft, add --allow-unresolved to the check. After validation succeeds, copy the staged assets into public/frames/ first, then copy the merged index there under a temporary name and rename it to index.json.
+// For a draft, add --allow-unresolved to check-frames. The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
 
 import { build } from "astro";
 import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
