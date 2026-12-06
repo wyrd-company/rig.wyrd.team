@@ -125,6 +125,7 @@ export async function mountFrames(root, signal, kind, initial, initialY, lost) {
       }
     },
     width,
+    root.dataset.frameIndex,
   );
   root.classList.add("framed");
   root.dataset.layout = kind;

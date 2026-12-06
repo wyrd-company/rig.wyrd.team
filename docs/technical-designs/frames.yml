@@ -76,7 +76,7 @@ proposed-design:
     the stage interface in `the-scene`, shows those pictures and answers
     where parts are from their records.
   installing-a-staged-render: |-
-    Start with the accepted catalog, including the frozen proof’s alternate widths and flight. Copy its assets to a staging directory and run `node scripts/frames.mjs --out STAGE`. Merge the staged index over the accepted index by key, keeping the entries the renderer did not replace. Run `node scripts/check-frames.mjs --frames STAGE` (with `--allow-unresolved` for a draft). After this passes, copy the hash-named assets into public/frames first, then install the merged index by renaming a temporary file in that directory. Keep the accepted catalog in service if validation fails.
+    Start with the accepted catalog, including the frozen proof’s alternate widths and flight. Copy its assets to a staging directory. On the first install, copy the frozen index there as proof-index.json. Keep this file on subsequent installs so the original proof can still select its accepted pictures and fittings at every width. Run `node scripts/frames.mjs --out STAGE`. Merge the staged index over the accepted index by key, keeping the entries the renderer did not replace. Run `node scripts/check-frames.mjs --frames STAGE` (with `--allow-unresolved` for a draft). After this passes, copy the hash-named assets into public/frames first, then install the merged index by renaming a temporary file in that directory. Keep the accepted catalog in service if validation fails.
   shots: |
     ```ts
     type FrameSet = "desk" | "phone";          // 1920 x 1200, and 780 x 1688 (390 x 844 at 2x)

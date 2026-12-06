@@ -3,6 +3,7 @@
 //
 //   stage=$(mktemp -d)
 //   cp -R public/frames/. "$stage/"
+//   test -f "$stage/proof-index.json" || cp "$stage/index.json" "$stage/proof-index.json"
 //   node scripts/frames.mjs --out "$stage"
 //   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
 //   mv "$stage/merged.json" "$stage/index.json"
