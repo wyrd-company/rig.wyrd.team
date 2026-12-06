@@ -243,7 +243,10 @@ proposed-design:
 
     1. the frame `frames` assigns to the address by `shotFor`, as the
        page's largest image, with its size given so nothing shifts, and
-       for a part an ink marker at the part's recorded position;
+       for a part an ink marker at the part's recorded position, with
+       the part's name beside it where `DESIGN.md`'s marker rule finds
+       it a place, and for a wire a numbered disc at each step, named
+       only where it is an edge marker;
     2. `<article data-words data-address="…" data-build="…">`, rendered by
        `Words.astro` from the thing's entry: a plate for a part, followed
        by its longer page where it has one; the two names, the sentence
