@@ -4,7 +4,7 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
-import { placeMarker } from "./marker-layout.ts";
+import { placeMarkers } from "./marker-layout.ts";
 import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
@@ -128,31 +128,61 @@ export function framesUsed(rig: Rig): string[] {
   return Object.values(frames.files).flatMap((byKey) => Object.values(byKey).flat());
 }
 
-/** Lay out the reading page's whole picture without a browser. Pin centres
- * scale with the still; text stays at its reading size. Use the narrow end
- * of each set to reserve room for the fixed-size pins and captions. */
+/** Upper bound for the lines in a fixed-width monospace caption, including
+ * the edge arrow. At narrow widths the browser can also break a long word. */
+function captionLines(label: string, width: number) {
+  const capacity = Math.max(1, Math.floor((width - 10) / 8));
+  let lines = 1, used = 0;
+  for (const word of label.split(/\s+/)) {
+    if (used && used + 1 + word.length > capacity) { lines++; used = 0; }
+    const length = used + (used ? 1 : 0) + word.length;
+    lines += Math.floor((length - 1) / capacity);
+    used = (length - 1) % capacity + 1;
+  }
+  return lines;
+}
+
+/** The reading page has no script to measure it. Container queries choose
+ * the same offset and label side the layout would choose at its actual
+ * width. Contiguous widths with the same decision share one rule. The CSS
+ * still projects the fitting continuously, including between whole pixels. */
 export function stillAnnotations(still: Still) {
-  const width = still.set === "phone" ? 286 : 586;
-  const height = width * still.height / still.width;
-  const area = { left: 0, top: 0, right: width, bottom: height };
-  const previous: ReturnType<typeof placeMarker>[] = [];
-  return still.markers.map(mark => {
-    const x = width * mark.x / 100, y = height * mark.y / 100;
-    const size = mark.n ? 30 : 12;
-    // The static caption uses a 12px monospace face. Reserve 8px per
-    // character including tracking, plus its padding and optional arrow.
-    const oneLine = 14 + 8 * (mark.label.length + (mark.direction ? 2 : 0));
-    const textWidth = Math.min(width, oneLine);
-    const { pin, label } = placeMarker(x, y, { width: size, height: size }, { width: textWidth, height: oneLine > width ? 42 : 22 }, area, previous);
-    previous.push({ pin, label });
-    const cx = pin.left + size / 2, cy = pin.top + size / 2;
-    const dx = cx - x, dy = cy - y;
-    const border = mark.n ? 1 : 0;
-    return {
-      ...mark,
-      pin: `left:${(100 * cx / width).toFixed(3)}%;top:${(100 * cy / height).toFixed(3)}%`,
-      caption: `left:${label.left - pin.left - border}px;top:${label.top - pin.top - border}px;width:${textWidth}px`,
-      leader: Math.hypot(dx, dy) > 0.1 ? `left:${mark.x}%;top:${mark.y}%;width:${100 * Math.hypot(dx, dy) / width}%;transform:rotate(${Math.atan2(dy, dx)}rad)` : null,
-    };
-  });
+  const ratio = still.height / still.width;
+  const marks = still.markers.map((m, i) => ({
+    ...m,
+    selector: `still-${still.set}-mark-${i}`,
+    size: m.n ? 30 : 12,
+    // A 12px monospace face, its tracking, padding and optional edge arrow.
+    textWidth: 14 + 8 * (m.label.length + (m.direction ? 2 : 0)),
+  }));
+  const rules: string[] = [];
+  const previous: string[] = [];
+  // The frame's maximum width is 1200px. CSS rounds the still down to
+  // a whole CSS pixel, so every rendered width selects its own decision.
+  for (let width = 1; marks.length && width <= 1200; width++) {
+    const height = width * ratio;
+    const inputs = marks.map(m => ({
+      x: m.x * width / 100, y: m.y * height / 100,
+      pin: { width: m.size, height: m.size },
+      text: { width: Math.min(width, m.textWidth), height: m.textWidth > width ? 2 + 20 * captionLines(m.label + (m.direction ? " →" : ""), width) : 22 },
+    }));
+    const positions = placeMarkers(inputs, { left: 0, top: 0, right: width, bottom: height });
+    let changes = "";
+    marks.forEach((m, i) => {
+      const position = positions[i];
+      let style = "display:none";
+      if (position) {
+        const { dx, dy, side, grid } = position;
+        const moveX = grid ? `calc(${grid.edge * 100}cqw ${grid.fromRight ? "-" : "+"} var(--half) - var(--fit-x))` : `${dx.toFixed(3)}px`;
+        const moveY = grid ? `calc(50cqh + ${grid.rowOffset} * max(${100 / grid.rows}cqh, ${grid.minimumRow}px) - var(--fit-y))` : `${dy.toFixed(3)}px`;
+        const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
+        const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
+        style = `display:block;--dx:${moveX};--dy:${moveY};--caption-x:${left ?? "0px"};--caption-y:${top ?? "0px"};--caption-display:${side < 0 ? "none" : "block"};--text-height:${inputs[i].text.height}px`;
+      }
+      if (style !== previous[i]) changes += `.${m.selector}{${style}}`;
+      previous[i] = style;
+    });
+    if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);
+  }
+  return { marks, css: rules.join("") };
 }

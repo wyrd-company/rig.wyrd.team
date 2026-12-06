@@ -213,7 +213,7 @@ test("a wire's steps are marked from the record's entry for each step: numbered,
           x = line.x + line.width / 2 - rotation.a * half;
           y = line.y + line.height / 2 - rotation.b * half;
           const dot = getComputedStyle(leader, "::before");
-          if (dot.width !== "4px" || dot.height !== "4px" || style.height !== "1.5px") throw Error("missing leader or endpoint");
+          if (!leader.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) || dot.visibility !== "visible" || dot.width !== "4px" || dot.height !== "4px" || style.height !== "1.5px") throw Error("missing leader or endpoint");
         }
         return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.firstChild?.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [x, y] };
       }),

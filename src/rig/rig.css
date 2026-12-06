@@ -183,3 +183,49 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 .picture-leader { position: absolute; height: 1.5px; margin-top: -0.75px; background: var(--ink); transform-origin: 0 50%; }
 .picture-leader::before { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 4px; border-radius: 50%; background: inherit; transform: translate(-50%, -50%); }
 .wire-leader, .picture-leader[id^="leader-marker-step-"] { background: var(--bp-on); }
+
+/* Once the words move to the plate the reading picture has the whole
+   remaining column, including on a phone turned on its side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.rig-panel .page { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The query container is exactly the picture, independent of the page grid.
+   Positions stay relative to the fitting; discs, names and gaps stay in px. */
+.still:not(.still-small) { width: round(down, 100%, 1px); }
+.marks { container-type: size; }
+.marker[hidden] { display: none; }
+.marks > div {
+  --cx: clamp(var(--half), calc(var(--fit-x) + var(--dx)), calc(100cqw - var(--half)));
+  --cy: clamp(var(--half), calc(var(--fit-y) + var(--dy)), calc(100cqh - var(--half)));
+  --vx: calc(var(--cx) - var(--fit-x));
+  --vy: calc(var(--cy) - var(--fit-y));
+  --right-side: calc(var(--cx) + var(--half) + 4px);
+  --left-side: calc(var(--cx) - var(--half) - 4px - var(--text-width));
+  --centred-x: clamp(0px, calc(var(--cx) - var(--text-width) / 2), calc(100cqw - var(--text-width)));
+  --centred-y: clamp(0px, calc(var(--cy) - var(--text-height) / 2), calc(100cqh - var(--text-height)));
+  --above: calc(var(--cy) - var(--half) - 4px - var(--text-height));
+  --below: calc(var(--cy) + var(--half) + 4px);
+}
+.marks .marker { left: var(--cx); top: var(--cy); }
+.marks .marker-label {
+  display: var(--caption-display);
+  width: var(--text-width);
+  height: var(--text-height);
+  left: calc(var(--caption-x) - var(--cx) + var(--half) - var(--border, 0px));
+  top: calc(var(--caption-y) - var(--cy) + var(--half) - var(--border, 0px));
+}
+.marks .step-marker { --border: 1px; }
+.marks .picture-leader {
+  left: var(--fit-x);
+  top: var(--fit-y);
+  width: hypot(var(--vx), var(--vy));
+  transform: rotate(atan2(var(--vy), var(--vx)));
+}
+
+/* Deep links scroll the step list inside its fixed plate. Keep that initial
+   fragment scroll from carrying the picture above the viewport. */
+@media (max-width: 700px) {
+  html.rig-panel .page:has(.frames-stage):not(:has(.read article)) { padding-bottom: 0; gap: 0; }
+}
+.callouts.compact-captions .marker-label { line-height: 14px; letter-spacing: normal; padding-inline: 3px; }

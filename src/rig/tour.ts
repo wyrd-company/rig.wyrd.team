@@ -8,7 +8,7 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
-import { placeMarker, clamp } from "./marker-layout.ts";
+import { placeMarkers, clamp } from "./marker-layout.ts";
 import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
@@ -341,10 +341,10 @@ export class Tour {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
     const area = stage.clearArea();
-    const previous: ReturnType<typeof placeMarker>[] = [];
-    marks.forEach((name, i) => {
+    this.callouts.classList.remove("compact-captions");
+    const visible = marks.flatMap((name, i) => {
       const fix = stage.where(name);
-      if (!fix || fix.seen === "covered") return;
+      if (!fix || fix.seen === "covered") return [];
       const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
       const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
       const step = place.at === "wire" ? stepOf(name) : null;
@@ -381,13 +381,31 @@ export class Tour {
       caption.className = "marker-label";
       caption.textContent = label;
       caption.style.maxWidth = `${area.right - area.left}px`;
-      const layout = placeMarker(x, y, el.getBoundingClientRect(), caption.getBoundingClientRect(), area, previous);
-      previous.push(layout);
-      const { pin, label: box } = layout;
+      el.hidden = false;
+      caption.hidden = false;
+      return [{ el, caption, x, y, pin: el.getBoundingClientRect(), text: caption.getBoundingClientRect() }];
+    });
+    let placements = placeMarkers(visible, area);
+    if (placements.some(p => !p.label)) {
+      // Two pin-and-caption columns leave the longest names room to wrap.
+      this.callouts.classList.add("compact-captions");
+      for (const m of visible) {
+        m.caption.style.maxWidth = `${Math.max(1, (area.right - area.left) / 2 - m.pin.width - 6)}px`;
+        m.text = m.caption.getBoundingClientRect();
+      }
+      placements = placeMarkers(visible, area);
+    }
+    visible.forEach(({ el, caption, x, y }, i) => {
+      el.hidden = !placements[i];
+      if (el.hidden) return;
+      const { pin, label: box } = placements[i];
       el.style.left = `${pin.left + pin.width / 2}px`;
       el.style.top = `${pin.top + pin.height / 2}px`;
-      caption.style.left = `${box.left - pin.left - el.clientLeft}px`;
-      caption.style.top = `${box.top - pin.top - el.clientTop}px`;
+      caption.hidden = !box;
+      if (box) {
+        caption.style.left = `${box.left - pin.left - el.clientLeft}px`;
+        caption.style.top = `${box.top - pin.top - el.clientTop}px`;
+      }
       if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
         this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
       }

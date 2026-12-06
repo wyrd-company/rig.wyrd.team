@@ -1,4 +1,4 @@
-import { markerProblems } from "./marker-boxes.ts";
+import { markerSweep, markerViewports } from "./marker-boxes.ts";
 import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 // Script off: every Rig page carries its picture and its marks. A part's
@@ -126,9 +126,15 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     const pins = page.locator('.marks[data-set="phone"] .step-marker');
     expect(await pins.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(["1", "2", "3", "4", "5"]);
     await expect(pins.first()).toHaveAttribute("data-direction", "left");
-    await expect(pins.first().locator("xpath=preceding-sibling::*[1]")).toHaveAttribute("style", /left:0%;top:40%/);
+    const picture = (await page.locator("figure picture img").boundingBox())!;
+    const edge = pins.first().locator("xpath=preceding-sibling::*[1]");
+    const start = await edge.evaluate(el => [parseFloat(getComputedStyle(el).left), parseFloat(getComputedStyle(el).top)]);
+    expect(start[0]).toBeCloseTo(0, 1);
+    expect(start[1]).toBeCloseTo(picture.height * 0.4, 0);
     await expect(pins.nth(1)).toHaveAttribute("href", "#step-2");
-    await expect(pins.nth(1)).toHaveAttribute("style", /left:30\.000%;top:60\.000%/);
+    const pin = (await pins.nth(1).boundingBox())!;
+    expect(pin.x + pin.width / 2).toBeCloseTo(picture.x + picture.width * 0.3, 0);
+    expect(pin.y + pin.height / 2).toBeCloseTo(picture.y + picture.height * 0.6, 0);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -194,21 +200,9 @@ test("script off: the legs, cabins and mast keep five tags and disclose the othe
   }
 });
 
-for (const [set, width] of [["phone", 390], ["desk", 1280]] as const) {
-  test(`script off: markers and labels fit the whole ${set} picture`, async ({ page, request }) => {
-    test.setTimeout(240_000);
-    await page.setViewportSize({ width, height: set === "phone" ? 844 : 800 });
-    await page.goto("/");
-    const href = await page.locator("the-rig").getAttribute("data-rig");
-    const { shots } = await (await request.get(href!)).json();
-    // Fragments share their page's static overlay; the cabin's step stills have no pins.
-    const pages = Object.keys(shots).filter(path => !path.includes("#"));
-    expect(pages).toHaveLength(185);
-    for (const address of pages) {
-      await page.goto(address);
-      const layer = page.locator(`figure .marks[data-set="${set}"]`);
-      await expect(layer.locator(".marker")).toHaveCount(shots[address][set][1].length);
-      expect.soft(await layer.evaluate(markerProblems, set), set + " " + address).toEqual([]);
-    }
+for (const size of markerViewports) {
+  test(`marker sweep without script at ${size.width} × ${size.height}`, async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await markerSweep(page, request, size, false);
   });
 }

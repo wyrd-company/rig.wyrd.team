@@ -27,20 +27,24 @@ const desk = stills.find((s) => s.set === "desk")!;
       data-shot-desk={desk.shot}
     />
   </picture>
-  {!small && stills.map((s) => (
-    <div class="marks" data-set={s.set} aria-hidden="true">
-      {stillAnnotations(s).map(m => {
-        const Pin = m.n ? "a" : "span";
-        return <>
-          {m.leader && <span class:list={["picture-leader", m.n && "wire-leader"]} style={m.leader} />}
-          <Pin
-            class:list={["marker", m.n && "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]}
-            data-direction={m.direction} data-mark={m.name} data-seen={m.seen}
-            style={m.pin} href={m.n ? `#step-${m.n}` : undefined}
-            aria-label={m.n ? `Step ${m.n}: ${m.label}` : undefined} tabindex={m.n ? "-1" : undefined}
-          >{m.n}<span class="marker-label" style={m.caption}>{m.label}</span></Pin>
-        </>;
-      })}
-    </div>
-  ))}
+  {!small && stills.map((s) => {
+    const { marks, css } = stillAnnotations(s);
+    return <>
+      <style is:inline set:html={css} />
+      <div class="marks" data-set={s.set} aria-hidden="true">
+        {marks.map(m => {
+          const Pin = m.n ? "a" : "span";
+          return <div class={m.selector} style={`--fit-x:${m.x}cqw;--fit-y:${m.y}cqh;--half:${m.size / 2}px;--text-width:min(100cqw,${m.textWidth}px)`}>
+            <span class:list={["picture-leader", m.n && "wire-leader"]} />
+            <Pin
+              class:list={["marker", m.n && "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]}
+              data-direction={m.direction} data-mark={m.name} data-seen={m.seen}
+              href={m.n ? `#step-${m.n}` : undefined}
+              aria-label={m.n ? `Step ${m.n}: ${m.label}` : undefined} tabindex={m.n ? "-1" : undefined}
+            >{m.n}<span class="marker-label">{m.label}</span></Pin>
+          </div>;
+        })}
+      </div>
+    </>;
+  })}
 </div>
