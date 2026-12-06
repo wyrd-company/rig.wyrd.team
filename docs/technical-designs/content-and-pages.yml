@@ -148,7 +148,7 @@ proposed-design:
 
     A landing carries callouts as a level does: its figure, the lanterns behind it, and what else `docs/features/the-landing-stops.yml` names for it.
 
-    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one.
+    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one, and so have the five legs, which a phone tags as Leg 01 to Leg 05.
 
     A callout's text is its `label`, or its part's `name` where it has none.
     Legs carry labels ("Leg 01 · Core services") and the rigging's
