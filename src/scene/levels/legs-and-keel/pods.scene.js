@@ -26,6 +26,11 @@ const podStyles = {
   "arcane-agent": ["box", C.tealD, 0.72, 0.95],
 };
 
+function arcaneHousingScale(side) {
+  const [, , railScale] = podStyles["arcane-agent"];
+  return side === 0 ? 0.75 : railScale;
+}
+
 function servicePod([style, color, scale, height]) {
   return {
     anchor: v(0, height * scale, style === "lamp" ? 0.3 : 0),
@@ -33,12 +38,12 @@ function servicePod([style, color, scale, height]) {
     build({ frame, part }) {
       const side = Math.sign(frame.position.x);
       const g = new Group();
-      const plainAgent = part.slug === "arcane-agent" && side === 0;
+      const isAgent = part.slug === "arcane-agent";
       buildPodHousing(
         g,
         style,
-        plainAgent ? C.bone2 : color,
-        plainAgent ? 0.75 : scale,
+        isAgent && side === 0 ? C.bone2 : color,
+        isAgent ? arcaneHousingScale(side) : scale,
         side,
       );
       if (part.on === worker && side !== 0)
@@ -132,8 +137,7 @@ function alongThigh({ frame, part, carrier, siblings }) {
   if (sharesBracket) {
     frame.translateX(0.6);
     // Seat the proxy on the lid: lid centre + half lid + half proxy.
-    const scale = carrier.part.slug === worker ? 0.72 : 0.75;
-    frame.translateY(1.95 * scale + 0.125 + 0.215);
+    frame.translateY(1.95 * arcaneHousingScale(side) + 0.125 + 0.215);
   }
 }
 
