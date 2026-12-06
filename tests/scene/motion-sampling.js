@@ -2,7 +2,7 @@
 import { Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { location } from "../../src/scene/fittings.js";
-import { spanProfile } from "./clearance-distance.js";
+import { localFrame, spanProfile } from "./clearance-distance.js";
 
 export function corners(box) {
   const points = [];
@@ -62,7 +62,9 @@ export function sectionFactor(model, spans, coordinate) {
     return spans.flatMap(({ slug, name, from, to }) =>
       model.instances.get(slug).map(instance => {
         const mesh = instance.joints.get(name);
-        const p = w => mesh.parent.worldToLocal(location(model.instances.get(w.at)[0], w.fitting));
+        mesh.parent.updateWorldMatrix(true, false);
+        const frame = localFrame(mesh.parent.matrixWorld);
+        const p = w => frame.point(location(model.instances.get(w.at)[0], w.fitting));
         return { name, d: p(to).sub(p(from)), radius: Math.max(...spanProfile(mesh).map(v => v.length())) };
       }));
   }

@@ -60,9 +60,9 @@ export function spanProfile(node) {
     }
     return out.slice(0, -1);
   }
-  const origin = new Vector3().applyMatrix4(node.matrixWorld);
+  const linear = new Matrix3().setFromMatrix4(node.matrixWorld);
   return [...half(sorted), ...half(sorted.reverse())].map(({ x, y }) =>
-    new Vector3(x, y, 0).applyMatrix4(node.matrixWorld).sub(origin));
+    new Vector3(x, y, 0).applyMatrix3(linear));
 }
 
 // Clip an infinite line against n·p <= bound.
@@ -138,21 +138,35 @@ function sweepTriangle(vertices, profile, direction, margin) {
   return range;
 }
 
+// Apply A⁻¹ to the short displacement p − T. A full affine inverse instead
+// evaluates A⁻¹p − A⁻¹T, which can erase a real gap before the encoding test.
+export function localFrame(matrix) {
+  const origin = new Vector3().setFromMatrixPosition(matrix);
+  const linear = new Matrix3().setFromMatrix4(matrix), inverse = linear.clone().invert();
+  return { origin, linear, inverse, point(p) { return p.clone().sub(origin).applyMatrix3(inverse); } };
+}
+
+function clearancePad(inverse, reach) {
+  const e = inverse.elements;
+  return new Vector3(...[0, 1, 2].map(i => reach * Math.hypot(e[i], e[i + 3], e[i + 6])));
+}
+
 export function surfaceIntervals(mesh, start, end, direction, profile, margin, reach, inspect) {
   const matrix = mesh.matrixWorld;
   // A collapsed casting still has painted triangles. Its local-space
   // inverse is meaningless, so prune using their transformed world bounds.
   const invertible = fullRank(matrix);
-  const inverse = invertible ? new Matrix4().copy(matrix).invert() : new Matrix4();
-  const a = start.clone().applyMatrix4(inverse), b = end.clone().applyMatrix4(inverse);
-  const m = inverse.elements;
-  const pad = new Vector3(...[0,1,2].map(i => reach * Math.hypot(m[i],m[i+4],m[i+8])));
+  const frame = localFrame(matrix), startDelta = start.clone().sub(frame.origin);
+  const a = invertible ? frame.point(start) : startDelta;
+  const b = invertible ? frame.point(end) : end.clone().sub(frame.origin);
+  const collapsed = invertible ? undefined : new Matrix4().setFromMatrix3(frame.linear);
+  const pad = invertible ? clearancePad(frame.inverse, reach) : new Vector3().setScalar(reach);
   const lineBox = new Box3().setFromPoints([a,b]);
   const ray = new Ray(a,b.clone().sub(a).normalize());
   const box = new Box3(), ranges = [];
   function possible(bounds) {
     box.copy(bounds);
-    if (!invertible) box.applyMatrix4(matrix);
+    if (collapsed) box.applyMatrix4(collapsed);
     box.expandByVector(pad);
     return box.intersectsBox(lineBox) && ray.intersectsBox(box);
   }
@@ -161,7 +175,7 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
     if (node.children) { node.children.forEach(visit); return; }
     for (const {triangle,box} of node.faces) {
       if (!possible(box)) continue;
-      const vs = [triangle.a,triangle.b,triangle.c].map(v => v.clone().applyMatrix4(matrix).sub(start));
+      const vs = [triangle.a,triangle.b,triangle.c].map(v => v.clone().applyMatrix3(frame.linear).sub(startDelta));
       const range = sweepTriangle(vs,profile,direction,margin);
       if (range[0] <= range[1]) {
         ranges.push(range);
@@ -174,11 +188,8 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
 }
 
 // Prune using the local BVH, then measure Euclidean distance in world units.
-function nearBoundary(mesh, geometry, point, distance) {
-  if (!fullRank(mesh.matrixWorld)) return true; // never certify an invariant seat from a singular inverse
-  const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
-  const p = point.clone().applyMatrix4(inverse), e = inverse.elements;
-  const pad = new Vector3(...[0, 1, 2].map(i => distance * Math.hypot(e[i], e[i + 4], e[i + 8])));
+function nearBoundary(geometry, frame, delta, p, distance) {
+  const pad = clearancePad(frame.inverse, distance);
   const query = new Box3(p.clone().sub(pad), p.clone().add(pad));
   const nearest = new Vector3();
   function visit(node) {
@@ -187,8 +198,8 @@ function nearBoundary(mesh, geometry, point, distance) {
     return node.faces.some(({ triangle, box }) => {
       if (!box.intersectsBox(query)) return false;
       const world = triangle.clone();
-      for (const v of [world.a, world.b, world.c]) v.applyMatrix4(mesh.matrixWorld);
-      const gapSquared = world.closestPointToPoint(point, nearest).distanceToSquared(point);
+      for (const v of [world.a, world.b, world.c]) v.applyMatrix3(frame.linear);
+      const gapSquared = world.closestPointToPoint(delta, nearest).distanceToSquared(delta);
       return !(gapSquared > distance * distance);
     });
   }
@@ -275,35 +286,44 @@ function nearWeldedSeam(ray, seams, radius) {
   return false;
 }
 
+// Include world-coordinate uncertainty even when reconstruction is exact:
+// the stored world point itself may already have lost low bits.
+function pointRoundoff(point, origin, diameter) {
+  return 64 * Number.EPSILON * (point.length() + origin.length() + diameter);
+}
+
 // When drift is positive, certify the same result for every possible
 // socket position in that world-space ball throughout the time interval.
 export function interiorVote(mesh, topology, point, drift = 0) {
   const { geometry, tolerance, weldDisplacement } = topology;
-  const matrix = mesh.matrixWorld, inverse = matrix.clone().invert();
+  const matrix = mesh.matrixWorld;
+  if (!fullRank(matrix)) return;
+  const coordinates = localFrame(matrix), delta = point.clone().sub(coordinates.origin);
+  const local = delta.clone().applyMatrix3(coordinates.inverse);
   const diameter = worldDiameter(mesh);
   // Every point of a triangle is a convex combination of its vertices.
   // Moving the vertices by at most weldDisplacement can move its whole
   // face by that far, including locations far from a seam.
   const guard = 1e-6 * Math.max(1, diameter) + weldDisplacement;
-  const roundoff = 64 * Number.EPSILON * (point.length() + new Vector3().setFromMatrixPosition(matrix).length() + diameter);
+  const roundoff = pointRoundoff(point, coordinates.origin, diameter) + local.clone().applyMatrix3(coordinates.linear).distanceTo(delta);
   const reach = drift + roundoff;
-  if (nearBoundary(mesh, mesh.geometry, point, guard + reach) || nearBoundary(mesh, geometry, point, guard + reach)) return;
+  if (!(roundoff < 1e-6) || nearBoundary(mesh.geometry, coordinates, delta, local, guard + reach) ||
+      nearBoundary(geometry, coordinates, delta, local, guard + reach)) return;
   const x = new Vector3().setFromMatrixColumn(matrix, 0).normalize();
   const z = x.clone().cross(new Vector3().setFromMatrixColumn(matrix, 1)).normalize();
   const frame = new Matrix4().makeBasis(x, z.clone().cross(x), z);
-  const local = point.clone().applyMatrix4(inverse);
   const normalMatrix = new Matrix3().getNormalMatrix(matrix);
   // Map the weld halo to world units with an upper bound on the largest
   // scale and back along with the motion ball. Only genuinely welded
   // edges and vertices need this extra clearance.
   const weldReach = tolerance * Math.hypot(...new Matrix3().setFromMatrix4(matrix).elements);
-  const inverseNorm = Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
+  const inverseNorm = Math.hypot(...coordinates.inverse.elements);
   const radius = reach * inverseNorm;
   const seamRadius = (reach + weldReach + weldDisplacement) * inverseNorm;
   let agreed;
   for (const probe of probes) {
     const direction = probe.clone().transformDirection(frame);
-    const ray = new Ray(local, direction.clone().transformDirection(inverse));
+    const ray = new Ray(local, direction.clone().applyMatrix3(coordinates.inverse).normalize());
     if (nearWeldedSeam(ray, topology.seams, seamRadius)) return;
     const vote = probeWinding(geometry, ray, direction, normalMatrix, radius);
     if (vote === undefined || (agreed !== undefined && vote !== agreed)) return;
@@ -337,7 +357,8 @@ function onTriangle(triangle, point) {
 }
 
 export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
-  const local = mesh.worldToLocal(worldPoint.clone());
+  const frame = localFrame(mesh.matrixWorld), delta = worldPoint.clone().sub(frame.origin);
+  const local = delta.clone().applyMatrix3(frame.inverse);
   let pin = local;
   // The paint owns the encoding even when containment added cap triangles.
   const Storage = positionStorage(mesh.geometry.attributes.position);
@@ -350,14 +371,15 @@ export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
     // Subnormals have spacing 2^-149. Each column of the world transform
     // maps that axis's step into metres. Their summed lengths bound one
     // step on every axis; also reject movements of a micrometre or more.
-    const linear = new Matrix3().setFromMatrix4(mesh.matrixWorld);
-    const movement = pin.clone().sub(local).applyMatrix3(linear).length();
+    const movement = pin.clone().sub(local).applyMatrix3(frame.linear).length();
     const stepBound = local.toArray().reduce((sum, x, axis) => {
       const step = 2 ** Math.max(-149, Math.floor(Math.log2(Math.abs(x))) - 23);
       return sum + step * new Vector3().setFromMatrixColumn(mesh.matrixWorld, axis).length();
     }, 0);
-    if (movement >= 1e-6 || movement > stepBound) return false;
+    if (!(movement < 1e-6 && movement <= stepBound)) return false;
   }
+  const residual = pin.clone().applyMatrix3(frame.linear).distanceTo(delta);
+  if (!(residual + pointRoundoff(worldPoint, frame.origin, worldDiameter(mesh)) < 1e-6)) return false;
   function visit(node) {
     if (!node.box.containsPoint(pin)) return false;
     if (node.children) return node.children.some(visit);

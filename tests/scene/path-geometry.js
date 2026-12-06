@@ -6,7 +6,7 @@ import { endpoint, obstacles, socketCasting } from "./clearance.js";
 import { posedSeatTopology } from "./seat-castings.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
 
-import { interiorVote, spanProfile } from "./clearance-distance.js";
+import { localFrame, interiorVote, spanProfile } from "./clearance-distance.js";
 
 const linear = [0, 1, 2, 4, 5, 6, 8, 9, 10];
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
@@ -151,9 +151,9 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         const parent = node.parent.matrixWorld.clone();
         if (coordinate !== "apart") { node.parent.updateWorldMatrix(true, false); parent.copy(node.parent.matrixWorld); }
         else parent.elements[13] += value * parentMotion.rise;
-        const inverse = parent.clone().invert();
-        const a = span.a.update().position.clone().applyMatrix4(inverse);
-        const b = span.b.update().position.clone().applyMatrix4(inverse);
+        const frame = localFrame(parent);
+        const a = frame.point(span.a.update().position);
+        const b = frame.point(span.b.update().position);
         const d = b.clone().sub(a), length = d.length();
         m.visible = length > 0;
         const orientation = new Quaternion().setFromUnitVectors(zAxis, d.normalize());

@@ -8,7 +8,7 @@ import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
-import { interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
+import { localFrame, interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
 
@@ -19,6 +19,7 @@ export const margin = 0.02;
 // World-space roundoff when a line touches a triangle, in metres.
 const epsilon = 0.00001;
 const material = new MeshBasicMaterial({ side: DoubleSide });
+const rayMesh = new Mesh(undefined, material);
 
 export function endpoint(model, defs, wp) {
   const instance = model.instances.get(wp.at ?? wp.open ?? wp.ground)?.[0];
@@ -103,8 +104,9 @@ function intervals(mesh, box, start, direction, length, topology) {
   // Seating requires a reliable inverse. Foreign obstruction still counts.
   const reliableInverse = fullRank(mesh.matrixWorld);
   const retreat = box.getSize(new Vector3()).length() + epsilon;
-  const ray = new Raycaster(start.clone().addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
-  const local = reliableInverse ? mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone())) : direction;
+  const frame = localFrame(mesh.matrixWorld);
+  const ray = new Raycaster(start.clone().sub(frame.origin).addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
+  const local = reliableInverse ? direction.clone().applyMatrix3(frame.inverse) : direction;
   const ranges = [], events = new Map();
   // Authored solid castings can be uncapped tubes or turned profiles.
   // Valid radial end loops close their volume for containment only. Margin
@@ -113,12 +115,10 @@ function intervals(mesh, box, start, direction, length, topology) {
   const weld = weldable(mesh);
   const geometry = topology?.geometry ?? containmentGeometry(mesh.geometry, weld);
   const shells = topology?.shells ?? closedShells(geometry, weld);
-  let solid = mesh;
-  if (geometry !== mesh.geometry) {
-    solid = new Mesh(geometry, material);
-    solid.matrixWorld.copy(mesh.matrixWorld);
-  }
-  for (const hit of reliableInverse ? ray.intersectObject(solid, false) : worldHits(ray, solid)) {
+  // Keep Three's internal ray inversion in the translated frame too.
+  rayMesh.geometry = geometry;
+  rayMesh.matrixWorld.setFromMatrix3(frame.linear);
+  for (const hit of reliableInverse ? ray.intersectObject(rayMesh, false) : worldHits(ray, rayMesh)) {
     const x = hit.distance - retreat, shell = shells[hit.faceIndex];
     ranges.push([x, x]);
     if (shell < 0) continue;

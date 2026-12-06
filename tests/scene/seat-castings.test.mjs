@@ -269,3 +269,38 @@ test("a swept parent scale revokes and restores the weld allowance on the same c
     }
   }
 });
+
+const distantFaces = [
+  { Storage: Float32Array, rotation: [0.5, 0.7, 0.3], origin: [1e13, 0.7e13, -0.3e13],
+    point: [10000000000000.74, 7000000000000.547, -3000000000000.399], gap: 0.003 },
+  { Storage: Float64Array, rotation: [0, 0, 0.5], origin: [1e13, 1e13, 0],
+    point: [10000000000000.875, 10000000000000.488, 0], gap: 0.00197 },
+  { Storage: Float32Array, rotation: [0.5, 0.7, 0.3], origin: [1e10, 0.7e10, -0.3e10],
+    point: [10000000000.73068, 7000000000.554409, -3000000000.3984256], gap: 3e-6 },
+];
+
+function distantBox({ Storage, rotation, origin, point, gap }) {
+  const geometry = new BoxGeometry(2, 2, 2);
+  geometry.setAttribute("position", new BufferAttribute(new Storage(geometry.attributes.position.array), 3));
+  const world = new Group(), mesh = new Mesh(geometry), socket = {};
+  mesh.rotation.set(...rotation); mesh.position.set(...origin);
+  world.add(mesh); world.updateMatrixWorld(true);
+  const [row] = obstacles({ world, motion: new Map([[mesh, socket]]) });
+  const pin = { socket, position: new Vector3(...point) };
+  const normal = new Vector3(1, 0, 0).applyQuaternion(mesh.quaternion);
+  assert.ok(pin.position.clone().sub(mesh.position).dot(normal) - 1 > gap);
+  const end = { position: pin.position.clone().addScaledVector(normal, -5) };
+  return { row, pin, end };
+}
+
+for (const spec of distantFaces) {
+  test(spec.Storage.name + " face at offset " + spec.origin[0] + " rejects an exterior pin independently of registration", () => {
+    const { row, pin, end } = distantBox(spec);
+    // Supply validated local topology directly so a registration limit cannot mask an arithmetic error.
+    const admitted = { ...row, topology: { ...row.localTopology, weldDisplacement: 0 } };
+    assert.ok(admitted.topology.geometry);
+    assert.equal(meshHits([admitted], pin, end, undefined, [null, null]).length, 1);
+    assert.equal(socketCasting([admitted], pin), undefined);
+    assert.equal(meshHits([admitted], pin, end).length, 1);
+  });
+}
