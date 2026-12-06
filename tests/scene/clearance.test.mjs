@@ -458,3 +458,23 @@ test("one representable Float32 step beyond a box face has no socket allowance",
   assert.equal(Math.fround(pin.position.z), pin.position.z);
   assert.deepEqual(hits(pin, outside), ["socket housing"]);
 });
+
+test("the real mouth and lid lose their allowance five micrometres in front of their paint", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions();
+  const { model } = prepared(readSceneParts(), defs);
+  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  const meshes = obstacles(model);
+  const eye = new Vector3(...defs.views.get("wire-model-exchanges").phone.eye);
+  for (const wp of [{ at: "xolotl", fitting: "out" }, { at: "clickhouse", fitting: "in" }]) {
+    const pin = endpoint(model, defs, wp);
+    const node = socketCasting(meshes, pin);
+    const casting = meshes.find(m => m.node === node);
+    assert.ok(casting, wp.at);
+    const direction = pin.position.clone().sub(eye).normalize();
+    const surface = new Raycaster(eye, direction).intersectObject(casting.mesh)[0].point;
+    const lifted = { ...pin, position: surface.clone().addScaledVector(direction, -0.000005) };
+    assert.equal(Boolean(socketCasting(meshes, lifted)), false, wp.at);
+    assert.deepEqual(intersections([casting], lifted, { position: eye }), [wp.at]);
+  }
+});
