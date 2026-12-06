@@ -173,20 +173,27 @@ function withCaps(geometry) {
   return solid;
 }
 
-// Choose the largest parallelogram spanned by two columns as the base.
-// The third column's height above it must exceed roundoff at the scale of
-// the transform. A rotated zero-scale parent can leave a tiny residual
-// height in its child's composed matrix. Uniform scaling preserves rank.
-export function fullRank(matrix) {
+// Reciprocal Frobenius condition number: |det A| / (||A||F ||adj A||F).
+// This is a lower bound on the ratio of the smallest to largest singular
+// value. Normalize first, so each product in the determinant is at most 1;
+// subtract 64 double epsilons before division to cover cancellation even
+// when the cofactor norm is tiny. Ill-conditioned matrices fail closed.
+export function rankRatio(matrix) {
   const a = new Vector3().setFromMatrixColumn(matrix, 0);
   const b = new Vector3().setFromMatrixColumn(matrix, 1);
   const c = new Vector3().setFromMatrixColumn(matrix, 2);
   const scale = Math.max(a.length(), b.length(), c.length());
-  if (!scale || !Number.isFinite(scale)) return false;
+  if (!scale || !Number.isFinite(scale)) return 0;
   for (const column of [a, b, c]) column.divideScalar(scale);
   const ab = a.clone().cross(b), bc = b.clone().cross(c), ca = c.clone().cross(a);
-  const base = Math.sqrt(Math.max(ab.lengthSq(), bc.lengthSq(), ca.lengthSq()));
-  return base > 64 * Number.EPSILON && Math.abs(ab.dot(c)) > 64 * Number.EPSILON * base;
+  const norm = Math.sqrt(a.lengthSq() + b.lengthSq() + c.lengthSq());
+  const adjugateNorm = Math.sqrt(ab.lengthSq() + bc.lengthSq() + ca.lengthSq());
+  const roundoff = 64 * Number.EPSILON;
+  return Math.max(0, Math.abs(ab.dot(c)) - roundoff) / ((norm + roundoff) * (adjugateNorm + roundoff));
+}
+
+export function fullRank(matrix) {
+  return rankRatio(matrix) > 1e-6;
 }
 
 const convexity = new WeakMap();

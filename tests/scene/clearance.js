@@ -65,16 +65,33 @@ export function obstacles(model, hiddenSpans = new Set()) {
   return meshes;
 }
 
+// A thin but still three-dimensional body can contain a foreign segment.
+// Trace its triangles in world space when the inverse cannot be trusted.
+function worldHits(ray, mesh) {
+  const { index, attributes: { position } } = mesh.geometry;
+  const vertices = Array.from({ length: position.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
+  const hits = [], point = new Vector3();
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => vertices[index ? index.getX(i + k) : i + k]);
+    if (!ray.ray.intersectTriangle(a, b, c, false, point)) continue;
+    const distance = ray.ray.origin.distanceTo(point);
+    if (distance <= ray.far) hits.push({ distance, faceIndex: i / 3,
+      face: { normal: b.clone().sub(a).cross(c.clone().sub(a)) } });
+  }
+  return hits.sort((a, b) => a.distance - b.distance);
+}
+
 // Intersect the entire line through each candidate mesh. Pair front/back
 // surfaces, preserving unpaired faces as sheets. This also detects a segment
 // entirely inside a closed casting, even when neither end crosses a face.
 function intervals(mesh, box, start, direction, length, closedOnly = false) {
-  // A rank-deficient transform has no solid interior or inverse for a
-  // local-space ray. Its world triangles still participate in the margin.
-  if (!fullRank(mesh.matrixWorld)) return [];
+  // Seating requires a reliable inverse. Foreign obstruction still counts.
+  const reliableInverse = fullRank(mesh.matrixWorld);
+  if (closedOnly && !reliableInverse) return [];
   const retreat = box.getSize(new Vector3()).length() + epsilon;
   const ray = new Raycaster(start.clone().addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
-  const local = mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone()));
+  const local = reliableInverse ? mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone())) : direction;
   const ranges = [], events = new Map();
   // Authored solid castings can be uncapped tubes or turned profiles.
   // Valid radial end loops close their volume for containment only. Margin
@@ -87,7 +104,7 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
     solid = new Mesh(geometry, material);
     solid.matrixWorld.copy(mesh.matrixWorld);
   }
-  for (const hit of ray.intersectObject(solid, false)) {
+  for (const hit of reliableInverse ? ray.intersectObject(solid, false) : worldHits(ray, solid)) {
     const x = hit.distance - retreat, shell = shells[hit.faceIndex];
     if (shell >= 0 || !closedOnly) ranges.push([x, x]);
     if (shell < 0) continue;

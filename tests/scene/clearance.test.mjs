@@ -6,7 +6,7 @@ import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { BoxGeometry, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { convexCasting } from "./closed-shells.js";
+import { convexCasting, fullRank } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, seatedIntervalClear, pendingPairs, prepared, stalePairs } from "./clearance.js";
 
@@ -518,4 +518,31 @@ test("the 22 surveyed roof, hem and fallback pins seat on their closed castings"
   }
   if (process.env.SCENE_CLEARANCE_STRICT === "1") assert.equal(checked, 22);
   t.diagnostic(checked + " surveyed pins present and seated");
+});
+
+test("cancellation in a twice-rotated flattened parent cannot seat its box or clear its paint", () => {
+  const world = new Group(), parent = new Group(), box = new Mesh(new BoxGeometry(2, 2, 2));
+  parent.rotation.set(0.5, 0.5, 0.5);
+  parent.scale.set(1, 1e-5, 0);
+  box.rotation.set(0.5, 0.5, 0.5);
+  world.add(parent);
+  parent.add(box);
+  world.updateMatrixWorld(true);
+  const socket = { part: { slug: "flattened box" } };
+  const meshes = obstacles({ world, motion: new Map([[box, socket]]) });
+  const pin = { socket, position: new Vector3() };
+  const free = { position: parent.localToWorld(new Vector3(-2, 0, 0)) };
+  assert.equal(fullRank(box.matrixWorld), false);
+  assert.equal(convexCasting(meshes[0].mesh), false);
+  assert.equal(socketCasting(meshes, pin), undefined);
+  assert.deepEqual(intersections(meshes, pin, free), ["flattened box"]);
+});
+
+test("an ill-conditioned solid still obstructs a segment entirely inside it", () => {
+  const box = new Mesh(new BoxGeometry(2, 2, 2)), world = new Group();
+  box.scale.set(1e7, 1, 1);
+  world.add(box); world.updateMatrixWorld(true);
+  const meshes = obstacles({ world, motion: new Map([[box, { part: { slug: "long box" } }]]) });
+  assert.equal(fullRank(box.matrixWorld), false);
+  assert.deepEqual(intersections(meshes, { position: new Vector3() }, { position: new Vector3(1, 0, 0) }), ["long box"]);
 });
