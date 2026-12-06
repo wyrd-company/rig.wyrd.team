@@ -19,7 +19,8 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys, unlistedStandins, draftAllows } from "../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys, wireShot, unlistedStandins, draftAllows } from "../src/rig/shots.ts";
+import { site } from "../src/rig/routes.ts";
 import { loadFrames } from "../src/rig/frames-store.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,8 +32,8 @@ const writeBaseline = args.includes("--write-baseline");
 // Two committed lists hold the result to what has been looked at.
 // frames.unresolved.json: while the scene is incomplete, the destinations and
 // callouts a draft build may leave unresolved. A new one fails even a draft,
-// and so does a wire's destination once its shot records the wire's
-// fittings (draftAllows): the entry excuses only fittings not yet rendered.
+// and a drawn wire must resolve even if its camera clips every fitting.
+// For older records without drawnWires, draftAllows checks for fitting keys.
 // frames.standins.json: the destinations shown by a carrier and not by their
 // own part, with the carrier. One not on the list fails every build.
 const unresolvedFile = join(root, "frames.unresolved.json");
@@ -99,6 +100,15 @@ for (const [set, out] of Object.entries(report.sets)) {
   const counts = Object.entries(out.unresolved).map(([k, v]) => `${k} ${v.length}`).join(", ");
   console.log(`shotFor ${set}: ${out.resolved} of ${total} resolve (${out.byCarrier.length} by a carrier)${counts ? `; unresolved: ${counts}` : ""}`);
   for (const c of out.callouts) console.log(`  callout: ${c}`);
+  // The scene decides which cables it draws independently of which fittings
+  // project in front of the camera. Check the wire's own destination, where
+  // shotFor requires every numbered fitting to be seen or off-picture.
+  for (const wire of Object.keys(wires)) {
+    const shot = wireShot(wire);
+    if (!frames.records[set][shot]?.drawnWires?.includes(wire)) continue;
+    const result = out.shots[site.addressOf({ wire })];
+    if (result.problem) failures.push(`frames: ${set} ${shot} drew ${wire}: ${result.problem.reason}: ${result.problem.detail}`);
+  }
   if (writeBaseline) continue;
   const listed = new Set(known[set]?.addresses ?? []);
   const listedCallouts = new Set(known[set]?.callouts ?? []);
@@ -117,7 +127,7 @@ for (const [set, out] of Object.entries(report.sets)) {
   const gone = [...listed].filter((a) => !Object.values(out.unresolved).some((list) => list.some((u) => u.address === a)));
   if (gone.length) console.log(`  ${gone.length} ${set} destinations in frames.unresolved.json now resolve and can come off it`);
 }
-if (writeBaseline) {
+if (writeBaseline && !failures.length) {
   const sorted = (list) => [...list].sort();
   writeFileSync(unresolvedFile, JSON.stringify(Object.fromEntries(Object.entries(report.sets).map(([set, out]) => [set, {
     addresses: sorted(Object.values(out.unresolved).flatMap((list) => list.map((u) => u.address))),

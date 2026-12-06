@@ -20,6 +20,8 @@ import { resolve, join, extname } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { performance } from "node:perf_hooks";
 import { readSceneParts } from "../src/scene/parts.node.js";
+import { registry } from "../src/scene/registry.js";
+import { inspectRoutes } from "../src/scene/routes.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
 import { CABIN, CABIN_STEPS, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
 import { LANDINGS, LEVELS } from "../src/rig/routes.ts";
@@ -40,6 +42,9 @@ if (options.help) {
 
 const definitions = await sceneDefinitions();
 const partsList = readSceneParts();
+// Cables draws every ready route, even when the camera clips all its fittings.
+const { ready } = inspectRoutes(definitions, registry(partsList, definitions));
+const drawnWires = [...ready.keys()];
 const cabinParts = [
   CABIN,
   ...Object.keys(partsList).filter(slug => partsList[slug].on === "cabin"),
@@ -216,6 +221,7 @@ try {
         file,
         bytes: webp.length,
         focal,
+        drawnWires,
         parts,
       };
       const json = JSON.stringify(record) + "\n",
