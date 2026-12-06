@@ -441,3 +441,12 @@ test("a rotated parent flattened on one axis cannot seat its box or certify its 
   assert.equal(socketCasting(meshes, painted), undefined);
   assert.deepEqual(intersections(meshes, painted, end), ["flattened box"]);
 });
+
+test("a pin five micrometres outside a box has no face-contact exemption", () => {
+  const { seated, hits } = socketFixture();
+  const outside = { position: new Vector3(0, 0, -3) };
+  const pin = z => ({ socket: seated.socket, position: new Vector3(0, 0, z) });
+  for (const z of [-0.999995, -1]) assert.deepEqual(hits(pin(z), outside), []);
+  assert.deepEqual(hits(pin(-1.000005), outside), ["socket housing"]);
+  assert.deepEqual(hits(outside, pin(-1.000005)), ["socket housing"]);
+});

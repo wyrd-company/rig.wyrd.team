@@ -1,6 +1,6 @@
 // A cable sweeps a point; a painted span sweeps its end polygon. Find the
 // interval along the sweep within the given world-space distance of a triangle.
-import { Box3, Matrix4, Ray, Triangle, Vector3 } from "three";
+import { Box3, Matrix3, Matrix4, Ray, Triangle, Vector3 } from "three";
 
 import { fullRank } from "./closed-shells.js";
 
@@ -25,7 +25,7 @@ function treeFor(geometry) {
   const faces = [];
   for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
     const triangle = new Triangle(vertex(i), vertex(i + 1), vertex(i + 2));
-    faces.push({ triangle, box: new Box3().setFromPoints([triangle.a, triangle.b, triangle.c]) });
+    faces.push({ triangle, index: i / 3, box: new Box3().setFromPoints([triangle.a, triangle.b, triangle.c]) });
   }
   const tree = partition(faces);
   geometryTrees.set(geometry, tree);
@@ -191,6 +191,59 @@ export function nearBoundary(mesh, geometry, point, distance) {
       for (const v of [world.a, world.b, world.c]) v.applyMatrix4(mesh.matrixWorld);
       return world.closestPointToPoint(point, nearest).distanceToSquared(point) <= distance * distance;
     });
+  }
+  return visit(treeFor(geometry));
+}
+
+// Bit-exact orientation for the few closed triangles whose local bounds
+// contain an encoded face pin. Every finite binary64 is an integer multiple
+// of 2^-1074. Using those units makes coplanarity and the three edge signs
+// exact even at a shared edge or on a nearly axis-aligned triangle.
+const bits = new DataView(new ArrayBuffer(8));
+function binaryInteger(value) {
+  bits.setFloat64(0, value);
+  const word = bits.getBigUint64(0);
+  const exponent = Number((word >> 52n) & 0x7ffn);
+  const mantissa = (word & ((1n << 52n) - 1n)) + (exponent ? 1n << 52n : 0n);
+  return (value < 0 ? -mantissa : mantissa) << BigInt(Math.max(0, exponent - 1));
+}
+
+function onTriangle(triangle, point) {
+  const [a, b, c, p] = [triangle.a, triangle.b, triangle.c, point].map(v => v.toArray().map(binaryInteger));
+  const sub = (u, v) => u.map((x, i) => x - v[i]);
+  const cross = (u, v) => [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]];
+  const dot = (u, v) => u[0]*v[0] + u[1]*v[1] + u[2]*v[2];
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), normal = cross(ab, ac);
+  if (normal.every(x => x === 0n) || dot(normal, ap) !== 0n) return false;
+  return dot(cross(ab, ap), normal) >= 0n &&
+    dot(cross(sub(c, b), sub(p, b)), normal) >= 0n && dot(cross(ap, ac), normal) >= 0n;
+}
+
+export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
+  const local = mesh.worldToLocal(worldPoint.clone());
+  let pin = local;
+  const position = geometry.attributes.position;
+  if (position.array instanceof Float32Array) {
+    const encoded = local.toArray().map(Math.fround);
+    if (!encoded.every(Number.isFinite)) return false;
+    pin = new Vector3(...encoded);
+    // A normal Float32 coordinate of binary exponent e has spacing 2^(e-23).
+    // Subnormals have spacing 2^-149. Each column of the world transform
+    // maps that axis's step into metres. Their summed lengths bound one
+    // step on every axis; also reject movements of a micrometre or more.
+    const linear = new Matrix3().setFromMatrix4(mesh.matrixWorld);
+    const movement = pin.clone().sub(local).applyMatrix3(linear).length();
+    const stepBound = local.toArray().reduce((sum, x, axis) => {
+      const step = 2 ** Math.max(-149, Math.floor(Math.log2(Math.abs(x))) - 23);
+      return sum + step * new Vector3().setFromMatrixColumn(mesh.matrixWorld, axis).length();
+    }, 0);
+    if (movement >= 1e-6 || movement > stepBound) return false;
+  }
+  function visit(node) {
+    if (!node.box.containsPoint(pin)) return false;
+    if (node.children) return node.children.some(visit);
+    return node.faces.some(({ triangle, box, index }) =>
+      shells[index] >= 0 && box.containsPoint(pin) && onTriangle(triangle, pin));
   }
   return visit(treeFor(geometry));
 }

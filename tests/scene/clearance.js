@@ -6,7 +6,7 @@ import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable 
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
-import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
+import { touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
 
@@ -119,15 +119,25 @@ export function socketCasting(meshes, end, self) {
   for (const candidate of meshes) {
     const { owner, node, mesh, box } = candidate;
     if (candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
-    for (const [lo, hi] of intervals(mesh, box, end.position, probe, 0, true)) {
-      if (lo > epsilon || hi < -epsilon) continue;
-      // Prefer a solid interior over a touching face. For an equal seat,
-      // the first mesh in the body's build order owns the fitting.
-      const rank = lo < -epsilon && hi > epsilon ? 2 : 1;
-      if (rank > bestRank || (rank === bestRank && candidate.order < best.order)) {
-        best = candidate;
-        bestRank = rank;
-      }
+    if (!fullRank(mesh.matrixWorld)) continue;
+    const point = end.position;
+    // The ray result is a distance from a retreated origin, so allow for
+    // subtraction error when deciding which results prove strict interior.
+    // An ambiguous result must independently touch a closed-shell triangle.
+    const roundoff = Math.min(1e-10, 32 * Number.EPSILON *
+      (point.length() + box.getSize(new Vector3()).length()));
+    const inside = intervals(mesh, box, point, probe, 0, true)
+      .some(([lo, hi]) => lo < -roundoff && hi > roundoff);
+    if (!inside) {
+      const weld = weldable(mesh);
+      const geometry = containmentGeometry(mesh.geometry, weld);
+      const shells = closedShells(geometry, weld);
+      if (!touchesSocketFace(mesh, geometry, shells, point)) continue;
+    }
+    const rank = inside ? 2 : 1;
+    if (rank > bestRank || (rank === bestRank && candidate.order < best.order)) {
+      best = candidate;
+      bestRank = rank;
     }
   }
   return best?.node;
