@@ -159,3 +159,21 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 @keyframes veil-note { to { opacity: 1; } }
 .callouts[data-veiled] { display: none; }
 .callouts .marker { z-index: 2; }
+
+.phone-more, .phone-still-tags { display: none; }
+@media (max-width: 700px) {
+  .callout-list [data-phone-extra] { display: none; }
+  .phone-more { display: block; }
+  .frame > .phone-more { position: absolute; right: 12px; bottom: 12px; z-index: 3; }
+  .phone-more button, .phone-still-tags a { padding: 8px 12px; border: 1.5px solid var(--ink); color: var(--ink); background: var(--paper); font: 700 0.85rem/1.4 var(--mono); }
+  .phone-more button { min-height: 44px; cursor: pointer; }
+  .phone-more [popover] { position: fixed; inset: auto 0 0; width: 100%; max-height: 65dvh; margin: 0; padding: 16px; border: 0; border-top: 2px solid var(--ink); color: var(--ink); background: var(--paper); overflow: auto; }
+  .phone-more header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .phone-more h2 { margin: 0; font: 700 1.2rem var(--display); }
+  .phone-more ul { list-style: none; margin: 8px 0; padding: 0; }
+  .phone-more li { padding: 4px 0; border-top: 1px solid var(--muted); }
+  .phone-more li a { display: inline-flex; align-items: center; min-height: 44px; }
+  .phone-more .caption { display: block; }
+  .phone-still-tags { display: flex; position: absolute; bottom: 12px; left: 12px; right: 12px; gap: 4px; flex-wrap: wrap; }
+  .phone-still-tags a { padding: 4px 6px; text-transform: uppercase; text-decoration: none; }
+}

@@ -17,11 +17,12 @@ type Props = {
   description: string;
   frame?: { src: string; width: number; height: number };
   stills?: Still[];
+  phoneTags?: { href: string; text: string }[];
   frameAlt: string;
   dataHref: string;
   cannotDraw: string;
 };
-const { title, description, frame, stills, frameAlt, dataHref, cannotDraw } = Astro.props;
+const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw } = Astro.props;
 const routes = routesFor(Astro.url.pathname);
 // The site shows its frames stage at every width; the spike keeps its own table.
 const host = stills ? "frames" : "spike";
@@ -45,6 +46,9 @@ const host = stills ? "frames" : "spike";
       {stills ? (
         <figure class="frame frame-still" data-frame>
           <Stills stills={stills} alt={frameAlt} />
+          {phoneTags && <noscript><nav class="phone-still-tags" aria-label="Parts in view">
+            {phoneTags.map(tag => <a href={tag.href}>{tag.text}</a>)}
+          </nav></noscript>}
         </figure>
       ) : (
         <figure class="frame" data-frame>

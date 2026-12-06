@@ -6,6 +6,7 @@ import { loadRig, rigData } from "./content.ts";
 import type { Rig } from "./content.ts";
 import { site } from "./routes.ts";
 import { stillsFor, framesData } from "./site.ts";
+import { phoneCallouts } from "../scene/views/phone-callouts.ts";
 import { CABIN, CABIN_STEPS } from "./shots.ts";
 
 export type SiteType = "ground" | "level" | "landing" | "part" | "wire" | "manifest";
@@ -56,6 +57,11 @@ export async function sitePage(type: SiteType, slug = "") {
       title: type === "ground" ? rig.site.page.title : `${name} — The Rig`,
       description,
       stills: stillsFor(rig, address),
+      phoneTags: (type === "level" || type === "landing") ? phoneCallouts[slug]?.map(part => {
+        const callout = rig.places[slug].callouts.find(c => c.part === part);
+        if (!callout) throw Error(`Phone callout ${part} is missing from ${slug}`);
+        return { href: rig.partAddress(part), text: callout.label ?? rig.parts[part].name };
+      }) : undefined,
       frameAlt: type === "ground" ? "The Rig on the plain at dusk" : `The Rig at ${name}`,
       dataHref: data.href,
       cannotDraw: rig.site.states.cannot_draw.text,

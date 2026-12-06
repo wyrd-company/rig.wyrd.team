@@ -130,3 +130,20 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     rmSync(work, { recursive: true, force: true });
   }
 });
+
+test("script off: the five bench rack tags and the remaining parts are links", async ({ page }) => {
+  await rigPage(page, "/levels/workbench/");
+  const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
+  const racks = ["rack-plan-build-release", "rack-agents-search-comms", "rack-evidence-publishing", "rack-shell-data-infra", "rack-workspace-commands"];
+  expect(await tags.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(racks.map(r => `/parts/${r}/`));
+  const button = page.getByRole("button", { name: /more here/ });
+  const sheet = page.locator(`#${await button.getAttribute("aria-controls")}`);
+  await expect(sheet).toBeHidden();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet.getByRole("link").first()).toBeFocused();
+  await expect(sheet.getByRole("link", { name: "Beholder", exact: true })).toHaveAttribute("href", "/parts/beholder/");
+  await expect(sheet.locator('a[href="/parts/hoist-homebrew/"]')).toBeVisible();
+  await sheet.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/parts\/boat\/$/);
+});

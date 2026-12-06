@@ -45,6 +45,7 @@ export class Tour {
   readonly status: HTMLElement;
   private callouts: HTMLElement;
   private place: Place | null = null;
+  private moreHome: HTMLElement | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -92,6 +93,7 @@ export class Tour {
 
   /** Puts a place's words in place, in one step. */
   show(place: Place, article: Element) {
+    this.dockMore(null);
     this.place = place;
     if (slotOf(place) === "page") {
       this.read.replaceChildren(article);
@@ -140,6 +142,28 @@ export class Tour {
     return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
   }
 
+  // The reading page owns the links. Keep its native disclosure (and its focus)
+  // when the phone frame takes over, then return it when leaving that view.
+  private dockMore(home: HTMLElement | null) {
+    if (home === this.moreHome) return;
+    const previous = this.frame.querySelector<HTMLElement>("[data-phone-more]");
+    if (previous && this.moreHome) {
+      const hadFocus = previous.contains(document.activeElement);
+      previous.querySelector<HTMLElement>("[popover]")?.hidePopover();
+      this.moreHome.append(previous);
+      if (hadFocus) this.heading()?.focus({ preventScroll: true });
+    }
+    this.moreHome = home;
+    const control = home?.querySelector<HTMLElement>("[data-phone-more]");
+    if (!control) return;
+    const button = control.querySelector("button")!;
+    const sheet = control.querySelector<HTMLElement>("[popover]")!;
+    const expanded = () => button.setAttribute("aria-expanded", String(sheet.matches(":popover-open")));
+    sheet.ontoggle = expanded;
+    expanded();
+    this.frame.append(control);
+  }
+
   /** Lays the callouts and markers out from the stage's `where()`; none
    * without a stage, and none while the stage is unsettled. A tag keeps its
    * element across layouts, so focus on it survives a stage being replaced. */
@@ -147,6 +171,10 @@ export class Tour {
     const host = this.host();
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
+    const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
+    const home = phone && slug ? this.current()?.querySelector<HTMLElement>("[data-phone-callouts]") : null;
+    this.dockMore(home ?? null);
+    const primary = home?.dataset.phoneCallouts?.split(" ");
     const list = slug ? (this.data.places[slug]?.callouts ?? []) : [];
     if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(list.map((c) => c.part));
     let settled = true;
@@ -171,6 +199,7 @@ export class Tour {
     if (stage && settled && !failed) {
       const occupied: DOMRect[] = [];
       for (const c of list) {
+        if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
         const a = tag(`callout-${c.part}`, () => {
