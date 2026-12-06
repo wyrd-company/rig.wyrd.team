@@ -16,3 +16,14 @@ export const phoneCallouts: Readonly<Record<string, readonly string[] | undefine
     "lantern-epic-planning",
   ],
 };
+
+// Authored callouts recorded as outside a place's phone still. Only these
+// callouts are exempt from the phone visibility check; every other callout
+// (including bench callouts kept behind More, such as Boat and Beholder) must
+// still be seen in the place's phone shot.
+export const phoneOffFrameCallouts: Readonly<Record<string, readonly string[] | undefined>> = {
+  own: [
+    "lantern-task-ownership",
+    "lantern-epic-orchestration",
+  ],
+};

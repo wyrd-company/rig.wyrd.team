@@ -14,7 +14,7 @@ import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { site, LANDINGS } from "./routes.ts";
 import { CLOSE_VIEWS } from "./close-views.ts";
-import { phoneCallouts } from "../scene/views/phone-callouts.ts";
+import { phoneCallouts, phoneOffFrameCallouts } from "../scene/views/phone-callouts.ts";
 import type { Place } from "./routes.ts";
 
 export type { FrameSet };
@@ -293,9 +293,11 @@ export function unlistedStandins(
     .map(([address, r]) => ({ address, carrier: r.carrier! }));
 }
 
-/** The places' callouts that are not seen in the place's own shot. On phone,
- * a place with an explicit phone callout selection checks those tags (the rest
- * live behind its overflow control); desk checks every callout. */
+/** The places' callouts that are not seen in the place's own shot. Every
+ * callout must be seen in both sets except those explicitly recorded as
+ * outside a place's phone frame in `phoneOffFrameCallouts` (which must still
+ * be seen on desk). Every declared phone tag in `phoneCallouts` must also
+ * belong to the place's authored callouts. */
 export function calloutProblems(
   places: Record<string, { kind: string; callouts: { part: string }[] }>,
   set: FrameSet,
@@ -307,13 +309,14 @@ export function calloutProblems(
       : place.kind === "level" ? site.addressOf({ level: slug }) : site.addressOf({ landing: slug });
     const { shot } = shotFor(address, set, data);
     const primary = set === "phone" ? phoneCallouts[slug] : undefined;
+    const offFrame = set === "phone" ? phoneOffFrameCallouts[slug] : undefined;
     if (primary) {
       const listed = new Set(place.callouts.map((c) => c.part));
       for (const part of primary)
         if (!listed.has(part)) out.push(`${slug}: phone callout ${part} is not in callouts (${set})`);
     }
     for (const c of place.callouts) {
-      if (primary && !primary.includes(c.part)) continue;
+      if (offFrame?.includes(c.part)) continue;
       const s = standing(data.records[set][shot], c.part);
       if (s !== "seen") out.push(`${slug}: callout ${c.part} is ${s === "absent" ? "not in the record" : s} in ${shot} (${set})`);
     }

@@ -94,7 +94,7 @@ test("all destinations resolve, every callout is seen and each stand-in is liste
   }
 });
 
-test("calloutProblems checks selected phone callouts and all desk callouts", () => {
+test("calloutProblems exempts only explicit off-frame phone callouts and verifies phone tag membership", () => {
   const ownRec = (partsMap: Record<string, [number, number, 0 | 1]>): FrameRecord =>
     ({ key: "Own", set: "phone", file: "Own.webp", width: 780, height: 1688, bytes: 1, focal: [0.5, 0.5], parts: partsMap });
   const ownPlaces = {
@@ -133,13 +133,48 @@ test("calloutProblems checks selected phone callouts and all desk callouts", () 
       },
     },
   } as unknown as ShotData;
-  // On phone, off-frame lanterns behind Own's overflow control are allowed while primary ones must be seen.
+  // On phone, only Own's explicitly listed off-frame lanterns are exempt.
   expect(calloutProblems(ownPlaces, "phone", phoneFixture)).toEqual([]);
   // On desk, every callout must still be seen.
   expect(calloutProblems(ownPlaces, "desk", phoneFixture)).toEqual(["own: callout lantern-task-ownership is out in Own (desk)"]);
+  // A declared phone tag that is not among the place's authored callouts fails the check.
+  const missingDeclared = {
+    own: {
+      kind: "landing",
+      callouts: ownPlaces.own.callouts.filter((c) => c.part !== "lantern-epic-planning"),
+    },
+  };
+  expect(calloutProblems(missingDeclared, "phone", phoneFixture)).toEqual(["own: phone callout lantern-epic-planning is not in callouts (phone)"]);
   // If a primary phone callout becomes unseen, phone fails.
   phoneFixture.records.phone.Own!.parts["lantern-epic-planning"] = [1.2, 0.5, 0];
   expect(calloutProblems(ownPlaces, "phone", phoneFixture)).toEqual(["own: callout lantern-epic-planning is out in Own (phone)"]);
+});
+
+test("calloutProblems rejects covered Boat or Beholder in the Workbench phone record", () => {
+  const benchPhone = frames.records.phone.bench;
+  const withCovered = (part: "boat" | "beholder"): ShotData => ({
+    parts,
+    wires,
+    records: {
+      desk: frames.records.desk,
+      phone: {
+        ...frames.records.phone,
+        bench: {
+          ...benchPhone,
+          parts: {
+            ...benchPhone.parts,
+            [part]: [benchPhone.parts[part][0], benchPhone.parts[part][1], 0],
+          },
+        },
+      },
+    },
+  });
+  expect(calloutProblems({ workbench: places.workbench }, "phone", withCovered("boat"))).toEqual([
+    "workbench: callout boat is covered in bench (phone)",
+  ]);
+  expect(calloutProblems({ workbench: places.workbench }, "phone", withCovered("beholder"))).toEqual([
+    "workbench: callout beholder is covered in bench (phone)",
+  ]);
 });
 
 test("shotFor follows the design's rules on known cases", () => {
