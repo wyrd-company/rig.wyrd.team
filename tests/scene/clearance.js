@@ -84,8 +84,9 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
     solid = new Mesh(geometry, material);
     solid.matrixWorld.copy(mesh.matrixWorld);
   }
+  const hasVolume = solid.matrixWorld.determinant() !== 0;
   for (const hit of ray.intersectObject(solid, false)) {
-    const x = hit.distance - retreat, shell = shells[hit.faceIndex];
+    const x = hit.distance - retreat, shell = hasVolume ? shells[hit.faceIndex] : -1;
     if (shell >= 0 || !closedOnly) ranges.push([x, x]);
     if (shell < 0) continue;
     if (!events.has(shell)) events.set(shell, []);

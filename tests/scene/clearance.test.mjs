@@ -4,7 +4,7 @@ import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { BoxGeometry, CatmullRomCurve3, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BoxGeometry, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
@@ -303,7 +303,23 @@ test("a longitudinal gap in a scaled lathe leaves its painted wall unseated", ()
   }
 });
 
-test("the first painted part under each exchange fitting is visible in both stock views", async t => {
+// All four pins are deliberately just inside their paint. Allow 5 cm of
+// depth along the camera ray for the owning surface to cover a fitted pin.
+function visibleFitting(meshes, eye, end) {
+  const casting = socketCasting(meshes, end);
+  if (!casting) return false;
+  const ray = new Raycaster(eye, end.position.clone().sub(eye).normalize());
+  let first, nearest = Infinity;
+  for (const m of meshes) {
+    if (!ray.ray.intersectsBox(m.box)) continue;
+    const hit = ray.intersectObject(m.mesh, false)[0];
+    if (hit && hit.distance < nearest) { first = m.node; nearest = hit.distance; }
+  }
+  const depth = eye.distanceTo(end.position) - nearest;
+  return first === casting && depth >= -1e-8 && depth <= 0.05;
+}
+
+test("both exchange cameras see each fitting’s own casting within 5 cm of its pin", async t => {
   canvasFixture(t);
   const defs = await sceneDefinitions();
   const { model } = prepared(readSceneParts(), defs);
@@ -313,15 +329,16 @@ test("the first painted part under each exchange fitting is visible in both stoc
   for (const [set, view] of Object.entries(defs.views.get("wire-model-exchanges"))) {
     const eye = new Vector3(...view.eye);
     for (const wp of [request.at(-1), voice[0], record[1], record.at(-1)]) {
-      const target = endpoint(model, defs, wp).position;
-      const ray = new Raycaster(eye, target.clone().sub(eye).normalize());
-      let first, distance = Infinity;
-      for (const m of meshes) {
-        if (!ray.ray.intersectsBox(m.box)) continue;
-        const hit = ray.intersectObject(m.mesh, false)[0];
-        if (hit && hit.distance < distance) { first = m.owner.part.slug; distance = hit.distance; }
-      }
-      assert.equal(first, wp.at, set + " " + wp.at + "." + wp.fitting);
+      const end = endpoint(model, defs, wp);
+      const label = set + " " + wp.at + "." + wp.fitting;
+      assert.ok(visibleFitting(meshes, eye, end), label);
+      const cube = new Mesh(new BoxGeometry(0.3, 0.3, 0.3));
+      cube.position.copy(eye).sub(end.position).setLength(3).add(end.position);
+      const world = new Group();
+      world.add(cube);
+      world.updateMatrixWorld(true);
+      const blocker = obstacles({ world, motion: new Map([[cube, end.socket]]) });
+      assert.ok(!visibleFitting([...meshes, ...blocker], eye, end), label + " behind same-part paint");
     }
   }
 });
@@ -351,4 +368,46 @@ test("a socket in a capped turned profile cannot depart through a second painted
   const outside = { position: new Vector3(8.7, 3, 0) };
   assert.deepEqual(hits(seated, outside), ["turned housing"]);
   assert.deepEqual(hits(outside, seated), ["turned housing"]);
+});
+
+test("two-sided concave and convex sheets cannot seat a socket or certify a departure", () => {
+  for (const concave of [true, false]) {
+    const outline = [[-1.5, -0.5], [1.5, -0.5], [1.5, 0.5]];
+    if (concave) outline.push([0.6, 0.5], [0, -0.2], [-0.6, 0.5]);
+    outline.push([-1.5, 0.5]);
+    const geometry = new BoxGeometry();
+    const positions = [], indices = [];
+    for (const [k, z] of [-0.35, -0.45].entries()) {
+      const start = positions.length / 3;
+      positions.push(0, 0, z);
+      for (const [x, y] of outline) positions.push(x, 0, y);
+      for (let i = 0; i < outline.length; i++) {
+        const a = start + 1 + i, b = start + 1 + (i + 1) % outline.length;
+        indices.push(start, k ? b : a, k ? a : b);
+      }
+    }
+    geometry.clearGroups();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    const sheet = new Mesh(geometry), world = new Group(), owner = { part: { slug: "plate" } };
+    world.add(sheet);
+    world.updateMatrixWorld(true);
+    const meshes = obstacles({ world, motion: new Map([[sheet, owner]]) });
+    const pin = { socket: owner, position: new Vector3(-1.2, 0, 0) };
+    assert.equal(convexCasting(meshes[0].mesh), false);
+    assert.equal(socketCasting(meshes, pin), undefined);
+    // In the notched plate this line leaves paint and re-enters it. Two
+    // incident stays also hit a flat convex plate on arrival and departure.
+    for (const other of [new Vector3(3, 0, 0), new Vector3(-1.2, 1, 0)]) {
+      const outside = { position: other };
+      assert.deepEqual(intersections(meshes, pin, outside), ["plate"]);
+      assert.deepEqual(intersections(meshes, outside, pin), ["plate"]);
+    }
+  }
+});
+
+test("a named socket in open air has no departure allowance on its part", () => {
+  const { seated, hits } = socketFixture();
+  const pin = { socket: seated.socket, position: new Vector3(-2, 0, 0) };
+  assert.deepEqual(hits(pin, { position: new Vector3(2, 0, 0) }), ["socket housing"]);
 });

@@ -65,6 +65,25 @@ export function closedShells(geometry, weld = true) {
     for (const f of remaining) open.add(f);
   }
   const incomplete = new Set([...open].map(root));
+  // A two-sided sheet can have paired manifold edges and still enclose no
+  // volume. Sum signed tetrahedra relative to a vertex of each shell, so
+  // translation from the model origin does not affect the error bound.
+  const volumes = new Map();
+  const vertices = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i));
+  for (let face = 0; face < count; face++) {
+    const shell = root(face);
+    if (incomplete.has(shell)) continue;
+    const [a, b, c] = [0, 1, 2].map(j => vertices[index ? index.getX(3 * face + j) : 3 * face + j]);
+    if (!volumes.has(shell)) volumes.set(shell, { origin: a, sum: 0, magnitude: 0, faces: 0 });
+    const v = volumes.get(shell);
+    const u = a.clone().sub(v.origin), p = b.clone().sub(v.origin), q = c.clone().sub(v.origin);
+    v.sum += u.dot(p.clone().cross(q));
+    v.magnitude += u.length() * p.length() * q.length();
+    v.faces++;
+  }
+  for (const [shell, v] of volumes) {
+    if (Math.abs(v.sum) <= Number.EPSILON * (16 + v.faces) * v.magnitude) incomplete.add(shell);
+  }
   const shells = parent.map((_, i) => incomplete.has(root(i)) ? -1 : root(i));
   cached.set(geometry, shells);
   return shells;
@@ -160,7 +179,7 @@ const convexity = new WeakMap();
 // general connected-interval path, regardless of its generation parameters.
 export function convexCasting(mesh) {
   const g = mesh.geometry;
-  if (!weldable(mesh) || !["BoxGeometry", "CylinderGeometry"].includes(g.type)) return false;
+  if (!weldable(mesh) || mesh.matrixWorld.determinant() === 0 || !["BoxGeometry", "CylinderGeometry"].includes(g.type)) return false;
   if (convexity.has(g)) return convexity.get(g);
   const pos = g.attributes.position, ix = g.index;
   const vertices = Array.from({ length: pos.count }, (_, k) => new Vector3().fromBufferAttribute(pos, k));
