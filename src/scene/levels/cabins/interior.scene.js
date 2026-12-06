@@ -189,10 +189,11 @@ export default function install({ include, defineBody, placePart, definePlacemen
       const eyeHeight = crateHeights[i] / 2 + 0.245;
       for (const { which, dx, soffit } of ends) {
         const eye = new Group();
-        eye.position.set(dx, eyeHeight, 0.33);
-        bin.add(eye);
+        // Use the cradle coordinates for the paid-out length so the stowed ends coincide exactly.
+        eye.position.set(bin.position.x + dx, soffit, 0.33);
+        ctx.frame.add(eye);
         ctx.joint(which, eye);
-        ctx.onPose(() => { eye.position.y = Math.min(eyeHeight, soffit - bin.position.y); });
+        ctx.onPose(() => { eye.position.y = Math.min(soffit, bin.position.y + eyeHeight); });
       }
     } });
   }
