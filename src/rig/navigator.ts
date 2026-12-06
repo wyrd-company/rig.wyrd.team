@@ -14,6 +14,8 @@ export type Entry = {
   inside: boolean;
   /** How many steps deep this entry is within its address; 0 on arrival. */
   steps?: number;
+  /** The phone’s parts sheet at this same address. */
+  more?: boolean;
 };
 export type Outcome = "shown" | "overtaken" | "offline" | "loading";
 
@@ -75,6 +77,7 @@ export class Navigator {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     document.addEventListener("focusin", this.onFocus);
     window.addEventListener("pagehide", () => this.save());
+    this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
     this.tour.onSettled = () => this.settled();
   }
@@ -198,6 +201,19 @@ export class Navigator {
     return "loading";
   }
 
+  private changeMore(open: boolean) {
+    const entry = history.state;
+    if (!isEntry(entry) || Boolean(entry.more) === open) return;
+    if (!open) {
+      history.back();
+      return;
+    }
+    this.save();
+    history.pushState({ ...history.state, more: true }, "", location.href);
+    this.counts.pushes += 1;
+    this.tour.setMore(true);
+  }
+
   // --- Back and Forward ----------------------------------------------------
 
   private onPop = (e: PopStateEvent) => {
@@ -225,6 +241,7 @@ export class Navigator {
    * only once the picture has settled gets focus then; the heading has it
    * meanwhile. */
   private restore(entry: Entry) {
+    this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
     const target = entry.focus ? document.getElementById(entry.focus) : null;
     const heading = this.tour.heading();

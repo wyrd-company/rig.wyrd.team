@@ -143,11 +143,11 @@ const levelGroups = type === "manifest"
       {primary && moreParts.length > 0 && (
         <div data-phone-callouts={primary.join(" ")}>
           <div class="phone-more" data-phone-more>
-            <button type="button" popovertarget={moreId} aria-controls={moreId}>{moreParts.length} more here</button>
-            <section id={moreId} popover="auto" aria-labelledby={`${moreId}-heading`}>
+            <button type="button" id={`${moreId}-button`} commandfor={moreId} command="show-modal" aria-haspopup="dialog" aria-expanded="false" aria-controls={moreId}>{moreParts.length} more here</button>
+            <dialog id={moreId} aria-labelledby={`${moreId}-heading`}>
               <header>
                 <h2 id={`${moreId}-heading`}>Parts in view</h2>
-                <button type="button" popovertarget={moreId} popovertargetaction="hide">Close</button>
+                <button type="button" commandfor={moreId} command="close">Close</button>
               </header>
               <ul>
                 {moreParts.map((part, i) => {
@@ -155,7 +155,7 @@ const levelGroups = type === "manifest"
                   return <li><a id={`${scope}-more-${part}`} href={rig.partAddress(part)} autofocus={i === 0}>{callout?.label ?? parts[part].name}</a>{callout && <span class="caption">{callout.line}</span>}</li>;
                 })}
               </ul>
-            </section>
+            </dialog>
           </div>
         </div>
       )}

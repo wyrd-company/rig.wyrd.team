@@ -46,6 +46,8 @@ export class Tour {
   private callouts: HTMLElement;
   private place: Place | null = null;
   private moreHome: HTMLElement | null = null;
+  private moreOpen = false;
+  onMore: (open: boolean) => void = () => {};
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -93,6 +95,7 @@ export class Tour {
 
   /** Puts a place's words in place, in one step. */
   show(place: Place, article: Element) {
+    this.setMore(false);
     this.dockMore(null);
     this.place = place;
     if (slotOf(place) === "page") {
@@ -142,26 +145,46 @@ export class Tour {
     return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
   }
 
-  // The reading page owns the links. Keep its native disclosure (and its focus)
-  // when the phone frame takes over, then return it when leaving that view.
+  /** Restore the sheet alongside the place, including when arriving by Back. */
+  setMore(open: boolean) {
+    this.moreOpen = open;
+    const dialog = this.frame.querySelector<HTMLDialogElement>("[data-phone-more] dialog");
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+    document.getElementById(dialog.id + "-button")?.setAttribute("aria-expanded", String(open));
+  }
+
+  // The reading page owns the links and its declarative modal works without script.
+  // When the phone stage uses it, the navigator also tracks it in history.
   private dockMore(home: HTMLElement | null) {
     if (home === this.moreHome) return;
     const previous = this.frame.querySelector<HTMLElement>("[data-phone-more]");
     if (previous && this.moreHome) {
       const hadFocus = previous.contains(document.activeElement);
-      previous.querySelector<HTMLElement>("[popover]")?.hidePopover();
+      if (this.moreOpen) {
+        this.setMore(false);
+        this.onMore(false);
+      }
       this.moreHome.append(previous);
       if (hadFocus) this.heading()?.focus({ preventScroll: true });
     }
     this.moreHome = home;
     const control = home?.querySelector<HTMLElement>("[data-phone-more]");
     if (!control) return;
-    const button = control.querySelector("button")!;
-    const sheet = control.querySelector<HTMLElement>("[popover]")!;
-    const expanded = () => button.setAttribute("aria-expanded", String(sheet.matches(":popover-open")));
-    sheet.ontoggle = expanded;
-    expanded();
+    const dialog = control.querySelector("dialog")!;
+    control.onclick = event => {
+      const button = (event.target as Element).closest("button[command]");
+      if (!button) return;
+      event.preventDefault();
+      this.onMore(button.getAttribute("command") === "show-modal");
+    };
+    dialog.oncancel = event => {
+      event.preventDefault();
+      this.onMore(false);
+    };
     this.frame.append(control);
+    this.setMore(this.moreOpen);
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
