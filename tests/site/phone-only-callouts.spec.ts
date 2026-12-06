@@ -135,6 +135,44 @@ test("Back returns keyboard focus to Zellij inside the visible list", async ({ p
   expect(visible.bottomMargin).toBeGreaterThanOrEqual(0);
 });
 
+// Focus never rests on a control the layout has hidden, nor drops to the page.
+const focusShown = (page: import("@playwright/test").Page) => page.evaluate(() => {
+  const el = document.activeElement;
+  return !!el && el !== document.body && el.getClientRects().length > 0;
+});
+
+test("focus on More survives a rotation or resize that hides it", async ({ page }) => {
+  const more = page.getByRole("button", { name: /more here/ });
+  await page.goto(bench);
+  await ready(page);
+  await more.focus();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => focusShown(page)).toBe(true);
+  await page.setViewportSize({ width: 680, height: 390 });
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "reading");
+  await more.focus();
+  await expect(more).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => focusShown(page)).toBe(true);
+});
+
+test("Back across the phone width restores focus only to a control still shown", async ({ page }) => {
+  const more = page.getByRole("button", { name: /more here/ });
+  await page.goto(bench);
+  await ready(page);
+  await more.click();
+  await page.getByRole("dialog").getByRole("link", { name: "Boat", exact: true }).click();
+  await expect(page).toHaveURL(/\/parts\/boat\/$/);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/levels\/workbench\/$/);
+  await expect.poll(() => focusShown(page)).toBe(true);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/parts\/boat\/$/);
+  await page.goBack();
+  await expect.poll(() => focusShown(page)).toBe(true);
+});
+
 test("an offline link in More leaves its error and recovery link reachable", async ({ page }) => {
   await page.goto(bench);
   await ready(page);

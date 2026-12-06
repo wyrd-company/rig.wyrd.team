@@ -254,7 +254,9 @@ export class Navigator {
   private restore(entry: Entry) {
     this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
-    const target = entry.focus ? document.getElementById(entry.focus) : null;
+    const found = entry.focus ? document.getElementById(entry.focus) : null;
+    // A control this layout hides, or a link in a closed sheet, cannot take focus.
+    const target = found?.getClientRects().length ? found : null;
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
     if (target?.closest("dialog[open]")) target.scrollIntoView({ block: "nearest", inline: "nearest" });

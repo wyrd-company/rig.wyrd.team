@@ -46,6 +46,7 @@ export class Tour {
   private callouts: HTMLElement;
   private place: Place | null = null;
   private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
+  private moreHadFocus = false;
   onMore: (open: boolean) => void = () => {};
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
@@ -166,6 +167,12 @@ export class Tour {
     dialog.append(list);
     details.hidden = true;
     button.hidden = false;
+    // A layout that hides the focused invoker drops focus without moving it,
+    // so remember that it held focus until the reader moves on.
+    button.onfocus = () => { this.moreHadFocus = true; };
+    button.onblur = event => {
+      if (event.relatedTarget || button.getClientRects().length) this.moreHadFocus = false;
+    };
     button.onclick = () => {
       button.focus({ preventScroll: true });
       this.onMore(true);
@@ -197,10 +204,13 @@ export class Tour {
     if (!this.more) return;
     const { home, button, dialog } = this.more;
     const parent = phone ? this.frame : home;
-    if (button.parentElement !== parent) {
-      const focused = document.activeElement === button;
-      parent.append(button);
-      if (focused) (button.getClientRects().length ? button : this.heading())?.focus({ preventScroll: true });
+    const active = document.activeElement;
+    const focused = active === button || (this.moreHadFocus && (!active || active === document.body));
+    if (button.parentElement !== parent) parent.append(button);
+    if (focused && (document.activeElement !== button || !button.getClientRects().length)) {
+      const shown = button.getClientRects().length ? button : this.heading();
+      if (shown !== button) this.moreHadFocus = false;
+      shown?.focus({ preventScroll: true });
     }
     if (dialog.open && !button.getClientRects().length) {
       this.setMore(false);
