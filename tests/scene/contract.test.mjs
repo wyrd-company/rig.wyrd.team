@@ -293,7 +293,7 @@ test("check-rig binds the registered cables to the written steps and gap", async
     ["route.cables[0].reverse(); route.steps[0] = [1, 4]; route.steps[1] = [1, 1];", "telemetry/2 must follow the preceding step along the cables"],
     ["route.cabin = 1;", "telemetry must meet its cabin fitting loose-end at step 3"],
     ["route.cables[1].reverse();", "telemetry cable 2 continues past open end telemetry-loose-end"],
-    ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs an open cable end at telemetry-loose-end"],
+    ['route.cables[1].splice(-1, 1, { at: "telemetry-loose-end", fitting: "out" });', "telemetry needs exactly one open cable end at telemetry-loose-end"],
     ['route.cables[0][1].at = "missing-part";', "telemetry cable 1 names unknown part missing-part"],
     ['route.cables[0][0] = { ground: "otel-gateway" };', "telemetry cable 1 names unknown ground point otel-gateway"],
     ["return;", "Missing scene route: telemetry"],
@@ -302,6 +302,12 @@ test("check-rig binds the registered cables to the written steps and gap", async
     const failed = run();
     assert.equal(failed.status, 1, mutation);
     assert.ok(failed.stderr.split("\n").includes(message), failed.stderr);
+  }
+  for (const extra of ["caddy-door", "telemetry-loose-end"]) {
+    await change(`route.cables[0].push({ open: "${extra}", fitting: "in" });`);
+    const surplus = run("--strict");
+    assert.equal(surplus.status, 1, surplus.stdout);
+    assert.equal(surplus.stderr.trim(), "telemetry needs exactly one open cable end at telemetry-loose-end");
   }
   await change('route.cables[0][1].fitting = "missing-socket";');
   const pending = "Wire telemetry omitted; waiting for otel-gateway.missing-socket";

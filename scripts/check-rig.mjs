@@ -154,8 +154,8 @@ for (const [name, route] of defs.routes) {
       }
     }
   }
-  if (wire.gap ? !openEnds.includes(wire.gap.part) : openEnds.length)
-    problems.push(wire.gap ? `${name} needs an open cable end at ${wire.gap.part}` : `${name} has an open cable end without a written gap`);
+  if (wire.gap ? (openEnds.length !== 1 || openEnds[0] !== wire.gap.part) : openEnds.length)
+    problems.push(wire.gap ? `${name} needs exactly one open cable end at ${wire.gap.part}` : `${name} has an open cable end without a written gap`);
 }
 try {
   for (const [wire, missing] of inspectRoutes(defs, registered).pending)
