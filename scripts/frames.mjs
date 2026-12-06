@@ -9,7 +9,7 @@
 //   mv "$stage/merged.json" "$stage/index.json"
 //   node scripts/check-frames.mjs --frames "$stage" && node scripts/install-frames.mjs "$stage"
 //
-// For a draft, add --allow-unresolved to check-frames. The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
+// The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
 
 import { build } from "astro";
 import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
@@ -38,6 +38,7 @@ import { registry } from "../src/scene/registry.js";
 import { inspectRoutes } from "../src/scene/routes.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
 import { shotPose } from "../src/scene/shot-pose.js";
+import { refits } from "../src/scene/views/refit-focal.js";
 import { WIDTH } from "../src/rig/shots.ts";
 
 const candidateDirectory = ".astro/frames";
@@ -61,6 +62,8 @@ const partsList = readSceneParts();
 // Cables draws every ready route, even when the camera clips all its fittings.
 const { ready } = inspectRoutes(definitions, registry(partsList, definitions));
 const drawnWires = [...ready.keys()];
+// A rising sheet refits these stills around their named subjects, not the camera's focal point.
+const refit = refits(definitions, partsList);
 // Read the scene's inventory as soon as it exists. On the initial legs
 // slice the site still owns the table of close views.
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
@@ -213,7 +216,7 @@ try {
         height,
         file,
         bytes: webp.length,
-        focal,
+        focal: refit[set]?.[key]?.focal ?? focal,
         drawnWires,
         parts,
       };

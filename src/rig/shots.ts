@@ -149,7 +149,12 @@ export function partCandidates(slug: string, set: FrameSet, parts: Record<string
   const list: string[] = [];
   const add = (k: string | null | undefined) => k && !list.includes(k) && list.push(k);
   add(views[slug]);
-  for (const c of carriersOf(slug, parts)) add(views[c]);
+  const carriers = carriersOf(slug, parts);
+  for (const carrier of carriers) add(views[carrier]);
+  // The bank represents closed cabins. Their shared interior is drawn once,
+  // on the crane, and the opening exposes different fittings at each step.
+  if (carriers.includes("cabin"))
+    for (let step = CABIN_STEPS; step >= 1; step--) add(cabinShot(step));
   add(levelStop(parts[slug]?.level ?? ""));
   return list;
 }
@@ -285,25 +290,6 @@ export function unlistedStandins(
   return Object.entries(results)
     .filter(([address, r]) => !r.problem && r.carrier && listed?.[address] !== r.carrier)
     .map(([address, r]) => ({ address, carrier: r.carrier! }));
-}
-
-/** Whether a wire's shot records any of that wire's fittings by step. The
- * proof's records hold none; the renderer's will hold them all. */
-export function recordsFittings(record: FrameRecord | undefined, wire: string): boolean {
-  return Object.keys(record?.parts ?? {}).some((k) => stepOf(k)?.wire === wire);
-}
-
-/** Whether a draft build may leave an address unresolved. It must be on the
- * committed list, frames.unresolved.json. A wire's destination is held more
- * closely: the list excuses it only while the wire's shot records none of
- * its fittings, as with the proof's records. Once the shot records them, a
- * step that is covered or missing fails even a draft, so a fitting that
- * resolved cannot go bad behind an entry made before fittings existed. */
-export function draftAllows(address: string, set: FrameSet, data: ShotData, listed: Iterable<string>): boolean {
-  if (![...listed].includes(address)) return false;
-  const place = site.placeFromAddress(new URL(address, "https://rig.wyrd.team"));
-  if (place?.at !== "wire") return true;
-  return !recordsFittings(data.records[set][wireShot(place.wire)], place.wire);
 }
 
 /** The places' callouts that are not seen in the place's own shot. */

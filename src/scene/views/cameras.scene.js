@@ -1,5 +1,4 @@
-import { legDefs } from "../../proof/leg.js";
-import { places, landingNames } from "../../proof/places.js";
+import { places } from "../../proof/places.js";
 import { phoneCameras } from "../../proof/shots.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
 
@@ -30,24 +29,36 @@ export default function install({ defineView }) {
     defineView(name, { desk, phone });
   }
   stop("ground", phoneFromProof("ground", 83, [0.5, 0.46]));
-  // Level 01 has five feet on a 68 m circle. Look across them from the
-  // quarter in the phone storyboard; the level caption sits above the keel.
-  stop("legs", camera([-49, 24, -140], [0, 18, 0], 53, 86, [0.5, 0.46]));
-  stop("cabins", phoneFromProof("cabins", 24, [0.5, 0.45]));
-  // Look down between the rails; the rack tops read separately on a phone.
+  // Across the feet from the far quarter, both horizon lines have their near fittings in view.
+  stop("legs",
+    camera([-68.9, 118.1, -257], [0, 16, 0], 8, 79, [0.5, 0.46]),
+    camera([31.7, 12.4, -110.5], [0, 16, 0], 59, 70, [0.66, 0.42]));
+  stop("cabins",
+    camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 31, [0.5, 0.45]),
+    camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 48, [0.54, 0.45]));
   stop("bench",
-    camera([16, 53, -20], [-4, 36, 0], 44, 30, [0.5, 0.46]),
-    camera([20, 55, -26], [-4, 36, 0], 35, 32, [0.52, 0.46]));
-  stop("mast", phoneFromProof("mast", 19, [0.5, 0.44]), {
-    ...deskFromProof("mast"), target: [1, 50.3, 0], fov: 39,
-  });
-  // Approach each landing from the sun side, staying clear of Wyrwood.
-  for (const [i, name] of landingNames.entries()) {
-    const { target } = places[name];
-    const angle = ((5 + 20 * i) * Math.PI) / 180;
-    const eye = [2.2 + 24 * Math.cos(angle), target[1] + 4, 24 * Math.sin(angle)];
-    stop(name, camera(eye, target, 32, 7.2, [0.5, 0.44]));
-  }
+    camera([-10.28, 47.36, -12.74], [-5.5, 45.8, 1.8], 1, 45.5, [0.665, 0.45]),
+    camera([-9.6, 45.6, -9.8], [-2.5, 36.8, 0], 4, 58, [0.57, 0.332]));
+  stop("mast",
+    camera([47.5, 53, 33.3], [1, 50.3, 0], 38, 22, [0.5, 0.48]),
+    camera([20.8, 51.3, -54.5], [1, 50.3, 0], 38, 22, [0.5, 0.48]));
+
+  // Follow the ladder around the mast. Frame each rail by its width at the target.
+  stop("Frame",
+    camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 8.6, [0.5, 0.48]),
+    camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 10, [0.5, 0.48]));
+  stop("Own",
+    camera([-36.1, 41.9, -8.9], [0.34, 42.64, 1.54], 1, 7.7, [0.5, 0.48]),
+    camera([-36.2, 42, -8.9], [0.34, 42.64, 1.54], 1, 12.7, [0.645, 0.44]));
+  stop("Prove",
+    camera([9.9, 46.7, -7.6], [2.65, 47.64, -2.38], 2, 6.5, [0.5, 0.48]),
+    camera([3.6, 47.2, -6.7], [2.65, 47.64, -2.38], 2, 13.4, [0.5, 0.48]));
+  stop("Review",
+    camera([-10.7, 49.2, 42.1], [2.23, 53.64, 2.42], 2, 6.5, [0.5, 0.48]),
+    camera([9.3, 51.6, 7.6], [2.23, 53.64, 2.42], 2, 10, [0.5, 0.48]));
+  stop("Merge",
+    camera([3, 56, -26.1], [3.87, 61.64, -1.75], 2, 7.5, [0.5, 0.48]),
+    camera([9.3, 57.6, 14.9], [3.87, 61.64, -1.75], 2, 12.7, [0.5, 0.48]));
 
   // Hold the camera still through the five stages so the separation of
   // shell, modules and crates accounts for all the motion in the picture.
@@ -65,30 +76,34 @@ export default function install({ defineView }) {
   const landmarks = {
     xolotl: {
       desk: camera([26, 23, 24], head, 32, 12.6, [0.37, 0.46]),
-      phone: camera([26, 23, 24], head, 32, 15, [0.5, 0.44]),
+      phone: camera([34, 24, 16], head, 30, 11.3, [0.5, 0.44]),
     },
-    // Look across the trunk from deck height, with the mast clear of the crown.
-    wyrwood: close([30.4, 36, 38.4], [-5, 34, 3], 58, 26),
+    // The upright view reads the trunk from its side. The three-quarter desk view separates the crown from the mast.
+    wyrwood: {
+      desk: camera([2, 44, 32], [-6.5, 35.8, 3], 72, 16, [0.5, 0.56]),
+      phone: camera([-9.8, 52, 24], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
+    },
     "menagerie-crane": close([15, 45, -43], [-10, 39, -8], 43, 23),
     beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
     "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
     "seek-light": close([13, 39, 8], [3, 37, 6], 38, 6.5),
-    "toha-template": close([-13, 27, -10.5], [-13, 27.5, -6.7], 28, 4.6),
+    "toha-template": close([-10, 27.5, -14], [-13, 27.5, -6.7], 31, 6.4),
   };
   for (const [slug, view] of Object.entries(landmarks)) {
     defineView(CLOSE_VIEWS.desk[slug], view);
   }
 
-  // See the leg in profile from the neighbouring bay. Keep the height of
-  // the eye above the service pods; aim midway down to include the toes.
-  for (const { id, n, th, fr } of legDefs) {
-    const a = (th * Math.PI) / 180;
-    const x = Math.cos(a), z = Math.sin(a);
-    const target = [x * (15.6 + fr) / 2, 17, z * (9.4 + fr) / 2];
-    const eye = [target[0] + 41 * z - 7 * x, 36, target[2] - 41 * x - 7 * z];
-    defineView(CLOSE_VIEWS.desk["leg-" + n + "-" + id], close(eye, target, 44, 36));
-  }
+  // Approach from beside the thigh to show the faces of the housings and keep the foot in frame.
+  const thighs = {
+    "leg-01-infra": camera([0.4, 30.83, 12.26], [15.91, 23.92, 11.45], 70.28, 4, [0.566, 0.463]),
+    "leg-02-worker": camera([8.64, 35.24, -15.31], [15.91, 23.92, -11.45], 59.75, 4, [0.506, 0.578]),
+    "leg-03-postgres": camera([-18.96, 31.66, -5.22], [-7.81, 23.68, -15.27], 57.13, 4, [0.459, 0.385]),
+    "leg-04-menagerie": camera([-17, 32.24, 14.1], [-22.14, 24.26, 0], 62.65, 4, [0.438, 0.366]),
+    "leg-05-workstation": camera([6.06, 31.83, 9.33], [-7.76, 23.85, 15.2], 56.21, 4, [0.433, 0.371]),
+  };
+  for (const [slug, desk] of Object.entries(thighs))
+    defineView(CLOSE_VIEWS.desk[slug], { desk, phone: { ...desk, focal: [0.5, 0.43] } });
 
   // Both rails span 6.9 m. Keep the eye inside the neighbouring row.
   // Approach the commands rack from negative Z to clear the Wyrwood trunk.
@@ -108,13 +123,13 @@ export default function install({ defineView }) {
   // edge marker, so it need not shrink the physical fittings to a speck.
   const events = {
     desk: deskFromProof("events"),
-    phone: camera([6.6, 31.9, -25.4], [2, 28.8, -8.9], 124, 2, [0.56, 0.47]),
+    phone: camera([6.6, 31.9, -25.4], [2, 28.8, -8.9], 124, 2, [0.51, 0.47]),
   };
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
     credentials: {
-      desk: camera([32.3, 13, -58.6], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
-      phone: camera([24.1, 11.9, -49.8], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
+      desk: camera([20.5, 13, -67], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
+      phone: camera([7.56, 3.21, -58.65], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
     },
     events,
     // Face the cheek port and keep the near trunk ring clear of the hip.

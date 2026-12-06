@@ -1,3 +1,4 @@
+import { racks, overflow } from "./bench-parts.ts";
 // Script off: every Rig page carries its picture and its marks. A part's
 // page marks the part (or the carrier it is shown by); a wire's page marks
 // each step at its fitting, numbered, whichever step the address names; the new
@@ -45,8 +46,8 @@ test("script off: a part's page marks its part at the recorded position", async 
 });
 
 test("script off: a part shown by its carrier marks the carrier", async ({ page }) => {
-  await rigPage(page, "/parts/gh-poi/");
-  await expect(page.locator('.marks[data-set="phone"] [data-mark="gh"]')).toBeVisible();
+  await rigPage(page, "/parts/menagerie-pod/");
+  await expect(page.locator('.marks[data-set="phone"] [data-mark="leg-05-workstation"]')).toBeVisible();
 });
 
 test("script off: a wire's page marks each step its record holds, by step, numbered", async ({ page, request }) => {
@@ -116,7 +117,7 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     item.record = `wire-events.phone.780.${hash}.json`;
     writeFileSync(join(frames, item.record), json);
     writeFileSync(join(frames, "index.json"), JSON.stringify(catalog));
-    execFileSync("node", ["scripts/build.mjs", "--allow-unresolved", "--frames", frames, "--out", dist]);
+    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
     await page.goto("/wires/events/");
@@ -129,4 +130,29 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+test("script off: the five bench rack tags and the remaining parts are links", async ({ page }) => {
+  // Drop invoker commands before parsing, even on a browser that implements them.
+  await page.route("**/levels/workbench/", async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/\scommand(?:for)?="[^"]*"/gi, "");
+    await route.fulfill({ response, body });
+  });
+  await rigPage(page, "/levels/workbench/");
+  const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
+  expect(await tags.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(racks.map(r => `/parts/${r}/`));
+  const disclosure = page.locator("[data-phone-callouts]");
+  const control = disclosure.locator(":is(summary, button[aria-controls]):visible");
+  await expect(control).toHaveText(`${overflow.length} more here`);
+  const links = disclosure.getByRole("link");
+  await expect(links).toHaveCount(0);
+  await control.press("Enter");
+  await expect(links.first()).toBeVisible();
+  expect(await links.evaluateAll(els => els.map(el => el.getAttribute("href")).sort())).toEqual(overflow);
+  await expect(disclosure.getByRole("link", { name: "Beholder", exact: true })).toHaveAttribute("href", "/parts/beholder/");
+  await page.keyboard.press("Tab");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/parts\/boat\/$/);
 });

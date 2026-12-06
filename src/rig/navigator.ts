@@ -14,6 +14,8 @@ export type Entry = {
   inside: boolean;
   /** How many steps deep this entry is within its address; 0 on arrival. */
   steps?: number;
+  /** The phone’s parts sheet at this same address. */
+  more?: boolean;
 };
 export type Outcome = "shown" | "overtaken" | "offline" | "loading";
 
@@ -75,6 +77,7 @@ export class Navigator {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     document.addEventListener("focusin", this.onFocus);
     window.addEventListener("pagehide", () => this.save());
+    this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
     this.tour.onSettled = () => this.settled();
   }
@@ -198,6 +201,30 @@ export class Navigator {
     return "loading";
   }
 
+  private changeMore(open: boolean) {
+    const entry = history.state;
+    if (!isEntry(entry)) return;
+    if (!open) {
+      if (entry.more) history.back();
+      return;
+    }
+    // Forward can revisit an open-sheet entry at desk width, where it has
+    // no visible invoker. After rotating back, reuse that same entry.
+    if (entry.more) {
+      this.tour.setMore(true);
+      return;
+    }
+    this.save();
+    const previous = history.state;
+    if (!this.tour.setMore(true)) return;
+    // Opening a modal focuses its first link synchronously. Keep that focus
+    // on the new entry and the invoker on the entry that Back will restore.
+    const sheet = { ...history.state, more: true };
+    history.replaceState(previous, "", location.href);
+    history.pushState(sheet, "", location.href);
+    this.counts.pushes += 1;
+  }
+
   // --- Back and Forward ----------------------------------------------------
 
   private onPop = (e: PopStateEvent) => {
@@ -225,10 +252,14 @@ export class Navigator {
    * only once the picture has settled gets focus then; the heading has it
    * meanwhile. */
   private restore(entry: Entry) {
+    this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
-    const target = entry.focus ? document.getElementById(entry.focus) : null;
+    const found = entry.focus ? document.getElementById(entry.focus) : null;
+    // A control this layout hides, or a link in a closed sheet, cannot take focus.
+    const target = found?.getClientRects().length ? found : null;
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
+    if (target?.closest("dialog[open]")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
       ? { id: entry.focus, from: heading }
       : null;

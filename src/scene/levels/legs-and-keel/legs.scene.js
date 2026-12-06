@@ -99,7 +99,7 @@ export default function install({
     );
   });
   defineBody("feet", {
-    anchor: new Vector3(0, 0.55, 0),
+    anchor: new Vector3(1.85, 0.95, 0.4),
     fittings: {
       in: new Vector3(-2, 1, 0),
       out: new Vector3(2, 1, 0),

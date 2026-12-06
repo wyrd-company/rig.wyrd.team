@@ -45,7 +45,7 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
 test("requested proof and spike routes build before the deployment check rejects them", () => {
   test.setTimeout(120_000);
   const out = join(root, "node_modules/.rigsite/dist-with-spike");
-  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--with", "proof,spike", "--out", out], { encoding: "utf8" });
+  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--with", "proof,spike", "--out", out], { encoding: "utf8" });
   expect(run.status).toBe(1);
   expect(run.stderr).toMatch(/dist holds \d+ files under \/spike\/, the spike's/);
   expect(run.stderr).toMatch(/dist holds \d+ files under \/proof\/, the proof's/);

@@ -77,7 +77,7 @@ test.beforeAll(() => {
   writeFileSync(SKILLS, listWith(["skills"]));
   writeFileSync(UNLISTED, yaml.dump(Object.fromEntries(Object.entries(yaml.load(listWith([])) as Record<string, unknown>).filter(([slug]) => slug !== "workflows"))));
   for (const [links, out] of [[NONE, distNone], [SKILLS, distSkills], [UNLISTED, distUnlisted]]) {
-    const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--links", links, "--out", out], { encoding: "utf8" });
+    const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--links", links, "--out", out], { encoding: "utf8" });
     expect(run.status, run.stderr.slice(-2000)).toBe(0);
   }
 });

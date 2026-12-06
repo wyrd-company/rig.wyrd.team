@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "astro dev",
     "build": "node scripts/build.mjs",
-    "build:draft": "node scripts/build.mjs --allow-unresolved",
     "build:deploy": "node scripts/build.mjs --deploy",
     "frames:fetch": "node scripts/frames-fetch.mjs",
     "check": "node scripts/check-rig.mjs && node scripts/check-frames.mjs && node scripts/check-dist.mjs",

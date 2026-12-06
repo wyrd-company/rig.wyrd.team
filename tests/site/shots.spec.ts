@@ -7,11 +7,14 @@ import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel, draftAllows } from "../../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel } from "../../src/rig/shots.ts";
 import type { ShotData } from "../../src/rig/shots.ts";
 import { loadFrames } from "../../src/rig/frames-store.ts";
 import { markersIn } from "../../src/rig/site.ts";
-import type { FrameRecord } from "../../src/rig/frame-fit.ts";
+import { fit, type FrameRecord } from "../../src/rig/frame-fit.ts";
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { readSceneParts } from "../../src/scene/parts.node.js";
+import { refits } from "../../src/scene/views/refit-focal.js";
 
 const root = process.cwd();
 const read = (p: string) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8")) as Record<string, any>;
@@ -50,18 +53,44 @@ test("shotFor runs over every address and step in both sets", () => {
   writeFileSync(join(root, "tests/results/shots-summary.json"), JSON.stringify(summary, null, 2) + "\n");
 });
 
-test("nothing is unresolved, unseen or shown by a carrier that the committed lists do not hold", () => {
-  // A picture existing for an address is not the test. While the scene is
-  // incomplete, frames.unresolved.json lists what may not resolve, and
-  // frames.standins.json what a carrier stands in for; anything new fails.
-  const known = JSON.parse(readFileSync(join(root, "frames.unresolved.json"), "utf8"));
+test("the phone bench refits around the middle of the five racks when a sheet rises", async () => {
+  // Project the racks through the bench camera now, so a camera or rack change
+  // fails here until the frames are rendered again.
+  const definitions = await sceneDefinitions();
+  const { bounds, focal } = refits(definitions, readSceneParts()).phone.bench;
+  const record = frames.records.phone.bench;
+  expect(record.focal).toEqual(focal);
+  const racks = {
+    left: bounds.left * record.width, right: bounds.right * record.width,
+    top: bounds.top * record.height, bottom: bounds.bottom * record.height,
+  };
+  const centreX = (racks.left + racks.right) / 2;
+  const centreY = (racks.top + racks.bottom) / 2;
+  expect(Math.abs(record.focal[0] * record.width - centreX)).toBeLessThan(1);
+  expect(Math.abs(record.focal[1] * record.height - centreY)).toBeLessThan(1);
+
+  for (const covered of [1 / 3, 1 / 2, 0.65]) {
+    const placed = fit(record, {
+      width: record.width,
+      height: record.height,
+      clear: { left: 0, right: 0, top: 0, bottom: record.height * covered },
+    });
+    const top = placed.y + racks.top;
+    const bottom = placed.y + racks.bottom;
+    expect(top).toBeGreaterThanOrEqual(placed.top);
+    expect(bottom).toBeLessThanOrEqual(placed.bottom);
+    expect(Math.abs((top + bottom) / 2 - (placed.top + placed.bottom) / 2)).toBeLessThan(1);
+  }
+});
+
+test("all destinations resolve, every callout is seen and each stand-in is listed", () => {
   const standins = JSON.parse(readFileSync(join(root, "frames.standins.json"), "utf8"));
   for (const set of ["phone", "desk"] as const) {
     const results = Object.fromEntries([...addresses, ...steps].map((a) => [a, shotFor(a, set, data)]));
     const unresolved = Object.keys(results).filter((a) => results[a].problem);
-    expect(unresolved.filter((a) => !draftAllows(a, set, data, known[set].addresses)), `unresolved and not excused (${set})`).toEqual([]);
+    expect(unresolved, `unresolved destinations (${set})`).toEqual([]);
     expect(unlistedStandins(results, standins[set]), `stand-ins not on the list (${set})`).toEqual([]);
-    expect(calloutProblems(places, set, data).filter((c) => !known[set].callouts.includes(c)), `callouts newly unseen (${set})`).toEqual([]);
+    expect(calloutProblems(places, set, data), `unseen callouts (${set})`).toEqual([]);
   }
 });
 
@@ -81,9 +110,9 @@ test("shotFor follows the design's rules on known cases", () => {
   expect(phone("/wires/telemetry/")).toMatchObject({ shot: "wire-telemetry", marks: ["telemetry/1", "telemetry/2", "telemetry/3"], filled: null });
   // A tool on a phone: no rack view, so its level's stop.
   expect(phone("/parts/gh/")).toMatchObject({ shot: "bench", marks: ["gh"], problem: null });
-  // One extension is visible, while the rack hides another behind its carrier.
+  // An extension resolves on the rack. A pod hidden on the far leg uses its host.
   expect(phone("/parts/gh-download/")).toMatchObject({ shot: "bench", marks: ["gh-download"] });
-  expect(phone("/parts/gh-poi/")).toMatchObject({ shot: "bench", marks: ["gh"], carrier: "gh" });
+  expect(phone("/parts/menagerie-pod/")).toMatchObject({ shot: "legs", marks: ["leg-05-workstation"], carrier: "leg-05-workstation", problem: null });
   // A desk has a rack's close view; a phone does not.
   expect(desk("/parts/gh/").shot).toBe("rack");
   // A light: from the view of the part its line reaches, marked there, then the light.
@@ -126,6 +155,16 @@ const wireRecord = (parts: Record<string, [number, number, 0 | 1]>): FrameRecord
 const wireFixture = (parts: Record<string, [number, number, 0 | 1]>) =>
   ({ parts, wires: { events: wires.events }, records: { phone: { "wire-events": wireRecord(parts) }, desk: {} } }) as unknown as ShotData;
 
+test("a cabin fitting must be visible in an opened step or in its level view", () => {
+  const hidden = wireRecord({ "key-operator": [0.4, 0.5, 0] });
+  const open = { ...hidden, parts: { "key-operator": [0.4, 0.5, 1] as [number, number, 1] } };
+  const phone = Object.fromEntries(["cabins", ...Array.from({ length: 5 }, (_, i) => `cabin-step-${i + 1}`)].map(key => [key, hidden]));
+  const fixture = { parts, wires, records: { desk: {}, phone } };
+  expect(shotFor("/parts/key-operator/", "phone", fixture).problem?.reason).toBe("not-seen");
+  phone["cabin-step-3"] = open;
+  expect(shotFor("/parts/key-operator/", "phone", fixture)).toMatchObject({ shot: "cabin-step-3", marks: ["key-operator"], carrier: null, problem: null });
+});
+
 test("a wire's marks are its steps, read from the record's entry for each step", () => {
   const withFittings = wireFixture({ ...bodies, ...fittings });
   // Every step resolves at its fitting, the one that is out included.
@@ -144,24 +183,15 @@ test("a wire's marks are its steps, read from the record's entry for each step",
   });
 });
 
-test("the draft list excuses a wire only until its shot records fittings: a covered or missing one then fails", () => {
-  const listed = ["/wires/events/", "/wires/events/#step-2", "/parts/xolotl/"];
+test("wire addresses and step links fail with absent, missing or covered fittings", () => {
   const covered = { ...bodies, ...fittings, "events/4": [0.6, 0.55, 0] as [number, number, 0 | 1] };
   const { "events/5": _, ...missing } = { ...bodies, ...fittings };
-  for (const address of ["/wires/events/", "/wires/events/#step-2"]) {
-    // The proof's records: no fittings yet, so the listed entry excuses it.
-    expect(draftAllows(address, "phone", { ...wireFixture(bodies), parts }, listed), address).toBe(true);
-    // Fittings recorded, one covered or one missing: the entry no longer does.
-    const c = { ...wireFixture(covered), parts };
-    expect(shotFor(address, "phone", c).problem?.reason).toBe("mark-covered");
-    expect(draftAllows(address, "phone", c, listed), address).toBe(false);
-    const m = { ...wireFixture(missing), parts };
-    expect(shotFor(address, "phone", m).problem?.reason).toBe("mark-not-in-record");
-    expect(draftAllows(address, "phone", m, listed), address).toBe(false);
+  for (const address of ["/wires/events/", "/wires/events/#step-2", "/wires/events/#step-3"]) {
+    expect(shotFor(address, "phone", { ...wireFixture(bodies), parts }).problem?.reason).toBe("mark-not-in-record");
+    expect(shotFor(address, "phone", { ...wireFixture(covered), parts }).problem?.reason).toBe("mark-covered");
+    expect(shotFor(address, "phone", { ...wireFixture(missing), parts }).problem?.reason).toBe("mark-not-in-record");
   }
-  // An address not on the list is never excused; one that is not a wire's is, while listed.
-  expect(draftAllows("/wires/events/#step-3", "phone", { ...wireFixture(bodies), parts }, listed)).toBe(false);
-  expect(draftAllows("/parts/xolotl/", "phone", { ...wireFixture(bodies), parts }, listed)).toBe(true);
+  expect(shotFor("/parts/xolotl/", "phone", { ...wireFixture(bodies), parts }).problem?.reason).toBe("no-picture");
 });
 
 test("a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out", () => {
