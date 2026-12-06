@@ -2,30 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { maxTurn, visibleTurns, wireFolds } from "./wire-turns.js";
-import { maxModelBends, modelCrossings } from "./model-runs.js";
+import { maxTurn, visibleTurns, wireFolds, worldShape } from "./wire-turns.js";
+import { excessiveBends, wireCrossings } from "./wire-crossings.js";
 
-test("each Model Exchanges run has at most four bends, including numbered fittings", async () => {
+test("Model Exchanges keeps separate inlet and outlet fittings and every route stays within the bend budget", async () => {
   const { cables } = (await sceneDefinitions()).routes.get("model-exchanges");
   assert.equal(cables.length, 3);
   assert.deepEqual(cables[0].at(-1), { at: "xolotl", fitting: "in" });
   assert.deepEqual(cables[2][0], cables[0].at(-1));
   assert.deepEqual(cables[1][0], { at: "xolotl", fitting: "out" });
-  for (const [i, run] of cables.entries())
-    assert.ok(run.length - 2 <= maxModelBends, `run ${i + 1} has ${run.length - 2} bends`);
+  for (const [name, route] of (await sceneDefinitions()).routes)
+    assert.deepEqual(excessiveBends(route), [], name);
 });
 
 test("a Model Exchanges run cannot cross itself, double back or cross the other run", () => {
   const path = (...xy) => xy.map(([x, y, z = 0]) => new Vector3(x, y, z));
-  assert.deepEqual(modelCrossings([path([0, 0], [1, 1], [0, 1], [1, 0])]),
+  assert.deepEqual(wireCrossings([path([0, 0], [1, 1], [0, 1], [1, 0])]),
     ["run 1 segment 3 crosses run 1 segment 1"]);
-  assert.deepEqual(modelCrossings([path([0, 0], [2, 0], [1, 0])]),
+  assert.deepEqual(wireCrossings([path([0, 0], [2, 0], [1, 0])]),
     ["run 1 segment 2 doubles back on run 1 segment 1"]);
   const stay = path([0, 0], [2, 0]);
-  assert.deepEqual(modelCrossings([stay, path([1, -1], [1, 1])]),
+  assert.deepEqual(wireCrossings([stay, path([1, -1], [1, 1])]),
     ["run 2 segment 1 crosses run 1 segment 1"]);
-  assert.deepEqual(modelCrossings([stay, path([1, -1, 1], [1, 1, 1])]), []);
-  assert.deepEqual(modelCrossings([stay, path([3, -1], [3, 1])]), []);
+  assert.deepEqual(wireCrossings([stay, path([1, -1, 1], [1, 1, 1])]), []);
+  assert.deepEqual(wireCrossings([stay, path([3, -1], [3, 1])]), []);
 });
 
 test("a projected hairpin fails from either direction and a right-angle trunk guide passes", () => {
@@ -60,4 +60,31 @@ test("the reviewed drum spur and muzzle hairpin fail in their original pictures"
     const failures = wireFolds(name, [points.map(p => new Vector3(...p))], views);
     assert.ok(failures.includes(name + " desk cable 1 waypoint 2 turns " + angle + " degrees"), failures.join("\n"));
   }
+});
+
+test("a newly registered cable is checked across its numbered fitting in world and stock views", () => {
+  const radians = 151 * Math.PI / 180;
+  const run = [new Vector3(-1, 0, 0), new Vector3(), new Vector3(Math.cos(radians), Math.sin(radians), 0)];
+  const route = { cables: [run.map((_, i) => ({ at: "pin" + i, fitting: "out" }))], steps: [[1, 1], [1, 2], [1, 3]] };
+  const view = { eye: [0, 0, 10], target: [0, 0, 0], focal: [0.5, 0.5], width: 4, fov: 40 };
+  for (const name of ["ingress", "another-wire"]) {
+    const views = new Map([["wire-" + name, { desk: view, phone: view }]]);
+    const issues = [...worldShape(name, [run], route.cables), ...wireFolds(name, [run], views, route.cables)];
+    for (const where of ["world", "desk", "phone"])
+      assert.ok(issues.includes(name + " " + where + " cable 1 waypoint 2 turns 151.0 degrees"));
+  }
+  const points = [new Vector3(-1, -1, 0), new Vector3(1, 1, 0), new Vector3(-1, 1, -1), new Vector3(1, -1, -1)];
+  const views = new Map([["wire-ingress", { desk: view, phone: view }]]);
+  assert.deepEqual(worldShape("ingress", [points], []), []);
+  for (const set of ["desk", "phone"])
+    assert.ok(wireFolds("ingress", [points], views).includes("ingress " + set + " run 1 segment 3 crosses run 1 segment 1"));
+});
+
+test("four bends are allowed between numbered fittings and on unnumbered ends", () => {
+  const route = { cables: [Array(11).fill({})], steps: [[1, 6]] };
+  assert.deepEqual(excessiveBends(route), []);
+  route.cables[0].push({});
+  assert.deepEqual(excessiveBends(route), ["cable 1 waypoints 6–12 have 5 bends"]);
+  route.steps = [[1, 7]];
+  assert.deepEqual(excessiveBends(route), ["cable 1 waypoints 1–7 have 5 bends"]);
 });

@@ -2,8 +2,33 @@ import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 
 // Three.js splits vertices at material, UV and normal seams. Reconnect the
 // triangles into individual shells before counting a ray's entries and exits.
-const cached = new WeakMap();
-export function closedShells(geometry) {
+// Authored seams duplicate vertices. sin(2π) introduces double-precision
+// residue even in Float32 attributes. Allow only this arithmetic residue,
+// with the resulting world displacement independently capped at one nm.
+const resolutions = new WeakMap();
+function resolution(geometry) {
+  if (!resolutions.has(geometry)) {
+    geometry.computeBoundingBox();
+    const size = geometry.boundingBox.getSize(new Vector3());
+    resolutions.set(geometry, size.multiplyScalar(32 * Number.EPSILON));
+  }
+  return resolutions.get(geometry);
+}
+
+export function weldable(mesh) {
+  return resolution(mesh.geometry).length() * Math.sqrt(3) * mesh.matrixWorld.getMaxScaleOnAxis() <= 1e-9;
+}
+
+function vertexKeys(geometry, weld) {
+  const pos = geometry.attributes.position;
+  const unit = weld ? resolution(geometry).toArray() : [0, 0, 0];
+  return Array.from({ length: pos.count }, (_, i) =>
+    [pos.getX(i), pos.getY(i), pos.getZ(i)].map((x, axis) => unit[axis] ? Math.round(x / unit[axis]) : x).join(","));
+}
+
+const welded = new WeakMap(), exact = new WeakMap();
+export function closedShells(geometry, weld = true) {
+  const cached = weld ? welded : exact;
   if (cached.has(geometry)) return cached.get(geometry);
   const { position } = geometry.attributes, index = geometry.index;
   const count = (index?.count ?? position.count) / 3;
@@ -12,8 +37,7 @@ export function closedShells(geometry) {
     while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
     return i;
   }
-  const corners = Array.from({ length: position.count }, (_, i) =>
-    [position.getX(i), position.getY(i), position.getZ(i)].map(x => Math.round(x * 1e6)).join(","));
+  const corners = vertexKeys(geometry, weld);
   const edges = new Map(), open = new Set();
   for (let face = 0; face < count; face++) {
     const ids = [0, 1, 2].map(j => corners[index ? index.getX(face * 3 + j) : face * 3 + j]);
@@ -52,7 +76,8 @@ export function closedShells(geometry) {
 // triangle, broken seam or extra opening leaves the surface unseated.
 const capped = new WeakMap();
 export const containmentCaps = new WeakMap();
-export function containmentGeometry(geometry) {
+export function containmentGeometry(geometry, weld = true) {
+  if (!weld) return geometry;
   if (capped.has(geometry)) return capped.get(geometry);
   const result = withCaps(geometry);
   capped.set(geometry, result);
@@ -72,7 +97,16 @@ function withCaps(geometry) {
   if (!geometry.index || !closedShells(geometry).includes(-1)) return geometry;
   const xyz = Array.from(pos.array), indices = Array.from(geometry.index.array);
   const verts = Array.from({ length: pos.count }, (_, j) => new Vector3().fromBufferAttribute(pos, j));
-  const keys = verts.map(v => v.toArray().map(x => Math.round(x * 1e6)).join(","));
+  const keys = vertexKeys(geometry, true);
+  // A whole radial row must close, including the longitudinal seam at
+  // intermediate rings. Checking just the rims misses a slit in the wall.
+  const seam = geometry.type === "LatheGeometry"
+    ? p.points.map((_, i) => [i, p.segments * p.points.length + i])
+    : Array.from({ length: p.tubularSegments + 1 }, (_, i) => {
+      const first = i * (p.radialSegments + 1);
+      return [first, first + p.radialSegments];
+    });
+  if (seam.some(([a, b]) => keys[a] !== keys[b])) return geometry;
   const edges = new Map();
   function key(a, b) { return keys[a] + "/" + keys[b]; }
   for (let j = 0; j < indices.length; j += 3) {
@@ -89,13 +123,15 @@ function withCaps(geometry) {
     if (rim.every(j => keys[j] === keys[rim[0]])) continue; // a turned tip on the axis
     const center = rim.reduce((v, j) => v.add(verts[j]), new Vector3()).divideScalar(rim.length);
     const radius = verts[rim[0]].distanceTo(center), normal = new Vector3();
+    // Float32 positions were stored before subtracting the radial centre.
+    const planeError = 8 * 2 ** -23 * (center.length() + radius);
     let winding;
     for (let k = 0; k < rim.length; k++) {
       const a = rim[k], b = rim[(k + 1) % rim.length];
       const n = verts[a].clone().sub(center).cross(verts[b].clone().sub(center));
       if (!n.lengthSq()) return geometry;
       if (!k) normal.copy(n).normalize();
-      if (n.dot(normal) <= 0 || Math.abs(verts[a].clone().sub(center).dot(normal)) > 1e-5 * Math.max(1, radius)) return geometry;
+      if (n.dot(normal) <= 0 || Math.abs(verts[a].clone().sub(center).dot(normal)) > planeError) return geometry;
       const forward = (edges.get(key(a, b)) ?? 0) - (edges.get(key(b, a)) ?? 0);
       if (Math.abs(forward) !== 1 || (k && forward !== winding)) return geometry;
       winding = forward;
@@ -114,6 +150,36 @@ function withCaps(geometry) {
   const caps = new BufferGeometry();
   caps.setAttribute("position", solid.attributes.position);
   caps.setIndex(indices.slice(geometry.index.count));
-  containmentCaps.set(geometry, caps);
+  containmentCaps.set(solid, caps);
   return solid;
+}
+
+const convexity = new WeakMap();
+// For a closed convex shell every triangle supports all the other vertices
+// on one side of its plane. A dented or disconnected casting takes the
+// general connected-interval path, regardless of its generation parameters.
+export function convexCasting(mesh) {
+  const g = mesh.geometry;
+  if (!weldable(mesh) || !["BoxGeometry", "CylinderGeometry"].includes(g.type)) return false;
+  if (convexity.has(g)) return convexity.get(g);
+  const pos = g.attributes.position, ix = g.index;
+  const vertices = Array.from({ length: pos.count }, (_, k) => new Vector3().fromBufferAttribute(pos, k));
+  const shells = closedShells(g);
+  let shell, convex = true;
+  for (let i = 0; convex && i < shells.length; i++) {
+    const [a, b, c] = [0, 1, 2].map(k => vertices[ix ? ix.getX(3 * i + k) : 3 * i + k]);
+    const normal = b.clone().sub(a).cross(c.clone().sub(a));
+    if (!normal.lengthSq()) continue;
+    shell ??= shells[i];
+    if (shell < 0 || shell !== shells[i]) { convex = false; break; }
+    let side = 0;
+    for (const v of vertices) {
+      if (v.equals(a) || v.equals(b) || v.equals(c)) continue;
+      const sign = Math.sign(normal.dot(v.clone().sub(a)));
+      if (side && sign && side !== sign) { convex = false; break; }
+      if (sign) side = sign;
+    }
+  }
+  convexity.set(g, convex && shell !== undefined);
+  return convexity.get(g);
 }

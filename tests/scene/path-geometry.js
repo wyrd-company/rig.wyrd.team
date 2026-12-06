@@ -4,7 +4,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
-import { containmentGeometry } from "./closed-shells.js";
+import { containmentGeometry, weldable } from "./closed-shells.js";
 import { nearBoundary, spanProfile } from "./clearance-distance.js";
 
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
@@ -205,7 +205,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         if (m.group === p.group) return true;
         const reach = (m.speed(t) + p.speed(t)) * halfWidth + 0.00001;
         return m.update().box.distanceToPoint(p.update().position) > reach ||
-          !nearBoundary(m.mesh, containmentGeometry(m.mesh.geometry), p.position, reach);
+          !nearBoundary(m.mesh, containmentGeometry(m.mesh.geometry, weldable(m.mesh)), p.position, reach);
       }) ? seat : undefined;
     };
     p.seatChanges = !invariant;

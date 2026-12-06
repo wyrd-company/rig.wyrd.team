@@ -2,10 +2,10 @@ import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "t
 import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
-import { closedShells, containmentCaps, containmentGeometry } from "./closed-shells.js";
+import { closedShells, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
 import { expectedSpans } from "./span-inventory.js";
-import { wireFolds } from "./wire-turns.js";
-import { modelCrossings } from "./model-runs.js";
+import { wireFolds, worldShape } from "./wire-turns.js";
+import { excessiveBends } from "./wire-crossings.js";
 import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
@@ -77,7 +77,8 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
   // Valid radial end loops close their volume for containment only. Margin
   // and painted-width tests still use the original triangles. Open sheets
   // and other fitted spans cannot seat an incident cable or span.
-  const geometry = containmentGeometry(mesh.geometry), shells = closedShells(geometry);
+  const weld = weldable(mesh);
+  const geometry = containmentGeometry(mesh.geometry, weld), shells = closedShells(geometry, weld);
   let solid = mesh;
   if (geometry !== mesh.geometry) {
     solid = new Mesh(geometry, material);
@@ -146,7 +147,7 @@ export function stalePairs(ready, observed) {
 // At a single pose only penetration matters. Across an interval, the cap
 // can move by drift even if the real side wall remains far from the cable.
 function capRanges(mesh, a, b, direction, section, drift, inspect) {
-  const cap = containmentCaps.get(mesh.geometry);
+  const cap = containmentCaps.get(containmentGeometry(mesh.geometry, weldable(mesh)));
   if (!cap) return [];
   const proxy = new Mesh(cap, material);
   proxy.matrixWorld.copy(mesh.matrixWorld);
@@ -261,15 +262,10 @@ export function clearance(parts, defs) {
     for (const [name, route] of ready) {
       const cables = route.cables.map(cable => cable.map(wp => endpoint(model, defs, wp)));
       const runs = cables.map(cable => cable.map(end => end.position));
-      if (!apart && !cabin && !stride && ["events", "model-exchanges"].includes(name) && defs.views.has("wire-" + name))
-        for (const fold of wireFolds(name, runs, defs.views)) record(fold);
-      if (name === "model-exchanges") {
-        // Request and record meet at the cheek. Test them as two consecutive
-        // segments at that socket, including the ordinary double-back check.
-        const [request, voice, receipt] = runs;
-        const joined = receipt && request.at(-1).equals(receipt[0])
-          ? [[...request, ...receipt.slice(1)], voice] : runs;
-        for (const crossing of modelCrossings(joined)) record(name + " " + crossing);
+      for (const issue of worldShape(name, runs, route.cables)) record(issue);
+      if (!apart && !cabin && !stride) {
+        for (const issue of excessiveBends(route)) record(name + " " + issue);
+        for (const issue of wireFolds(name, runs, defs.views, route.cables)) record(issue);
       }
       for (const [c, points] of cables.entries()) {
         for (let i = 1; i < points.length; ++i)

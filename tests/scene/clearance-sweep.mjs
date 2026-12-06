@@ -6,6 +6,7 @@ import { motionPaths } from "../../src/scene/motion-paths.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { margin, meshHits, pendingPairs, prepared, seatedIntervalClear, stalePairs } from "./clearance.js";
+import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
 import { pathGeometry } from "./path-geometry.js";
@@ -52,9 +53,7 @@ function sweep(name, path) {
     if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
     const seats = [g.a.seat(g.self), g.b.seat(g.self)];
     const stable = halfWidth && seats.includes(m.node) ? [g.a.stableSeat(g.self, t, halfWidth), g.b.stableSeat(g.self, t, halfWidth)] : seats;
-    const shape = m.mesh.geometry.type;
-    if (stable.includes(m.node) && (shape === "BoxGeometry" || shape === "CylinderGeometry" &&
-      !m.mesh.geometry.parameters.openEnded && m.mesh.geometry.parameters.thetaLength === 2 * Math.PI)) return "clear";
+    if (stable.includes(m.node) && convexCasting(m.mesh)) return "clear";
     exact++;
     const section = g.painted ? spanProfile(g.painted.mesh) : [];
     const a = g.a.update(), b = g.b.update();

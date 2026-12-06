@@ -4,8 +4,9 @@ import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { BoxGeometry, CatmullRomCurve3, Group, Mesh, PlaneGeometry, TubeGeometry, Vector3 } from "three";
+import { BoxGeometry, CatmullRomCurve3, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, seatedIntervalClear, pendingPairs, prepared, stalePairs } from "./clearance.js";
 
@@ -271,4 +272,83 @@ test("the Events stay catches a one-millimetre deck casting between two clear sa
   const result = certifyInterval(left, right, 9, (t, drift) =>
     hits(t, margin) ? "hit" : hits(t, margin + drift) ? "refine" : "clear");
   assert.deepEqual(result, { value: 198.5 / 512, state: "hit" });
+});
+
+test("a box with a recessed wall cannot certify a convex departure", () => {
+  const owner = { part: { slug: "pod" } }, world = new Group();
+  const box = new Mesh(new BoxGeometry(3, 1, 1, 6, 1, 1));
+  const p = box.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(p.getX(i)) <= 0.5) p.setZ(i, p.getZ(i) + 1);
+  }
+  world.add(box); world.updateMatrixWorld(true);
+  const meshes = obstacles({ world, motion: new Map([[box, owner]]) });
+  const socket = { socket: owner, position: new Vector3(-1.2, 0, 0) };
+  assert.equal(convexCasting(meshes[0].mesh), false);
+  assert.deepEqual(intersections(meshes, socket, { position: new Vector3(3, 0, 0) }), ["pod"]);
+});
+
+test("a longitudinal gap in a scaled lathe leaves its painted wall unseated", () => {
+  for (const rows of [[0, 1, 2], [1]]) {
+    const g = new LatheGeometry([-2, 0, 2].map(y => new Vector2(0.00001, y)), 12);
+    const p = g.attributes.position;
+    for (const row of rows) p.setX(36 + row, p.getX(36 + row) - 0.0000004);
+    const world = new Group(), node = new Mesh(g), owner = { part: { slug: "lathe" } };
+    node.scale.set(100000, 1, 100000);
+    world.add(node); world.updateMatrixWorld(true);
+    const meshes = obstacles({ world, motion: new Map([[node, owner]]) });
+    const pin = { socket: owner, position: new Vector3(0.15, 0, 0.85) };
+    assert.equal(socketCasting(meshes, pin), undefined);
+    assert.deepEqual(intersections(meshes, pin, { position: new Vector3(0.15, 3, 1.35) }), ["lathe"]);
+  }
+});
+
+test("the first painted part under each exchange fitting is visible in both stock views", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions();
+  const { model } = prepared(readSceneParts(), defs);
+  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  const meshes = obstacles(model);
+  const [request, voice, record] = defs.routes.get("model-exchanges").cables;
+  for (const [set, view] of Object.entries(defs.views.get("wire-model-exchanges"))) {
+    const eye = new Vector3(...view.eye);
+    for (const wp of [request.at(-1), voice[0], record[1], record.at(-1)]) {
+      const target = endpoint(model, defs, wp).position;
+      const ray = new Raycaster(eye, target.clone().sub(eye).normalize());
+      let first, distance = Infinity;
+      for (const m of meshes) {
+        if (!ray.ray.intersectsBox(m.box)) continue;
+        const hit = ray.intersectObject(m.mesh, false)[0];
+        if (hit && hit.distance < distance) { first = m.owner.part.slug; distance = hit.distance; }
+      }
+      assert.equal(first, wp.at, set + " " + wp.at + "." + wp.fitting);
+    }
+  }
+});
+
+test("the installed gate reports a 151-degree Ingress spur across a numbered fitting", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions();
+  const radians = 151 * Math.PI / 180;
+  const points = new Map(defs.points);
+  for (const [i, v] of [[-1, 0, 0], [0, 0, 0], [Math.cos(radians), Math.sin(radians), 0]].entries())
+    points.set("test-pin-" + i, new Vector3(...v));
+  const cable = [0, 1, 2].map(i => ({ ground: "test-pin-" + i }));
+  const routes = new Map(defs.routes).set("ingress", { cables: [cable], steps: [[1, 2]] });
+  const view = { eye: [0, 0, 10], target: [0, 0, 0], focal: [0.5, 0.5], width: 4, fov: 40 };
+  const views = new Map(defs.views).set("wire-ingress", { desk: view, phone: view });
+  const { failures } = clearance(readSceneParts(), { ...defs, points, routes, views });
+  for (const where of ["world", "desk", "phone"])
+    assert.ok(failures.has("ingress " + where + " cable 1 waypoint 2 turns 151.0 degrees"));
+});
+
+test("a socket in a capped turned profile cannot depart through a second painted wall", () => {
+  const { casting, hits } = socketFixture();
+  const waist = new LatheGeometry([[-2, 1], [-1.5, 1], [-0.5, 0.2], [0.5, 0.2], [1.5, 1], [2, 1]]
+    .map(([height, radius]) => new Vector2(radius, height)), 24);
+  const socket = casting("turned housing", 8, undefined, waist);
+  const seated = { socket, position: new Vector3(8.7, -1.75, 0) };
+  const outside = { position: new Vector3(8.7, 3, 0) };
+  assert.deepEqual(hits(seated, outside), ["turned housing"]);
+  assert.deepEqual(hits(outside, seated), ["turned housing"]);
 });

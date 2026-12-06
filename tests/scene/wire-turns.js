@@ -1,3 +1,4 @@
+import { wireCrossings } from "./wire-crossings.js";
 import { PerspectiveCamera, Vector2 } from "three";
 import { wholeBox } from "../../src/rig/frame-fit.ts";
 import { placeCamera } from "../../src/scene/camera.js";
@@ -28,15 +29,29 @@ export function visibleTurns(run, camera, width, height) {
   return turns;
 }
 
-export function wireFolds(name, runs, views) {
+export function wireFolds(name, runs, views, cables = []) {
   const failures = [];
   for (const [set, width, height] of [["desk", 1280, 800], ["phone", 390, 844]]) {
     const camera = new PerspectiveCamera(32, 1, 0.5, 2400);
     placeCamera(camera, views, { camera: "wire-" + name, set, yaw: 0 }, wholeBox({ width, height }));
+    for (const clash of wireCrossings(runs, cables, camera)) failures.push(name + " " + set + " " + clash);
     for (const [index, run] of runs.entries()) {
       for (const { waypoint, degrees } of visibleTurns(run, camera, width, height)) {
         if (degrees > maxTurn) failures.push(`${name} ${set} cable ${index + 1} waypoint ${waypoint} turns ${degrees.toFixed(1)} degrees`);
       }
+    }
+  }
+  return failures;
+}
+
+export function worldShape(name, runs, cables) {
+  const failures = wireCrossings(runs, cables).map(issue => name + " " + issue);
+  for (const [index, run] of runs.entries()) {
+    for (let i = 1; i < run.length - 1; i++) {
+      const incoming = run[i].clone().sub(run[i - 1]);
+      const outgoing = run[i + 1].clone().sub(run[i]);
+      const degrees = incoming.angleTo(outgoing) * 180 / Math.PI;
+      if (degrees > maxTurn) failures.push(`${name} world cable ${index + 1} waypoint ${i + 1} turns ${degrees.toFixed(1)} degrees`);
     }
   }
   return failures;
