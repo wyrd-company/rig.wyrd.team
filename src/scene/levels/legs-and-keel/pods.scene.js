@@ -156,7 +156,7 @@ export default function install({
     const body = servicePod(style);
     // Seat the outlet inside the drum wall between its circumferential bands.
     if (slug === "nats") body.fittings.out = v(0.6, 2.1, -0.4);
-    if (slug === "clickhouse") body.fittings.in = v(0.631, 2.950, 1.331);
+    if (slug === "clickhouse") body.fittings.in = v(0.375, 3.0505, -0.375);
     defineBody(slug, body);
   }
   defineBody("docker-socket-proxy", {
