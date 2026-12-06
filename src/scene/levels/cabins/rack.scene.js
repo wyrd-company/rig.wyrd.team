@@ -25,7 +25,7 @@ export default function install({ include, defineBody, placePart }) {
   const derrick = structure(ctx => {
     crane(ctx);
     for (const name of Object.keys(slings)) rope(ctx, name, 0.012);
-  }, V(0.8, 13.6, -0.8), {
+  }, V(-0.8, 18, -0.8), {
     in: V(0, 25.98, -1.39), out: V(0, 25.98, -1.39), mount: V(hoist.x, 7.5, hoist.z),
     ...hookSeats, hook: hook.clone().add(V(0, -0.4, 0)),
     "fairlead-in": V(-0.14, 31.48, 0.21), "fairlead-out": V(-0.2, 31.38, -0.16), stencil: V(0, 5.5, -0.95),
