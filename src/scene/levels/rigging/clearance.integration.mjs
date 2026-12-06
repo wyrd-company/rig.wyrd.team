@@ -29,13 +29,14 @@ test("every bank line clears the assembled bench deck and thirteen cabin boxes u
   const deck = model.instances.get("bench-deck")?.[0];
   assert.ok(bank && deck, "Install both the Cabins and Workbench levels for the clearance test");
   const lines = model.instances.get("lantern-lines")[0];
+  const fairleads = new Set(Array.from({ length: 13 }, (_, i) => lines.joints.get("roof-" + (i + 1) + "-arrive").parent));
   const solids = [], lengths = [];
   function visit(node, owner) {
     owner = model.motion.get(node) ?? owner;
     if (node.isMesh) {
       node.geometry.computeBoundingBox();
       if (owner === bank || owner === deck) solids.push({ node, slug: owner.part.slug });
-      if (owner === lines) lengths.push(node);
+      if (owner === lines && !fairleads.has(node)) lengths.push(node);
     }
     for (const child of node.children) visit(child, owner);
   }
@@ -64,5 +65,5 @@ test("every bank line clears the assembled bench deck and thirteen cabin boxes u
   }
   t.diagnostic(`${lengths.filter(mesh => mesh.visible).length} lengths against ${solids.length} deck and cabin mesh boxes at three poses`);
   assert.deepEqual([...new Set(failures)], []);
-  assert.equal([...lines.joints.values()].filter(node => node.visible).length, 26);
+  assert.equal(Object.keys(lines.body.spans).filter(name => lines.joints.get(name).visible).length, 26);
 });

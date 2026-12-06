@@ -78,7 +78,7 @@ export default function install({ include, defineBody, defineDefault, definePlac
     mast: [structure(mast, V(0, 54 - deck, 5)), ({ frame, carrier, part }) => mountAt(frame, carrier, "mast-foot", part.slug)],
     "skills-repository": [structure(({ frame }) => {
       cyl(frame, 0.46, 0.39, 0.72, 10, C.win, 0, 0, 0);
-    }, V(0, 0.18, 0), { out: V(0, 0.3, 0) }), offset(0, 65 - deck, 0)],
+    }, V(0, 0.18, 0), { out: V(0.25, 0.25, -0.12), lanterns: V(0, 0.3, 0) }), offset(0, 65 - deck, 0)],
     "kaizen-locker": [structure(({ frame }) => {
       box(frame, 1.2, 1.7, 1, C.tealD, 0, 0.85, 0);
     }, V(0, 1.1, 0)), offset(-1.72, 0, 0.4)],

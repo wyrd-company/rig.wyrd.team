@@ -21,7 +21,11 @@ test("the five steps climb from the surveyed foot and the figures stand on every
   ]);
   assert.deepEqual(figures.at(-1).frame.position.toArray(), [4.95, 22.66, 5.3]);
   assert.equal(model.instances.get("plumb-line")[0].carrier.part.slug, "landing-review");
-  for (const joint of model.instances.get("lantern-lines")[0].joints.values()) assert.equal(joint.visible, false);
+  const lines = model.instances.get("lantern-lines")[0];
+  for (const apart of [0, 0.125, 0.5, 1, 0]) {
+    model.pose({ apart, cabin: 0 });
+    for (const name of Object.keys(lines.body.spans)) assert.equal(lines.joints.get(name).visible, false, name);
+  }
 });
 
 test("a fitted deck carries the mast and each lower line reaches its own cabin fitting across poses", () => {
@@ -39,7 +43,7 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
           fittings["roof-" + i + "-lead"] = new Vector3(i + 2.9, 3.45, i % 3);
         }
       }
-      if (slug === "cabin-shell") fittings.skills = new Vector3(2, 4, 1);
+      if (slug === "cabin-shell") fittings.lantern = new Vector3(2, 4, 1);
       defineBody(slug, { build() {}, anchor: point, fittings });
       placePart(slug, ({ frame }) => { frame.position.set(6, slug === "bench-deck" ? 40 : 24, 5); frame.rotation.y = 0.7; });
     }
@@ -49,7 +53,7 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
   const first = slug => model.instances.get(slug)[0];
   const same = (a, b) => assert.ok(a.distanceTo(b) < 1e-9);
   const lines = first("lantern-lines");
-  assert.equal(lines.joints.size, 27);
+  assert.equal(Object.keys(lines.body.spans).length, 27);
   for (const apart of [0, 0.5, 1, 0]) {
     model.pose({ apart, cabin: 0 });
     const top = location(first("bench-deck"), "mast-foot");
@@ -71,9 +75,21 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
     for (let i = 1; i <= 13; i++) {
       const roof = "roof-" + i;
       const lead = location(first("cabin"), roof + "-lead");
-      ends(roof + "-drop", location(lines, roof), lead);
-      ends(roof, lead, location(first("cabin"), roof));
+      const paintedEnd = lines.joints.get(roof + "-drop").localToWorld(new Vector3(0, 0, 0.5));
+      const paintedStart = lines.joints.get(roof).localToWorld(new Vector3(0, 0, -0.5));
+      assert.ok(paintedEnd.distanceTo(paintedStart) > 0.15, roof + " shares a seat between two 85 mm ropes");
+      const arrive = location(lines, roof + "-arrive");
+      const depart = location(lines, roof + "-depart");
+      const casting = lines.joints.get(roof + "-arrive").parent;
+      assert.equal(lines.joints.get(roof + "-depart").parent, casting);
+      same(casting.getWorldPosition(new Vector3()), lead);
+      casting.geometry.computeBoundingBox();
+      const interior = casting.geometry.boundingBox.clone().expandByScalar(-0.02);
+      for (const point of [arrive, depart]) assert.ok(interior.containsPoint(casting.worldToLocal(point.clone())));
+      ends(roof + "-drop", location(lines, roof), arrive);
+      ends(roof, depart, location(first("cabin"), roof));
     }
-    ends("slung", location(lines, "slung"), location(first("cabin-shell"), "skills"));
+    assert.ok(location(first("skills-repository"), "out").distanceTo(location(first("skills-repository"), "lanterns")) > 0.2);
+    ends("slung", location(lines, "slung"), location(first("cabin-shell"), "lantern"));
   }
 });
