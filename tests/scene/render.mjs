@@ -1,20 +1,26 @@
-// Run against the checkout's Astro dev server. An optional output directory
+// Pass --serve to start an isolated dev server, or pass an origin. An optional output directory
 // receives the same frames and fixes used by the assertions.
 import assert from "node:assert/strict";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSceneParts } from "../../src/scene/parts.node.js";
+import { dev } from "astro";
 import { chromium } from "@playwright/test";
 
-const [origin = process.env.BASE ?? "http://localhost:4321", output] =
+const [address = process.env.BASE ?? "http://localhost:4321", output] =
   process.argv.slice(2);
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME,
-  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-});
+const server = address === "--serve"
+  ? await dev({ root: fileURLToPath(new URL("../../", import.meta.url)), server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" })
+  : null;
+const origin = server ? "http://127.0.0.1:" + server.address.port : address;
+let browser;
 const errors = [];
 try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
@@ -145,16 +151,28 @@ try {
   await open("?missing-roof-alias");
   expectPick(await draw(linePose, 960, 600), "registry-line");
 
+  const views = await page.evaluate(async parts => {
+    const { measureCloseViews } = await import("/src/scene/views/close-views.browser.mjs");
+    return measureCloseViews(parts);
+  }, readSceneParts());
+  for (const row of views) console.log(JSON.stringify(row));
+  assert.ok(views.some(row => row.status === "passed"), "no registered close view passed");
+  assert.deepEqual(views.filter(row => row.status === "failed"), [], "close-view framing or sightline failures");
+
   const levels = new URL("../../src/scene/levels/", import.meta.url);
   const files = (await readdir(levels, { recursive: true })).filter(f => f.endsWith(".browser.mjs")).sort();
   for (const file of files) {
     await open();
     const { default: verify } = await import(new URL(file, levels));
-    await verify({ parts: readSceneParts(), open, capture, draw, expectPick });
+    await verify({ page, parts: readSceneParts(), open, capture, draw, expectPick });
     console.log("Passed " + file);
   }
   assert.deepEqual(errors, []);
   console.log("Both events views, the pending telemetry route and the pickable registry line passed.");
 } finally {
-  await browser.close();
+  try {
+    await browser?.close();
+  } finally {
+    await server?.stop();
+  }
 }
