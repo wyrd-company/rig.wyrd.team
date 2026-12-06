@@ -4,7 +4,7 @@ import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, InstancedMesh, SkinnedMesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { convexCasting, fullRank } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
@@ -656,3 +656,22 @@ test("each released tie eye follows its bin at a fixed offset", async t => {
   }
   for (const { offset } of attached.values()) assert.ok(offset);
 });
+
+for (const kind of ["SkinnedMesh", "InstancedMesh", "morph attributes"]) {
+  test("clearance registration rejects a hidden mesh with " + kind, () => {
+    const geometry = new BoxGeometry();
+    let mesh;
+    if (kind === "SkinnedMesh") mesh = new SkinnedMesh(geometry);
+    else if (kind === "InstancedMesh") mesh = new InstancedMesh(geometry, undefined, 2);
+    else {
+      geometry.morphAttributes.position = [geometry.attributes.position.clone()];
+      mesh = new Mesh(geometry);
+    }
+    mesh.name = "test-casting";
+    mesh.visible = false;
+    const world = new Group();
+    world.add(mesh);
+    assert.throws(() => obstacles({ world, motion: new Map([[mesh, { part: { slug: "fixture" } }]]) }),
+      new RegExp("test-casting.*" + kind));
+  });
+}
