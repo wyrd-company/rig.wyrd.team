@@ -4,7 +4,7 @@ import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { BoxGeometry, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { convexCasting, fullRank } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
@@ -545,4 +545,47 @@ test("an ill-conditioned solid still obstructs a segment entirely inside it", ()
   const meshes = obstacles({ world, motion: new Map([[box, { part: { slug: "long box" } }]]) });
   assert.equal(fullRank(box.matrixWorld), false);
   assert.deepEqual(intersections(meshes, { position: new Vector3() }, { position: new Vector3(1, 0, 0) }), ["long box"]);
+});
+
+function radialFixture(Storage, interleaved, normalized = false) {
+  const geometry = new LatheGeometry([new Vector2(1, -1), new Vector2(1, 1)], 4);
+  const source = geometry.attributes.position;
+  const array = new Storage(source.count * (interleaved ? 4 : 3)).fill(37);
+  const attribute = interleaved
+    ? new InterleavedBufferAttribute(new InterleavedBuffer(array, 4), 3, 1, normalized)
+    : new BufferAttribute(array, 3, normalized);
+  for (let i = 0; i < source.count; i++) attribute.setXYZ(i, source.getX(i), source.getY(i), source.getZ(i));
+  geometry.setAttribute("position", attribute);
+  const world = new Group(), lathe = new Mesh(geometry), socket = { part: { slug: "turned housing" } };
+  world.add(lathe);
+  world.updateMatrixWorld(true);
+  const meshes = obstacles({ world, motion: new Map([[lathe, socket]]) });
+  const pin = z => ({ socket, position: new Vector3(0, 0, z) });
+  return {
+    seats: z => socketCasting(meshes, pin(z)) === lathe,
+    hits: z => intersections(meshes, pin(z), { position: new Vector3(0, 0, 3) }),
+  };
+}
+
+for (const Storage of [Float32Array, Float64Array]) for (const interleaved of [false, true]) {
+  test("completed lathe uses " + Storage.name + (interleaved ? " stride four" : " packed positions"), () => {
+    const { seats, hits } = radialFixture(Storage, interleaved);
+    for (const z of [0, 1]) {
+      assert.equal(seats(z), true);
+      assert.deepEqual(hits(z), []);
+    }
+    const nearRim = 1 + 2 ** -26;
+    assert.equal(seats(nearRim), Storage === Float32Array);
+    assert.deepEqual(hits(nearRim), Storage === Float32Array ? [] : ["turned housing"]);
+    assert.equal(seats(1 + 2 ** -23), false);
+  });
+}
+
+test("normalized and integer positions allow strict interior but cannot seat a pin on a radial face", () => {
+  for (const [Storage, normalized] of [[Float32Array, true], [Int16Array, true], [Int16Array, false]]) {
+    const { seats, hits } = radialFixture(Storage, false, normalized);
+    assert.ok(seats(0));
+    assert.equal(seats(1), false);
+    assert.deepEqual(hits(1), ["turned housing"]);
+  }
 });

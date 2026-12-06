@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 
 // Three.js splits vertices at material, UV and normal seams. Reconnect the
 // triangles into individual shells before counting a ray's entries and exits.
@@ -103,6 +103,15 @@ export function containmentGeometry(geometry, weld = true) {
   return result;
 }
 
+// Only these two unnormalized position encodings have a face-seat rule.
+// Interleaving changes the stride and offset, not the stored scalar precision.
+export function positionStorage(position) {
+  if (position.normalized || position.isFloat16BufferAttribute || position.itemSize !== 3) return;
+  const array = position.isInterleavedBufferAttribute ? position.data.array : position.array;
+  if (array instanceof Float32Array) return Float32Array;
+  if (array instanceof Float64Array) return Float64Array;
+}
+
 function withCaps(geometry) {
   const p = geometry.parameters, pos = geometry.attributes.position;
   let rings;
@@ -114,8 +123,12 @@ function withCaps(geometry) {
       (_, i) => i * p.points.length + row));
   } else return geometry;
   if (!geometry.index || !closedShells(geometry).includes(-1)) return geometry;
-  const xyz = Array.from(pos.array), indices = Array.from(geometry.index.array);
   const verts = Array.from({ length: pos.count }, (_, j) => new Vector3().fromBufferAttribute(pos, j));
+  const xyz = verts.flatMap(v => v.toArray());
+  const indices = Array.from({ length: geometry.index.count }, (_, i) => geometry.index.getX(i));
+  // Unsupported encodings still supply decoded coordinates for strict
+  // interior and foreign obstruction. Preserve those values as binary64.
+  const Storage = positionStorage(pos) ?? Float64Array;
   const keys = vertexKeys(geometry, true);
   // A whole radial row must close, including the longitudinal seam at
   // intermediate rings. Checking just the rims misses a slit in the wall.
@@ -142,8 +155,9 @@ function withCaps(geometry) {
     if (rim.every(j => keys[j] === keys[rim[0]])) continue; // a turned tip on the axis
     const center = rim.reduce((v, j) => v.add(verts[j]), new Vector3()).divideScalar(rim.length);
     const radius = verts[rim[0]].distanceTo(center), normal = new Vector3();
-    // Float32 positions were stored before subtracting the radial centre.
-    const planeError = 8 * 2 ** -23 * (center.length() + radius);
+    // Bound the precision of the stored rim and the sum used for its centre.
+    const precision = Storage === Float32Array ? 2 ** -23 : Number.EPSILON;
+    const planeError = (8 * precision + rim.length * Number.EPSILON) * (center.length() + radius);
     let winding;
     for (let k = 0; k < rim.length; k++) {
       const a = rim[k], b = rim[(k + 1) % rim.length];
@@ -163,7 +177,7 @@ function withCaps(geometry) {
     }
   }
   const solid = new BufferGeometry();
-  solid.setAttribute("position", new Float32BufferAttribute(xyz, 3));
+  solid.setAttribute("position", new BufferAttribute(new Storage(xyz), 3));
   solid.setIndex(indices);
   if (closedShells(solid).some(id => id < 0)) return geometry;
   const caps = new BufferGeometry();

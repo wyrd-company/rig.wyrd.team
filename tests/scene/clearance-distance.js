@@ -2,7 +2,7 @@
 // interval along the sweep within the given world-space distance of a triangle.
 import { Box3, Matrix3, Matrix4, Ray, Triangle, Vector3 } from "three";
 
-import { fullRank } from "./closed-shells.js";
+import { fullRank, positionStorage } from "./closed-shells.js";
 
 const epsilon = 1e-8;
 const geometryTrees = new WeakMap();
@@ -222,8 +222,10 @@ function onTriangle(triangle, point) {
 export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
   const local = mesh.worldToLocal(worldPoint.clone());
   let pin = local;
-  const position = geometry.attributes.position;
-  if (position.array instanceof Float32Array) {
+  // The paint owns the encoding even when containment added cap triangles.
+  const Storage = positionStorage(mesh.geometry.attributes.position);
+  if (!Storage) return false;
+  if (Storage === Float32Array) {
     const encoded = local.toArray().map(Math.fround);
     if (!encoded.every(Number.isFinite)) return false;
     pin = new Vector3(...encoded);
