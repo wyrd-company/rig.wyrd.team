@@ -150,7 +150,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   const cradle = structure(ctx => {
     ctx.frame.add(cast("crates"));
     for (const s of Object.keys(cradle.spans)) rope(ctx, s, 0.04);
-  }, V(-3.68, -0.14, 1.45), { mount: V(), backup: pin("crate-workspace", "bin") });
+  }, V(3.68, -0.22, 1.42), { mount: V(), backup: pin("crate-workspace", "bin") });
   cradle.spans = {};
   definePlacement("crate", ctx => {
     if (!Object.hasOwn(stores, ctx.part.slug)) return defaultPlacements.crate(ctx);
@@ -161,8 +161,8 @@ export default function install({ include, defineBody, placePart, definePlacemen
     const ends = [-1, 1].map((side, j) => {
       const which = name + j, dx = side * crateWidths[i] * 0.48;
       const x = [-2.93, -0.98, 1, 2.98][i];
-      // The outside pair hang from the lower faces of the end cheeks.
-      const soffit = Math.abs(x + dx) > 3.54 ? -0.23 : -0.145;
+      // The end cheeks hang below the deck. Both castings have a 12 mm bevel.
+      const soffit = (Math.abs(x + dx) > 3.54 ? -0.23 : -0.145) - 0.012;
       cradle.fittings[which] = V(x + dx, soffit, 0.24);
       cradle.spans[which] = [pin("crates", which), pin(slug, which)];
       fittings[which] = which;
