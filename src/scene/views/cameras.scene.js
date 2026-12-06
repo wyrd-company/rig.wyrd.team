@@ -113,8 +113,8 @@ export default function install({ defineView }) {
   const wires = {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
     credentials: {
-      desk: camera([32.3, 13, -58.6], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
-      phone: camera([24.1, 11.9, -49.8], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
+      desk: camera([22.75, 11.12, -59.25], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
+      phone: camera([7.56, 3.21, -58.65], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
     },
     events,
     // Face the cheek port and keep the near trunk ring clear of the hip.

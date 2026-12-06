@@ -12,7 +12,7 @@ export default function install({ include, defineBody, placePart }) {
       ...bankFittings, mount: pin("new-cabin", "mount"), "key-rail": pin("group-setup-access", "seats"), collector: pin("otel-collector", "out"),
     }],
     "toha-template": [stencil, V(0, 0, -0.07), seat("stencil")],
-    wyrwood: [tree, V(-5.3, 24.4, 0.5), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-4.8, 20.4, -0.3) }],
+    wyrwood: [tree, V(-5.3, 24.4, 0.5), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-5.437, 21.102, 0.102) }],
   };
   // Use one seat in each quadrant of the hook block's underside. The cabin
   // hangs a quarter turn from the crane, with roof +X toward crane -Z.
