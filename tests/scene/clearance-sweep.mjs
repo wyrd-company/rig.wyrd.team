@@ -42,12 +42,27 @@ function rate(g, m, coordinate, t) {
 }
 
 function sweep(name, path) {
-  const start = performance.now(), { set, meshes, segments, cuts } = pathGeometry(scene, defs, callbacks, path.coordinate, shutter);
+  const start = performance.now(), { set, meshes, segments, cuts, deformedCarrier } = pathGeometry(scene, defs, callbacks, path.coordinate, shutter);
   const knots = [...new Set([...path.stops, ...cuts, ...Array.from({ length: 65 }, (_, i) => i / 64)])].sort((a, b) => a - b);
   const done = new Map(segments.map(g => [g, new Set()]));
   let exact = 0, samples = 0;
   let current;
-  function pose(t) { if (current !== t) { set(t); current = t; samples++; } }
+  function pose(t) {
+    if (current === t) return;
+    set(t); current = t; samples++;
+    const carrier = deformedCarrier();
+    if (!carrier) return;
+    // Report the actual contacts before rejecting an unsupported interval.
+    // Use all current rows, independent of any block's seat-candidate cache.
+    const rows = meshes.map(m => m.update()).filter(m => m.visible), hits = [];
+    for (const g of segments) {
+      if (g.painted && !g.painted.visible) continue;
+      const section = g.painted ? spanProfile(g.painted.mesh) : [];
+      for (const hit of meshHits(rows, g.a.update(), g.b.update(), g.self, undefined, section))
+        hits.push(g.name + " crosses " + hit.owner.part.slug);
+    }
+    throw Error(name + " at " + t + " needs a deformation bound for " + (carrier.name || carrier.uuid) + "\n" + hits.join("\n"));
+  }
   function probe(g, m, t, drift, halfWidth) {
     pose(t);
     if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
@@ -118,6 +133,7 @@ function sweep(name, path) {
       for (const t of [first, right]) for (const g of segments) for (const m of meshes)
         if (m.node !== g.self) held(g, m, t);
     }
+    pose(right); // Include the final stop even when every remaining pair was held.
     if (name === "walk" && left === 0) {
       for (const g of segments) for (const m of meshes) if (m.node !== g.self) held(g, m, 0);
     }

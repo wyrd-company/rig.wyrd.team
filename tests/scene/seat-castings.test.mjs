@@ -3,6 +3,7 @@ import test from "node:test";
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { meshHits, obstacles, socketCasting } from "./clearance.js";
+import { pathGeometry } from "./path-geometry.js";
 import { interiorVote } from "./clearance-distance.js";
 import { measureWeld, seatTopology } from "./seat-castings.js";
 
@@ -234,4 +235,37 @@ test("the applied displacement extends the seam exclusion independently of the b
   const pin = new Vector3(1, 0.23, 1 - 26 * step).addScaledVector(d, -0.6);
   assert.equal(interiorVote(row.mesh, { ...row.topology, weldDisplacement: 0 }, pin), "inside");
   assert.equal(interiorVote(row.mesh, row.topology, pin), undefined);
+});
+
+test("a swept parent scale revokes and restores the weld allowance on the same carrier", () => {
+  const geometry = offsetWall().rows[0].node.geometry;
+  for (const reverse of [false, true]) {
+    const world = new Group(), frame = new Group(), engine = new Group(), pin = new Group();
+    const mesh = new Mesh(geometry);
+    world.add(frame); frame.add(engine); engine.add(mesh, pin);
+    mesh.position.x = -65536;
+    pin.position.set(0.5, 0.23, 0.17);
+    const owner = { frame, part: { slug: "machine", kind: "machine" },
+      body: { fittings: { out: "pin" } }, joints: new Map([["engine", engine], ["pin", pin]]) };
+    const motion = new Map([[frame, owner]]), instances = new Map([["machine", [owner]]]);
+    function apply({ cabin }) { engine.scale.setScalar(2 ** -14); engine.scale.x *= 1 + (reverse ? 1 - cabin : cabin); }
+    const model = { world, motion, instances, pose(pose) { apply(pose); world.updateMatrixWorld(true); } };
+    const cable = [{ at: "machine", fitting: "out" }, { through: [1, 0, 0] }];
+    const ready = new Map([["wire", { cables: [cable] }]]);
+    const path = pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [{ frame, apply }], "cabin", []);
+    const [segment] = path.segments, [row] = path.meshes;
+    for (const t of [0, 1, 0.02, 0]) {
+      path.set(t);
+      assert.equal(path.deformedCarrier(), t === 0 ? undefined : engine);
+      const a = segment.a.update(), b = segment.b.update();
+      const seat = a.seat(), swept = row.update();
+      world.updateMatrixWorld(true);
+      const fresh = obstacles(model), expected = socketCasting(fresh, a);
+      const allowed = (reverse ? 1 - t : t) < 0.04;
+      assert.equal(expected === mesh, allowed);
+      assert.equal(seat === mesh, allowed, "sweep seat at cabin " + t);
+      assert.equal(swept.topology?.weldDisplacement, fresh[0].topology?.weldDisplacement);
+      assert.equal(meshHits([swept], a, b, undefined, [seat, undefined]).length, allowed ? 0 : 1);
+    }
+  }
 });

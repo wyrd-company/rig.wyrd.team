@@ -210,10 +210,10 @@ export function measureWeld(topology, matrix) {
   return { pairBound, displacement };
 }
 
-export function registeredSeatTopology(geometry, matrix) {
-  if (!seatTransform(matrix)) return;
-  const topology = seatTopology(geometry);
-  if (!topology) return;
+// Only the decoded local triangles, encoding and weld vectors survive a
+// change of linear transform. Rank, scale limits and world distances do not.
+export function posedSeatTopology(topology, matrix) {
+  if (!topology || !seatTransform(matrix)) return;
   const weld = measureWeld(topology, matrix);
   if (weld.pairBound <= 1e-6) return { ...topology, weldDisplacement: weld.displacement };
 }

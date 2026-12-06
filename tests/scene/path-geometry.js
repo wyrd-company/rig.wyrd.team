@@ -3,10 +3,12 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
+import { posedSeatTopology } from "./seat-castings.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
 
 import { interiorVote, spanProfile } from "./clearance-distance.js";
 
+const linear = [0, 1, 2, 4, 5, 6, 8, 9, 10];
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
 
 function nearest(node, table) {
@@ -104,7 +106,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       if (p.epoch === epoch) return p;
       p.epoch = epoch;
       if (coordinate === "apart") p.position.copy(base.position).y += value * p.rise;
-      else if (p.group !== fixed) base.node.localToWorld(p.position.copy(base.local));
+      else if (base.node) base.node.localToWorld(p.position.copy(base.local));
       return p;
     };
     points.set(id, p);
@@ -138,6 +140,9 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       span.radius = Math.max(...spanProfile(node).map(v => v.length()));
       span.painted = m;
     }
+    // Translation drops out of every norm. Reuse a posed measurement only
+    // when all nine coefficients that act on local differences are identical.
+    const measured = matrix.clone();
     m.visible = node.visible;
     m.update = () => {
       if (m.epoch === epoch) return m;
@@ -156,11 +161,16 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
           new Vector3(node.scale.x, node.scale.y, length)));
       } else if (coordinate === "apart") {
         m.mesh.matrixWorld.copy(matrix).elements[13] += value * m.rise;
-      } else if (m.group !== fixed) {
+      } else {
         node.updateWorldMatrix(true, false);
         m.mesh.matrixWorld.copy(node.matrixWorld);
       }
-      m.mesh.matrix.copy(m.mesh.matrixWorld);
+      const current = m.mesh.matrixWorld;
+      if (m.localTopology && linear.some(i => measured.elements[i] !== current.elements[i])) {
+        m.topology = posedSeatTopology(m.localTopology, current);
+        measured.copy(current);
+      }
+      m.mesh.matrix.copy(current);
       m.box.copy(m.mesh.geometry.boundingBox).applyMatrix4(m.mesh.matrixWorld);
       return m;
     };
@@ -170,7 +180,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   // The casting selected for an embedded socket is independent of the cable
   // approach. Re-evaluate whenever its own part has independently moving joints.
   for (const p of points.values()) {
-    const castings = (owners.get(p.socket) ?? []).filter(m => m.topology);
+    const castings = (owners.get(p.socket) ?? []).filter(m => m.localTopology);
     const invariant = castings.every(m => m.group === p.group);
     let candidates = castings, fixedSeat = invariant, carrier = p.group;
     const seats = new Map();
@@ -196,7 +206,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     p.seat = self => {
       if (!p.socket) return;
       const previous = seats.get(self);
-      if (previous && (fixedSeat || previous.epoch === epoch)) return previous.node;
+      if (previous?.epoch === epoch) return previous.node;
       const node = socketCasting(candidates.map(m => m.update()).filter(m => m.visible), p.update(), self);
       seats.set(self, { epoch, node });
       return node;
@@ -211,13 +221,34 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
         const drift = (m.speed(t) + p.speed(t)) * halfWidth;
         const point = p.update().position;
         if (!drift || m.update().box.distanceToPoint(point) > drift + 0.00001) return true;
-        return interiorVote(m.mesh, m.topology, point, drift) !== undefined;
+        return !m.topology || interiorVote(m.mesh, m.topology, point, drift) !== undefined;
       }) ? seat : undefined;
     };
     p.seatChanges = !invariant;
   }
   const active = callbacks.filter(c => coordinate === "stride" ? model.motion.get(c.frame).part.kind === "leg" :
     coordinate === "cabin" && model.motion.get(c.frame).part.kind !== "leg");
+  // The velocity bounds and shared-carrier cancellations describe slides and
+  // rigid rotations. A changing scale (or turning below an anisotropic scale)
+  // changes the metric. Exact poses can still be inspected, but this path
+  // has no continuous clearance bound for the deforming carrier.
+  const monitored = new Map();
+  function track(node, similarityAbove) {
+    if (monitored.has(node) || joints.has(node)) return;
+    monitored.set(node, { scale: node.scale.clone(),
+      rotation: similarityAbove ? undefined : node.quaternion.clone(),
+      linearMatrix: node.matrixAutoUpdate ? undefined : node.matrix.clone() });
+    const { x, y, z } = node.scale;
+    const similarity = similarityAbove && node.matrixAutoUpdate && Math.abs(x) === Math.abs(y) && Math.abs(y) === Math.abs(z);
+    for (const child of node.children) track(child, similarity);
+  }
+  if (active.length) track(model.world, true);
+  function deformedCarrier() {
+    for (const [node, initial] of monitored) {
+      if (!node.scale.equals(initial.scale) || initial.rotation && !node.quaternion.equals(initial.rotation) ||
+          initial.linearMatrix && linear.some(i => node.matrix.elements[i] !== initial.linearMatrix.elements[i])) return node;
+    }
+  }
   function set(t) {
     value = t;
     epoch++;
@@ -268,5 +299,5 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     }
     set(0);
   }
-  return { set, meshes, segments, cuts };
+  return { set, meshes, segments, cuts, deformedCarrier };
 }
