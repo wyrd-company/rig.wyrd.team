@@ -5,6 +5,7 @@ import { mountAt } from "../../fittings.js";
 import { cabinFittings } from "../../routes.js";
 import { cutaway, keys, machines, seats, stores } from "./cutaway.js";
 import { pin, roofCorners, rope, seat, structure } from "./fittings.js";
+import { installShutter } from "./shutter.js";
 
 // These seats are in the coordinate system of the proof machine that carries
 // them. Its installed parts own the corresponding metal. A new, unshaped
@@ -84,16 +85,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   placePart("cabin-shell", seat("mount"));
   defineBody("cabin-shell", structure(ctx => {
     const roof = slide(ctx, "roof", 0.4);
-    const shutter = slide(ctx, "front", 0.4);
-    // The panel tips outward, travels flat under the rising bonnet, then lowers into the rear guides.
-    ctx.onPose(({ cabin }) => {
-      const raised = move(cabin, 0.4, 0.465) - move(cabin, 0.545, 0.6);
-      const tilt = Math.PI * 0.5 * raised;
-      const across = move(cabin, 0.465, 0.545);
-      shutter.rotation.x = -tilt;
-      shutter.position.y += 2.25 * raised;
-      shutter.position.z += 0.8 * Math.sin(tilt) * (1 - 2 * across);
-    });
+    installShutter(ctx, cutaway().slides.front);
     ctx.joint("lug", roof, V(3.28, 0.59, 0.03));
     ctx.joint("bonnet", roof, V(0, -0.4, 1.57));
     ctx.joint("cleat", roof, V(-2.83, 0.69, 0.26));
