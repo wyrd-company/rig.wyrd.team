@@ -6,8 +6,9 @@ import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
 
-export const margin = 0.001;
 import { cabinSteps, shotPose } from "../../src/proof/shots.js";
+
+export const margin = 0.02;
 
 // World-space roundoff when a line touches a triangle, in metres.
 const epsilon = 0.00001;
@@ -20,14 +21,15 @@ export function endpoint(model, defs, wp) {
     return { position: point.isVector3 ? point.clone() : new Vector3(...point) };
   }
   const position = location(instance, wp.fitting, wp.offset);
-  if (wp.offset) return { position };
   let socket = instance, fitting = wp.fitting;
   while (typeof socket.body.fittings[fitting]?.at === "string") {
     const alias = socket.body.fittings[fitting];
     socket = socket.primary(alias.at);
     fitting = alias.fitting;
   }
-  return { position, socket };
+  const pin = socket.body.fittings[fitting];
+  const node = pin?.isVector3 ? socket.frame : socket.joints.get(pin) ?? socket.frame;
+  return { position, node, ...(wp.offset ? {} : { socket }) };
 }
 
 // Build world bounds for this pose. The narrow phase uses both sides of the
@@ -95,17 +97,26 @@ export function socketCasting(meshes, end, self) {
   return best?.node;
 }
 
-export function intersections(meshes, a, b, self) {
+export const pendingPair = {
+  label: "Credentials cable 1 final segment → wyrwood-agent front pane (owned by piece 10, pending the agent’s leg mounts)",
+  matches(segment, final, candidate) {
+    return segment === final && candidate.owner.part.slug === "wyrwood-agent" &&
+      candidate.node === candidate.owner.frame.children[5] && candidate.mesh.geometry.type === "PlaneGeometry";
+  },
+};
+
+export function meshHits(meshes, a, b, self, seated, section) {
   const direction = b.position.clone().sub(a.position), length = direction.length();
-  if (length < epsilon) return [];
+  if (length === 0) return [];
   direction.divideScalar(length);
-  const profile = spanProfile(self);
+  const profile = section ?? spanProfile(self);
   const reach = margin + Math.max(0, ...profile.map(p => p.length()));
   const segment = new Box3().setFromPoints([a.position, b.position]).expandByScalar(reach);
-  const startCasting = socketCasting(meshes, a, self);
-  const endCasting = socketCasting(meshes, b, self);
+  const startCasting = seated ? seated[0] : socketCasting(meshes, a, self);
+  const endCasting = seated ? seated[1] : socketCasting(meshes, b, self);
   const hits = new Set();
-  for (const { node, mesh, box, owner } of meshes) {
+  for (const candidate of meshes) {
+    const { node, mesh, box } = candidate;
     if (node === self || !segment.intersectsBox(box)) continue;
     const occupied = intervals(mesh, box, a.position, direction, length);
     occupied.push(...surfaceIntervals(mesh, a.position, b.position, direction, profile, margin, reach));
@@ -122,11 +133,15 @@ export function intersections(meshes, a, b, self) {
       // open air, is an obstruction even on this endpoint's segment.
       if (node === startCasting && lo <= 1e-8) continue;
       if (node === endCasting && hi >= length - 1e-8) continue;
-      hits.add(owner.part.slug);
+      hits.add(candidate);
       break;
     }
   }
   return [...hits];
+}
+
+export function intersections(meshes, a, b, self) {
+  return [...new Set(meshHits(meshes, a, b, self).map(m => m.owner.part.slug))];
 }
 
 export function coverage(parts, defs, entries, expectedWires, strict = false) {
@@ -144,23 +159,37 @@ export function coverage(parts, defs, entries, expectedWires, strict = false) {
   return { ready, spans, omissions };
 }
 
-export function clearance(parts, defs) {
+export function prepared(parts, defs) {
   const model = assemble(parts, defs);
   const words = load(readFileSync(new URL("../../src/content/rig/wires.yml", import.meta.url), "utf8"));
   const { ready, spans, omissions } = coverage(parts, defs, model.entries, Object.keys(words), process.env.SCENE_CLEARANCE_STRICT === "1");
+  const final = ready.get("credentials")?.cables[0].length - 1;
+  return { model, ready, spans, omissions, final: "credentials cable 1 segment " + final };
+}
+
+export function clearance(parts, defs) {
+  const { model, ready, spans, omissions, final } = prepared(parts, defs);
+  let pending = false;
   const cabinPoses = [0, ...cabinSteps.map((_, i) => shotPose("cabin-step-" + (i + 1)).cabin)];
   const failures = new Map();
-  for (const cabin of cabinPoses) for (const apart of [0, 0.5, 1]) {
-    model.pose({ cabin, apart, stride: 0 });
+  const poses = cabinPoses.flatMap(cabin => [0, 0.5, 1].map(apart => [cabin, apart, 0]));
+  // Named regressions: the deck at partial separation, the shutter halfway
+  // open, and the worker thigh as the foot advances.
+  poses.push([0, 0.125, 0], [0.5, 0, 0], [0, 0, 0.625]);
+  for (const [cabin, apart, stride] of poses) {
+    model.pose({ cabin, apart, stride });
     const meshes = obstacles(model);
     function record(key) {
       if (!failures.has(key)) failures.set(key, []);
-      failures.get(key).push([cabin, apart]);
+      failures.get(key).push([cabin, apart, stride]);
     }
     function check(segment, a, b, self) {
-      for (const slug of intersections(meshes, a, b, self)) {
-        record(segment + " crosses " + slug);
+      const slugs = new Set();
+      for (const m of meshHits(meshes, a, b, self)) {
+        if (pendingPair.matches(segment, final, m)) pending = true;
+        else slugs.add(m.owner.part.slug);
       }
+      for (const slug of slugs) record(segment + " crosses " + slug);
     }
     for (const [name, route] of ready) {
       const cables = route.cables.map(cable => cable.map(wp => endpoint(model, defs, wp)));
@@ -175,5 +204,6 @@ export function clearance(parts, defs) {
       }
     }
   }
+  if (ready.has("credentials") && !pending) failures.set("Remove stale pending pair: " + pendingPair.label, []);
   return { failures, omissions, parts: model.entries.size, levels: [...new Set([...model.entries.values()].map(e => e.part.level))], wires: ready.size, spans: spans.length };
 }

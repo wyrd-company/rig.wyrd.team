@@ -17,7 +17,7 @@ test("cables and spans clear the painted geometry at every cabin step and level 
   const result = clearance(readSceneParts(), await sceneDefinitions());
   t.diagnostic(`${result.parts} parts in ${result.levels.join(", ")}; ${result.wires} wires and ${result.spans} spans`);
   for (const omission of result.omissions) t.diagnostic("Pending " + omission);
-  const report = [...result.failures].map(([key, poses]) => key + " at [cabin, apart] " + JSON.stringify(poses)).join("\n");
+  const report = [...result.failures].map(([key, poses]) => key + " at [cabin, apart, stride] " + JSON.stringify(poses)).join("\n");
   assert.equal(result.failures.size, 0, report);
 });
 
