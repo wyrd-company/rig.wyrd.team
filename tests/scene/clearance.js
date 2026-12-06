@@ -74,34 +74,22 @@ export function intersections(meshes, a, b, self) {
   if (length < epsilon) return [];
   direction.divideScalar(length);
   const segment = new Box3().setFromPoints([a.position, b.position]);
-  const occupied = new Map();
+  const hits = new Set();
   for (const { node, mesh, box, owner } of meshes) {
     if (node === self || !segment.intersectsBox(box)) continue;
     const ranges = intervals(mesh, box, a.position, direction, length)
       .filter(([lo, hi]) => hi > epsilon && lo < length - epsilon);
-    if (!ranges.length) continue;
-    if (!occupied.has(owner)) occupied.set(owner, []);
-    occupied.get(owner).push(...ranges);
-  }
-  const hits = [];
-  for (const [owner, ranges] of occupied) {
-    ranges.sort((a, b) => a[0] - b[0]);
-    const runs = [];
     for (const [lo, hi] of ranges) {
-      const last = runs.at(-1);
-      if (last && lo <= last[1] + epsilon) last[1] = Math.max(last[1], hi);
-      else runs.push([lo, hi]);
-    }
-    for (const [lo, hi] of runs) {
-      // Only the contiguous material at the socket may seat the line. Once
-      // it emerges, a second crossing of that same part is also a collision.
+      // Only the solid interval containing the socket seats the line. A
+      // different mesh of this part, or re-entry into the same mesh after
+      // open air, is an obstruction even on this endpoint's segment.
       if (owner === a.socket && lo <= epsilon) continue;
       if (owner === b.socket && hi >= length - epsilon) continue;
-      hits.push(owner.part.slug);
+      hits.add(owner.part.slug);
       break;
     }
   }
-  return hits;
+  return [...hits];
 }
 
 export function clearance(parts, defs) {

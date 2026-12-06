@@ -12,9 +12,9 @@ export default function install({ defineRoute }) {
       // The collector lead hangs free at the cabin plug.
       [
         { at: "new-cabin", fitting: "collector" },
-        { at: "new-cabin", fitting: "collector", offset: [-0.2, 0.05, 0.35] },
+        { at: "new-cabin", fitting: "collector", offset: [-0.07, 0.08, 0.35] },
         { at: "telemetry-loose-end", fitting: "out", offset: [4.1, 4, 0.5] },
-        { at: "new-cabin", fitting: "collector", offset: [-5.95, 0.5, 2.9] },
+        { at: "new-cabin", fitting: "collector", offset: [-5.82, 0.53, 2.9] },
         { at: "telemetry-loose-end", fitting: "out", offset: [-0.15, 0.7, 0.85] },
         cabinPorts.telemetry.waypoint,
       ],
