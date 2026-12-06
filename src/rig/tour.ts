@@ -8,6 +8,8 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
+import { placeMarker, clamp } from "./marker-layout.ts";
+import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
@@ -36,6 +38,8 @@ export function placeSlug(place: Place): string | null {
   if (s >= 5 && s <= 9) return LANDINGS[s - 5];
   return null;
 }
+
+type Tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement;
 
 export class Tour {
   readonly read: HTMLElement;
@@ -254,6 +258,12 @@ export class Tour {
     this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage && settled && !failed) {
       const occupied: DOMRect[] = [];
+      const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
+      if (offsets && this.more) {
+        const more = this.more.button.getBoundingClientRect();
+        const layer = this.callouts.getBoundingClientRect();
+        occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
+      }
       for (const c of list) {
         if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
@@ -269,7 +279,14 @@ export class Tour {
         if (a.title !== c.line) a.title = c.line;
         a.style.left = `${fix.x}px`;
         a.style.top = `${fix.y}px`;
-        if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
+        const offset = offsets?.[c.part];
+        a.toggleAttribute("data-angled", !!offset);
+        if (stage instanceof FramesStage && offset) {
+          const box = phoneTagBox(fix, offset, stage.clearArea(), a.getBoundingClientRect(), occupied);
+          occupied.push(box);
+          a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
+          this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
+        } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
       if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
     }
@@ -303,13 +320,28 @@ export class Tour {
     }
   }
 
+  private leader(tag: Tag, id: string, x: number, y: number, toX: number, toY: number) {
+    const line = tag(`leader-${id}`, () => {
+      const el = document.createElement("span");
+      el.className = "picture-leader";
+      el.setAttribute("aria-hidden", "true");
+      return el;
+    });
+    line.style.left = `${x}px`;
+    line.style.top = `${y}px`;
+    line.style.width = `${Math.hypot(toX - x, toY - y)}px`;
+    line.style.transform = `rotate(${Math.atan2(toY - y, toX - x)}rad)`;
+  }
+
   /** The marks `shotFor` gives the address: a marker on each that is seen,
    * an edge marker toward each that is out; a wire's are its steps, each
    * placed from the record's entry for that step (its fitting), as numbered
    * links to the steps, the chosen one filled. */
-  private layoutMarks(stage: FramesStage, tag: (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement) {
+  private layoutMarks(stage: FramesStage, tag: Tag) {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
+    const area = stage.clearArea();
+    const previous: ReturnType<typeof placeMarker>[] = [];
     marks.forEach((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return;
@@ -325,32 +357,40 @@ export class Tour {
         el = tag(`marker-step-${step.n}`, () => {
           const a = document.createElement("a");
           a.className = "marker step-marker";
+          a.append(String(step.n), document.createElement("span"));
           return a;
         });
         const a = el as HTMLAnchorElement;
         if (a.getAttribute("href") !== href) a.href = href;
-        a.textContent = String(step.n);
-        a.dataset.stepName = label;
-        if (fix.edge) a.dataset.direction = edgeSide(fix, stage.clearArea())!;
-        else delete a.dataset.direction;
         a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
       } else {
         el = tag(`marker-${name}`, () => {
           const s = document.createElement("span");
           s.className = "marker";
-          const l = document.createElement("span");
-          l.className = "marker-label";
-          l.textContent = label;
-          s.append(l);
+          s.append(document.createElement("span"));
           return s;
         });
       }
+      if (fix.edge) el.dataset.direction = edgeSide(fix, area)!;
+      else delete el.dataset.direction;
       el.dataset.mark = name;
       el.dataset.seen = fix.seen;
       el.classList.toggle("edge-marker", fix.seen === "off");
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
+      const caption = el.lastElementChild as HTMLElement;
+      caption.className = "marker-label";
+      caption.textContent = label;
+      caption.style.maxWidth = `${area.right - area.left}px`;
+      const layout = placeMarker(x, y, el.getBoundingClientRect(), caption.getBoundingClientRect(), area, previous);
+      previous.push(layout);
+      const { pin, label: box } = layout;
+      el.style.left = `${pin.left + pin.width / 2}px`;
+      el.style.top = `${pin.top + pin.height / 2}px`;
+      caption.style.left = `${box.left - pin.left - el.clientLeft}px`;
+      caption.style.top = `${box.top - pin.top - el.clientTop}px`;
+      if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
+        this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
+      }
     });
   }
 

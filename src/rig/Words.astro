@@ -38,7 +38,8 @@ const place = type === "level" || type === "landing" || type === "ground" ? plac
 const primary = place && rig.routes.base === "" ? phoneCallouts[slug] : undefined;
 const moreParts = primary && place ? [...new Set([
   ...place.callouts.map(c => c.part),
-  ...rig.partList.filter(p => p.data.level === place.number).map(p => p.id),
+  // The bench disclosure also serves as the inventory of tools on its racks.
+  ...(slug === "workbench" ? rig.partList.filter(p => p.data.level === place.number).map(p => p.id) : []),
 ])].filter(part => !primary.includes(part)) : [];
 const moreId = `${scope}-more-parts`;
 const partSlug = type === "part" ? slug : type === "landing" ? place!.part! : null;

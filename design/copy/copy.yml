@@ -32,22 +32,27 @@ levels:
     callouts:
       leg-01-infra:
         name: "Leg 01 · Core services"
+        name_short: "Leg 01"
         line: "Swarm, Caddy gate, Pocket ID, Wyrwood controller, Actions runner"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-02-worker:
         name: "Leg 02 · Shared services"
+        name_short: "Leg 02"
         line: "7 service pods, Arcane agent and Docker socket proxy"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-03-postgres:
         name: "Leg 03 · Data"
+        name_short: "Leg 03"
         line: "Hosts PostgreSQL by role"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-04-menagerie:
         name: "Leg 04 · Workspace provisioning"
+        name_short: "Leg 04"
         line: "Hosts Menagerie crane, Arcane agent and Docker socket proxy"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-05-workstation:
         name: "Leg 05 · Workstation"
+        name_short: "Leg 05"
         line: "Own role for Wyrwood, Menagerie pod, Docker agent"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       openbao-vault:

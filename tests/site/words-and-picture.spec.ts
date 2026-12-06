@@ -202,9 +202,20 @@ test("a wire's steps are marked from the record's entry for each step: numbered,
       clear: [frame.left + clear.left, frame.top + clear.top, frame.right - clear.right, frame.bottom - clear.bottom],
       markers: [...document.querySelectorAll<HTMLElement>(".callouts .step-marker")].map((m) => {
         const r = m.getBoundingClientRect(), side = m.dataset.direction;
-        const x = side === "left" ? r.left : side === "right" ? r.right : r.left + r.width / 2;
-        const y = side === "top" ? r.top : side === "bottom" ? r.bottom : r.top + r.height / 2;
-        return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [x, y] };
+        let x = side === "left" ? r.left : side === "right" ? r.right : r.left + r.width / 2;
+        let y = side === "top" ? r.top : side === "bottom" ? r.bottom : r.top + r.height / 2;
+        // A crowded marker points to the fitting with the dot at the start
+        // of its leader. Read that end of the rendered, rotated segment.
+        const leader = document.querySelector<HTMLElement>(`#leader-${m.id}`);
+        if (leader) {
+          const line = leader.getBoundingClientRect(), style = getComputedStyle(leader);
+          const rotation = new DOMMatrix(style.transform), half = parseFloat(style.width) / 2;
+          x = line.x + line.width / 2 - rotation.a * half;
+          y = line.y + line.height / 2 - rotation.b * half;
+          const dot = getComputedStyle(leader, "::before");
+          if (dot.width !== "4px" || dot.height !== "4px" || style.height !== "1.5px") throw Error("missing leader or endpoint");
+        }
+        return { id: m.id, mark: m.dataset.mark, seen: m.dataset.seen, text: m.firstChild?.textContent, label: m.getAttribute("aria-label"), edge: m.classList.contains("edge-marker"), at: [x, y] };
       }),
     };
   });
@@ -274,7 +285,7 @@ test("a wire revisited from another wire: its step markers link to its own steps
     const { shown, want } = await page.evaluate(async (wire) => {
       const el = document.querySelector<HTMLElement>("the-rig")!;
       const data = await (await fetch(el.dataset.rig!)).json();
-      const shown = [...document.querySelectorAll<HTMLAnchorElement>(".callouts .step-marker")].map((a) => [a.dataset.mark, a.getAttribute("href"), a.getAttribute("aria-label"), a.textContent]);
+      const shown = [...document.querySelectorAll<HTMLAnchorElement>(".callouts .step-marker")].map((a) => [a.dataset.mark, a.getAttribute("href"), a.getAttribute("aria-label"), a.firstChild?.textContent]);
       const want = (data.wires[wire].steps as string[]).map((slug, i) => [`${wire}/${i + 1}`, `/wires/${wire}/#step-${i + 1}`, `Step ${i + 1}: ${slug === "visitor" ? "Visitor" : data.parts[slug].name}`, String(i + 1)]);
       return { shown, want };
     }, wire);

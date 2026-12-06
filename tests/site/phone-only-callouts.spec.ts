@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { ready, settledOn } from "./helpers.ts";
-import uncapped from "./uncapped-phone-tags.json" with { type: "json" };
+import { phoneOverflow, ready, settledOn } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
-import { site } from "../../src/rig/routes.ts";
 
 const bench = "/levels/workbench/";
 const own = "/landings/own/";
@@ -41,6 +39,11 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await expect(button).toHaveText(`${links.length} more here`);
   await page.keyboard.press("Shift+Tab");
   const close = sheet.getByRole("button", { name: "Close" });
+  expect(await sheet.evaluate(el => el.contains(document.activeElement))).toBe(true);
+  // Firefox also makes the scrollable list a keyboard stop.
+  if (await sheet.locator("ul").evaluate(list => list === document.activeElement)) {
+    await page.keyboard.press("Shift+Tab");
+  }
   await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(sheet).toHaveJSProperty("open", true);
@@ -324,17 +327,25 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
   await expect(page.locator("#callout-operators-and-agents")).toHaveAttribute("title", "Executor claims a kanban-md task and keeps its log");
 });
 
-test("other phone stops keep their uncapped callout links", async ({ page }) => {
-  // The fixture records the expected phone tags for every stop without a phone selection.
-  const capped = new Set([bench, own]);
-  for (const address of site.climb.filter(path => !capped.has(path))) {
+test("every phone stop shows at most five tags and preserves its callout links", async ({ page, request }) => {
+  await page.goto("/");
+  const data = await (await request.get((await page.locator("the-rig").getAttribute("data-rig"))!)).json();
+  const stops = Object.values(data.places) as { address: string; callouts: { part: string; address: string }[] }[];
+  expect(stops.length).toBeGreaterThan(0);
+  for (const { address, callouts } of stops) {
     await page.goto(address);
     await ready(page);
-    const image = page.locator("figure [data-shot-phone]").first();
-    await settledOn(page, (await image.getAttribute("data-shot-phone"))!);
-    const shot = await image.getAttribute("data-shot-phone") as keyof typeof uncapped;
-    const tags = await page.locator(".callouts .callout:visible").evaluateAll(els => els.map(el => [el.id, el.textContent, el.getAttribute("href")]));
-    expect(tags, address).toEqual(uncapped[shot]);
-    await expect(page.locator("[data-phone-callouts]")).toHaveCount(0);
+    await settledOn(page, data.shots[address].phone[0]);
+    const tags = page.locator(".callouts .callout:visible");
+    expect.soft(await tags.count(), address).toBeLessThanOrEqual(5);
+    const links = await tags.evaluateAll(els => els.map(a => a.getAttribute("href")));
+    const more = page.getByRole("button", { name: /more here/ });
+    if (await more.count()) {
+      await more.click();
+      const extraLinks = page.getByRole("dialog").getByRole("link");
+      if (address in phoneOverflow) expect(await extraLinks.allTextContents()).toEqual(phoneOverflow[address as keyof typeof phoneOverflow]);
+      links.push(...await extraLinks.evaluateAll(els => els.map(a => a.getAttribute("href"))));
+    }
+    for (const callout of callouts) expect(links, address).toContain(callout.address);
   }
 });
