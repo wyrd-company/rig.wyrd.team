@@ -337,6 +337,8 @@ proposed-design:
     the step's `at`; every fitting exists on its part's body; and a wire
     has a `gap` exactly when one of its cables ends open.
 
+    Clearance is measured in world space. A cable follows its centreline with a positive margin from other bodies, including sheets. A spanning mesh keeps that margin around its rendered cross-section. A segment touching its fitting can leave one casting’s margin neighbourhood once, continuously from the socket. Every other casting keeps the margin everywhere.
+
     Steps, cables and waypoints are all counted from one, as the words count a wire's steps. A waypoint at a fitting may carry an offset in that fitting's own axes, so a bend beside a fitting moves with it; a `through` point is a place in the world and does not move. An open end is a named point, or a part with a fitting where the loose end has a body of its own. `where("events/2")` answers for a step while its wire is the focus, since a route is lit only then.
 
     A wire is drawn whole or not at all. Until every part, fitting and named end on its route is registered, the stage leaves the wire out and draws the others, and the content check lists what it waits for; with `--strict` a wire left out fails the check.
