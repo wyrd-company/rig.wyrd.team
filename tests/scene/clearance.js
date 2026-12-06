@@ -6,7 +6,7 @@ import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable 
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
-import { touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
+import { interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
 
@@ -85,10 +85,9 @@ function worldHits(ray, mesh) {
 // Intersect the entire line through each candidate mesh. Pair front/back
 // surfaces, preserving unpaired faces as sheets. This also detects a segment
 // entirely inside a closed casting, even when neither end crosses a face.
-function intervals(mesh, box, start, direction, length, closedOnly = false) {
+function intervals(mesh, box, start, direction, length) {
   // Seating requires a reliable inverse. Foreign obstruction still counts.
   const reliableInverse = fullRank(mesh.matrixWorld);
-  if (closedOnly && !reliableInverse) return [];
   const retreat = box.getSize(new Vector3()).length() + epsilon;
   const ray = new Raycaster(start.clone().addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
   const local = reliableInverse ? mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone())) : direction;
@@ -106,7 +105,7 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
   }
   for (const hit of reliableInverse ? ray.intersectObject(solid, false) : worldHits(ray, solid)) {
     const x = hit.distance - retreat, shell = shells[hit.faceIndex];
-    if (shell >= 0 || !closedOnly) ranges.push([x, x]);
+    ranges.push([x, x]);
     if (shell < 0) continue;
     if (!events.has(shell)) events.set(shell, []);
     const crossings = events.get(shell);
@@ -128,8 +127,6 @@ function intervals(mesh, box, start, direction, length, closedOnly = false) {
   return ranges;
 }
 
-// A fixed probe makes the socket's seat independent of cable direction.
-const probe = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
 export function socketCasting(meshes, end, self) {
   if (!end.socket) return;
   let best, bestRank = 0;
@@ -138,19 +135,10 @@ export function socketCasting(meshes, end, self) {
     if (candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
     if (!fullRank(mesh.matrixWorld)) continue;
     const point = end.position;
-    // The ray result is a distance from a retreated origin, so allow for
-    // subtraction error when deciding which results prove strict interior.
-    // An ambiguous result must independently touch a closed-shell triangle.
-    const roundoff = Math.min(1e-10, 32 * Number.EPSILON *
-      (point.length() + box.getSize(new Vector3()).length()));
-    const inside = intervals(mesh, box, point, probe, 0, true)
-      .some(([lo, hi]) => lo < -roundoff && hi > roundoff);
-    if (!inside) {
-      const weld = weldable(mesh);
-      const geometry = containmentGeometry(mesh.geometry, weld);
-      const shells = closedShells(geometry, weld);
-      if (!touchesSocketFace(mesh, geometry, shells, point)) continue;
-    }
+    const weld = weldable(mesh);
+    const geometry = containmentGeometry(mesh.geometry, weld), shells = closedShells(geometry, weld);
+    const inside = interiorVote(mesh, geometry, shells, point) === "inside";
+    if (!inside && !touchesSocketFace(mesh, geometry, shells, point)) continue;
     const rank = inside ? 2 : 1;
     if (rank > bestRank || (rank === bestRank && candidate.order < best.order)) {
       best = candidate;

@@ -173,9 +173,8 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
   return ranges;
 }
 
-// A socket can change containment rank only by reaching a boundary.
-// Walk the same local BVH and measure candidate triangle distances in world units.
-export function nearBoundary(mesh, geometry, point, distance) {
+// Prune using the local BVH, then measure Euclidean distance in world units.
+function nearBoundary(mesh, geometry, point, distance) {
   if (!fullRank(mesh.matrixWorld)) return true; // never certify an invariant seat from a singular inverse
   const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
   const p = point.clone().applyMatrix4(inverse), e = inverse.elements;
@@ -189,10 +188,103 @@ export function nearBoundary(mesh, geometry, point, distance) {
       if (!box.intersectsBox(query)) return false;
       const world = triangle.clone();
       for (const v of [world.a, world.b, world.c]) v.applyMatrix4(mesh.matrixWorld);
-      return world.closestPointToPoint(point, nearest).distanceToSquared(point) <= distance * distance;
+      const gapSquared = world.closestPointToPoint(point, nearest).distanceToSquared(point);
+      return !(gapSquared > distance * distance);
     });
   }
   return visit(treeFor(geometry));
+}
+
+// Use perpendicular probes in a rigid frame carried by the casting. A
+// rotation shared with the socket must not change the classification.
+const firstProbe = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
+const secondProbe = firstProbe.clone().cross(new Vector3(Math.sqrt(5), -Math.sqrt(7), Math.sqrt(11))).normalize();
+const probes = [firstProbe, secondProbe, firstProbe.clone().cross(secondProbe)];
+
+function worldDiameter(mesh) {
+  const size = mesh.geometry.boundingBox.getSize(new Vector3());
+  const linear = new Matrix3().setFromMatrix4(mesh.matrixWorld);
+  // The longest transformed box diagonal bounds every world-axis extent,
+  // including under shear. It is invariant under a shared rigid rotation.
+  let diameter = 0;
+  for (const y of [-size.y, size.y]) for (const z of [-size.z, size.z])
+    diameter = Math.max(diameter, new Vector3(size.x, y, z).applyMatrix3(linear).length());
+  return diameter;
+}
+
+// Count forward crossings independently per closed shell. A triangle whose
+// bounds the ray visits can invalidate the vote even if intersection would
+// round to a miss. Require |unit normal · unit direction| > 1e-6 in both
+// spaces: ray/plane division then amplifies error by less than one million.
+// A crossing within 1e-10 barycentric units of an edge is ambiguous too.
+function probeInteriors(geometry, shells, ray, worldDirection, normalMatrix, radius) {
+  const inside = new Set(), normal = new Vector3(), hit = new Vector3(), bary = new Vector3();
+  const padded = new Box3();
+  function possible(box) { return ray.intersectsBox(padded.copy(box).expandByScalar(radius)); }
+  function visit(node) {
+    if (!possible(node.box)) return true;
+    if (node.children) return node.children.every(visit);
+    for (const { triangle, box, index } of node.faces) {
+      if (!possible(box)) continue;
+      triangle.getNormal(normal);
+      if (!normal.lengthSq()) continue;
+      const cosine = normal.dot(ray.direction);
+      if (Math.abs(cosine) <= 1e-6 ||
+          Math.abs(normal.clone().applyNormalMatrix(normalMatrix).dot(worldDirection)) <= 1e-6) return false;
+      const t = normal.dot(hit.subVectors(triangle.a, ray.origin)) / cosine;
+      // A ball of possible origins projects along this ray to a patch
+      // of radius at most r / |cosine| in the plane. A barycentric
+      // coordinate varies by at most that radius / its vertex altitude.
+      const patch = radius / Math.abs(cosine);
+      if (t < -patch) continue;
+      ray.at(t, hit);
+      if (!triangle.getBarycoord(hit, bary)) return false;
+      const twiceArea = 2 * triangle.getArea();
+      const { a, b, c } = triangle;
+      const ex = 1e-10 + patch * b.distanceTo(c) / twiceArea;
+      const ey = 1e-10 + patch * c.distanceTo(a) / twiceArea;
+      const ez = 1e-10 + patch * a.distanceTo(b) / twiceArea;
+      if (!Number.isFinite(t + ex + ey + ez + bary.x + bary.y + bary.z)) return false;
+      if (bary.x < -ex || bary.y < -ey || bary.z < -ez) continue;
+      if (t <= patch || bary.x <= ex || bary.y <= ey || bary.z <= ez) return false;
+      const shell = shells[index];
+      if (shell >= 0 && !inside.delete(shell)) inside.add(shell);
+    }
+    return true;
+  }
+  return visit(treeFor(geometry)) ? inside : undefined;
+}
+
+// When drift is positive, certify the same result for every possible
+// socket position in that world-space ball throughout the time interval.
+export function interiorVote(mesh, geometry, shells, point, drift = 0) {
+  const matrix = mesh.matrixWorld, inverse = matrix.clone().invert();
+  const diameter = worldDiameter(mesh);
+  const guard = 1e-6 * Math.max(1, diameter); // at least the absolute face encoding cap
+  const roundoff = 64 * Number.EPSILON * (point.length() + new Vector3().setFromMatrixPosition(matrix).length() + diameter);
+  const reach = drift + roundoff;
+  if (nearBoundary(mesh, geometry, point, guard + reach)) return;
+  const x = new Vector3().setFromMatrixColumn(matrix, 0).normalize();
+  const z = x.clone().cross(new Vector3().setFromMatrixColumn(matrix, 1)).normalize();
+  const frame = new Matrix4().makeBasis(x, z.clone().cross(x), z);
+  const local = point.clone().applyMatrix4(inverse);
+  const normalMatrix = new Matrix3().getNormalMatrix(matrix);
+  const radius = reach * Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
+  let common;
+  let allOutside = true;
+  for (const probe of probes) {
+    const direction = probe.clone().transformDirection(frame);
+    const ray = new Ray(local, direction.clone().transformDirection(inverse));
+    const vote = probeInteriors(geometry, shells, ray, direction, normalMatrix, radius);
+    if (!vote) return;
+    allOutside &&= vote.size === 0;
+    if (common === undefined) common = vote;
+    else for (const shell of common) {
+      if (!vote.has(shell)) common.delete(shell);
+    }
+    if (!allOutside && !common.size) return;
+  }
+  return allOutside ? "outside" : "inside";
 }
 
 // Bit-exact orientation for the few closed triangles whose local bounds

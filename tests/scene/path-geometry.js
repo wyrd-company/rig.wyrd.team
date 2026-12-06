@@ -4,8 +4,8 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
-import { containmentGeometry, weldable } from "./closed-shells.js";
-import { nearBoundary, spanProfile } from "./clearance-distance.js";
+import { closedShells, containmentGeometry, weldable } from "./closed-shells.js";
+import { interiorVote, spanProfile } from "./clearance-distance.js";
 
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
 
@@ -19,7 +19,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   const { model, spans, ready } = scene;
   model.pose(rest);
   const walking = walkingJoints(model);
-  const cabin = new Map(), cabinCuts = new Set();
+  const cabin = new Map(), cabinCuts = new Set(), paidFrom = new Map();
   // Only the die, ward, shutters, plugs, machine slides and crate eyes
   // move. Other named joints just ride their nearest actuated ancestor.
   // Read each slide's actual travel and bound smoothstep by 1.5 / duration.
@@ -172,20 +172,25 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   for (const p of points.values()) {
     const castings = (owners.get(p.socket) ?? []).filter(m => !m.isSpan);
     const invariant = castings.every(m => m.group === p.group);
-    let candidates = castings, fixedSeat = invariant;
+    let candidates = castings, fixedSeat = invariant, carrier = p.group;
     const seats = new Map();
-    p.prepareSeat = (t, width) => {
+    p.prepareSeat = (left, t, width) => {
       if (invariant) return 0;
       seats.clear();
+      // Cabins clamps each crate eye to min(soffit, bin.y + eyeHeight).
+      // On the exposed side of its visibility cut it translates exactly
+      // with the bin. Cancel that shared motion for this whole block.
+      const release = paidFrom.get(p.group);
+      carrier = release !== undefined && left >= release ? cabin.get(p.group).travelNode : p.group;
       const position = p.update().position;
       let speed = 0;
       candidates = castings.filter(m => {
-        const relative = m.group === p.group ? 0 : m.speed(t) + p.speed(t);
+        const relative = m.group === carrier ? 0 : m.speed(t) + p.speed(t);
         if (m.update().box.distanceToPoint(position) > relative * width + 0.00001) return false;
         speed = Math.max(speed, relative);
         return true;
       });
-      fixedSeat = candidates.every(m => m.group === p.group);
+      fixedSeat = candidates.every(m => m.group === carrier);
       return speed;
     };
     p.seat = self => {
@@ -199,13 +204,15 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     p.stableSeat = (self, t, halfWidth) => {
       const seat = p.seat(self);
       if (!seat || fixedSeat) return seat;
-      // A moving competitor cannot take the seat anywhere in this interval
-      // if its swept bounds miss the socket. Otherwise keep the pair active.
+      // All candidate ranks must stay fixed. A swept box can exclude the
+      // socket; otherwise repeat the three votes for its entire drift ball.
       return candidates.every(m => {
-        if (m.group === p.group) return true;
-        const reach = (m.speed(t) + p.speed(t)) * halfWidth + 0.00001;
-        return m.update().box.distanceToPoint(p.update().position) > reach ||
-          !nearBoundary(m.mesh, containmentGeometry(m.mesh.geometry, weldable(m.mesh)), p.position, reach);
+        if (m.group === carrier) return true;
+        const drift = (m.speed(t) + p.speed(t)) * halfWidth;
+        const point = p.update().position;
+        if (!drift || m.update().box.distanceToPoint(point) > drift + 0.00001) return true;
+        const weld = weldable(m.mesh), geometry = containmentGeometry(m.mesh.geometry, weld);
+        return interiorVote(m.mesh, geometry, closedShells(geometry, weld), point, drift) !== undefined;
       }) ? seat : undefined;
     };
     p.seatChanges = !invariant;
@@ -228,23 +235,37 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     // The paid-out crate ties extend monotonically along Y. At zero length
     // their cap disappears. Isolate the two neighbouring floating-point
     // poses on either side so an invisible midpoint cannot hide deployment.
-    for (const segment of joints.values()) {
-      const paint = segment.painted;
-      if (!paint) continue;
+    function cutAtChange(state, onChange) {
       set(0);
-      const stowed = !paint.update().visible;
+      const initial = state();
       set(1);
-      if (stowed === !paint.update().visible) continue;
-      if (!segment.name.startsWith("crates.")) throw Error(segment.name + " needs a visibility path");
+      if (state() === initial) return;
+      onChange?.();
       let lo = 0, hi = 1;
       while (true) {
         const t = (lo + hi) / 2;
         if (t === lo || t === hi) break;
         set(t);
-        if (stowed === !paint.update().visible) lo = t;
+        if (state() === initial) lo = t;
         else hi = t;
       }
       cuts.push(lo, hi);
+      return hi;
+    }
+    for (const segment of joints.values()) {
+      const paint = segment.painted;
+      if (paint) cutAtChange(() => paint.update().visible, () => {
+        if (!segment.name.startsWith("crates.")) throw Error(segment.name + " needs a visibility path");
+      });
+    }
+    for (const [eye, slide] of cabin) {
+      if (!slide.travelNode || slide.travelNode === eye) continue;
+      set(0);
+      const soffit = eye.position.y;
+      // Derive the eye's release from its own callback. A change to the
+      // other end of the span must not advance this relative-motion cut.
+      const release = cutAtChange(() => eye.position.y < soffit);
+      if (release !== undefined) paidFrom.set(eye, release);
     }
     set(0);
   }

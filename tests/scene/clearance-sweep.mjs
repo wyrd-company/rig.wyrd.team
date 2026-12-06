@@ -88,7 +88,7 @@ function sweep(name, path) {
     const candidates = [];
     const seatSpeeds = new Map();
     function seatSpeed(point) {
-      if (!seatSpeeds.has(point)) seatSpeeds.set(point, point.prepareSeat(midpoint, width));
+      if (!seatSpeeds.has(point)) seatSpeeds.set(point, point.prepareSeat(first, midpoint, width));
       return seatSpeeds.get(point);
     }
     for (const g of segments) {

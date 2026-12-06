@@ -589,3 +589,70 @@ test("normalized and integer positions allow strict interior but cannot seat a p
     assert.deepEqual(hits(1), ["turned housing"]);
   }
 });
+
+test("a near-tangent ray cannot turn a sheared Int16 face into a strict interior", () => {
+  const geometry = new BoxGeometry(2, 2, 2);
+  geometry.setAttribute("position", new BufferAttribute(Int16Array.from(geometry.attributes.position.array), 3));
+  const box = new Mesh(geometry), world = new Group();
+  box.matrixAutoUpdate = false;
+  box.matrix.set(1, 0.7071067811865366, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  world.add(box);
+  world.updateMatrixWorld(true);
+  const socket = { part: { slug: "sheared box" } };
+  const meshes = obstacles({ world, motion: new Map([[box, socket]]) });
+  for (const x of [1, 1 - 1e-7]) {
+    const pin = { socket, position: new Vector3(x, 0, 0) };
+    const free = { position: new Vector3(3, 0, 0) };
+    assert.equal(socketCasting(meshes, pin) === box, false);
+    assert.deepEqual(intersections(meshes, pin, free), ["sheared box"]);
+  }
+});
+
+test("a grazing triangle invalidates any one of the three interior probes", () => {
+  const first = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
+  const second = first.clone().cross(new Vector3(Math.sqrt(5), -Math.sqrt(7), Math.sqrt(11))).normalize();
+  const directions = [first, second, first.clone().cross(second)];
+  for (const [i, direction] of directions.entries()) {
+    const box = new BoxGeometry(2, 2, 2).toNonIndexed();
+    const positions = Array.from(box.attributes.position.array);
+    // A separate open triangle intersects only this probe, half a metre
+    // from the pin. The other two rays still cleanly exit the closed box.
+    const center = direction.clone().multiplyScalar(0.5);
+    const width = directions[(i + 1) % 3].clone().multiplyScalar(0.05);
+    const length = direction.clone().multiplyScalar(0.1).addScaledVector(directions[(i + 2) % 3], 1e-9);
+    for (const [x, y] of [[-1, -1], [1, -1], [0, 1]])
+      positions.push(...center.clone().addScaledVector(length, x).addScaledVector(width, y).toArray());
+    box.setAttribute("position", new BufferAttribute(Float64Array.from(positions), 3));
+    const node = new Mesh(box), world = new Group();
+    world.add(node);
+    world.updateMatrixWorld(true);
+    const socket = { part: { slug: "housing" } };
+    const meshes = obstacles({ world, motion: new Map([[node, socket]]) });
+    assert.equal(socketCasting(meshes, { socket, position: new Vector3() }) === node, false, "grazing probe " + i);
+  }
+});
+
+test("each released tie eye follows its bin at a fixed offset", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions();
+  const { model, spans } = prepared(readSceneParts(), defs);
+  const ties = spans.filter(s => s.slug === "crates");
+  if (!ties.length) return t.skip("Cabins is absent from this draft");
+  const attached = new Map();
+  for (let k = 0; k <= 128; k++) {
+    model.pose({ cabin: k / 128, apart: 0, stride: 0 });
+    for (const tie of ties) {
+      const pin = endpoint(model, defs, tie.to), bin = pin.socket.joints.get("bin");
+      if (!attached.has(tie.name)) attached.set(tie.name, { soffit: pin.node.position.y });
+      const state = attached.get(tie.name);
+      if (pin.node.position.y >= state.soffit) {
+        assert.equal(state.offset, undefined, tie.name + " returned to its clamp");
+        continue;
+      }
+      const offset = bin.worldToLocal(pin.position.clone());
+      state.offset ??= offset;
+      assert.ok(offset.distanceTo(state.offset) < 1e-12, tie.name + " changed offset after release");
+    }
+  }
+  for (const { offset } of attached.values()) assert.ok(offset);
+});
