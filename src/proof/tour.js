@@ -10,6 +10,7 @@ import {
   indexPoints,
   configurations,
   newPhases,
+  recordBuffer,
   recordCounts,
   summaries,
   report,
@@ -114,6 +115,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
     benchFrames = [],
     phases = bench ? newPhases() : null,
     headline = "",
+    buffers = [],
     buffer,
     result = "",
     stats = {},
@@ -687,10 +689,11 @@ export async function mount(root, signal, replaceStage, state = {}) {
       const run = {
         gapMs,
         afterPaceChangeMs,
-        repeat: gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
+        repeat: disturbances.has("resized") || gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
         ...config,
         indexEnabled,
-        buffer,
+        buffers,
+        buffer: buffers[0],
         samples: M.samples,
         ink,
         gpu: M.gpu,
@@ -720,6 +723,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
         startupMs = null;
         startupGaps = [];
         config = configs[runs.length];
+        buffers = [];
         setLoad(config.load);
         resetRoute();
         recentIntervals = [];
@@ -869,6 +873,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
             });
           }
         }
+        if (recordBuffer(buffers, stats.buffer)) disturbances.add("resized");
         recordCounts(phases[benchSection], stats);
       }
       drawing = true;

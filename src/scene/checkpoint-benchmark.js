@@ -1,6 +1,6 @@
 import {
   classifyStartup, configurations, duration, gapsBeforeRelearn, historySize,
-  indexHz, indexPoints, isFrameGap, newPhases, recordCounts, report, sections,
+  indexHz, indexPoints, isFrameGap, newPhases, recordBuffer, recordCounts, report, sections,
   startupPeers, summaries,
 } from "../proof/benchmark.js";
 import { STOPS } from "../rig/shots.ts";
@@ -16,7 +16,8 @@ export async function runBenchmark({ params, stage, resize, draw, reset, reduced
   for (const config of configs) {
     const start = runs.length ? performance.now() : 0;
     reset();
-    const buffer = resize(config.cap);
+    resize(config.cap);
+    const buffers = [];
     let phases = newPhases(), phase, indexed = false, slot = -1, last, clock, elapsed;
     let startupMs = null, startupDraws = [], startupGaps = [], consecutive = 0, afterPaceChangeMs = 0;
     let recent = [], headline = "";
@@ -86,6 +87,7 @@ export async function runBenchmark({ params, stage, resize, draw, reset, reduced
         track = { from: STOPS[i], to: STOPS[Math.min(4, i + 1)], t: pos - i };
       }
       const stats = draw(camera, Math.min(1, interval / 1000), track);
+      if (recordBuffer(buffers, stats.buffer)) disturbances.add("resized");
       const currentSlot = Math.floor(elapsed * indexHz);
       // On a slow renderer retain a reference frame between sampled frames.
       indexed = indexEnabled && currentSlot !== slot && !indexed;
@@ -103,9 +105,9 @@ export async function runBenchmark({ params, stage, resize, draw, reset, reduced
     }
     await Promise.all(pending);
     const gapMs = [...startupGaps, ...Object.values(phases).flatMap(p => p.gaps)].reduce((a, b) => a + b, 0);
-    runs.push({ ...config, buffer, indexEnabled, ink: "contour", samples: stage.samples, gpu: stage.gpu, reduced,
+    runs.push({ ...config, buffer: buffers[0], buffers, indexEnabled, ink: "contour", samples: stage.samples, gpu: stage.gpu, reduced,
       startupMs, startupGaps, afterPaceChangeMs, gapMs, seconds: elapsed, disturbances: [...disturbances], revision,
-      repeat: gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
+      repeat: disturbances.has("resized") || gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
       headline, phases: summaries(phases) });
   }
   const readings = report(runs, matrix);

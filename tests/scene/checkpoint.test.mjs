@@ -25,3 +25,33 @@ test("indexed and ordinary triangle peaks come from complete individual frames",
   assert.equal(phase.trianglesWithoutIndex, 110);
   assert.equal(phase.passes.index.triangles, 100);
 });
+
+test("the matrix exports each drawn buffer and asks to repeat only the resized run", async t => {
+  const { runBenchmark } = await import("../../src/scene/checkpoint-benchmark.js");
+  let time = 0, run = 0, draws = 0;
+  t.mock.method(performance, "now", () => time);
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { hasFocus: () => true } });
+  globalThis.requestAnimationFrame = callback => callback(time += 100);
+  t.after(() => { delete globalThis.document; delete globalThis.requestAnimationFrame; });
+  const large = { width: 960, height: 600, deviceDpr: 1, capped: false };
+  const small = { ...large, width: 640 };
+  const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
+  let screen;
+  const result = await runBenchmark({
+    params: new URLSearchParams("bench=matrix"), stage: {}, revision: "test", reduced: false,
+    reset() {}, resize() { run++; draws = 0; },
+    draw() {
+      draws++;
+      const buffer = run === 2 && draws >= 10 && draws <= 20 ? small : large;
+      return { buffer, triangles: 4, calls: 4, passes };
+    },
+    show(value) { screen = value; },
+  });
+  assert.deepEqual(result.runs.map(r => r.repeat), [false, true, false, false, false]);
+  assert.deepEqual(result.runs[1].buffers, [large, small, large]);
+  assert.deepEqual(result.runs[1].disturbances, ["resized"]);
+  assert.equal(result.readings, screen);
+  assert.match(screen, /Run 2 resized during measurement\. Repeat this run/);
+  assert.match(screen, /640 × 600 pixels.*\(run 2\)/);
+  assert.match(screen, /960 × 600 pixels.*\(run 1, 2, 3, 4, 5\)/);
+});

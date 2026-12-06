@@ -215,7 +215,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
   }
   const frustum = new T.Frustum(),
     view = new T.Matrix4();
-  let dpr = 1,
+  let buffer, dpr = 1,
     width = 0,
     height = 0;
   return {
@@ -253,12 +253,15 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       quadUniforms.pixel.value.set(0.75 / w, 0.75 / h);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
-      return {
+      buffer = {
         width: gl.drawingBufferWidth,
         height: gl.drawingBufferHeight,
         deviceDpr: window.devicePixelRatio,
         capped: dpr < windowDpr,
+        viewportWidth: w,
+        viewportHeight: h,
       };
+      return buffer;
     },
     draw(blueprint, night, after, measure) {
       quadUniforms.farPlane.value = cam.far;
@@ -318,6 +321,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       renderer.render(after, cam);
       if (measure) record("wires");
       return {
+        buffer,
         passes,
         lines: lineCount,
         calls: renderer.info.render.calls,
