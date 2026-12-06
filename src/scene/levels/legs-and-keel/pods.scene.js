@@ -3,7 +3,7 @@ import { C, box } from "../../../proof/primitives.js";
 import { buildPodHousing, mountPod } from "../../../proof/leg.js";
 import { buildSocketProxy, finishPod } from "../../../proof/finish.js";
 import { defaultBodies } from "../../defaults.js";
-import { location, mountAt, surveyed } from "../../fittings.js";
+import { location, mountAt } from "../../fittings.js";
 
 const worker = "leg-02-worker";
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -121,7 +121,7 @@ function podBay(part, siblings, carrier) {
 }
 
 function alongThigh({ frame, part, carrier, siblings }) {
-  const { u, side, sharesBracket } = podBay(part, siblings, carrier.part.slug);
+  const { u, side, sharesBracket } = podBay(part, siblings.filter(peer => peer.slug !== "wyrwood-agent"), carrier.part.slug);
   mountAt(frame, carrier, "thigh", part.slug);
   const start = location(carrier, "thigh"),
     end = location(carrier, "knee");
@@ -145,12 +145,21 @@ export default function install({
   include,
   defineBody,
   defineDefault,
-  placeUntilCarried,
+  placePart,
   definePlacement,
 }) {
   include((p) => p.level === "01" && p.kind === "pod");
   defineDefault("pod", { ...defaultBodies.pod, anchor: v(0, 0.95, 0) });
-  placeUntilCarried("wyrwood-agent", surveyed(-9, 0, -10));
+  // The ankle shelf follows the foot through its stride, independently of the thigh rails.
+  placePart("wyrwood-agent", ({ frame, carrier, part }) => {
+    mountAt(frame, carrier, "foot", part.slug);
+    frame.position.set(0, 1.5, -2);
+  });
+  defineBody("wyrwood-agent", {
+    ...defaultBodies.pod,
+    anchor: v(0, 2.075, 0),
+    fittings: { ...defaultBodies.pod.fittings, in: v(0, 2.075, 0) },
+  });
   definePlacement("pod", alongThigh);
   for (const [slug, style] of Object.entries(podStyles)) {
     const body = servicePod(style);

@@ -181,14 +181,7 @@ export function socketCasting(meshes, end, self) {
   return best?.node;
 }
 
-export const pendingPairs = [{
-  wire: "credentials",
-  label: "Credentials cable 1 final segment → wyrwood-agent front pane (owned by piece 10, pending the agent’s leg mounts)",
-  matches(segment, final, candidate) {
-    return segment === final && candidate.owner.part.slug === "wyrwood-agent" &&
-      candidate.node === candidate.owner.frame.children[5] && candidate.mesh.geometry.type === "PlaneGeometry";
-  },
-}];
+export const pendingPairs = [];
 
 export function stalePairs(ready, observed) {
   return pendingPairs.filter(pair => ready.has(pair.wire) && !observed.has(pair));

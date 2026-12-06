@@ -10,10 +10,7 @@ export default function install({ defineRoute }) {
         { at: "wyrwood-controller", fitting: "in" },
         { at: "wyrwood", fitting: "out", offset: [4.16, -0.85, 7.42] },
         { at: "wyrwood", fitting: "out" },
-        { at: "wyrwood", fitting: "out", offset: [-4.51, -1.57, -8.44] },
-        { at: "wyrwood", fitting: "out", offset: [-5.79, -14.02, -9.55] },
-        { at: "wyrwood", fitting: "out", offset: [-2.54, -27.32, -9.51] },
-        { at: "wyrwood-agent", fitting: "in", offset: [7.56, 1.13, -4.29] },
+        { at: "wyrwood", fitting: "out", offset: [-14, 2, -2] },
         { at: "wyrwood-agent", fitting: "in" },
       ],
       // Lead the cabin branch outside the deck edge before returning to the key rail.
