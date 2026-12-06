@@ -200,6 +200,8 @@ proposed-design:
     On a phone a tool or a pod is shown in its level's stop, or in its
     landmark's view, with a marker on it; a phone has no close views of
     legs and racks.
+  own-on-phone: |-
+    At Own the board, figure and rail hold the centre of the phone frame. Task authoring and epic planning stay in the picture. The task ownership and epic orchestration lanterns fall beyond the left edge and are visible in the mast stop.
   the-record: |
     ```ts
     // one file for each shot: frames/<key>.<set>.<width>.<hash>.json

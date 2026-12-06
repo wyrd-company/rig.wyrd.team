@@ -48,7 +48,7 @@ export default function install({ defineView }) {
     camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 8.6, [0.5, 0.48]),
     camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 10, [0.5, 0.48]));
   stop("Own",
-    camera([-36.1, 40, -8.9], [0.34, 42.64, 1.54], 1, 12.7, [0.645, 0.44]),
+    camera([-36.1, 40, -8.9], [0.34, 42.64, 1.54], 1, 7.7, [0.5, 0.48]),
     camera([-36.2, 42, -8.9], [0.34, 42.64, 1.54], 1, 12.7, [0.645, 0.44]));
   stop("Prove",
     camera([9.9, 46.7, -7.6], [2.65, 47.64, -2.38], 2, 6.5, [0.5, 0.48]),
@@ -94,13 +94,13 @@ export default function install({ defineView }) {
     defineView(CLOSE_VIEWS.desk[slug], view);
   }
 
-  // Look down the thigh rails. The near housings fill the picture while the shin recedes to its foot.
+  // Approach from beside the thigh to show the faces of the housings and keep the foot in frame.
   const thighs = {
-    "leg-01-infra": camera([14.78, 37.37, 15.14], [15.91, 23.92, 11.45], 54.2, 4, [0.415, 0.387]),
+    "leg-01-infra": camera([0.4, 30.83, 12.26], [15.91, 23.92, 11.45], 70.28, 4, [0.566, 0.463]),
     "leg-02-worker": camera([8.64, 35.24, -15.31], [15.91, 23.92, -11.45], 59.75, 4, [0.506, 0.578]),
-    "leg-03-postgres": camera([-10.68, 37.13, -12.68], [-7.81, 23.68, -15.27], 54.73, 4, [0.529, 0.591]),
-    "leg-04-menagerie": camera([-24.47, 43.48, -5], [-22.14, 24.26, 0], 38.05, 4, [0.469, 0.358]),
-    "leg-05-workstation": camera([-11.86, 43.07, 11.51], [-7.76, 23.85, 15.2], 34.98, 4, [0.505, 0.559]),
+    "leg-03-postgres": camera([-18.96, 31.66, -5.22], [-7.81, 23.68, -15.27], 57.13, 4, [0.459, 0.385]),
+    "leg-04-menagerie": camera([-17, 32.24, 14.1], [-22.14, 24.26, 0], 62.65, 4, [0.438, 0.366]),
+    "leg-05-workstation": camera([6.06, 31.83, 9.33], [-7.76, 23.85, 15.2], 56.21, 4, [0.433, 0.371]),
   };
   for (const [slug, desk] of Object.entries(thighs))
     defineView(CLOSE_VIEWS.desk[slug], { desk, phone: { ...desk, focal: [0.5, 0.43] } });
