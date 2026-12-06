@@ -94,6 +94,54 @@ test("all destinations resolve, every callout is seen and each stand-in is liste
   }
 });
 
+test("calloutProblems checks selected phone callouts and all desk callouts", () => {
+  const ownRec = (partsMap: Record<string, [number, number, 0 | 1]>): FrameRecord =>
+    ({ key: "Own", set: "phone", file: "Own.webp", width: 780, height: 1688, bytes: 1, focal: [0.5, 0.5], parts: partsMap });
+  const ownPlaces = {
+    own: {
+      kind: "landing",
+      callouts: [
+        { part: "operators-and-agents" },
+        { part: "lantern-task-authoring" },
+        { part: "lantern-task-ownership" },
+        { part: "lantern-epic-planning" },
+        { part: "lantern-epic-orchestration" },
+      ],
+    },
+  };
+  const phoneFixture = {
+    parts,
+    wires,
+    records: {
+      desk: {
+        Own: ownRec({
+          "operators-and-agents": [0.5, 0.5, 1],
+          "lantern-task-authoring": [0.7, 0.5, 1],
+          "lantern-task-ownership": [-0.2, 0.5, 0],
+          "lantern-epic-planning": [0.8, 0.5, 1],
+          "lantern-epic-orchestration": [0.2, 0.5, 1],
+        }),
+      },
+      phone: {
+        Own: ownRec({
+          "operators-and-agents": [0.5, 0.5, 1],
+          "lantern-task-authoring": [0.7, 0.5, 1],
+          "lantern-task-ownership": [-0.2, 0.5, 0],
+          "lantern-epic-planning": [0.8, 0.5, 1],
+          "lantern-epic-orchestration": [-0.5, 0.5, 0],
+        }),
+      },
+    },
+  } as unknown as ShotData;
+  // On phone, off-frame lanterns behind Own's overflow control are allowed while primary ones must be seen.
+  expect(calloutProblems(ownPlaces, "phone", phoneFixture)).toEqual([]);
+  // On desk, every callout must still be seen.
+  expect(calloutProblems(ownPlaces, "desk", phoneFixture)).toEqual(["own: callout lantern-task-ownership is out in Own (desk)"]);
+  // If a primary phone callout becomes unseen, phone fails.
+  phoneFixture.records.phone.Own!.parts["lantern-epic-planning"] = [1.2, 0.5, 0];
+  expect(calloutProblems(ownPlaces, "phone", phoneFixture)).toEqual(["own: callout lantern-epic-planning is out in Own (phone)"]);
+});
+
 test("shotFor follows the design's rules on known cases", () => {
   const phone = (a: string) => shotFor(a, "phone", data);
   const desk = (a: string) => shotFor(a, "desk", data);

@@ -5,6 +5,15 @@ import { racks, overflow } from "./bench-parts.ts";
 import { site } from "../../src/rig/routes.ts";
 
 const bench = "/levels/workbench/";
+const own = "/landings/own/";
+const shortRackNames = ["Planning", "Agent tools", "Evidence", "Shell", "Commands"];
+const fullRackNames = [
+  "Planning, build and release",
+  "Agent tools, search and communication",
+  "Evidence and publishing",
+  "Shell, data and infrastructure",
+  "Workspace commands",
+];
 
 test("the bench shows its five phone tags and keeps all other parts in its keyboard disclosure", async ({ page }) => {
   await page.goto("/levels/cabins/");
@@ -13,7 +22,9 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await settledOn(page, "bench");
   const tags = page.locator(".callouts .callout:visible");
   const ids = () => tags.evaluateAll(els => els.map(el => el.id.slice("callout-".length)));
+  const texts = () => tags.evaluateAll(els => els.map(el => el.textContent));
   expect(await ids()).toEqual(racks);
+  expect(await texts()).toEqual(shortRackNames);
   const button = page.locator('button[aria-haspopup="dialog"][aria-controls]');
   await expect(button).toHaveAccessibleName(/more here/);
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -54,7 +65,10 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await expect(button).toBeHidden();
   await expect(tags).toHaveCount(7);
   expect(await ids()).toEqual([...racks, "boat", "beholder"]);
+  expect(await texts()).toEqual([...fullRackNames, "Boat", "Beholder"]);
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tags).toHaveCount(5);
+  expect(await texts()).toEqual(shortRackNames);
   await button.click();
   await sheet.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
@@ -210,9 +224,50 @@ test("an offline link in More leaves its error and recovery link reachable", asy
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
 });
 
+test("Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure", async ({ page }) => {
+  await page.goto(own);
+  await ready(page);
+  await settledOn(page, "Own");
+  const tags = page.locator(".callouts .callout:visible");
+  const ids = () => tags.evaluateAll(els => els.map(el => el.id.slice("callout-".length)));
+  expect(await ids()).toEqual(["operators-and-agents", "lantern-task-authoring", "lantern-epic-planning"]);
+  const button = page.locator('button[aria-haspopup="dialog"][aria-controls]');
+  await expect(button).toHaveText("2 more here");
+  await button.click();
+  const sheet = page.locator(`#${await button.getAttribute("aria-controls")}`);
+  await expect(sheet).toBeVisible();
+  const links = await sheet.getByRole("link").evaluateAll(els => els.map(el => [el.textContent, el.getAttribute("href")]));
+  expect(links).toEqual([
+    ["Task ownership lantern", "/parts/lantern-task-ownership/"],
+    ["Epic orchestration lantern", "/parts/lantern-epic-orchestration/"],
+  ]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(sheet).toBeHidden();
+  await expect(button).toBeHidden();
+  await expect(tags).toHaveCount(5);
+  expect(await ids()).toEqual([
+    "operators-and-agents",
+    "lantern-task-authoring",
+    "lantern-task-ownership",
+    "lantern-epic-planning",
+    "lantern-epic-orchestration",
+  ]);
+  // Navigating between landings updates the shared figure tag's tooltip caption.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tags).toHaveCount(3);
+  await expect(page.locator("#callout-operators-and-agents")).toHaveAttribute("title", "Executor claims a kanban-md task and keeps its log");
+  await page.locator('article[data-words] nav.neighbours a[href="/landings/frame/"]').click();
+  await settledOn(page, "Frame");
+  await expect(page.locator("#callout-operators-and-agents")).toHaveAttribute("title", "Operator confirms the problem and what must hold");
+  await page.goBack();
+  await settledOn(page, "Own");
+  await expect(page.locator("#callout-operators-and-agents")).toHaveAttribute("title", "Executor claims a kanban-md task and keeps its log");
+});
+
 test("other phone stops keep their uncapped callout links", async ({ page }) => {
-  // The fixture records the production phone output before the bench acquired its cap.
-  for (const address of site.climb.filter(path => path !== bench)) {
+  // The fixture records the expected phone tags for every stop without a phone selection.
+  const capped = new Set([bench, own]);
+  for (const address of site.climb.filter(path => !capped.has(path))) {
     await page.goto(address);
     await ready(page);
     const image = page.locator("figure [data-shot-phone]").first();
