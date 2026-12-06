@@ -1,32 +1,116 @@
+// Installing a render from the repository root
+// On a fresh checkout, copy the frozen proof build's frames/ directory to public/frames/. The staged catalog keeps its alternate widths, flight and other entries alongside the new shots.
+//
+//   stage=$(mktemp -d)
+//   cp -R public/frames/. "$stage/"
+//   node scripts/frames.mjs --out "$stage"
+//   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
+//   mv "$stage/merged.json" "$stage/index.json"
+//   node scripts/check-frames.mjs --frames "$stage"
+//
+// For a draft, add --allow-unresolved to the check. After validation succeeds, copy the staged assets into public/frames/ first, then copy the merged index there under a temporary name and rename it to index.json.
+
 import { build } from "astro";
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { parseArgs } from "node:util";
 import {
   readFile,
+  readdir,
   writeFile,
   mkdir,
   mkdtemp,
   rm,
   symlink,
   copyFile,
+  rename,
 } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve, join, extname } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { performance } from "node:perf_hooks";
-import { phoneShots, deskShots, shotPose } from "../src/proof/shots.js";
+import { readSceneParts } from "../src/scene/parts.node.js";
+import { registry } from "../src/scene/registry.js";
+import { inspectRoutes } from "../src/scene/routes.js";
+import { sceneDefinitions } from "../src/scene/discover.node.js";
+import { CABIN, CABIN_STEPS, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
+import { LANDINGS, LEVELS } from "../src/rig/routes.ts";
+
+const candidateDirectory = ".astro/frames";
+const { values: options } = parseArgs({
+  options: {
+    out: { type: "string", default: candidateDirectory },
+    evidence: { type: "string" },
+    help: { type: "boolean", short: "h" },
+  },
+});
+if (options.help) {
+  console.log("Usage: node scripts/frames.mjs [--out directory] [--evidence report.json]");
+  console.log(`Render both candidate frame sets in ${candidateDirectory}/ by default.`);
+  console.log("Exit 1 on a failed capture, toolchain check or byte limit.");
+  console.log("Example: node scripts/frames.mjs --evidence sizes.json");
+  process.exit(0);
+}
+
+const definitions = await sceneDefinitions();
+const partsList = readSceneParts();
+// Cables draws every ready route, even when the camera clips all its fittings.
+const { ready } = inspectRoutes(definitions, registry(partsList, definitions));
+const drawnWires = [...ready.keys()];
+const cabinParts = [
+  CABIN,
+  ...Object.keys(partsList).filter(slug => partsList[slug].on === "cabin"),
+];
+// Read the scene's inventory as soon as it exists. On the initial legs
+// slice the site still owns the table of close views.
+const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
+const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
+const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
+
+function shotPose(key, camera, set, subject) {
+  const pose = { camera, set };
+  if (key.startsWith("wire-")) {
+    const wire = key.slice(5);
+    pose.ground = "blueprint";
+    pose.focus = definitions.routes.has(wire) ? { wire, step: null } : { parts: [] };
+  } else if (key.startsWith("cabin-step-")) {
+    pose.cabin = Number(key.slice("cabin-step-".length)) / CABIN_STEPS;
+    pose.focus = { parts: cabinParts };
+  } else if (key === MANIFEST) {
+    pose.apart = 1;
+  } else if (subject) {
+    pose.focus = { parts: [subject] };
+  } else {
+    const stop = STOPS.indexOf(key);
+    if (stop > 0 && stop <= LEVELS.length) pose.focus = { level: LEVELS[stop - 1] };
+    if (stop > LEVELS.length) pose.focus = { parts: ["landing-" + LANDINGS[stop - LEVELS.length - 1]] };
+  }
+  return pose;
+}
+
+function* shots(set) {
+  const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
+  const allClose = new Set(Object.values(CLOSE_VIEWS).flatMap(Object.values));
+  for (const [camera, view] of definitions.views) {
+    if (!view[set]) continue;
+    // The contract slice calls its events camera by the route name. Use
+    // the shot key for the record and prefer that camera when both exist.
+    const key = definitions.routes.has(camera) ? "wire-" + camera : camera;
+    if (camera !== key && definitions.views.has(key)) continue;
+    if (allClose.has(key) && !close.has(key)) continue;
+    yield { key, pose: shotPose(key, camera, set, close.get(key)) };
+  }
+}
 
 const config = JSON.parse(await readFile("frames.toolchain.json"));
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const chrome =
   process.env.CHROME ||
   join(homedir(), ".agent-browser/browsers", config.browserDirectory, "chrome");
-const args = process.argv.slice(2);
-const arg = (name, fallback) =>
-  args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
-const out = resolve(arg("--out", "public/frames"));
-const evidence = arg("--evidence", null);
+const out = resolve(options.out);
+const evidence = options.evidence;
 const scratch = await mkdtemp(join(tmpdir(), "rig-capture-"));
 const start = performance.now();
 let browser, server;
@@ -53,11 +137,20 @@ try {
   await mkdir(join(scratch, "src/pages/proof/render"), { recursive: true });
   await mkdir(join(scratch, "public/proof"), { recursive: true });
   await copyFile(
-    "src/pages/proof/render/index.astro",
+    "src/pages/proof/render/_capture.astro",
     join(scratch, "src/pages/proof/render/index.astro"),
   );
-  await symlink(resolve("src/proof"), join(scratch, "src/proof"));
-  await symlink(resolve("node_modules"), join(scratch, "node_modules"));
+  for (const dir of ["proof", "rig", "scene"])
+    await symlink(resolve("src", dir), join(scratch, "src", dir));
+  const pageAssets = join(scratch, "public/proof/render");
+  await mkdir(pageAssets);
+  await writeFile(join(pageAssets, "parts.json"), JSON.stringify(partsList));
+  // Share the installed packages, while keeping Astro and Vite's caches
+  // private to this cold build (a development server may be running).
+  await mkdir(join(scratch, "node_modules"));
+  for (const name of await readdir("node_modules"))
+    if (!name.startsWith("."))
+      await symlink(resolve("node_modules", name), join(scratch, "node_modules", name));
   await symlink(
     resolve("public/proof/fonts"),
     join(scratch, "public/proof/fonts"),
@@ -80,6 +173,7 @@ try {
           ".html": "text/html",
           ".js": "text/javascript",
           ".css": "text/css",
+          ".json": "application/json",
           ".woff2": "font/woff2",
         }[extname(path)] || "application/octet-stream",
       );
@@ -97,6 +191,7 @@ try {
     headless: true,
   });
   const page = await browser.newPage();
+  await page.setViewport({ width: 780, height: 1688, deviceScaleFactor: 1 });
   const session = await page.createCDPSession();
   const { revision, product } = await session.send("Browser.getVersion");
   if (product !== config.product || revision !== config.revision)
@@ -108,6 +203,7 @@ try {
   );
   const error = await page.evaluate(() => document.body.dataset.error);
   if (error) throw Error(error);
+  const overBudget = [];
   const entries = {},
     hashes = {},
     sizes = [];
@@ -115,27 +211,13 @@ try {
     await writeFile(join(out, name), bytes);
     hashes[name] = hash(bytes);
   }
-  async function capture(pose, width, height) {
-    const result = await page.evaluate(
-      (...args) => window.capture(...args),
-      pose,
-      width,
-      height,
-    );
-    if (!result.gpu.includes("SwiftShader")) throw Error(result.gpu);
-    return { ...result, png: Buffer.from(result.pixels, "base64") };
-  }
-  for (const [set, width, height, keys] of [
-    ["phone", 780, 1688, phoneShots],
-    ["phone", 1170, 2532, phoneShots],
-    ["desk", 1920, 1200, deskShots],
-  ]) {
-    for (const key of keys) {
-      const { png, parts, focal } = await capture(
-        shotPose(key, set),
-        width,
-        height,
+  for (const [set, height] of [["phone", 1688], ["desk", 1200]]) {
+    const width = WIDTH[set];
+    for (const { key, pose } of shots(set)) {
+      const { pixels, parts, focal } = await page.evaluate(
+        (...args) => window.capture(...args), pose, width, height,
       );
+      const png = Buffer.from(pixels, "base64");
       const id = key + "." + set + "." + width;
       const source = join(scratch, "frame.png");
       await writeFile(source, png);
@@ -153,6 +235,7 @@ try {
         file,
         bytes: webp.length,
         focal,
+        drawnWires,
         parts,
       };
       const json = JSON.stringify(record) + "\n",
@@ -167,47 +250,21 @@ try {
         picture: webp.length,
         record: Buffer.byteLength(json),
       });
-      console.log(id, webp.length);
+      console.error(id, webp.length);
+      if (webp.length > limits[set]) overBudget.push(`${id}: ${webp.length} > ${limits[set]} bytes`);
     }
   }
-  for (let i = 0; i < config.flight.frames; i++) {
-    const pose = shotPose("cabins");
-    pose.camera = {
-      from: "cabins",
-      to: "bench",
-      t: i / (config.flight.frames - 1),
-    };
-    pose.focus = { level: i < config.flight.frames / 2 ? 2 : 3 };
-    const { png } = await capture(pose, 780, 1688);
-    await writeFile(
-      join(scratch, "flight-" + String(i).padStart(2, "0") + ".png"),
-      png,
-    );
-  }
-  const third = await capture(
-    {
-      ...shotPose("cabins"),
-      camera: { from: "cabins", to: "bench", t: 1 / 3 },
-    },
-    780,
-    1688,
-  );
-  await save("cabins-bench-third.png", third.png);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-framerate",
-    String(config.flight.fps),
-    "-i",
-    join(scratch, "flight-%02d.png"),
-    ...config.flight.encoder,
-    join(scratch, "flight.mp4"),
-  ]);
-  const clip = await readFile(join(scratch, "flight.mp4"));
-  const name = "cabins-bench." + hash(clip).slice(0, 12) + ".mp4";
-  await save(name, clip);
-  entries.flight = name;
-  await save("index.json", JSON.stringify(entries) + "\n");
+  if (!sizes.length) throw Error("No registered shots");
+  const phoneBytes = sizes.filter(s => s.set === "phone").reduce((sum, s) => sum + s.picture, 0);
+  if (phoneBytes > limits.phoneSet) overBudget.push(`phone set: ${phoneBytes} > ${limits.phoneSet} bytes`);
+  console.log(`Phone pictures total ${phoneBytes} bytes`);
+  // Publish the index only after all of its hash-named files exist.
+  const index = JSON.stringify(entries) + "\n";
+  const stagedIndex = join(out, `.index-${process.pid}.json`);
+  await writeFile(stagedIndex, index);
+  await rename(stagedIndex, join(out, "index.json"));
+  hashes["index.json"] = hash(index);
+  console.log("Candidate frame index:", join(options.out, "index.json"));
   if (evidence)
     await writeFile(
       evidence,
@@ -217,12 +274,15 @@ try {
           product,
           revision,
           sizes,
+          phoneBytes,
+          overBudget,
           hashes,
         },
         null,
         2,
       ) + "\n",
     );
+  if (overBudget.length) throw Error("Picture limits exceeded\n" + overBudget.join("\n"));
 } finally {
   await browser?.close();
   server?.close();

@@ -1,0 +1,43 @@
+---
+import "../../../proof/proof.css";
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Rig frame renderer</title></head>
+  <body>
+    <canvas aria-label="Rendered pose"></canvas>
+    <script>
+      import { createScene } from "../../../scene/index.js";
+      import type { PartsList, Pose } from "../../../scene/contracts.ts";
+      import { wholeBox } from "../../../rig/frame-fit.ts";
+
+      async function prepare() {
+        const response = await fetch("./parts.json");
+        if (!response.ok) throw Error("Could not load the frame renderer’s parts list");
+        const list: PartsList = await response.json();
+        for (const font of ['800 24px Syne', '400 14px "Martian Mono"', '700 14px "Martian Mono"']) {
+          if (!(await document.fonts.load(font)).length) throw Error("Missing font " + font);
+        }
+        const canvas = document.querySelector("canvas")!;
+        const stage = createScene(canvas, list);
+        if (!stage.gpu.includes("SwiftShader")) throw Error("Unexpected renderer: " + stage.gpu);
+
+        function capture(pose: Pose, width: number, height: number) {
+          if (canvas.width !== width || canvas.height !== height)
+            stage.resize(wholeBox({ width, height }));
+          stage.drawPose(pose);
+          if (canvas.width !== width || canvas.height !== height) throw Error("Unexpected drawing buffer size");
+          // Read the visible buffer before the browser presents it. The index
+          // pass reads the same posed geometry, including the active wire's pins.
+          const pixels = canvas.toDataURL("image/png").split(",")[1];
+          const parts = Object.fromEntries(Object.entries(stage.fixAll()).map(([key, fix]) => [
+            key, [fix.x / width, fix.y / height, Number(fix.seen === "seen")],
+          ]));
+          return { pixels, parts, focal: stage.focal };
+        }
+        Object.assign(window, { capture });
+      }
+      prepare().catch(error => { document.body.dataset.error = String(error); });
+    </script>
+  </body>
+</html>
