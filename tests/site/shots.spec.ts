@@ -11,7 +11,7 @@ import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins
 import type { ShotData } from "../../src/rig/shots.ts";
 import { loadFrames } from "../../src/rig/frames-store.ts";
 import { markersIn } from "../../src/rig/site.ts";
-import type { FrameRecord } from "../../src/rig/frame-fit.ts";
+import { fit, type FrameRecord } from "../../src/rig/frame-fit.ts";
 
 const root = process.cwd();
 const read = (p: string) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8")) as Record<string, any>;
@@ -48,6 +48,29 @@ test("shotFor runs over every address and step in both sets", () => {
     summary[set] = { resolved, of: addresses.length + steps.length, byCarrier, byKind, unresolved, callouts: calloutProblems(places, set, data) };
   }
   writeFileSync(join(root, "tests/results/shots-summary.json"), JSON.stringify(summary, null, 2) + "\n");
+});
+
+test("the phone bench refits around the middle of the five racks when a sheet rises", () => {
+  const record = frames.records.phone.bench;
+  // Painted rack bounds in the accepted 780 × 1688 still, measured in pixels.
+  const racks = { left: 269, right: 655, top: 839, bottom: 1260 };
+  const centreX = (racks.left + racks.right) / 2;
+  const centreY = (racks.top + racks.bottom) / 2;
+  expect(Math.abs(record.focal[0] * record.width - centreX)).toBeLessThan(1);
+  expect(Math.abs(record.focal[1] * record.height - centreY)).toBeLessThan(1);
+
+  for (const covered of [1 / 3, 1 / 2, 0.65]) {
+    const placed = fit(record, {
+      width: record.width,
+      height: record.height,
+      clear: { left: 0, right: 0, top: 0, bottom: record.height * covered },
+    });
+    const top = placed.y + racks.top;
+    const bottom = placed.y + racks.bottom;
+    expect(top).toBeGreaterThanOrEqual(placed.top);
+    expect(bottom).toBeLessThanOrEqual(placed.bottom);
+    expect(Math.abs((top + bottom) / 2 - (placed.top + placed.bottom) / 2)).toBeLessThan(1);
+  }
 });
 
 test("all destinations resolve, every callout is seen and each stand-in is listed", () => {

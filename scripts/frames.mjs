@@ -213,7 +213,8 @@ try {
         height,
         file,
         bytes: webp.length,
-        focal,
+        // A rising sheet refits the phone bench still around the five painted racks.
+        focal: key === "bench" && set === "phone" ? [0.5922, 0.6217] : focal,
         drawnWires,
         parts,
       };
