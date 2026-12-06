@@ -2,14 +2,14 @@ import { geometryForShot } from "./motion-paths.js";
 import { CABIN, MANIFEST, STOPS } from "../rig/shots.ts";
 import { LANDINGS, LEVELS } from "../rig/routes.ts";
 
-// Skills share the lantern lines as their physical carrier. A landing lights
-// just the skills used at that step, along with the figure mounted on it.
-const landingSkills = {
-  frame: ["designing"],
-  own: ["task-authoring", "task-ownership", "epic-planning", "epic-orchestration"],
-  prove: ["executing", "boat", "public-assets", "reporting"],
-  review: ["review", "standards"],
-  merge: [],
+// Each landing paints its own mounted figure through the carrier relationship.
+// Include the equipment it names that is carried elsewhere on the mast.
+const landingFocus = {
+  frame: ["kaizen-locker", "lantern-designing"],
+  own: ["lantern-task-authoring", "lantern-task-ownership", "lantern-epic-planning", "lantern-epic-orchestration"],
+  prove: ["lantern-executing", "lantern-boat", "lantern-public-assets", "lantern-reporting"],
+  review: ["plumb-line", "lantern-review", "lantern-standards"],
+  merge: ["instruction-pennants", "skills-repository"],
 };
 
 export function shotPose(key, camera, set, subject, definitions, partsList) {
@@ -29,7 +29,7 @@ export function shotPose(key, camera, set, subject, definitions, partsList) {
     if (stop > 0 && stop <= LEVELS.length) pose.focus = { level: LEVELS[stop - 1] };
     if (stop > LEVELS.length) {
       const landing = LANDINGS[stop - LEVELS.length - 1];
-      pose.focus = { parts: ["landing-" + landing, ...landingSkills[landing].map(skill => "lantern-" + skill)] };
+      pose.focus = { parts: ["landing-" + landing, ...landingFocus[landing]] };
     }
   }
   return pose;
