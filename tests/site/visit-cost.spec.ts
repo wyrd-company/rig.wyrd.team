@@ -134,8 +134,8 @@ test("a part opened from a stop is a further view within its limit", async ({ pa
   await ready(page);
   await settledOn(page, await shotOf(page, "/levels/legs-and-keel/"));
   const from = await arrived(page);
-  // The stock phone view covers the muzzle. Reach the same part by name.
-  await page.locator('article[data-words] a[data-part="xolotl"]').click();
+  await page.getByRole("button", { name: "2 more here" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Xolotl", exact: true }).click();
   await shown(page, "/parts/xolotl/");
   await settledOn(page, await shotOf(page, "/parts/xolotl/"));
   const to = await arrived(page);
