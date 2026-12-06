@@ -19,17 +19,18 @@ function orbit(view, width, height) {
       ),
     ),
     focal: view.focal,
+    far: view.far ?? 2400,
   };
 }
 
-export function placeCamera(camera, views, pose, box) {
-  const [w, h] = sizes[pose.set];
+export function cameraOrbit(views, set, path) {
+  const [w, h] = sizes[set];
   const read = (name) => {
-    const view = views.get(name)?.[pose.set];
-    if (!view) throw Error("Missing " + pose.set + " camera for " + name);
+    if (typeof name !== "string") return { ...name, target: name.target.clone() };
+    const view = views.get(name)?.[set];
+    if (!view) throw Error("Missing " + set + " camera for " + name);
     return orbit(view, w, h);
   };
-  const path = pose.camera;
   const a = read(typeof path === "string" ? path : path.from);
   if (typeof path !== "string") {
     const b = read(path.to),
@@ -37,10 +38,16 @@ export function placeCamera(camera, views, pose, box) {
       delta = b.az - a.az;
     a.az += Math.atan2(Math.sin(delta), Math.cos(delta)) * t;
     a.target.lerp(b.target, t);
-    for (const key of ["distance", "el", "fov"])
+    for (const key of ["distance", "el", "fov", "far"])
       a[key] = MathUtils.lerp(a[key], b[key], t);
     a.focal = a.focal.map((v, i) => MathUtils.lerp(v, b.focal[i], t));
   }
+  return a;
+}
+
+export function placeCamera(camera, views, pose, box) {
+  const [w, h] = sizes[pose.set];
+  const a = cameraOrbit(views, pose.set, pose.camera);
   a.az += pose.yaw;
   camera.position
     .set(
@@ -52,6 +59,7 @@ export function placeCamera(camera, views, pose, box) {
     .add(a.target);
   camera.lookAt(a.target);
   camera.fov = a.fov;
+  camera.far = a.far;
   const pic = { width: w, height: h, focal: a.focal };
   const area = fit(pic, box);
   const scale = area.w / w;

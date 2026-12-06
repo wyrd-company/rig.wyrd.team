@@ -4,7 +4,7 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
-import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
+import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
 import type { ShotData, Shot } from "./shots.ts";
@@ -26,6 +26,7 @@ export type Marker = {
   /** The mark: a part's slug, or a wire's step as `events/2`. */
   name: string;
   label: string;
+  direction?: string;
   /** Percentages of the picture; for a mark that is out, the point on the
    * picture's edge toward it. */
   x: number;
@@ -64,6 +65,7 @@ export function markersIn(
     markers.push({
       name,
       label: labelOf(name),
+      direction: entry.edge ? edgeSide(entry, placed) : undefined,
       x: (100 * x) / record.width,
       y: (100 * y) / record.height,
       seen: entry.seen,

@@ -7,6 +7,7 @@ export function framesStage(
   set,
   onDecode = () => {},
   width = set === "desk" ? 1920 : 780,
+  indexFile = "index.json",
 ) {
   const prefix = "/frames/",
     cache = new Map(),
@@ -21,7 +22,7 @@ export function framesStage(
     settled = false;
   const controller = new AbortController(),
     { signal } = controller;
-  const ready = fetch(prefix + "index.json", { signal }).then((r) => {
+  const ready = fetch(prefix + indexFile, { signal }).then((r) => {
     if (!r.ok) throw Error("Missing frame index");
     return r.json();
   });

@@ -31,7 +31,7 @@ const desk = stills.find((s) => s.set === "desk")!;
     <div class="marks" data-set={s.set} aria-hidden="true">
       {s.markers.map((m) => (
         m.n
-          ? <a class:list={["marker", "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]} href={`#step-${m.n}`} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`} aria-label={`Step ${m.n}: ${m.label}`} tabindex="-1">{m.n}</a>
+          ? <a class:list={["marker", "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]} data-direction={m.direction} data-step-name={m.label} href={`#step-${m.n}`} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`} aria-label={`Step ${m.n}: ${m.label}`} tabindex="-1">{m.n}</a>
           : <span class:list={["marker", m.seen === "off" && "edge-marker"]} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`}><span class="marker-label">{m.label}</span></span>
       ))}
     </div>

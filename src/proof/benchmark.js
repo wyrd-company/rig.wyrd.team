@@ -70,6 +70,8 @@ export function newPhases() {
         otherFrames: [],
         peakDrawCalls: 0,
         peakTriangles: 0,
+        trianglesWithIndex: null,
+        trianglesWithoutIndex: null,
         passes: Object.fromEntries(
           passes.map((p) => [
             p,
@@ -82,7 +84,18 @@ export function newPhases() {
     ]),
   );
 }
+// Record size transitions on drawn frames. A matrix cap starts a fresh history.
+export function recordBuffer(buffers, current) {
+  const last = buffers.at(-1);
+  if (last === current || (last && last.width === current.width && last.height === current.height &&
+    last.deviceDpr === current.deviceDpr && last.capped === current.capped &&
+    last.viewportWidth === current.viewportWidth && last.viewportHeight === current.viewportHeight)) return false;
+  buffers.push(current);
+  return buffers.length > 1;
+}
 export function recordCounts(phase, stats) {
+  const kind = stats.passes.index ? "trianglesWithIndex" : "trianglesWithoutIndex";
+  phase[kind] = Math.max(phase[kind] ?? 0, stats.triangles);
   phase.peakDrawCalls = Math.max(phase.peakDrawCalls, stats.calls);
   phase.peakTriangles = Math.max(phase.peakTriangles, stats.triangles);
   for (const p of passes) {
@@ -155,11 +168,13 @@ export function report(runs, matrix) {
   const first = runs[0];
   const warnings = runs.flatMap((run, i) => {
     if (!run.repeat) return [];
+    if (run.disturbances.includes("resized"))
+      return [`Run ${i + 1} resized during measurement. Repeat this run at a fixed window size.`];
     const totalSeconds = run.seconds + run.gapMs / 1000;
     return [`Run ${i + 1} is unusable for performance comparison. Repeat this run. Of ${totalSeconds.toFixed(1)} s in timed intervals, ${(run.gapMs / 1000).toFixed(1)} s were gaps and ${(run.afterPaceChangeMs / 1000).toFixed(1)} s were measured after a pace change.`];
   });
   const rows = [
-    ...(matrix ? ["Benchmark matrix · 10 runs × 42 s", ...warnings] : [...warnings, first.headline]),
+    ...(matrix ? [`Benchmark matrix · ${runs.length} runs × ${duration} s`, ...warnings] : [...warnings, first.headline]),
     "",
     `Ink: ${first.ink} · MSAA: ${first.samples} samples · Reduced motion: ${first.reduced}`,
     `Renderer: ${first.gpu}`,
@@ -169,14 +184,15 @@ export function report(runs, matrix) {
     `Build: ${first.revision}`,
   ];
   const buffers = new Map();
-  for (const [i, { buffer }] of runs.entries()) {
-    const { width, height, deviceDpr } = buffer;
-    const description = `${width} × ${height} pixels · ${((width * height) / 1e6).toFixed(3)} MP · device DPR ${deviceDpr}`;
-    if (!buffers.has(description)) buffers.set(description, []);
-    buffers.get(description).push(i + 1);
+  for (const [i, run] of runs.entries()) {
+    for (const { width, height, deviceDpr } of run.buffers ?? [run.buffer]) {
+      const description = `${width} × ${height} pixels · ${((width * height) / 1e6).toFixed(3)} MP · device DPR ${deviceDpr}`;
+      if (!buffers.has(description)) buffers.set(description, new Set());
+      buffers.get(description).add(i + 1);
+    }
   }
   for (const [description, ids] of buffers)
-    rows.push(`Buffer: ${description} (run ${ids.join(", ")})`);
+    rows.push(`Buffer: ${description} (run ${[...ids].join(", ")})`);
   rows.push(
     "",
     "Frame intervals in ms · P95 is the 95th percentile",
@@ -201,7 +217,7 @@ export function report(runs, matrix) {
       i + 1,
       run.load,
       run.cap ?? "none",
-      run.buffer.capped ? run.cap : "window",
+      run.buffers?.length > 1 ? "varied" : run.buffer.capped ? run.cap : "window",
       [...run.disturbances, ...(run.repeat ? ["repeat run"] : [])].join(", ") || "none",
       ...Object.values(run.phases).flatMap((p) => [ms(p.mean), ms(p.p95)]),
     ]);
@@ -212,7 +228,7 @@ export function report(runs, matrix) {
   );
   for (const [i, run] of runs.entries()) {
     const details = [
-      ["Phase", "Intervals", "Measured (s)", "Gaps", "Gap lengths (ms)", "Worst (ms)", "Total", ...passes, "Index draws"],
+      ["Phase", "Intervals", "Measured (s)", "Gaps", "Gap lengths (ms)", "Worst (ms)", "Total", "With index (triangles)", "Without index (triangles)", ...passes, "Index draws"],
     ];
     for (const [name, p] of Object.entries(run.phases))
       details.push([
@@ -223,6 +239,8 @@ export function report(runs, matrix) {
         p.gaps.map(ms).join(", ") || "—",
         ms(p.worst),
         `${p.peakTriangles} / ${p.peakDrawCalls}`,
+        p.trianglesWithIndex ?? "—",
+        p.trianglesWithoutIndex ?? "—",
         ...passes.map((k) => `${p.passes[k].triangles} / ${p.passes[k].calls}`),
         p.passes.index.draws,
       ]);

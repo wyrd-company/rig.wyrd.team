@@ -45,7 +45,7 @@ test("script off: a part's page marks its part at the recorded position", async 
 });
 
 test("script off: a part shown by its carrier marks the carrier", async ({ page }) => {
-  await rigPage(page, "/parts/gh-download/");
+  await rigPage(page, "/parts/gh-poi/");
   await expect(page.locator('.marks[data-set="phone"] [data-mark="gh"]')).toBeVisible();
 });
 
@@ -94,4 +94,39 @@ test("script off: an address that does not exist is the 404 page", async ({ page
   const response = await page.goto("/parts/not-a-part/");
   expect(response?.status()).toBe(404);
   await expect(page.locator("[data-not-found] h1")).toHaveText("Not on the Rig");
+});
+
+test("a production build reads and ships the chosen catalog's numbered wire fittings", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { execFileSync } = await import("node:child_process");
+  const { createHash } = await import("node:crypto");
+  const work = mkdtempSync(join(process.cwd(), "node_modules/.rigsite/rig-wire-page-"));
+  const frames = join(work, "frames"), dist = join(work, "dist");
+  try {
+    cpSync("public/frames", frames, { recursive: true });
+    const catalog = JSON.parse(readFileSync(join(frames, "index.json"), "utf8"));
+    const item = catalog["wire-events.phone.780"];
+    const record = JSON.parse(readFileSync(join(frames, item.record), "utf8"));
+    for (let i = 1; i <= 5; i++) record.parts["events/" + i] = [0.15 * i, 0.6, 1];
+    record.parts["events/1"] = [-0.2, 0.4, 0, [[0.2, 0.4]]];
+    const json = JSON.stringify(record) + "\n";
+    const hash = createHash("sha256").update(json).digest("hex").slice(0, 12);
+    item.record = `wire-events.phone.780.${hash}.json`;
+    writeFileSync(join(frames, item.record), json);
+    writeFileSync(join(frames, "index.json"), JSON.stringify(catalog));
+    execFileSync("node", ["scripts/build.mjs", "--allow-unresolved", "--frames", frames, "--out", dist]);
+    expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
+    await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
+    await page.goto("/wires/events/");
+    const pins = page.locator('.marks[data-set="phone"] .step-marker');
+    await expect(pins).toHaveText(["1", "2", "3", "4", "5"]);
+    await expect(pins.first()).toHaveAttribute("data-direction", "left");
+    await expect(pins.first()).toHaveAttribute("style", /left:0\.000%;top:40\.000%/);
+    await expect(pins.nth(1)).toHaveAttribute("href", "#step-2");
+    await expect(pins.nth(1)).toHaveAttribute("style", /left:30\.000%;top:60\.000%/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });

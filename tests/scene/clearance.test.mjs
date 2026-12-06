@@ -8,7 +8,7 @@ import { BatchedMesh, BoxGeometry, BufferAttribute, InterleavedBuffer, Interleav
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { convexCasting, fullRank } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
-import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, seatedIntervalClear, pendingPairs, prepared, stalePairs } from "./clearance.js";
+import { clearance, coverage, endpoint, intersections, margin, meshHits, obstacles, socketCasting, seatedIntervalClear, pendingPairs, prepared } from "./clearance.js";
 
 function canvasFixture(t) {
   // Builders paint textures onto canvases. Mesh dimensions and fittings are
@@ -165,18 +165,8 @@ test("the sweep uses the same posed paint and joint coordinates as the assembled
 });
 
 
-test("an unresolved casting must still fail on its named wire and exact segment", () => {
-  const ready = new Map([["credentials", {}]]);
-  for (const pair of pendingPairs) {
-    const node = new Mesh();
-    const owner = { part: { slug: "wyrwood-agent" }, frame: { children: [null, null, null, null, null, node] } };
-    const candidate = { owner, node, mesh: { geometry: { type: "PlaneGeometry" } } };
-    assert.ok(pair.matches("final segment", "final segment", candidate));
-    assert.ok(!pair.matches("previous segment", "final segment", candidate));
-    assert.ok(!pair.matches("final segment", "final segment", { ...candidate, node: new Mesh() }));
-    assert.ok(stalePairs(ready, new Set()).includes(pair));
-    assert.ok(!stalePairs(ready, new Set([pair])).includes(pair));
-  }
+test("the assembled routes have no clearance exceptions", () => {
+  assert.deepEqual(pendingPairs, []);
 });
 
 test("a buried segment in aligned shells survives coincident entry faces in both directions", () => {

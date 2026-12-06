@@ -796,7 +796,7 @@ export function finishWorkerLeg(l) {
       boss(g, -5.4 + i * 1.3, -0.55, 0.13, 0.13);
       if (i % 2) box(g, 0.5, 0.15, 0.06, C.oxideD, -5 + i * 1.2, 0.49, 0.14);
     }
-    badge(g, "02   WORKER", 4.1, 0.69, 0, 0.06, 0.16, 0, C.mustard, C.dark);
+    badge(g, l.def.n + "   " + l.def.name, 4.1, 0.69, 0, 0.06, 0.16, 0, C.mustard, C.dark);
   }
 }
 

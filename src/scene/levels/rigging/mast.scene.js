@@ -1,7 +1,7 @@
 import { ExtrudeGeometry, Mesh, Shape, Vector2 } from "three";
 import { heights, landings } from "../../../proof/finish.js";
 import { C, M, V, beam, box, cyl, figure } from "../../../proof/primitives.js";
-import { mountAt, surveyed } from "../../fittings.js";
+import { mountAt } from "../../fittings.js";
 import { structure } from "./structure.js";
 
 // The foot is the origin of the mast. Heights in the concept and proof are
@@ -73,7 +73,7 @@ function pennant({ frame, siblings, part }) {
 
 const offset = (x, y, z) => ({ frame }) => frame.position.set(x, y, z);
 
-export default function install({ include, defineBody, defineDefault, definePlacement, placePart, placeUntilCarried }) {
+export default function install({ include, defineBody, defineDefault, definePlacement, placePart }) {
   const structures = {
     mast: [structure(mast, V(0, 54 - deck, 5)), ({ frame, carrier, part }) => mountAt(frame, carrier, "mast-foot", part.slug)],
     "skills-repository": [structure(({ frame }) => {
@@ -115,8 +115,6 @@ export default function install({ include, defineBody, defineDefault, definePlac
     defineBody(slug, body);
     placePart(slug, rule);
   }
-  placeUntilCarried("mast", surveyed(2.2, deck, 0));
-  placeUntilCarried("operators-and-agents", surveyed(4.95, 22.66, 5.3));
   defineDefault("landing", landing);
   definePlacement("landing", placeLanding);
   defineDefault("pennant", { anchor: V(-1.45, -0.32, 0), fittings: { line: V() }, build: pennant, shadow: pennant });

@@ -1,5 +1,5 @@
 import { V, C, box, beam, cyl } from "../../../proof/primitives.js";
-import { mountAt, surveyed } from "../../fittings.js";
+import { mountAt } from "../../fittings.js";
 
 export function seat({ frame, carrier, part }, fitting, x = 0, y = 0, z = 0) {
   mountAt(frame, carrier, fitting, part.slug);
@@ -47,7 +47,7 @@ function hoist({ frame }) {
   box(frame, 0.06, 0.82, 0.06, C.dark, 0, 1.2, 0.92);
 }
 
-export default function install({ include, defineBody, defineDefault, placePart, definePlacement, placeUntilCarried }) {
+export default function install({ include, defineBody, defineDefault, placePart, definePlacement }) {
   include(p => p.level === "03");
   defineBody("bench-deck", {
     anchor: V(-3, -0.12, -7.3),
@@ -55,7 +55,6 @@ export default function install({ include, defineBody, defineDefault, placePart,
     build: deck,
   });
   placePart("bench-deck", ctx => seat(ctx, "mount", 0, 12.6, 0));
-  placeUntilCarried("bench-deck", surveyed(0, 34.6, 0));
 
   defineDefault("rack", {
     anchor: V(0, 3.7, 0), fittings: { rail: V(0, 3.7, 0), mount: V() },

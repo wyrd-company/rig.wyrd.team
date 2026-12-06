@@ -42,11 +42,13 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
   rmSync(copy, { recursive: true, force: true });
 });
 
-test("asked to build the spike's routes, the build fails its check of dist", () => {
+test("requested proof and spike routes build before the deployment check rejects them", () => {
   test.setTimeout(120_000);
   const out = join(root, "node_modules/.rigsite/dist-with-spike");
-  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--with", "spike", "--out", out], { encoding: "utf8" });
+  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--with", "proof,spike", "--out", out], { encoding: "utf8" });
   expect(run.status).toBe(1);
   expect(run.stderr).toMatch(/dist holds \d+ files under \/spike\/, the spike's/);
+  expect(run.stderr).toMatch(/dist holds \d+ files under \/proof\/, the proof's/);
+  expect(readFileSync(join(out, "proof/index.html"), "utf8")).toContain("xolotl-plate");
   rmSync(out, { recursive: true, force: true });
 });

@@ -94,7 +94,7 @@ export function measureCloseViews(parts) {
     for (const [slug, view] of Object.entries(table)) {
       const instances = model.instances.get(slug);
       if (!instances) {
-        rows.push({ set, slug, status: "body not registered" });
+        rows.push({ set, slug, status: "failed", failures: ["body not registered"] });
         continue;
       }
       const pose = { ...standing, set, camera: view, cabin: slug === "new-cabin" ? 1 : 0 };

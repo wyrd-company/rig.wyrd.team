@@ -31,7 +31,7 @@ import "../../../proof/proof.css";
           // pass reads the same posed geometry, including the active wire's pins.
           const pixels = canvas.toDataURL("image/png").split(",")[1];
           const parts = Object.fromEntries(Object.entries(stage.fixAll()).map(([key, fix]) => [
-            key, [fix.x / width, fix.y / height, Number(fix.seen === "seen")],
+            key, [fix.x / width, fix.y / height, Number(fix.seen === "seen"), ...(fix.route ? [fix.route] : [])],
           ]));
           return { pixels, parts, focal: stage.focal };
         }

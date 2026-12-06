@@ -660,7 +660,7 @@ plates:
     name: "Wyrwood agent"
     sentence: "A host agent on Docker hosts supplying each bound cabin its Vault and SSH agent sockets. Configured in docs/external.md."
     what_it_is: "Host agent providing policy-scoped Vault and Transit-backed SSH sockets to bound containers."
-    carried_by: "Docker hosts; configured outside the infrastructure code."
+    carried_by: "Every host leg carries a Wyrwood agent."
     wired_to: "Wyrwood controller, OpenBao vault, Menagerie bindings and each cabin's Wyrwood roots."
     source_repo:
       - "Homelab · 819ab74"
