@@ -1,3 +1,7 @@
+## Rendered hairlines
+
+`pnpm test:scene` includes a Chromium pixel check for contour width, ink strength, overlapping faces and the phone bench boom. It also exercises a WebGL buffer with zero stencil bits. Install the browser with `pnpm exec playwright install chromium`, or set `CHROME` to an installed Chromium executable. Run just these checks with `node --test tests/scene/hairlines.test.mjs`.
+
 ## Cable and span clearance
 
 Run `node --test tests/scene/clearance.test.mjs` or `pnpm test:scene`. The diagnostic lists registered levels, parts, drawable wires, fitted spans and omissions. When every listed part is registered, an omitted written route, an unresolved span or a missing entry from the independent acceptance inventory in `span-inventory.js` fails. The inventory names the four crane slings, eight crate ties, two registry spans and 27 lantern spans. New declarations also participate automatically. Set `SCENE_CLEARANCE_STRICT=1` to require complete coverage in any checkout.

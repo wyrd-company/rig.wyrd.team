@@ -28,9 +28,10 @@ export function createStage(canvas, parts, defs) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
+    stencil: true,
     powerPreference: "high-performance",
   });
-  const look = makeRenderer(canvas, batches, renderer, true);
+  const look = makeRenderer(canvas, batches, renderer, true, { hairlineContext: true });
   look.scene.onBeforeRender = batches.selectShadowMeshes;
   const index = makePartIndex(renderer, look.scene, look.cam, () =>
     renderer.render(cables.pins, look.cam),
