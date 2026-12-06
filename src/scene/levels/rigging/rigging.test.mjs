@@ -34,7 +34,10 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
       if (slug === "bench-deck") fittings["mast-foot"] = new Vector3(2.2, 0, 0);
       if (slug === "cabin") {
         fittings.balcony = new Vector3(4, 1, 2);
-        for (let i = 1; i <= 13; i++) fittings["roof-" + i] = new Vector3(i, 3.4, i % 3);
+        for (let i = 1; i <= 13; i++) {
+          fittings["roof-" + i] = new Vector3(i, 3.4, i % 3);
+          fittings["roof-" + i + "-lead"] = new Vector3(i + 2.9, 3.45, i % 3);
+        }
       }
       if (slug === "cabin-shell") fittings.skills = new Vector3(2, 4, 1);
       defineBody(slug, { build() {}, anchor: point, fittings });
@@ -46,7 +49,7 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
   const first = slug => model.instances.get(slug)[0];
   const same = (a, b) => assert.ok(a.distanceTo(b) < 1e-9);
   const lines = first("lantern-lines");
-  assert.equal(lines.joints.size, 14);
+  assert.equal(lines.joints.size, 27);
   for (const apart of [0, 0.5, 1, 0]) {
     model.pose({ apart, cabin: 0 });
     const top = location(first("bench-deck"), "mast-foot");
@@ -59,11 +62,18 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
       same(passenger.joints.get("feet").getWorldPosition(new Vector3()), feet);
       same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.65, 0)));
     }
-    for (const [name, joint] of lines.joints) {
-      assert.ok(joint.visible);
-      same(joint.localToWorld(new Vector3(0, 0, -0.5)), location(lines, name));
-      const end = name === "slung" ? location(first("cabin-shell"), "skills") : location(first("cabin"), name);
+    function ends(name, start, end) {
+      const joint = lines.joints.get(name);
+      assert.ok(joint.visible, name);
+      same(joint.localToWorld(new Vector3(0, 0, -0.5)), start);
       same(joint.localToWorld(new Vector3(0, 0, 0.5)), end);
     }
+    for (let i = 1; i <= 13; i++) {
+      const roof = "roof-" + i;
+      const lead = location(first("cabin"), roof + "-lead");
+      ends(roof + "-drop", location(lines, roof), lead);
+      ends(roof, lead, location(first("cabin"), roof));
+    }
+    ends("slung", location(lines, "slung"), location(first("cabin-shell"), "skills"));
   }
 });

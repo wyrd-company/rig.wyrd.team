@@ -4,52 +4,64 @@ import { mountAt } from "../../fittings.js";
 import { structure } from "./structure.js";
 
 // Each fall belays over the long yard and passes the bench edge on the
-// outboard side of its cabin. The last length stretches to the roof fitting
-// after the levels have moved. Coordinates are relative to the masthead light's outlet.
+// outboard side of its cabin. The lower line drops beyond the balconies,
+// then turns in just above its own roof. Coordinates are relative to the masthead light's outlet.
 const head = 65.3;
 const yardHeight = 54;
 const hemHeight = 35.6;
 const bays = [
-  // Roof number in cabin order, standing side of the rack, fore/aft lane.
-  ["roof-1", 1, 4.4], ["roof-2", 1, 0], ["roof-3", 1, -4.4],
-  ["roof-4", -1, 4.4], ["roof-5", -1, -4.4], ["roof-6", 1, 5.2],
-  ["roof-7", 1, -5.2], ["roof-8", -1, 5.2], ["roof-9", -1, 0],
-  ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6],
+  // Roof, outboard side, yard lane and (where floors stack) a separate
+  // descent lane. A lower fall passes beside the upper roof's approach.
+  ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.4, -3.1],
+  ["roof-4", -1, 4.4, 3.2], ["roof-5", -1, -4.4], ["roof-6", 1, 5.2],
+  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 0],
+  ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
   ["roof-13", -1, 6],
 ];
-const falls = bays.map(([name, side, z]) => ({
+const falls = bays.map(([name, side, z, descent = z]) => ({
   name, to: { at: "cabin", fitting: name },
   // Lead the port bank over the aft half of the yard to clear Wyrwood.
   yard: V(0, yardHeight - head, side < 0 ? -4.8 + z * 0.43 : z + Math.sign(z || 1) * 0.65),
-  hem: V((side > 0 ? 5.5 : -13.5) - 2.2, hemHeight - head, z),
+  hem: V((side > 0 ? 8.1 : -16.0) - 2.2, hemHeight - head, descent),
 }));
 // The slung cabin has its own moving roof cleat. The skills wire reads
-// the rings on this fall on its way to the agents inside.
+// the rings on this fall on its way to the agents inside. Approach the
+// cleat from above even when the lid rises to its fully open position.
 const slung = { name: "slung", to: { at: "cabin-shell", fitting: "skills" },
-  yard: V(0, yardHeight - head, -7.4), hem: V(-3.5, hemHeight - head, -7.5) };
+  yard: V(0, yardHeight - head, -7.4), hem: V(-3.9, 39.4 - head, -11.0) };
 falls.push(slung);
 
+// Use the same fraction of the higher slung line for its two overlay rings.
 function atHeight(fall, y) {
   return fall.yard.clone().lerp(fall.hem, (yardHeight - y) / (yardHeight - hemHeight));
 }
 
 function lines() {
   const anchor = atHeight(slung, 50);
+  const hems = {}, spans = {};
+  for (const { name, hem, to } of falls) {
+    hems[name] = hem;
+    const start = { at: "lantern-lines", fitting: name };
+    if (to.at === "cabin") {
+      const lead = { at: "cabin", fitting: name + "-lead" };
+      spans[name + "-drop"] = [start, lead];
+      spans[name] = [lead, to];
+    } else {
+      spans[name] = [start, to];
+    }
+  }
   const body = structure(({ frame, joint }) => {
-    for (const { name, yard, hem } of falls) {
+    for (const { yard, hem } of falls) {
       beam(frame, V(), yard, 0.085, 0.085, C.rope).material = Bm(C.rope);
       beam(frame, yard, hem, 0.085, 0.085, C.rope).material = Bm(C.rope);
+    }
+    for (const name of Object.keys(spans)) {
       const tail = box(frame, 0.085, 0.085, 1, C.rope, 0, 0, 0);
       tail.material = Bm(C.rope);
       joint(name, tail);
     }
-  }, anchor);
-  body.spans = {};
-  for (const { name, hem, to } of falls) {
-    body.fittings[name] = hem;
-    body.spans[name] = [{ at: "lantern-lines", fitting: name }, to];
-  }
-  return body;
+  }, anchor, hems);
+  return { ...body, spans };
 }
 
 // The anchor is in the brass rim. The skills wire threads the aperture.
