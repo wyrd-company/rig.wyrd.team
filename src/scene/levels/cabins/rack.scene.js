@@ -2,7 +2,7 @@ import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
 import { bankFittings, cabins, overlay, scaffold } from "./rack.js";
 import { crane, hook, hoist, stencil, tree } from "./landmarks.js";
-import { pin, seat, structure } from "./fittings.js";
+import { pin, roofCorners, rope, seat, structure } from "./fittings.js";
 
 export default function install({ include, defineBody, placePart }) {
   const fixed = {
@@ -11,13 +11,22 @@ export default function install({ include, defineBody, placePart }) {
     cabin: [cabins, V(1.3, 10.5, -6.29), seat("mount"), {
       ...bankFittings, mount: pin("new-cabin", "mount"), "key-rail": pin("group-setup-access", "seats"), collector: pin("otel-collector", "out"),
     }],
-    "menagerie-crane": [crane, V(0.8, 13.6, -0.8), surveyed(-13, 22, -5.6), {
-      in: V(0, 25.4, -1.4), out: V(0, 25.4, -1.4), mount: V(hoist.x, 7.5, hoist.z), hook, stencil: V(0, 5.5, -0.95),
-    }],
     "toha-template": [stencil, V(0, 0, -0.07), seat("stencil")],
     wyrwood: [tree, V(-5.3, 24.4, 0.5), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-4.8, 20.4, -0.3) }],
   };
-  include(p => Object.hasOwn(fixed, p.slug));
+  const slings = Object.fromEntries(roofCorners.map((_, i) => [
+    "sling" + i, [pin("menagerie-crane", "hook"), pin("cabin-shell", "sling" + i)],
+  ]));
+  const derrick = structure(ctx => {
+    crane(ctx);
+    for (const name of Object.keys(slings)) rope(ctx, name, 0.012);
+  }, V(0.8, 13.6, -0.8), {
+    in: V(0, 25.4, -1.4), out: V(0, 25.4, -1.4), mount: V(hoist.x, 7.5, hoist.z),
+    hook: hook.clone().add(V(0, -0.4, 0)), fairlead: V(-0.25, 31.5, -0.25), stencil: V(0, 5.5, -0.95),
+  });
+  defineBody("menagerie-crane", { ...derrick, spans: slings });
+  placePart("menagerie-crane", surveyed(-13, 22, -5.6));
+  include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
   for (const [slug, [build, anchor, placement, fittings]] of Object.entries(fixed)) {
     defineBody(slug, structure(build, anchor, fittings));
     placePart(slug, placement);

@@ -1,10 +1,10 @@
-import { MathUtils } from "three";
-import { C, V, box } from "../../../proof/primitives.js";
+import { Group, MathUtils } from "three";
+import { V } from "../../../proof/primitives.js";
 import { defaultPlacements } from "../../defaults.js";
 import { mountAt } from "../../fittings.js";
 import { cabinFittings } from "../../routes.js";
 import { cutaway, keys, machines, seats, stores } from "./cutaway.js";
-import { pin, seat, structure } from "./fittings.js";
+import { pin, roofCorners, rope, seat, structure } from "./fittings.js";
 
 // These seats are in the coordinate system of the proof machine that carries
 // them. Its installed parts own the corresponding metal. A new, unshaped
@@ -60,23 +60,13 @@ function cast(slug, offset = V(), origin = V()) {
   return node;
 }
 
-const roofCorners = [[-2.8, -1.4], [2.8, -1.4], [-2.8, 1.4], [2.8, 1.4]];
-const ropes = Object.fromEntries(roofCorners.map((_, i) => ["sling" + i,
-  [pin("menagerie-crane", "hook"), pin("cabin-shell", "sling" + i)]]));
-function rope(ctx, name, gauge) {
-  const segment = box(ctx.frame, gauge, gauge, 1, C.rope, 0, 0, 0);
-  // At cabin scale the rope is itself a fine line, with no additional ink rim.
-  segment.userData.plate = true;
-  ctx.joint(name, segment);
-}
-
 export default function install({ include, defineBody, placePart, definePlacement }) {
   include(p => p.level === "02");
   placePart("new-cabin", ctx => {
     seat("mount")(ctx);
     ctx.frame.rotateY(1.53);
   });
-  const base = structure(ctx => {
+  defineBody("new-cabin", structure(ctx => {
     ctx.frame.add(cutaway().slides.shell.clone());
     const die = cutaway().define.clone(), ward = cutaway().provision.clone();
     ctx.frame.add(die, ward);
@@ -86,12 +76,10 @@ export default function install({ include, defineBody, placePart, definePlacemen
       die.position.z = MathUtils.lerp(2.65, -1.76, move(cabin, 0, 0.2));
       ward.position.y = MathUtils.lerp(0.45, 3.82, move(cabin, 0.2, 0.4));
     });
-    for (const name of Object.keys(ropes)) rope(ctx, name, 0.012);
   }, V(0, 0, 1.51), {
     ...cabinFittings, mount: V(), collector: pin("otel-collector", "out"),
     roof: pin("cabin-shell", "lug"), feed: pin("cabin-shell", "feed"), "roof-seat": pin("cabin-shell", "roof"),
-  });
-  defineBody("new-cabin", { ...base, spans: ropes });
+  }));
   placePart("cabin-shell", seat("mount"));
   defineBody("cabin-shell", structure(ctx => {
     const roof = slide(ctx, "roof", 0.4);
@@ -162,7 +150,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   const cradle = structure(ctx => {
     ctx.frame.add(cast("crates"));
     for (const s of Object.keys(cradle.spans)) rope(ctx, s, 0.04);
-  }, "workspace0", { mount: V(), backup: pin("crate-workspace", "bin") });
+  }, V(-3.68, -0.14, 1.45), { mount: V(), backup: pin("crate-workspace", "bin") });
   cradle.spans = {};
   definePlacement("crate", ctx => {
     if (!Object.hasOwn(stores, ctx.part.slug)) return defaultPlacements.crate(ctx);
@@ -173,16 +161,27 @@ export default function install({ include, defineBody, placePart, definePlacemen
     const ends = [-1, 1].map((side, j) => {
       const which = name + j, dx = side * crateWidths[i] * 0.48;
       const x = [-2.93, -0.98, 1, 2.98][i];
-      cradle.fittings[which] = V(x + dx, -0.13, 0.24);
+      // The outside pair hang from the lower faces of the end cheeks.
+      const soffit = Math.abs(x + dx) > 3.54 ? -0.23 : -0.145;
+      cradle.fittings[which] = V(x + dx, soffit, 0.24);
       cradle.spans[which] = [pin("crates", which), pin(slug, which)];
       fittings[which] = which;
-      return [which, V(dx, crateHeights[i] / 2 + 0.49, 0.24)];
+      return { which, dx, soffit };
     });
     defineBody(slug, { anchor: "case", fittings, build(ctx) {
       const bin = slide(ctx, "crate:" + name, 0.4);
       ctx.joint("bin", bin);
       ctx.joint("case", bin, name === "shared" ? V(0, 0, 0.5) : V(-0.3, 0, 0.51));
-      for (const [id, p] of ends) ctx.joint(id, bin, p);
+      // Only the free length below the underframe is exposed. The eye
+      // retracts into the cradle as the crate rises home.
+      const eyeHeight = crateHeights[i] / 2 + 0.49;
+      for (const { which, dx, soffit } of ends) {
+        const eye = new Group();
+        eye.position.set(dx, eyeHeight, 0.24);
+        bin.add(eye);
+        ctx.joint(which, eye);
+        ctx.onPose(() => { eye.position.y = Math.min(eyeHeight, soffit - bin.position.y); });
+      }
     } });
   }
   defineBody("crates", cradle);
@@ -195,6 +194,11 @@ export default function install({ include, defineBody, placePart, definePlacemen
   const line = structure(ctx => {
     ctx.frame.add(cast("registry-line"));
     rope(ctx, "supply", 0.021);
+    rope(ctx, "drop", 0.021);
   }, V(3.28, 0.72, 0.03), { in: V(3.73, 0.84, -0.23), out: V(3.28, 0.59, 0.03) });
-  defineBody("registry-line", { ...line, spans: { supply: [pin("horizon-registry", "line"), pin("new-cabin", "feed")] } });
+  const fairlead = pin("menagerie-crane", "fairlead");
+  defineBody("registry-line", { ...line, spans: {
+    supply: [pin("horizon-registry", "line"), fairlead],
+    drop: [fairlead, pin("new-cabin", "feed")],
+  } });
 }
