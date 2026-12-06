@@ -20,22 +20,27 @@ legs-and-keel:
   callouts:
     - part: leg-01-infra
       label: Leg 01 · Core services
+      label_short: Leg 01
       line: Swarm, Caddy gate, Pocket ID, Wyrwood controller, Actions runner
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-02-worker
       label: Leg 02 · Shared services
+      label_short: Leg 02
       line: 7 service pods, Arcane agent and Docker socket proxy
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-03-postgres
       label: Leg 03 · Data
+      label_short: Leg 03
       line: Hosts PostgreSQL by role
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-04-menagerie
       label: Leg 04 · Workspace provisioning
+      label_short: Leg 04
       line: Hosts Menagerie crane, Arcane agent and Docker socket proxy
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-05-workstation
       label: Leg 05 · Workstation
+      label_short: Leg 05
       line: Own role for Wyrwood, Menagerie pod, Docker agent
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: openbao-vault

@@ -50,3 +50,10 @@ export const setOf = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 70
 
 /** The failed state's message, from the copy. */
 export const FAILED = "The picture for this view did not load; the words are complete. Open it directly:";
+
+/** The two authored callouts behind More at each of the seven-callout stops. */
+export const phoneOverflow = {
+  "/levels/legs-and-keel/": ["OpenBao vault", "Xolotl"],
+  "/levels/cabins/": ["The crates", "Identity keys"],
+  "/levels/rigging/": ["Instruction pennants", "Kaizen locker"],
+};
