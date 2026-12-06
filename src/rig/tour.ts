@@ -105,6 +105,7 @@ export class Tour {
       button.hidden = true;
       home.append(button);
       this.more = null;
+      this.moreHadFocus = false;
     }
     this.place = place;
     if (slotOf(place) === "page") {
@@ -206,6 +207,7 @@ export class Tour {
     const parent = phone ? this.frame : home;
     const active = document.activeElement;
     const focused = active === button || (this.moreHadFocus && (!active || active === document.body));
+    if (!focused) this.moreHadFocus = false;
     if (button.parentElement !== parent) parent.append(button);
     if (focused && (document.activeElement !== button || !button.getClientRects().length)) {
       const shown = button.getClientRects().length ? button : this.heading();

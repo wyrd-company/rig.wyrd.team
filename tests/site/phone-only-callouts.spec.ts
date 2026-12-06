@@ -156,6 +156,28 @@ test("focus on More survives a rotation or resize that hides it", async ({ page 
   await expect.poll(() => focusShown(page)).toBe(true);
 });
 
+test("a resize after leaving and returning does not pull focus back to More", async ({ page }) => {
+  const more = page.getByRole("button", { name: /more here/ });
+  await page.goto("/levels/cabins/");
+  await ready(page);
+  await page.locator(`a[href="${bench}"]:visible`).first().click();
+  await settledOn(page, "bench");
+  await more.focus();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/levels\/cabins\/$/);
+  // Return by a link while focus rests outside the words, so nothing on
+  // arrival takes or restores focus.
+  await page.locator("header.bar a").first().focus();
+  await page.locator(`a[href="${bench}"]:visible`).first().evaluate(link => (link as HTMLAnchorElement).click());
+  await settledOn(page, "bench");
+  await expect(more).not.toBeFocused();
+  await page.locator("header.bar").click({ position: { x: 2, y: 2 } });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForTimeout(300);
+  await expect(more).not.toBeFocused();
+});
+
 test("Back across the phone width restores focus only to a control still shown", async ({ page }) => {
   const more = page.getByRole("button", { name: /more here/ });
   await page.goto(bench);

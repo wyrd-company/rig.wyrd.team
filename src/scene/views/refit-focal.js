@@ -22,7 +22,7 @@ export function subjectBounds(key, set, definitions, partsList, model = assemble
   model.pose(pose);
   const camera = new PerspectiveCamera(50, width / height, 0.1, 2400);
   placeCamera(camera, definitions.views, pose, wholeBox({ width, height }));
-  const bounds = { left: 1, right: 0, top: 1, bottom: 0 };
+  const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
   const frames = new Set([...model.instances.values()].flat().map(instance => instance.frame));
   const box = new Box3(), point = new Vector3();
   // A part's own body, without the parts it carries.
