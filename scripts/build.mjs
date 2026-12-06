@@ -13,7 +13,7 @@
 //   4. check-dist    every link and anchor, the byte limits, and that nothing
 //                    is in dist that is not on the address list
 //
-//   node scripts/build.mjs [--out dist] [--with proof,spike] [--allow-unresolved] [--deploy] [--links file]
+//   node scripts/build.mjs [--out dist] [--with proof,spike] [--deploy] [--links file] [--frames directory]
 //
 // `--with` builds the proof's or the spike's routes as well, as the
 // development address does; check-dist then fails, as it would a deployment.
@@ -22,6 +22,7 @@
 // src/content/rig/links.yml, for the suite's fixtures: the two checks read it
 // too, and the checkout's own file is not touched. A build for deployment
 // takes none.
+// --frames selects the catalog for both checks, the asset copy and Astro.
 // Needs nothing but Node and the installed packages.
 
 import { cpSync, mkdirSync, rmSync, symlinkSync, readdirSync, copyFileSync } from "node:fs";
@@ -35,7 +36,6 @@ const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const out = resolve(arg("--out", join(root, "dist")));
 const withRoutes = new Set((arg("--with", "") || "").split(",").filter(Boolean));
-const allowUnresolved = args.includes("--allow-unresolved");
 const deploy = args.includes("--deploy");
 const linksArg = arg("--links", null);
 const linksFile = linksArg ? resolve(linksArg) : null;
@@ -43,9 +43,12 @@ if (linksFile && deploy) {
   console.error("--links is for the suite's fixtures; a build for deployment uses src/content/rig/links.yml");
   process.exit(1);
 }
+const framesDir = resolve(arg("--frames", join(root, "public/frames")));
+const framesFlag = ["--frames", framesDir];
 const linksFlag = linksFile ? ["--links", linksFile] : [];
 const work = join(root, "node_modules/.rigbuild", out.replace(/[^a-z0-9]+/gi, "-"));
 const copy = join(work, "root");
+const shotsReport = join(work, "shots.json");
 
 const step = (name, fn) => {
   const t = Date.now();
@@ -63,10 +66,9 @@ try {
 } catch {}
 
 try {
-  step("check-rig", () => node("check-rig.mjs", linksFlag));
+  step("check-rig", () => node("check-rig.mjs", [...linksFlag, ...framesFlag]));
   step("check-frames", () => node("check-frames.mjs", [
-    "--report", join(root, "tests/results/shots.json"),
-    ...(allowUnresolved ? ["--allow-unresolved"] : []),
+    ...framesFlag, "--report", shotsReport,
   ]));
 
   step(`astro build → ${relative(root, out) || "."}${withRoutes.size ? ` (with ${[...withRoutes].join(", ")})` : ""}`, () => {
@@ -82,12 +84,16 @@ try {
         recursive: true,
         filter: (src) => !leaveOut.some((p) => src === p || src.startsWith(p + "/")),
       });
+    if (withRoutes.has("proof")) {
+      mkdirSync(join(copy, "design/copy"), { recursive: true });
+      copyFileSync(join(root, "design/copy/copy.yml"), join(copy, "design/copy/copy.yml"));
+    }
     // Only the frames the addresses use: the pictures and records the
     // site's data file names, as check-frames computed them.
-    const shots = JSON.parse(readFileSync(join(root, "tests/results/shots.json"), "utf8"));
+    const shots = JSON.parse(readFileSync(shotsReport, "utf8"));
     mkdirSync(join(copy, "public/frames"), { recursive: true });
-    for (const name of shots.used) copyFileSync(join(root, "public/frames", name), join(copy, "public/frames", name));
-    if (withRoutes.has("proof")) cpSync(join(root, "public/frames"), join(copy, "public/frames"), { recursive: true });
+    for (const name of shots.used) copyFileSync(join(framesDir, name), join(copy, "public/frames", name));
+    if (withRoutes.has("proof")) cpSync(framesDir, join(copy, "public/frames"), { recursive: true });
     if (linksFile) copyFileSync(linksFile, join(copy, "src/content/rig/links.yml"));
     // The copy's own node_modules of links, so Astro's content cache is its
     // own and never the dev server's.
@@ -100,7 +106,7 @@ try {
     execFileSync(join(root, "node_modules/.bin/astro"), ["build", "--root", copy, "--outDir", out], {
       stdio: "inherit",
       cwd: copy,
-      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", RIG_BUILD: build, RIG_FRAMES: join(root, "public/frames") },
+      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", RIG_BUILD: build, RIG_FRAMES: framesDir },
     });
   });
 

@@ -8,11 +8,13 @@
 // template's markers and `shotFor` in the build all go through it.
 
 export type FrameSet = "desk" | "phone";
-export type Fix = { x: number; y: number; seen: "seen" | "covered" | "off"; edge: [number, number] | null };
+export type Fix = { x: number; y: number; seen: "seen" | "covered" | "off"; edge: [number, number] | null; route?: [number, number][] };
 export type Box = { width: number; height: number; clear: { top: number; right: number; bottom: number; left: number } };
 /** A record's entry: x and y as fractions of the picture, and 1 where the
  * part index read the part at that point. */
-export type Entry = [number, number, 0 | 1];
+// Wire fittings also carry the projected route toward the next fitting. Older
+// records (and ordinary parts) use the direction from the picture centre.
+export type Entry = [number, number, 0 | 1, ([number, number][])?];
 export type FrameRecord = {
   key: string;
   set: FrameSet;
@@ -20,6 +22,8 @@ export type FrameRecord = {
   width: number;
   height: number;
   bytes: number;
+  /** Absent when the encoder used the pinned toolchain quality. */
+  quality?: number;
   focal: [number, number];
   parts: Record<string, Entry>;
 };
@@ -48,12 +52,37 @@ export function fixFrom(entry: Entry, placed: Fitted): Fix {
   const { left, right, top, bottom } = placed;
   if (x >= left && x <= right && y >= top && y <= bottom)
     return { x, y, seen: flag ? "seen" : "covered", edge: null };
+  let ax = x, ay = y;
+  for (const [u, v] of entry[3] ?? []) {
+    const bx = placed.x + u * placed.w, by = placed.y + v * placed.h;
+    // First crossing travelling from the fitting toward the visible cable.
+    const dx = bx - ax, dy = by - ay;
+    for (const border of [left, right]) {
+      const t = (border - ax) / dx, at = ay + t * dy;
+      if (t >= 0 && t <= 1 && at >= top && at <= bottom && (border === left ? dx > 0 : dx < 0))
+        return { x, y, seen: "off", edge: [border, at] };
+    }
+    for (const border of [top, bottom]) {
+      const t = (border - ay) / dy, at = ax + t * dx;
+      if (t >= 0 && t <= 1 && at >= left && at <= right && (border === top ? dy > 0 : dy < 0))
+        return { x, y, seen: "off", edge: [at, border] };
+    }
+    ax = bx; ay = by;
+  }
   const cx = (left + right) / 2, cy = (top + bottom) / 2;
   const t = Math.min(
     (right - left) / (2 * Math.abs(x - cx) || 1),
     (bottom - top) / (2 * Math.abs(y - cy) || 1),
   );
   return { x, y, seen: "off", edge: [cx + (x - cx) * t, cy + (y - cy) * t] };
+}
+
+export function edgeSide(fix: Fix, area: Pick<Fitted, "left" | "right" | "top" | "bottom">) {
+  if (!fix.edge) return;
+  const [x, y] = fix.edge;
+  if (Math.abs(x - area.left) < 0.01) return "left";
+  if (Math.abs(x - area.right) < 0.01) return "right";
+  return Math.abs(y - area.top) < 0.01 ? "top" : "bottom";
 }
 
 /** The picture's own box: shown whole, at its own size, nothing covering it.

@@ -95,9 +95,13 @@ export class StageHost {
 
   /** The stage's box: the frame, less what a sheet or panel covers of it.
    * The clear area is taken with the page at its top, so scrolling the
-   * words does not move the picture under them. */
+   * words does not move the picture under them. The box is the frame inside
+   * its border, where the picture and its tags are positioned. */
   box(): Box {
-    const r = this.container.getBoundingClientRect();
+    const outer = this.container.getBoundingClientRect();
+    const css = getComputedStyle(this.container);
+    const [bl, br, bt, bb] = ["Left", "Right", "Top", "Bottom"].map((s) => parseFloat(css.getPropertyValue(`border-${s.toLowerCase()}-width`)) || 0);
+    const r = { left: outer.left + bl, right: outer.right - br, top: outer.top + bt, width: outer.width - bl - br, height: outer.height - bt - bb };
     const clear = { top: 0, right: 0, bottom: 0, left: 0 };
     if (this.mode === "frames") {
       const panel = document.querySelector<HTMLElement>(".panel:not([hidden])");

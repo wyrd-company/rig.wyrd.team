@@ -591,141 +591,139 @@
           },
           {
             "address": "/wires/ingress/",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/credentials/",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
-          {
-            "address": "/wires/skills/",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          },
-          {
-            "address": "/wires/ingress/#step-1",
-            "detail": "visitor is not in wire-ingress's record"
-          },
-          {
-            "address": "/wires/ingress/#step-2",
-            "detail": "visitor is not in wire-ingress's record"
-          },
-          {
-            "address": "/wires/ingress/#step-3",
-            "detail": "visitor is not in wire-ingress's record"
-          },
-          {
-            "address": "/wires/ingress/#step-4",
-            "detail": "visitor is not in wire-ingress's record"
-          },
-          {
-            "address": "/wires/ingress/#step-5",
-            "detail": "visitor is not in wire-ingress's record"
-          },
-          {
-            "address": "/wires/credentials/#step-1",
-            "detail": "identity-keys is not in wire-credentials's record"
-          },
-          {
-            "address": "/wires/credentials/#step-2",
-            "detail": "identity-keys is not in wire-credentials's record"
-          },
-          {
-            "address": "/wires/credentials/#step-3",
-            "detail": "identity-keys is not in wire-credentials's record"
-          },
-          {
-            "address": "/wires/credentials/#step-4",
-            "detail": "identity-keys is not in wire-credentials's record"
-          },
-          {
-            "address": "/wires/credentials/#step-5",
-            "detail": "identity-keys is not in wire-credentials's record"
-          },
-          {
-            "address": "/wires/skills/#step-1",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          },
-          {
-            "address": "/wires/skills/#step-2",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          },
-          {
-            "address": "/wires/skills/#step-3",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          },
-          {
-            "address": "/wires/skills/#step-4",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          },
-          {
-            "address": "/wires/skills/#step-5",
-            "detail": "workspace-overlay is not in wire-skills's record"
-          }
-        ],
-        "mark-covered": [
           {
             "address": "/wires/events/",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/model-exchanges/",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/telemetry/",
-            "detail": "otel-gateway is covered in wire-telemetry"
+            "detail": "telemetry/1 is not in wire-telemetry's record"
+          },
+          {
+            "address": "/wires/skills/",
+            "detail": "skills/1 is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/ingress/#step-1",
+            "detail": "ingress/1 is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-2",
+            "detail": "ingress/1 is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-3",
+            "detail": "ingress/1 is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-4",
+            "detail": "ingress/1 is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/ingress/#step-5",
+            "detail": "ingress/1 is not in wire-ingress's record"
+          },
+          {
+            "address": "/wires/credentials/#step-1",
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-2",
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-3",
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-4",
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/credentials/#step-5",
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
           {
             "address": "/wires/events/#step-1",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/events/#step-2",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/events/#step-3",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/events/#step-4",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/events/#step-5",
-            "detail": "trowel-pod is covered in wire-events"
+            "detail": "events/1 is not in wire-events's record"
           },
           {
             "address": "/wires/model-exchanges/#step-1",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/model-exchanges/#step-2",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/model-exchanges/#step-3",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/model-exchanges/#step-4",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/model-exchanges/#step-5",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
           },
           {
             "address": "/wires/telemetry/#step-1",
-            "detail": "otel-gateway is covered in wire-telemetry"
+            "detail": "telemetry/1 is not in wire-telemetry's record"
           },
           {
             "address": "/wires/telemetry/#step-2",
-            "detail": "otel-gateway is covered in wire-telemetry"
+            "detail": "telemetry/1 is not in wire-telemetry's record"
           },
           {
             "address": "/wires/telemetry/#step-3",
-            "detail": "otel-gateway is covered in wire-telemetry"
+            "detail": "telemetry/1 is not in wire-telemetry's record"
+          },
+          {
+            "address": "/wires/skills/#step-1",
+            "detail": "skills/1 is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-2",
+            "detail": "skills/1 is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-3",
+            "detail": "skills/1 is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-4",
+            "detail": "skills/1 is not in wire-skills's record"
+          },
+          {
+            "address": "/wires/skills/#step-5",
+            "detail": "skills/1 is not in wire-skills's record"
           }
         ]
       },
@@ -1290,147 +1288,145 @@
           },
           {
             "address": "/wires/ingress/",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/credentials/",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/events/",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/model-exchanges/",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/telemetry/",
+            "detail": "telemetry/1 is not in wire-telemetry's record"
           },
           {
             "address": "/wires/skills/",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           },
           {
             "address": "/wires/ingress/#step-1",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/ingress/#step-2",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/ingress/#step-3",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/ingress/#step-4",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/ingress/#step-5",
-            "detail": "visitor is not in wire-ingress's record"
+            "detail": "ingress/1 is not in wire-ingress's record"
           },
           {
             "address": "/wires/credentials/#step-1",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
           {
             "address": "/wires/credentials/#step-2",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
           {
             "address": "/wires/credentials/#step-3",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
           {
             "address": "/wires/credentials/#step-4",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
           },
           {
             "address": "/wires/credentials/#step-5",
-            "detail": "identity-keys is not in wire-credentials's record"
+            "detail": "credentials/1 is not in wire-credentials's record"
+          },
+          {
+            "address": "/wires/events/#step-1",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/events/#step-2",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/events/#step-3",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/events/#step-4",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/events/#step-5",
+            "detail": "events/1 is not in wire-events's record"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-1",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-2",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-3",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-4",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/model-exchanges/#step-5",
+            "detail": "model-exchanges/1 is not in wire-model-exchanges's record"
+          },
+          {
+            "address": "/wires/telemetry/#step-1",
+            "detail": "telemetry/1 is not in wire-telemetry's record"
+          },
+          {
+            "address": "/wires/telemetry/#step-2",
+            "detail": "telemetry/1 is not in wire-telemetry's record"
+          },
+          {
+            "address": "/wires/telemetry/#step-3",
+            "detail": "telemetry/1 is not in wire-telemetry's record"
           },
           {
             "address": "/wires/skills/#step-1",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           },
           {
             "address": "/wires/skills/#step-2",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           },
           {
             "address": "/wires/skills/#step-3",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           },
           {
             "address": "/wires/skills/#step-4",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           },
           {
             "address": "/wires/skills/#step-5",
-            "detail": "workspace-overlay is not in wire-skills's record"
+            "detail": "skills/1 is not in wire-skills's record"
           }
         ],
         "light-target-not-seen": [
           {
             "address": "/parts/horizon-r2/",
             "detail": "awscli, which horizon-r2's line reaches, is not seen in bench"
-          }
-        ],
-        "mark-covered": [
-          {
-            "address": "/wires/events/",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/model-exchanges/",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/telemetry/",
-            "detail": "clickhouse is covered in wire-telemetry"
-          },
-          {
-            "address": "/wires/events/#step-1",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/events/#step-2",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/events/#step-3",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/events/#step-4",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/events/#step-5",
-            "detail": "trowel-pod is covered in wire-events"
-          },
-          {
-            "address": "/wires/model-exchanges/#step-1",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/model-exchanges/#step-2",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/model-exchanges/#step-3",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/model-exchanges/#step-4",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/model-exchanges/#step-5",
-            "detail": "group-agent-sessions is covered in wire-model-exchanges"
-          },
-          {
-            "address": "/wires/telemetry/#step-1",
-            "detail": "clickhouse is covered in wire-telemetry"
-          },
-          {
-            "address": "/wires/telemetry/#step-2",
-            "detail": "clickhouse is covered in wire-telemetry"
-          },
-          {
-            "address": "/wires/telemetry/#step-3",
-            "detail": "clickhouse is covered in wire-telemetry"
           }
         ]
       },
@@ -1502,20 +1498,20 @@
     "cabins.desk.1920.535412af4508.json",
     "cabins.phone.780.7206e4ed580e.webp",
     "cabins.phone.780.cfd26cb65041.json",
-    "ground.desk.1920.82a2e463e621.webp",
-    "ground.desk.1920.cf6537801e70.json",
-    "ground.phone.780.0f13c803a42b.webp",
-    "ground.phone.780.d8e3461b4c39.json",
-    "leg02.desk.1920.33c545ed95c2.webp",
-    "leg02.desk.1920.93588f5b974b.json",
-    "legs.desk.1920.7f6352dd92c2.webp",
-    "legs.desk.1920.8cff1fc701b5.json",
-    "legs.phone.780.2d9bdc3fff1d.webp",
-    "legs.phone.780.cb9e62b940bc.json",
-    "manifest.desk.1920.c5a311dfc3b0.json",
-    "manifest.desk.1920.d2c632d016b3.webp",
-    "manifest.phone.780.3622dfa9de2e.json",
-    "manifest.phone.780.75101b3cda57.webp",
+    "ground.desk.1920.11eb7841e770.webp",
+    "ground.desk.1920.965100642b25.json",
+    "ground.phone.780.2495773a7c64.json",
+    "ground.phone.780.6a8101ca4971.webp",
+    "leg02.desk.1920.2b98c2fb367f.webp",
+    "leg02.desk.1920.7f768a9e8899.json",
+    "legs.desk.1920.09c8cd562ff8.json",
+    "legs.desk.1920.2ea62be3a1e3.webp",
+    "legs.phone.780.32e85d7e0d67.webp",
+    "legs.phone.780.f5f3e531d116.json",
+    "manifest.desk.1920.3450be7029ce.json",
+    "manifest.desk.1920.b3e8d7771859.webp",
+    "manifest.phone.780.9ef876c1a271.webp",
+    "manifest.phone.780.a2e7907ef288.json",
     "mast.desk.1920.1d4859340e2f.webp",
     "mast.desk.1920.a6958dc39204.json",
     "mast.phone.780.0f97262340f0.json",

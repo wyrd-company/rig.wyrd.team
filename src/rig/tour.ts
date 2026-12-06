@@ -8,16 +8,18 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
+import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice } from "./host.ts";
 import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
+import { stepOf, markLabel } from "./shots.ts";
 
 export type RigData = {
   build: string;
   parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
-  places: Record<string, { address: string; callouts: { part: string; text: string; line: string; address: string }[] }>;
+  places: Record<string, { address: string; callouts: { part: string; text: string; phoneText?: string; line: string; address: string }[] }>;
   wires: Record<string, { name: string; address: string; steps: string[] }>;
   states: Record<string, string>;
   controls: Record<string, string>;
@@ -43,6 +45,9 @@ export class Tour {
   readonly status: HTMLElement;
   private callouts: HTMLElement;
   private place: Place | null = null;
+  private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
+  private moreHadFocus = false;
+  onMore: (open: boolean) => void = () => {};
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -90,6 +95,18 @@ export class Tour {
 
   /** Puts a place's words in place, in one step. */
   show(place: Place, article: Element) {
+    this.setMore(false);
+    if (this.more) {
+      // The previous article can still be read behind a part's panel.
+      const { home, button, dialog } = this.more;
+      const details = home.querySelector("details")!;
+      details.append(dialog.querySelector("ul")!);
+      details.hidden = false;
+      button.hidden = true;
+      home.append(button);
+      this.more = null;
+      this.moreHadFocus = false;
+    }
     this.place = place;
     if (slotOf(place) === "page") {
       this.read.replaceChildren(article);
@@ -106,6 +123,7 @@ export class Tour {
       this.panel.hidden = false;
       document.documentElement.classList.add("rig-panel");
     }
+    this.prepareMore(article);
     this.light(place);
     this.pictureFailed = false;
     this.say("");
@@ -138,6 +156,70 @@ export class Tour {
     return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
   }
 
+  /** Upgrade the reading page's disclosure using the same list of plain links. */
+  private prepareMore(article: Element) {
+    const home = article.querySelector<HTMLElement>("[data-phone-callouts]");
+    const dialog = home?.querySelector("dialog");
+    if (!home || !dialog?.showModal) return;
+    const details = home.querySelector("details")!;
+    const button = home.querySelector<HTMLButtonElement>(".more-button")!;
+    const list = details.querySelector("ul")!;
+    list.querySelector("a")!.autofocus = true;
+    dialog.append(list);
+    details.hidden = true;
+    button.hidden = false;
+    // A layout that hides the focused invoker drops focus without moving it,
+    // so remember that it held focus until the reader moves on.
+    button.onfocus = () => { this.moreHadFocus = true; };
+    button.onblur = event => {
+      if (event.relatedTarget || button.getClientRects().length) this.moreHadFocus = false;
+    };
+    button.onclick = () => {
+      button.focus({ preventScroll: true });
+      this.onMore(true);
+    };
+    dialog.querySelector("button")!.onclick = () => this.onMore(false);
+    dialog.oncancel = event => {
+      event.preventDefault();
+      this.onMore(false);
+    };
+    this.more = { home, button, dialog };
+  }
+
+  /** Open the sheet only where its invoker is visible. Report its actual state. */
+  setMore(open: boolean): boolean {
+    if (!this.more) return false;
+    const { button, dialog } = this.more;
+    if (open && !dialog.open && button.getClientRects().length) dialog.showModal();
+    if (!open && dialog.open) {
+      dialog.close();
+      dialog.querySelector('[role="status"]')!.replaceChildren();
+    }
+    button.setAttribute("aria-expanded", String(dialog.open));
+    return dialog.open;
+  }
+
+  /** Only the invoker moves between the reading page and the phone picture.
+   * The dialog and its focused link keep their place through a rotation. */
+  private dockMore(phone: boolean) {
+    if (!this.more) return;
+    const { home, button, dialog } = this.more;
+    const parent = phone ? this.frame : home;
+    const active = document.activeElement;
+    const focused = active === button || (this.moreHadFocus && (!active || active === document.body));
+    if (!focused) this.moreHadFocus = false;
+    if (button.parentElement !== parent) parent.append(button);
+    if (focused && (document.activeElement !== button || !button.getClientRects().length)) {
+      const shown = button.getClientRects().length ? button : this.heading();
+      if (shown !== button) this.moreHadFocus = false;
+      shown?.focus({ preventScroll: true });
+    }
+    if (dialog.open && !button.getClientRects().length) {
+      this.setMore(false);
+      this.onMore(false);
+    }
+  }
+
   /** Lays the callouts and markers out from the stage's `where()`; none
    * without a stage, and none while the stage is unsettled. A tag keeps its
    * element across layouts, so focus on it survives a stage being replaced. */
@@ -145,6 +227,10 @@ export class Tour {
     const host = this.host();
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
+    const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
+    this.dockMore(phone);
+    const home = phone && slug ? this.current()?.querySelector<HTMLElement>("[data-phone-callouts]") : null;
+    const primary = home?.dataset.phoneCallouts?.split(" ");
     const list = slug ? (this.data.places[slug]?.callouts ?? []) : [];
     if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(list.map((c) => c.part));
     let settled = true;
@@ -165,54 +251,89 @@ export class Tour {
       }
       return el;
     };
+    this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage && settled && !failed) {
+      const occupied: DOMRect[] = [];
       for (const c of list) {
+        if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
+        const label = (phone && c.phoneText) ? c.phoneText : c.text;
         const a = tag(`callout-${c.part}`, () => {
           const a = document.createElement("a");
           a.className = "callout";
           a.href = c.address;
-          a.textContent = c.text;
-          a.title = c.line;
           return a;
         });
+        if (a.textContent !== label) a.textContent = label;
+        if (a.title !== c.line) a.title = c.line;
         a.style.left = `${fix.x}px`;
         a.style.top = `${fix.y}px`;
+        if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
       if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
     }
     // A focused tag that is going away hands focus to the heading; the
     // navigator returns it when the stage settles.
     for (const el of [...this.callouts.children]) if (!keep.has(el.id)) el.remove();
-    this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage instanceof FramesStage) this.reportPicture(settled, failed);
     if (!stage) this.stillForPlace();
     else if (this.routes === spike) this.spikeStill();
   }
 
+  /** Keep labels clickable where several visible fittings share a few pixels.
+   * The vertical leader still ends at the measured position on the part. */
+  private placeLabel(label: HTMLElement, x: number, y: number, occupied: DOMRect[]) {
+    const width = label.offsetWidth, height = label.offsetHeight;
+    const left = Math.max(0, Math.min(this.callouts.clientWidth - width, x - width / 2));
+    const limit = this.callouts.clientHeight;
+    for (let gap = 10; gap <= limit; gap += height + 3) {
+      for (const below of [false, true]) {
+        const top = below ? y + gap : y - gap - height;
+        if (top < 0 || top + height > limit) continue;
+        const box = new DOMRect(left, top, width, height);
+        if (occupied.some(b => b.left < box.right + 2 && box.left < b.right + 2 && b.top < box.bottom + 2 && box.top < b.bottom + 2)) continue;
+        occupied.push(box);
+        label.style.transform = `translate(${left - x}px, ${top - y}px)`;
+        label.style.setProperty("--pin", `${x - left}px`);
+        label.style.setProperty("--leader", `${gap}px`);
+        label.toggleAttribute("data-below", below);
+        return;
+      }
+    }
+  }
+
   /** The marks `shotFor` gives the address: a marker on each that is seen,
-   * an edge marker toward each that is out; a wire's are numbered links to
-   * its steps, the chosen one filled. */
+   * an edge marker toward each that is out; a wire's are its steps, each
+   * placed from the record's entry for that step (its fitting), as numbered
+   * links to the steps, the chosen one filled. */
   private layoutMarks(stage: FramesStage, tag: (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement) {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
     marks.forEach((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return;
-      const label = name === "visitor" ? "Visitor" : (this.data.parts[name]?.name ?? name);
+      const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
       const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
+      const step = place.at === "wire" ? stepOf(name) : null;
       let el: HTMLElement;
-      if (place.at === "wire") {
-        const href = this.routes.addressOf({ wire: place.wire }, `step-${i + 1}`);
-        el = tag(`marker-step-${i + 1}`, () => {
+      if (step) {
+        const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
+        // A step's marker keeps its element from one layout to the next, so
+        // focus on it survives; a cached picture of another wire can be
+        // swapped in under it, so its link and name are set every time.
+        el = tag(`marker-step-${step.n}`, () => {
           const a = document.createElement("a");
           a.className = "marker step-marker";
-          a.href = href;
-          a.textContent = String(i + 1);
-          a.setAttribute("aria-label", `Step ${i + 1}: ${label}`);
           return a;
         });
+        const a = el as HTMLAnchorElement;
+        if (a.getAttribute("href") !== href) a.href = href;
+        a.textContent = String(step.n);
+        a.dataset.stepName = label;
+        if (fix.edge) a.dataset.direction = edgeSide(fix, stage.clearArea())!;
+        else delete a.dataset.direction;
+        a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
       } else {
         el = tag(`marker-${name}`, () => {
@@ -296,13 +417,16 @@ export class Tour {
   /** The status line: words, and optionally a link. With none, it says
    * what it knows about the stage. */
   say(text: string, link?: { href: string; text: string }) {
-    this.status.replaceChildren(text || this.stageNote);
+    const sheet = this.more?.dialog;
+    const status = sheet?.open ? sheet.querySelector<HTMLElement>('[role="status"]')! : this.status;
+    status.replaceChildren(text || this.stageNote);
     if (link) {
       const a = document.createElement("a");
       a.href = link.href;
       a.textContent = link.text;
       a.dataset.rigIgnore = "";
-      this.status.append(" ", a);
+      status.append(" ", a);
+      if (sheet?.open) a.focus();
     }
   }
 }

@@ -28,6 +28,7 @@ const step = z.object({ title: words(4), line: words(14), source });
 const callout = z.object({
   part: slug,
   label: z.string().optional(),
+  label_short: z.string().optional(),
   line: words(9),
   source,
 });

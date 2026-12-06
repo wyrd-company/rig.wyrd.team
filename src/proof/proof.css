@@ -883,3 +883,5 @@ body:has(> rig-proof) astro-dev-toolbar {
     bottom: 72px;
   }
 }
+
+.load-notice { position: absolute; z-index: 12; top: 4rem; left: 1rem; max-width: 25rem; margin: 0; padding: 0.5rem 0.75rem; color: var(--primary); background: var(--surface); }

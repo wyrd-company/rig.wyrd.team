@@ -4,40 +4,26 @@
 // frame sets. Writes a report of what resolved and what did not, by set and
 // by reason.
 //
-//   node scripts/check-frames.mjs [--report tests/results/shots.json] [--allow-unresolved]
+//   node scripts/check-frames.mjs [--report tests/results/shots.json]
 //
 // The frames are named by public/frames/index.json, which the renderer
 // writes; it stands in for frames.lock.json until a lock exists. Each file
 // it names must be present, and a file whose name carries a hash must match it.
-//
-// `--allow-unresolved` reports an address that does not resolve without
-// failing. The proof's scene names 82 of the 173 parts, so the slice's build
-// passes it; the design's build fails instead.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
-import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys } from "../src/rig/shots.ts";
+import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys, wireShot, unlistedStandins } from "../src/rig/shots.ts";
+import { site } from "../src/rig/routes.ts";
 import { loadFrames } from "../src/rig/frames-store.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const allow = args.includes("--allow-unresolved");
-const writeBaseline = args.includes("--write-baseline");
-
-// Two committed lists hold the result to what has been looked at.
-// frames.unresolved.json: while the scene is incomplete, the destinations and
-// callouts a draft build may leave unresolved. A new one fails even a draft.
-// frames.standins.json: the destinations shown by a carrier and not by their
-// own part, with the carrier. One not on the list fails every build.
-const unresolvedFile = join(root, "frames.unresolved.json");
-const standinsFile = join(root, "frames.standins.json");
-const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback);
-const known = readJson(unresolvedFile, {});
-const standins = readJson(standinsFile, {});
+// A carrier must have been reviewed for this address and frame set.
+const standins = JSON.parse(readFileSync(join(root, "frames.standins.json"), "utf8"));
 const reportPath = arg("--report", null);
 const framesDir = resolve(arg("--frames", join(root, "public/frames")));
 
@@ -97,33 +83,21 @@ for (const [set, out] of Object.entries(report.sets)) {
   const counts = Object.entries(out.unresolved).map(([k, v]) => `${k} ${v.length}`).join(", ");
   console.log(`shotFor ${set}: ${out.resolved} of ${total} resolve (${out.byCarrier.length} by a carrier)${counts ? `; unresolved: ${counts}` : ""}`);
   for (const c of out.callouts) console.log(`  callout: ${c}`);
-  if (writeBaseline) continue;
-  const listed = new Set(known[set]?.addresses ?? []);
-  const listedCallouts = new Set(known[set]?.callouts ?? []);
-  for (const [reason, list] of Object.entries(out.unresolved))
-    for (const { address, detail } of list) {
-      if (!allow) failures.push(`shotFor ${set} ${address}: ${reason}: ${detail}`);
-      else if (!listed.has(address)) failures.push(`shotFor ${set} ${address}: newly unresolved, and not in frames.unresolved.json: ${reason}: ${detail}`);
-    }
-  for (const c of out.callouts) {
-    if (!allow) failures.push(`callout ${c}`);
-    else if (!listedCallouts.has(c)) failures.push(`callout ${c}: newly unseen, and not in frames.unresolved.json`);
+  // The scene decides which cables it draws independently of which fittings
+  // project in front of the camera. Check the wire's own destination, where
+  // shotFor requires every numbered fitting to be seen or off-picture.
+  for (const wire of Object.keys(wires)) {
+    const shot = wireShot(wire);
+    if (!frames.records[set][shot]?.drawnWires?.includes(wire)) continue;
+    const result = out.shots[site.addressOf({ wire })];
+    if (result.problem) failures.push(`frames: ${set} ${shot} drew ${wire}: ${result.problem.reason}: ${result.problem.detail}`);
   }
-  for (const { address, carrier } of out.byCarrier)
-    if (standins[set]?.[address] !== carrier) failures.push(`shotFor ${set} ${address}: shown by its carrier ${carrier}, which frames.standins.json does not list`);
-  const gone = [...listed].filter((a) => !Object.values(out.unresolved).some((list) => list.some((u) => u.address === a)));
-  if (gone.length) console.log(`  ${gone.length} ${set} destinations in frames.unresolved.json now resolve and can come off it`);
-}
-if (writeBaseline) {
-  const sorted = (list) => [...list].sort();
-  writeFileSync(unresolvedFile, JSON.stringify(Object.fromEntries(Object.entries(report.sets).map(([set, out]) => [set, {
-    addresses: sorted(Object.values(out.unresolved).flatMap((list) => list.map((u) => u.address))),
-    callouts: sorted(out.callouts),
-  }])), null, 2) + "\n");
-  writeFileSync(standinsFile, JSON.stringify(Object.fromEntries(Object.entries(report.sets).map(([set, out]) => [set,
-    Object.fromEntries(out.byCarrier.map((c) => [c.address, c.carrier]).sort(([a], [b]) => a.localeCompare(b))),
-  ])), null, 2) + "\n");
-  console.log("wrote frames.unresolved.json and frames.standins.json from the present result");
+  for (const [reason, list] of Object.entries(out.unresolved))
+    for (const { address, detail } of list)
+      failures.push(`shotFor ${set} ${address}: ${reason}: ${detail}`);
+  for (const problem of out.callouts) failures.push(`callout ${problem}`);
+  for (const { address, carrier } of unlistedStandins(out.shots, standins[set]))
+    failures.push(`shotFor ${set} ${address}: shown by its carrier ${carrier}, which frames.standins.json does not list`);
 }
 
 // The frame files the site uses: each set's picture and record for every

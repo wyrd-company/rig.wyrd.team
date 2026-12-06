@@ -64,6 +64,30 @@ const settled = async (p, selector) => {
 try {
   const p = await b.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
+  await p.setViewport({ width: 960, height: 600 });
+  await open(p, "/proof/?bench=1");
+  assert.equal(await p.$eval("rig-proof", (el) => el.proofReadings.frame.buffer.width), 960);
+  await p.setViewport({ width: 640, height: 600 });
+  await p.waitForFunction(() => {
+    const { benchmark, stage } = document.querySelector("rig-proof").dataset;
+    return benchmark === "complete" || stage === "phone";
+  }, { timeout: 120000 });
+  const benchmark = await p.$eval("rig-proof", (el) => el.proofReadings?.benchmark);
+  assert.ok(benchmark, "The live benchmark must publish its result after crossing the phone breakpoint");
+  const [run] = benchmark.runs;
+  assert.deepEqual(run.buffers.map(({ width, height }) => [width, height]), [[960, 600], [640, 600]]);
+  assert.ok(run.disturbances.includes("resized"));
+  assert.equal(run.repeat, true);
+  await p.waitForSelector(".meter pre", { visible: true });
+  assert.equal(await p.$eval(".meter pre", (el) => el.textContent), benchmark.readings);
+  assert.match(benchmark.readings, /resized during measurement\. Repeat this run/);
+  result.benchmark = "Crossing from 960 × 600 to 640 × 600 kept the repeat notice and both drawn sizes in the meter and export.";
+
+  await p.setViewport({ width: 960, height: 600 });
+  await open(p, "/proof/");
+  await p.setViewport({ width: 640, height: 600 });
+  await p.waitForSelector('rig-proof[data-stage="phone"][data-ready="true"]');
+
   await p.setViewport({ width: 1440, height: 900 });
   await open(p, "/proof/?view=ground");
   await p.mouse.move(810, 580);

@@ -24,7 +24,8 @@ export function loadFrames(dir = process.env.RIG_FRAMES ?? join(process.cwd(), "
   const hit = cache.get(dir);
   if (hit) return hit;
   const indexPath = join(dir, "index.json");
-  if (!existsSync(indexPath)) throw new Error(`No frames at ${dir}: run node scripts/frames.mjs`);
+  if (!existsSync(indexPath))
+    throw new Error(`Missing frame catalog at ${indexPath}. Install the validated index.json and its referenced files in ${dir}. See the installation steps in scripts/frames.mjs.`);
   const index = JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, FrameFile>;
   const frames: Frames = { dir, files: { desk: {}, phone: {} }, records: { desk: {}, phone: {} } };
   for (const set of ["phone", "desk"] as FrameSet[])

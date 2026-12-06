@@ -75,6 +75,8 @@ proposed-design:
     outside the repository. The frames stage, the second implementation of
     the stage interface in `the-scene`, shows those pictures and answers
     where parts are from their records.
+  installing-a-staged-render: |-
+    Start with the accepted catalog, including the frozen proof’s alternate widths and flight. Copy its assets to a staging directory. On the first install, copy the frozen index there as proof-index.json. Keep this file on subsequent installs so the original proof can still select its accepted pictures and fittings at every width. Run `node scripts/frames.mjs --out STAGE`. Merge the staged index over the accepted index by key, keeping the entries the renderer did not replace. Run `node scripts/check-frames.mjs --frames STAGE`. After this passes, run `node scripts/install-frames.mjs STAGE`. It copies all assets referenced by either catalog, installs the frozen proof-index.json into public/frames, then atomically replaces index.json with the merged catalog. Keep the accepted catalog in service if validation fails.
   shots: |
     ```ts
     type FrameSet = "desk" | "phone";          // 1920 x 1200, and 780 x 1688 (390 x 844 at 2x)
@@ -146,6 +148,8 @@ proposed-design:
     | A horizon light | The candidates of the part its line reaches, its `reaches` in the relations data | That part, then the light |
     | Any other part | Its own close view, if this set has one; then the close view of each part that carries it, nearest first, following `on`, and `also_on` after it; then its level's stop | The part |
 
+    A fitting carried by a closed cabin also tries the five existing opening steps after its carriers’ close views and before its level stop, starting with the fully open cabin. These are the pictures of the shared interior. Each candidate must show the fitting at its own recorded anchor under the ordinary visibility rule.
+
     The second stage reads the records, and takes the first candidate in
     which every mark can be drawn, not the first in which one of them
     can. For a part that is the first candidate in which the part is
@@ -170,6 +174,8 @@ proposed-design:
     fails when a place's callout is not seen in that place's own shot:
     the proof's legs view names the Caddy gate, and the part index shows
     it covered there.
+
+    On the desk that holds for every callout of every place. On a phone a place may declare the callouts it shows as tags, five at most. The scene's views module exports that table beside the table of close views, and the check holds each declared callout to be one of the place's own. A place that declares none shows all of its callouts as tags. Two places declare a subset: the bench its five racks, and Own its figure with the task authoring and epic planning lanterns. The callouts a phone does not show as tags are listed with their captions and links behind the control that says how many more parts the view holds, with script and without it. Choosing the tags does not loosen the check: every callout of a place, shown as a tag or listed, is still held to be seen in the place's phone shot, so the bench's Boat and Beholder are checked as its racks are. The one exception is a callout recorded as outside the phone frame. That record is a list of its own, apart from the table of tags, and a callout on it is seen instead in the picture its part has in the phone set by the milestone's fourth condition. Today it holds two callouts, Own's task ownership and epic orchestration lanterns, as `own-on-phone` records.
 
     A wire's step is marked at its fitting, the waypoint of the wire's
     route in `the-scene`, and not at its part's own anchor. In a wire's
@@ -196,6 +202,8 @@ proposed-design:
     On a phone a tool or a pod is shown in its level's stop, or in its
     landmark's view, with a marker on it; a phone has no close views of
     legs and racks.
+  own-on-phone: |-
+    At Own the board, figure and rail hold the centre of the phone frame. Task authoring and epic planning stay in the picture. The task ownership and epic orchestration lanterns fall beyond the left edge and are visible in the mast stop.
   the-record: |
     ```ts
     // one file for each shot: frames/<key>.<set>.<width>.<hash>.json

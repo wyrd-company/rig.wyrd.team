@@ -254,6 +254,8 @@ export class FramesStage implements Stage {
     return { marks: this.settled && !this.failed ? this.marks : [], filled: this.filled };
   }
 
+  clearArea() { return this.placed!; }
+
   where(part: string): Fix | null {
     const entry = this.current?.record.parts[part];
     if (!entry || !this.placed || !this.veil.hidden) return null;

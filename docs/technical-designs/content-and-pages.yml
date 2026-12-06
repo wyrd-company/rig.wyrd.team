@@ -120,6 +120,7 @@ proposed-design:
     type Callout = {
       part: string;            // the part the callout selects
       label?: string;          // only where the callout says more than the part's name
+      label_short?: string;    // a shorter text for a phone's tag, where the full one is too long for it
       line: string;            // the caption under the name
       source: string;
     };
@@ -144,6 +145,10 @@ proposed-design:
     two climb links take the `rig_name` of the place they lead to, not
     its two names joined, so the link stays short. The ground is a place
     like a level, with no callouts.
+
+    A landing carries callouts as a level does: its figure, the lanterns behind it, and what else `docs/features/the-landing-stops.yml` names for it.
+
+    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one.
 
     A callout's text is its `label`, or its part's `name` where it has none.
     Legs carry labels ("Leg 01 · Core services") and the rigging's
@@ -485,14 +490,6 @@ proposed-design:
 
     The build is a Node script and needs no tool on a runner but Node
     and pnpm. `task build` is a convenience that calls it.
-
-    While the scene cannot yet resolve every destination there is a
-    second command for a laptop, `pnpm build:draft`. It allows only the
-    destinations and callouts that a committed list,
-    `frames.unresolved.json`, already names, so a draft cannot get worse
-    unnoticed, and it says what it allowed. It is never what a
-    deployment runs, and it and its list go when the first milestone is
-    done.
 
     A deployment is three steps, and both of the repository's deployment
     actions, for Cloudflare Pages and for GitHub Pages, run the same

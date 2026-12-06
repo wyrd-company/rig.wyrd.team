@@ -81,7 +81,8 @@ the-rig { display: contents; }
 html.rig-staged .frame > img[data-frame-img] { visibility: hidden; }
 .callouts { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .callout { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: auto; background: var(--paper); border: 1.5px solid var(--ink); padding: 2px 8px; font: 0.7rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; white-space: nowrap; min-height: 24px; }
-.callout::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 10px; background: var(--ink); }
+.callout::after { content: ""; position: absolute; left: var(--pin, 50%); top: 100%; width: 1.5px; height: var(--leader, 10px); background: var(--ink); pointer-events: none; }
+.callout[data-below]::after { top: auto; bottom: 100%; }
 
 .rig-status { position: fixed; left: var(--margin); bottom: 16px; margin: 0; z-index: 30; background: var(--paper); border: 1.5px solid var(--ink); padding: 8px 12px; max-width: min(40rem, calc(100vw - 2 * var(--margin))); }
 .rig-status:empty { display: none; }
@@ -127,6 +128,16 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .step-marker { width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; background: var(--bp-surface); color: var(--bp-on); border: 1.5px solid var(--bp-on); font: 0.85rem var(--mono); text-decoration: none; }
 .step-marker::before { content: none; }
 .step-marker.filled { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.step-marker.edge-marker { --arrow: "↑"; }
+.step-marker[data-direction="left"] { --arrow: "←"; transform: translateX(50%); }
+.step-marker[data-direction="right"] { --arrow: "→"; transform: translateX(-50%); }
+.step-marker[data-direction="top"] { transform: translateY(50%); }
+.step-marker[data-direction="bottom"] { --arrow: "↓"; transform: translateY(-50%); }
+.step-marker.edge-marker::after { content: var(--arrow); position: absolute; left: 100%; padding: 0 0.2em; background: var(--bp-surface); color: var(--bp-on); }
+.step-marker[data-direction="right"]::after { left: auto; right: 100%; }
+@media (max-width: 700px) {
+  .step-marker.edge-marker::after { content: var(--arrow) " " attr(data-step-name); white-space: nowrap; font-size: 0.7rem; }
+}
 .edge-marker .marker-label::after { content: " →"; }
 .still-small { margin-top: 8px; max-width: 220px; }
 
@@ -148,3 +159,24 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 @keyframes veil-note { to { opacity: 1; } }
 .callouts[data-veiled] { display: none; }
 .callouts .marker { z-index: 2; }
+
+.phone-more, .phone-still-tags, .frame > .more-button { display: none; }
+@media (max-width: 700px) {
+  .callout-list [data-phone-extra] { display: none; }
+  .phone-more { display: block; }
+  .frame > .more-button:not([hidden]) { display: block; position: absolute; right: 12px; bottom: 12px; z-index: 3; }
+  .phone-more summary, .more-button, .phone-more button, .phone-still-tags a { padding: 8px 12px; border: 1.5px solid var(--ink); color: var(--ink); background: var(--paper); font: 700 0.85rem/1.4 var(--mono); }
+  .phone-more summary, .more-button, .phone-more button { min-height: 44px; cursor: pointer; }
+  .phone-more dialog { position: fixed; inset: auto 0 0; width: 100%; max-height: 65dvh; margin: 0; padding: 16px; max-width: 100%; border: 0; border-top: 2px solid var(--ink); color: var(--ink); background: var(--paper); overflow: hidden; }
+  .phone-more dialog[open] { display: flex; flex-direction: column; }
+  .phone-more header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .phone-more [role="status"] { flex: none; margin: 4px 0; }
+  .phone-more [role="status"]:empty { display: none; }
+  .phone-more h2 { margin: 0; font: 700 1.2rem var(--display); }
+  .phone-more ul { overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 8px 0; padding: 0; }
+  .phone-more li { padding: 4px 0; border-top: 1px solid var(--muted); }
+  .phone-more li a { scroll-margin-block: 4px; display: inline-flex; align-items: center; min-height: 44px; }
+  .phone-more .caption { display: block; }
+  .phone-still-tags { display: flex; position: absolute; bottom: 12px; left: 12px; right: 12px; gap: 4px; flex-wrap: wrap; }
+  .phone-still-tags a { padding: 4px 6px; text-transform: uppercase; text-decoration: none; }
+}

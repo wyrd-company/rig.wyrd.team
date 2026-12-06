@@ -1,7 +1,7 @@
 // The hanging workspace is a cutaway. The shell, slides and tools share the
 // Rig's world space, paint atlas, ink passes and single-axis startup drives.
 import * as T from "three";
-import { V, C, WIRE, M, Bm, box, cyl, beam } from "./rig.js";
+import { V, C, WIRE, M, Bm, box, cyl, beam } from "./primitives.js";
 
 const TAU = Math.PI * 2;
 const quarter = Math.PI / 2;

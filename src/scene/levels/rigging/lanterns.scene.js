@@ -1,0 +1,131 @@
+import { Mesh, TorusGeometry } from "three";
+import { Bm, C, V, beam, box, cyl } from "../../../proof/primitives.js";
+import { mountAt } from "../../fittings.js";
+import { structure } from "./structure.js";
+
+// Each fall belays over the long yard and passes the bench edge on the
+// outboard side of its cabin. The lower line drops beyond the balconies,
+// then turns in just above its own roof. Coordinates are relative to the masthead light's outlet.
+const head = 65.3;
+const yardHeight = 54;
+const hemHeight = 35.6;
+const bays = [
+  // Roof, outboard side, yard lane and (where floors stack) a separate
+  // descent lane. A lower fall passes beside the upper roof's approach.
+  ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.4, -3.1],
+  ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, -4.4], ["roof-6", 1, 5.2],
+  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 0],
+  ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
+  ["roof-13", -1, 6],
+];
+const falls = bays.map(([name, side, z, descent = z]) => ({
+  name, side, to: { at: "cabin", fitting: name },
+  // Lead the port bank over the aft half of the yard to clear Wyrwood.
+  yard: V(0, yardHeight - head, side < 0 ? -4.8 + z * 0.43 : z + Math.sign(z || 1) * 0.65),
+  hem: V((side > 0 ? 8.1 : -16.0) - 2.2, hemHeight - head, descent),
+}));
+// The slung cabin has its own moving roof cleat. The skills wire reads
+// the rings on this fall on its way to the agents inside. Approach the
+// cleat from above even when the lid rises to its fully open position.
+const slung = { name: "slung", to: { at: "cabin-shell", fitting: "lantern" },
+  yard: V(0, yardHeight - head, -7.4), hem: V(-3.9, 39.4 - head, -11.0) };
+falls.push(slung);
+
+// Use the same fraction of the higher slung line for its two overlay rings.
+function atHeight(fall, y) {
+  return fall.yard.clone().lerp(fall.hem, (yardHeight - y) / (yardHeight - hemHeight));
+}
+
+const banks = new WeakMap();
+
+function lines() {
+  const anchor = atHeight(slung, 50);
+  const hems = {}, spans = {};
+  for (const { name, hem, to } of falls) {
+    hems[name] = hem;
+    const start = { at: "lantern-lines", fitting: name };
+    if (to.at === "cabin") {
+      for (const seat of ["-arrive", "-depart"]) hems[name + seat] = name + seat;
+      spans[name + "-drop"] = [start, { at: "lantern-lines", fitting: name + "-arrive" }];
+      spans[name] = [{ at: "lantern-lines", fitting: name + "-depart" }, to];
+    } else {
+      spans[name] = [start, to];
+    }
+  }
+  const body = structure(({ frame, joint }) => {
+    const bank = banks.get(frame);
+    for (const { name, side, yard, hem } of falls) {
+      if (side && bank) {
+        // Two 85 mm ropes enter separate faces of a brass fairlead. Their
+        // buried ends have clear space between them inside this one casting.
+        const block = box(frame, 0.36, 0.36, 0.20, C.brass, 0, 0, 0);
+        mountAt(block, bank, name + "-lead", "lantern-lines");
+        joint(name + "-arrive", block, V(0, 0.13, 0));
+        joint(name + "-depart", block, V(-side * 0.13, 0, 0));
+      } else if (side) {
+        // Without the bank the return waits for its roof fitting. Keep the
+        // corresponding drop reeled in at its hem until the fairlead exists.
+        joint(name + "-arrive", frame, hem);
+        joint(name + "-depart", frame, hem);
+      }
+      beam(frame, V(), yard, 0.085, 0.085, C.rope).material = Bm(C.rope);
+      beam(frame, yard, hem, 0.085, 0.085, C.rope).material = Bm(C.rope);
+    }
+    for (const name of Object.keys(spans)) {
+      const tail = box(frame, 0.085, 0.085, 1, C.rope, 0, 0, 0);
+      tail.material = Bm(C.rope);
+      if (!bank && name.endsWith("-drop")) tail.visible = false;
+      joint(name, tail);
+    }
+  }, anchor, hems);
+  return { ...body, spans };
+}
+
+// The anchor is in the brass rim. The skills wire threads the aperture.
+const rim = new TorusGeometry(0.3, 0.065, 5, 12);
+function rings(y) {
+  const origin = atHeight(slung, y);
+  const body = structure(({ frame }) => {
+    for (const fall of falls) {
+      const ring = new Mesh(rim, Bm(C.brass));
+      ring.position.copy(atHeight(fall, y)).sub(origin);
+      ring.rotation.x = Math.PI * 0.35;
+      frame.add(ring);
+    }
+  }, V(0.3, 0, 0), { in: V(), out: V() });
+  return [body, ({ frame }) => frame.position.copy(origin)];
+}
+
+// Every skill hangs behind the landing it serves. Upstream and Contact are
+// between steps. A new skill gets an unassigned spot between the landings.
+const stations = {
+  designing: [0, 37.7],
+  "task-authoring": [3, 42.4], "task-ownership": [4, 42.8],
+  "epic-planning": [5, 41.9], "epic-orchestration": [6, 42.5],
+  executing: [1, 47.8], boat: [2, 47.3], "public-assets": [7, 46.8], reporting: [8, 47.5],
+  review: [9, 53.4], standards: [12, 53.1],
+  upstream: [10, 44.7], contact: [11, 50.4],
+};
+
+function glass({ frame }) {
+  cyl(frame, 0.22, 0.28, 0.54, 8, C.win, 0, -0.27, 0).material = Bm(C.win);
+}
+export default function install({ defineBody, placePart, defineDefault, definePlacement }) {
+  const structures = {
+    "lantern-lines": [lines(), ({ frame, carrier, part }) => {
+      mountAt(frame, carrier, "lanterns", part.slug);
+      banks.set(frame, carrier.primary("cabin"));
+    }],
+    "workspace-overlay": rings(40.5),
+    "project-overlays": rings(36.7),
+  };
+  for (const [slug, [body, rule]] of Object.entries(structures)) {
+    defineBody(slug, body);
+    placePart(slug, rule);
+  }
+  defineDefault("lantern", { build: glass, shadow: glass, anchor: V(0, -0.27, 0), fittings: { line: V() } });
+  definePlacement("lantern", ({ frame, part, index }) => {
+    const [line, y] = stations[part.slug.slice("lantern-".length)] ?? [index % falls.length, 39 + index % 6];
+    frame.position.copy(atHeight(falls[line], y));
+  });
+}
