@@ -19,7 +19,7 @@ import { stepOf, markLabel } from "./shots.ts";
 export type RigData = {
   build: string;
   parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
-  places: Record<string, { address: string; callouts: { part: string; text: string; line: string; address: string }[] }>;
+  places: Record<string, { address: string; callouts: { part: string; text: string; phoneText?: string; line: string; address: string }[] }>;
   wires: Record<string, { name: string; address: string; steps: string[] }>;
   states: Record<string, string>;
   controls: Record<string, string>;
@@ -258,14 +258,15 @@ export class Tour {
         if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
+        const label = (phone && c.phoneText) ? c.phoneText : c.text;
         const a = tag(`callout-${c.part}`, () => {
           const a = document.createElement("a");
           a.className = "callout";
           a.href = c.address;
-          a.textContent = c.text;
-          a.title = c.line;
           return a;
         });
+        if (a.textContent !== label) a.textContent = label;
+        if (a.title !== c.line) a.title = c.line;
         a.style.left = `${fix.x}px`;
         a.style.top = `${fix.y}px`;
         if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);

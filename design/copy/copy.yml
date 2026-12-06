@@ -108,22 +108,27 @@ levels:
     callouts:
       rack-plan-build-release:
         name: "Planning, build and release"
+        name_short: "Planning"
         line: "13 tools from Beholder and gh to Boat"
         source: "docs/foundation/tools.md#planning-build-and-release"
       rack-agents-search-comms:
         name: "Agent tools, search and communication"
+        name_short: "Agent tools"
         line: "9 tools for Discord, search, browsing and memory"
         source: "docs/foundation/tools.md#agent-tools-search-and-communication"
       rack-evidence-publishing:
         name: "Evidence and publishing"
+        name_short: "Evidence"
         line: "8 tools for captures, images, R2 and Postplan"
         source: "docs/foundation/tools.md#evidence-and-publishing"
       rack-shell-data-infra:
         name: "Shell, data and infrastructure"
+        name_short: "Shell"
         line: "10 tools including bao, rg, jq, usql, zellij"
         source: "docs/foundation/tools.md#shell-data-and-infrastructure"
       rack-workspace-commands:
         name: "Workspace commands"
+        name_short: "Commands"
         line: "The git and gh shims, ledger and skills sync"
         source: "docs/foundation/tools.md#workspace-commands"
       boat:
@@ -182,6 +187,19 @@ landings:
     sentence_short: "The operator confirms the problem and success bar, and design documents are reviewed before planning."
     leaves_behind: "Reviewed Refinery YAML design documents"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+    callouts:
+      operators-and-agents:
+        name: "Operators and agents"
+        line: "Operator confirms the problem and what must hold"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-designing:
+        name: "Designing lantern"
+        line: "End-to-end scenarios and reviewed Refinery YAML design documents"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      kaizen-locker:
+        name: "Kaizen locker"
+        line: "Holds work observations until Kaizen vets durable lessons"
+        source: "docs/foundation/skills.md#where-guidance-belongs"
 
   landing-own:
     name: "Own"
@@ -191,6 +209,27 @@ landings:
     sentence_short: "Work gets a GitHub issue, a kanban-md task with a deliverable and a pull request."
     leaves_behind: "An issue, a task and a pull request"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+    callouts:
+      operators-and-agents:
+        name: "Operators and agents"
+        line: "Executor claims a kanban-md task and keeps its log"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-task-authoring:
+        name: "Task authoring lantern"
+        line: "Separates GitHub issues, kanban-md tasks and pull requests"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-task-ownership:
+        name: "Task ownership lantern"
+        line: "Covers kanban-md task claims, logs and executor handoffs"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/tools.md#planning-build-and-release"
+      lantern-epic-planning:
+        name: "Epic planning lantern"
+        line: "Dedicated epic boards, coordination patterns and release plans"
+        source: "docs/foundation/development.md#how-multi-task-work-is-coordinated"
+      lantern-epic-orchestration:
+        name: "Epic orchestration lantern"
+        line: "Short passes read boards, task logs and pull requests"
+        source: "docs/foundation/development.md#how-multi-task-work-is-coordinated"
 
   landing-prove:
     name: "Prove"
@@ -200,6 +239,27 @@ landings:
     sentence_short: "The executor builds in small commits and proves the result, using Boat for fresh checks."
     leaves_behind: "Small commits and evidence at a commit"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+    callouts:
+      operators-and-agents:
+        name: "Operators and agents"
+        line: "Executor builds in small commits and proves the result"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-executing:
+        name: "Executing lantern"
+        line: "Checkable units, small commits, commit-tied evidence and guard checks"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-boat:
+        name: "Boat lantern"
+        line: "Fresh-machine checks and test previews in disposable Boat sandboxes"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/tools.md#planning-build-and-release"
+      lantern-public-assets:
+        name: "Public assets lantern"
+        line: "Checked URLs for screenshots and recordings in reports"
+        source: "docs/foundation/development.md#sharing-evidence-and-reaching-operators"
+      lantern-reporting:
+        name: "Reporting lantern"
+        line: "Reports lead with the result and link their sources"
+        source: "docs/foundation/development.md#sharing-evidence-and-reaching-operators"
 
   landing-review:
     name: "Review"
@@ -209,6 +269,23 @@ landings:
     sentence_short: "An independent reviewer checks the change to risk-scaled depth and posts a pull request verdict."
     leaves_behind: "Review findings and a pull request verdict"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+    callouts:
+      operators-and-agents:
+        name: "Operators and agents"
+        line: "Independent reviewer checks the change to risk-scaled depth"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-review:
+        name: "Review lantern"
+        line: "Risk-scaled independent review rounds, findings and pull request verdicts"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      lantern-standards:
+        name: "Standards lantern"
+        line: "Shared standards for repositories, interfaces, stack and overlay precedence"
+        source: "docs/foundation/skills.md#where-guidance-belongs"
+      plumb-line:
+        name: "Plumb line"
+        line: "Shared standards both executor and reviewer measure against"
+        source: "docs/foundation/skills.md (intro)"
 
   landing-merge:
     name: "Merge"
@@ -218,6 +295,19 @@ landings:
     sentence_short: "Approval covers the reviewed commit; user acceptance and merge follow the stated authority and gates."
     leaves_behind: "An accepted commit merged under stated gates"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+    callouts:
+      operators-and-agents:
+        name: "Operators and agents"
+        line: "Merge authority integrates the approved commit under stated gates"
+        source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge"
+      instruction-pennants:
+        name: "Instruction pennants"
+        line: "4 context layers: core, harness, workspace and repository"
+        source: "docs/foundation/development.md#instructions-skills-and-records"
+      skills-repository:
+        name: "Skills repository"
+        line: "Shared handbook of procedures; base for workspace overlays"
+        source: "docs/foundation/skills.md (intro); docs/foundation/skills.md#how-skills-reach-agents"
 
 wires:
   ingress:

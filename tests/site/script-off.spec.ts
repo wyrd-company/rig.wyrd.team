@@ -142,6 +142,7 @@ test("script off: the five bench rack tags and the remaining parts are links", a
   await rigPage(page, "/levels/workbench/");
   const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
   expect(await tags.evaluateAll(els => els.map(el => el.getAttribute("href")))).toEqual(racks.map(r => `/parts/${r}/`));
+  expect(await tags.allTextContents()).toEqual(["Planning", "Agent tools", "Evidence", "Shell", "Commands"]);
   const disclosure = page.locator("[data-phone-callouts]");
   const control = disclosure.locator(":is(summary, button[aria-controls]):visible");
   await expect(control).toHaveText(`${overflow.length} more here`);
@@ -155,4 +156,23 @@ test("script off: the five bench rack tags and the remaining parts are links", a
   await expect(links.first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
+});
+
+test("script off: Own shows its three in-frame tags and keeps its two off-frame lanterns in its disclosure", async ({ page }) => {
+  await rigPage(page, "/landings/own/");
+  const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
+  expect(await tags.evaluateAll(els => els.map(el => [el.textContent, el.getAttribute("href")]))).toEqual([
+    ["Operators and agents", "/parts/operators-and-agents/"],
+    ["Task authoring lantern", "/parts/lantern-task-authoring/"],
+    ["Epic planning lantern", "/parts/lantern-epic-planning/"],
+  ]);
+  const disclosure = page.locator("[data-phone-callouts]");
+  const control = disclosure.locator(":is(summary, button[aria-controls]):visible");
+  await expect(control).toHaveText("2 more here");
+  await control.press("Enter");
+  const links = disclosure.getByRole("link");
+  expect(await links.evaluateAll(els => els.map(el => [el.textContent, el.getAttribute("href")]))).toEqual([
+    ["Task ownership lantern", "/parts/lantern-task-ownership/"],
+    ["Epic orchestration lantern", "/parts/lantern-epic-orchestration/"],
+  ]);
 });

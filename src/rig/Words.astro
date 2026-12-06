@@ -131,7 +131,7 @@ const levelGroups = type === "manifest"
   )}
   {place && place.callouts.length > 0 && (
     <section aria-labelledby={`${scope}-callouts`}>
-      <h2 id={`${scope}-callouts`} class="label">On this level</h2>
+      <h2 id={`${scope}-callouts`} class="label">{type === "landing" ? "At this landing" : "On this level"}</h2>
       <ul class="callout-list" data-callout-list>
         {place.callouts.map((c) => (
           <li data-phone-extra={primary && !primary.includes(c.part) ? "" : undefined}>

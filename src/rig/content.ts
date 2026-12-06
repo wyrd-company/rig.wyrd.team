@@ -70,7 +70,11 @@ export async function rigData(rig: Rig, extra: Record<string, unknown> = {}) {
         {
           address: rig.placeAddress(slug),
           callouts: p.callouts.map((c) => ({
-            part: c.part, text: c.label ?? rig.parts[c.part].name, line: c.line, address: rig.partAddress(c.part),
+            part: c.part,
+            text: c.label ?? rig.parts[c.part].name,
+            ...(c.label_short ? { phoneText: c.label_short } : {}),
+            line: c.line,
+            address: rig.partAddress(c.part),
           })),
         },
       ]),

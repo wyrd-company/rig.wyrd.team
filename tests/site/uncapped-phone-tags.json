@@ -111,9 +111,87 @@
       "/parts/operators-and-agents/"
     ]
   ],
-  "Frame": [],
-  "Own": [],
-  "Prove": [],
-  "Review": [],
-  "Merge": []
+  "Frame": [
+    [
+      "callout-operators-and-agents",
+      "Operators and agents",
+      "/parts/operators-and-agents/"
+    ],
+    [
+      "callout-lantern-designing",
+      "Designing lantern",
+      "/parts/lantern-designing/"
+    ],
+    [
+      "callout-kaizen-locker",
+      "Kaizen locker",
+      "/parts/kaizen-locker/"
+    ]
+  ],
+  "Prove": [
+    [
+      "callout-operators-and-agents",
+      "Operators and agents",
+      "/parts/operators-and-agents/"
+    ],
+    [
+      "callout-lantern-executing",
+      "Executing lantern",
+      "/parts/lantern-executing/"
+    ],
+    [
+      "callout-lantern-boat",
+      "Boat lantern",
+      "/parts/lantern-boat/"
+    ],
+    [
+      "callout-lantern-public-assets",
+      "Public assets lantern",
+      "/parts/lantern-public-assets/"
+    ],
+    [
+      "callout-lantern-reporting",
+      "Reporting lantern",
+      "/parts/lantern-reporting/"
+    ]
+  ],
+  "Review": [
+    [
+      "callout-operators-and-agents",
+      "Operators and agents",
+      "/parts/operators-and-agents/"
+    ],
+    [
+      "callout-lantern-review",
+      "Review lantern",
+      "/parts/lantern-review/"
+    ],
+    [
+      "callout-lantern-standards",
+      "Standards lantern",
+      "/parts/lantern-standards/"
+    ],
+    [
+      "callout-plumb-line",
+      "Plumb line",
+      "/parts/plumb-line/"
+    ]
+  ],
+  "Merge": [
+    [
+      "callout-operators-and-agents",
+      "Operators and agents",
+      "/parts/operators-and-agents/"
+    ],
+    [
+      "callout-instruction-pennants",
+      "Instruction pennants",
+      "/parts/instruction-pennants/"
+    ],
+    [
+      "callout-skills-repository",
+      "Skills repository",
+      "/parts/skills-repository/"
+    ]
+  ]
 }
