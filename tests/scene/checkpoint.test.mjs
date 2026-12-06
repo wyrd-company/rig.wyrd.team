@@ -26,9 +26,9 @@ test("indexed and ordinary triangle peaks come from complete individual frames",
   assert.equal(phase.passes.index.triangles, 100);
 });
 
-test("the matrix exports each drawn buffer and asks to repeat only the resized run", async t => {
+test("the matrix exports each drawn buffer and asks to repeat only resized runs", async t => {
   const { runBenchmark } = await import("../../src/scene/checkpoint-benchmark.js");
-  let time = 0, run = 0, draws = 0;
+  let time = 0, run = 0, draws = 0, resizes = 0;
   t.mock.method(performance, "now", () => time);
   Object.defineProperty(globalThis, "document", { configurable: true, value: { hasFocus: () => true } });
   globalThis.requestAnimationFrame = callback => callback(time += 100);
@@ -39,17 +39,20 @@ test("the matrix exports each drawn buffer and asks to repeat only the resized r
   let screen;
   const result = await runBenchmark({
     params: new URLSearchParams("bench=matrix"), stage: {}, revision: "test", reduced: false,
-    reset() {}, resize() { run++; draws = 0; },
+    reset() {}, resize() { run++; draws = 0; }, resizeCount: () => resizes,
     draw() {
       draws++;
+      if (run === 4 && draws === 10) resizes += 2; // Resize and restore before the next draw.
       const buffer = run === 2 && draws >= 10 && draws <= 20 ? small : large;
       return { buffer, triangles: 4, calls: 4, passes };
     },
     show(value) { screen = value; },
   });
-  assert.deepEqual(result.runs.map(r => r.repeat), [false, true, false, false, false]);
+  assert.deepEqual(result.runs.map(r => r.repeat), [false, true, false, true, false]);
   assert.deepEqual(result.runs[1].buffers, [large, small, large]);
   assert.deepEqual(result.runs[1].disturbances, ["resized"]);
+  assert.deepEqual(result.runs[3].buffers, [large]);
+  assert.deepEqual(result.runs[3].disturbances, ["resized"]);
   assert.equal(result.readings, screen);
   assert.match(screen, /Run 2 resized during measurement\. Repeat this run/);
   assert.match(screen, /640 × 600 pixels.*\(run 2\)/);

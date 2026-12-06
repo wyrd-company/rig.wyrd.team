@@ -17,6 +17,7 @@ export async function inspectScene(root, parts) {
   const bench = ["1", "matrix"].includes(params.get("bench"));
   let advance = motionPlayer();
   let camera = "ground", goal = "ground", flight = 1, from = null, elapsed = 0, yaw = 0;
+  let resizes = 0;
   let set, cap = 6, moving = false, scheduled = false, last = 0;
   function resize(limit = cap) {
     cap = limit;
@@ -25,7 +26,7 @@ export async function inspectScene(root, parts) {
     return stage.resize(wholeBox({ width, height }), cap);
   }
   resize();
-  window.addEventListener("resize", () => { resize(); if (!bench) wake(); });
+  window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
   function go(key) {
     if (goal === key) return;
     from = cameraOrbit(scene.views, set, camera);
@@ -56,7 +57,7 @@ export async function inspectScene(root, parts) {
     root.querySelector("nav").hidden = true;
     const output = root.querySelector("pre");
     output.hidden = false;
-    const result = await runBenchmark({ params, stage, resize, draw, reset, reduced, revision: root.dataset.revision, show: value => { output.textContent = value; } });
+    const result = await runBenchmark({ params, stage, resize, resizeCount: () => resizes, draw, reset, reduced, revision: root.dataset.revision, show: value => { output.textContent = value; } });
     root.dataset.benchmark = "complete";
     window.rigBenchmark = result;
     return;

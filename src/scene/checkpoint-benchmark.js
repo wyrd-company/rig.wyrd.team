@@ -8,7 +8,7 @@ import { STOPS } from "../rig/shots.ts";
 const views = { arrival: "ground", xolotl: "part-xolotl", events: "wire-events", cabin: "cabin-step-5", mast: "mast" };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
-export async function runBenchmark({ params, stage, resize, draw, reset, reduced, revision, show }) {
+export async function runBenchmark({ params, stage, resize, resizeCount, draw, reset, reduced, revision, show }) {
   const matrix = params.get("bench") === "matrix", indexEnabled = params.get("index") === "1";
   // The registry is the entire load. Repeat the proof’s buffer caps at native load.
   const configs = matrix ? configurations(params).filter(config => config.load === 1) : [{ ...configurations(params)[0], load: 1 }];
@@ -17,7 +17,7 @@ export async function runBenchmark({ params, stage, resize, draw, reset, reduced
     const start = runs.length ? performance.now() : 0;
     reset();
     resize(config.cap);
-    const buffers = [];
+    const buffers = [], initialResizes = resizeCount();
     let phases = newPhases(), phase, indexed = false, slot = -1, last, clock, elapsed;
     let startupMs = null, startupDraws = [], startupGaps = [], consecutive = 0, afterPaceChangeMs = 0;
     let recent = [], headline = "";
@@ -103,6 +103,8 @@ export async function runBenchmark({ params, stage, resize, draw, reset, reduced
         show(`Measuring the assembled Rig · run ${runs.length + 1} of ${configs.length}\n${name} · ${lastStatus} of ${duration} seconds`);
       }
     }
+    // Two resizes between draws can restore the original size and still interrupt timing.
+    if (resizeCount() !== initialResizes) disturbances.add("resized");
     await Promise.all(pending);
     const gapMs = [...startupGaps, ...Object.values(phases).flatMap(p => p.gaps)].reduce((a, b) => a + b, 0);
     runs.push({ ...config, buffer: buffers[0], buffers, indexEnabled, ink: "contour", samples: stage.samples, gpu: stage.gpu, reduced,
