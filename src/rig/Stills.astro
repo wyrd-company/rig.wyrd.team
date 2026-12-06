@@ -4,7 +4,7 @@
 // position the one decoder reads from the record, or at the picture's edge
 // for a mark that is out. With script off it is shown whole, at its own
 // proportions, so the recorded fractions place a marker exactly.
-import type { Still } from "./site.ts";
+import { stillAnnotations, type Still } from "./site.ts";
 
 type Props = { stills: Still[]; alt: string; small?: boolean };
 const { stills, alt, small = false } = Astro.props;
@@ -29,11 +29,18 @@ const desk = stills.find((s) => s.set === "desk")!;
   </picture>
   {!small && stills.map((s) => (
     <div class="marks" data-set={s.set} aria-hidden="true">
-      {s.markers.map((m) => (
-        m.n
-          ? <a class:list={["marker", "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]} data-direction={m.direction} data-step-name={m.label} href={`#step-${m.n}`} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`} aria-label={`Step ${m.n}: ${m.label}`} tabindex="-1">{m.n}</a>
-          : <span class:list={["marker", m.seen === "off" && "edge-marker"]} data-mark={m.name} data-seen={m.seen} style={`left:${m.x.toFixed(3)}%;top:${m.y.toFixed(3)}%`}><span class="marker-label">{m.label}</span></span>
-      ))}
+      {stillAnnotations(s).map(m => {
+        const Pin = m.n ? "a" : "span";
+        return <>
+          {m.leader && <span class:list={["picture-leader", m.n && "wire-leader"]} style={m.leader} />}
+          <Pin
+            class:list={["marker", m.n && "step-marker", m.seen === "off" && "edge-marker", m.filled && "filled"]}
+            data-direction={m.direction} data-mark={m.name} data-seen={m.seen}
+            style={m.pin} href={m.n ? `#step-${m.n}` : undefined}
+            aria-label={m.n ? `Step ${m.n}: ${m.label}` : undefined} tabindex={m.n ? "-1" : undefined}
+          >{m.n}<span class="marker-label" style={m.caption}>{m.label}</span></Pin>
+        </>;
+      })}
     </div>
   ))}
 </div>

@@ -4,6 +4,7 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
+import { placeMarker } from "./marker-layout.ts";
 import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
@@ -125,4 +126,33 @@ export function framesData(rig: Rig) {
 export function framesUsed(rig: Rig): string[] {
   const { frames } = framesData(rig);
   return Object.values(frames.files).flatMap((byKey) => Object.values(byKey).flat());
+}
+
+/** Lay out the reading page's whole picture without a browser. Pin centres
+ * scale with the still; text stays at its reading size. Use the narrow end
+ * of each set to reserve room for the fixed-size pins and captions. */
+export function stillAnnotations(still: Still) {
+  const width = still.set === "phone" ? 286 : 586;
+  const height = width * still.height / still.width;
+  const area = { left: 0, top: 0, right: width, bottom: height };
+  const previous: ReturnType<typeof placeMarker>[] = [];
+  return still.markers.map(mark => {
+    const x = width * mark.x / 100, y = height * mark.y / 100;
+    const size = mark.n ? 30 : 12;
+    // The static caption uses a 12px monospace face. Reserve 8px per
+    // character including tracking, plus its padding and optional arrow.
+    const oneLine = 14 + 8 * (mark.label.length + (mark.direction ? 2 : 0));
+    const textWidth = Math.min(width, oneLine);
+    const { pin, label } = placeMarker(x, y, { width: size, height: size }, { width: textWidth, height: oneLine > width ? 42 : 22 }, area, previous);
+    previous.push({ pin, label });
+    const cx = pin.left + size / 2, cy = pin.top + size / 2;
+    const dx = cx - x, dy = cy - y;
+    const border = mark.n ? 1 : 0;
+    return {
+      ...mark,
+      pin: `left:${(100 * cx / width).toFixed(3)}%;top:${(100 * cy / height).toFixed(3)}%`,
+      caption: `left:${label.left - pin.left - border}px;top:${label.top - pin.top - border}px;width:${textWidth}px`,
+      leader: Math.hypot(dx, dy) > 0.1 ? `left:${mark.x}%;top:${mark.y}%;width:${100 * Math.hypot(dx, dy) / width}%;transform:rotate(${Math.atan2(dy, dx)}rad)` : null,
+    };
+  });
 }

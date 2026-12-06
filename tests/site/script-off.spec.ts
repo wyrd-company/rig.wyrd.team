@@ -1,3 +1,4 @@
+import { markerProblems } from "./marker-boxes.ts";
 import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 // Script off: every Rig page carries its picture and its marks. A part's
@@ -63,7 +64,7 @@ test("script off: a wire's page marks each step its record holds, by step, numbe
   const held = [1, 2, 3, 4, 5].filter((n) => record.parts[`events/${n}`]);
   const markers = page.locator('.marks[data-set="phone"] .step-marker');
   await expect(markers).toHaveCount(held.length);
-  expect(await markers.allTextContents()).toEqual(held.map(String));
+  expect(await markers.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(held.map(String));
   expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("data-mark")))).toEqual(held.map((n) => `events/${n}`));
   // Each is a link to its step, and the step the address names is marked.
   expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(held.map((n) => `#step-${n}`));
@@ -123,9 +124,9 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
     await page.goto("/wires/events/");
     const pins = page.locator('.marks[data-set="phone"] .step-marker');
-    await expect(pins).toHaveText(["1", "2", "3", "4", "5"]);
+    expect(await pins.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(["1", "2", "3", "4", "5"]);
     await expect(pins.first()).toHaveAttribute("data-direction", "left");
-    await expect(pins.first()).toHaveAttribute("style", /left:0\.000%;top:40\.000%/);
+    await expect(pins.first().locator("xpath=preceding-sibling::*[1]")).toHaveAttribute("style", /left:0%;top:40%/);
     await expect(pins.nth(1)).toHaveAttribute("href", "#step-2");
     await expect(pins.nth(1)).toHaveAttribute("style", /left:30\.000%;top:60\.000%/);
   } finally {
@@ -192,3 +193,22 @@ test("script off: the legs, cabins and mast keep five tags and disclose the othe
     expect(links.sort(), address).toEqual(parts.sort());
   }
 });
+
+for (const [set, width] of [["phone", 390], ["desk", 1280]] as const) {
+  test(`script off: markers and labels fit the whole ${set} picture`, async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width, height: set === "phone" ? 844 : 800 });
+    await page.goto("/");
+    const href = await page.locator("the-rig").getAttribute("data-rig");
+    const { shots } = await (await request.get(href!)).json();
+    // Fragments share their page's static overlay; the cabin's step stills have no pins.
+    const pages = Object.keys(shots).filter(path => !path.includes("#"));
+    expect(pages).toHaveLength(185);
+    for (const address of pages) {
+      await page.goto(address);
+      const layer = page.locator(`figure .marks[data-set="${set}"]`);
+      await expect(layer.locator(".marker")).toHaveCount(shots[address][set][1].length);
+      expect.soft(await layer.evaluate(markerProblems, set), set + " " + address).toEqual([]);
+    }
+  });
+}

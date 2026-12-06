@@ -39,6 +39,7 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await expect(button).toHaveText(`${links.length} more here`);
   await page.keyboard.press("Shift+Tab");
   const close = sheet.getByRole("button", { name: "Close" });
+  expect(await sheet.evaluate(el => el.contains(document.activeElement))).toBe(true);
   // Firefox also makes the scrollable list a keyboard stop.
   if (await sheet.locator("ul").evaluate(list => list === document.activeElement)) {
     await page.keyboard.press("Shift+Tab");
