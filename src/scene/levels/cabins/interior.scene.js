@@ -10,15 +10,23 @@ import { pin, seat, structure } from "./fittings.js";
 // them. Its installed parts own the corresponding metal. A new, unshaped
 // Feature takes the ordinary module body and a free position on the carrier.
 const featureSeats = {
-  "ansible-feature": [-0.43, 1.368, 0.66], chezmoi: [0.29, 1.72, 0.41], sshd: [0.30, 0.38, 0.53],
-  "caddy-door": [-1.24, 1.4, 0.05], "caddy-header-auth": [-1.05, 0.77, 0.05],
-  "t3-code": [0, 1.4, -0.18],
-  ...Object.fromEntries(seats.map((slug, i) => [slug, [(i - 2) * 0.48, 0.71, 0.9]])),
-  dagu: [-0.07, 1.05, 0.57], vector: [-0.87, 0.48, 0.28], "otel-collector": [-0.94, 0.99, 0.14],
-  "trowel-dish": [0.52, 1.92, -0.22], "homebrew-feature": [-0.62, 0.81, 0.38],
-  "node-feature": [0.6, 0.81, 0.40], "optional-toolchains": [0, 0.4, 0.88],
-  "docker-in-docker": [0.52, 1, 0.69], "docker-outside-of-docker": [1.28, 0.76, 0],
-  "local-build-feature": [-0.62, 1.3, 0.22],
+  "group-setup-access": {
+    "ansible-feature": V(-0.43, 1.368, 0.66), chezmoi: V(0.29, 1.72, 0.41), sshd: V(0.30, 0.38, 0.53),
+    "caddy-door": V(-1.24, 1.4, 0.05), "caddy-header-auth": V(-1.05, 0.77, 0.05),
+  },
+  "group-agent-sessions": {
+    "t3-code": V(0, 1.4, -0.18),
+    ...Object.fromEntries(seats.map((slug, i) => [slug, V((i - 2) * 0.48, 0.71, 0.9)])),
+  },
+  "group-workflows-events": {
+    dagu: V(-0.07, 1.05, 0.57), vector: V(-0.87, 0.48, 0.28), "otel-collector": V(-0.94, 0.99, 0.14),
+    "trowel-dish": V(0.52, 1.92, -0.22),
+  },
+  "group-toolchains": {
+    "homebrew-feature": V(-0.62, 0.81, 0.38), "node-feature": V(0.6, 0.81, 0.40), "optional-toolchains": V(0, 0.4, 0.88),
+  },
+  "group-docker": { "docker-in-docker": V(0.52, 1, 0.69), "docker-outside-of-docker": V(1.28, 0.76, 0) },
+  "group-local-build": { "local-build-feature": V(-0.62, 1.3, 0.22) },
 };
 const doorOrigin = V(-1.24, 0, -0.14);
 const keyAt = i => V(-0.66 + 0.23 * i, 2.12, 0.5);
@@ -39,7 +47,7 @@ function slide(ctx, name, start, template = cutaway().slides[name]) {
 
 function fitted(kind, slots) {
   return ctx => {
-    const point = slots[ctx.part.slug];
+    const point = slots[ctx.carrier?.part.slug]?.[ctx.part.slug];
     if (!point || !ctx.carrier?.body.fittings.seats) return defaultPlacements[kind](ctx);
     mountAt(ctx.frame, ctx.carrier, "seats", ctx.part.slug);
     ctx.frame.position.add(point);
@@ -98,9 +106,8 @@ export default function install({ include, defineBody, placePart, definePlacemen
     ...Object.fromEntries(roofCorners.map((_, i) => ["sling" + i, "sling" + i])),
   }));
 
-  const moduleSlots = Object.fromEntries(Object.entries(featureSeats).map(([s, p]) => [s, V(...p)]));
-  definePlacement("module", fitted("module", moduleSlots));
-  for (const [slug, point] of Object.entries(moduleSlots)) {
+  definePlacement("module", fitted("module", featureSeats));
+  for (const [slug, point] of Object.values(featureSeats).flatMap(Object.entries)) {
     const origin = slug === "caddy-header-auth" ? doorOrigin : V();
     const inlet = slug === "caddy-door" ? V(-1.24, 1.99, -0.005).sub(point) : V();
     const outlet = slug === "otel-collector" ? V(-0.94, 0.55, -0.13).sub(point) : V();
@@ -144,7 +151,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   placePart("identity-keys", seat("key-rail"));
   defineBody("identity-keys", structure(() => [cast("identity-keys")], V(-0.11, 2.27, 0.445), { seats: V(), mount: V(-0.42, 2.25, 0.5) }));
   const keySlots = Object.fromEntries(keys.map((s, i) => [s, keyAt(i)]));
-  definePlacement("key", fitted("key", keySlots));
+  definePlacement("key", fitted("key", { "identity-keys": keySlots }));
   for (const [slug, point] of Object.entries(keySlots))
     defineBody(slug, { anchor: V(), fittings: { mount: V() }, build: () => [cast(slug, point)] });
   placePart("telemetry-loose-end", seat("key-rail"));
