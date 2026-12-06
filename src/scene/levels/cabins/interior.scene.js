@@ -126,7 +126,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
         ctx.joint("body", machine, pt);
         ctx.joint("extras", machine, V(0, 0.05, -1.1));
         // The deck lip projects beyond the left stand, leaving the outlet in a single casting.
-        if (name === "t3") ctx.joint("outlet", machine, V(-0.92, 0.54, 0.45));
+        if (name === "t3") ctx.joint("outlet", machine, V(-0.9, 0.54, 0.46));
       },
     });
   }
