@@ -26,5 +26,16 @@
     });
     defs = { ...scene, routes };
   }
+  if (defs.views.has("wire-model-exchanges")) {
+    const views = new Map(defs.views);
+    for (const [id, eye, target, fov] of [
+      ["model-route", [36, 25, -41.57], [12, 25, 0], 39],
+      ["model-cheek", [32, 29, -22], [20.5, 27, -1.5], 27],
+    ]) {
+      const view = { eye, target, fov, width: 6, focal: [0.5, 0.5] };
+      views.set(id, { desk: view, phone: view });
+    }
+    defs = { ...defs, views };
+  }
   window.stage = createScene(document.querySelector("canvas"), list, defs);
 </script>

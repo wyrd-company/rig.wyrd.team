@@ -2,6 +2,7 @@ import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "t
 import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
+import { modelCrossings } from "./model-runs.js";
 import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
@@ -216,6 +217,10 @@ export function clearance(parts, defs) {
     }
     for (const [name, route] of ready) {
       const cables = route.cables.map(cable => cable.map(wp => endpoint(model, defs, wp)));
+      if (name === "model-exchanges") {
+        const runs = cables.map(cable => cable.map(end => end.position));
+        for (const crossing of modelCrossings(runs)) record(name + " " + crossing);
+      }
       for (const [c, points] of cables.entries()) {
         for (let i = 1; i < points.length; ++i)
           check(`${name} cable ${c + 1} segment ${i}`, points[i - 1], points[i]);

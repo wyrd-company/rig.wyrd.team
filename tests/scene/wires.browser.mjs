@@ -23,6 +23,13 @@ export async function captureWires(capture) {
     const frame = await capture(camera, {
       camera, focus: { wire, step: defs.routes.get(wire).cabin }, ground: "blueprint", pulse: 1,
     }, 1280, 800);
+    if (wire === "model-exchanges") {
+      for (const view of ["model-route", "model-cheek"]) {
+        await capture(view, {
+          camera: view, focus: { wire, step: 2 }, ground: "blueprint", pulse: 1,
+        }, 1280, 800);
+      }
+    }
     let seen = 0;
     for (const [i, { at }] of steps.entries()) {
       const key = wire + "/" + (i + 1);
