@@ -218,14 +218,16 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   // A context face marks the visible samples in stencil without covering
   // what was painted behind it. One wash over that mask gives a stack of
   // overlapping slings exactly the same tint as one sling.
-  const mask = hairlineContext ? new T.RawShaderMaterial({
+  // WebGL may grant the canvas a drawing buffer without the requested stencil.
+  const canWash = hairlineContext && contourInk && gl.getContextAttributes()?.stencil;
+  const mask = canWash ? new T.RawShaderMaterial({
     ...paint,
     colorWrite: false,
     stencilWrite: true,
     stencilRef: 1,
     stencilZPass: T.ReplaceStencilOp,
   }) : null;
-  const wash = hairlineContext ? new T.MeshBasicMaterial({
+  const wash = canWash ? new T.MeshBasicMaterial({
     color: colors["focus-line-drawing"],
     opacity: 0.08,
     transparent: true,
@@ -257,7 +259,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
           : 0;
       selectedBodies.needsUpdate = true;
       // Each assembled batch has a single owner, including mounted copies.
-      if (hairlineContext)
+      if (canWash)
         contextBodies = batches.objects.filter(
           mesh => !bodyMask[mesh.geometry.attributes.owner.getX(0)],
         );
@@ -321,7 +323,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       if (measure) record("shadow");
       uniforms.shadow.value = false;
       mat.uniformsNeedUpdate = true;
-      const drawWash = hairlineContext && !weights[0] && !blueprint;
+      const drawWash = canWash && !weights[0] && !blueprint;
       if (drawWash)
         for (const mesh of contextBodies) {
           mesh.renderOrder = 1;
