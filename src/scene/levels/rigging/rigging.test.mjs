@@ -47,14 +47,18 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
   const same = (a, b) => assert.ok(a.distanceTo(b) < 1e-9);
   const lines = first("lantern-lines");
   assert.equal(lines.joints.size, 14);
-  for (const apart of [0, 1, 0]) {
+  for (const apart of [0, 0.5, 1, 0]) {
     model.pose({ apart, cabin: 0 });
     const top = location(first("bench-deck"), "mast-foot");
     top.y += 12 * apart;
     same(first("mast").frame.getWorldPosition(new Vector3()), top);
-    const balcony = location(first("cabin"), "balcony");
-    balcony.y += 23 * apart;
-    same(model.instances.get("operators-and-agents").at(-1).frame.getWorldPosition(new Vector3()), balcony);
+    for (const passenger of model.instances.get("operators-and-agents")) {
+      const seat = passenger.carrier.part.slug === "cabin" ? "balcony" : "mount";
+      const feet = location(passenger.carrier, seat);
+      same(location(passenger, "mount"), feet);
+      same(passenger.joints.get("feet").getWorldPosition(new Vector3()), feet);
+      same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.65, 0)));
+    }
     for (const [name, joint] of lines.joints) {
       assert.ok(joint.visible);
       same(joint.localToWorld(new Vector3(0, 0, -0.5)), location(lines, name));

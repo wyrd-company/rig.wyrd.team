@@ -7,6 +7,7 @@ import { structure } from "./structure.js";
 // The foot is the origin of the mast. Heights in the concept and proof are
 // elevations above ground, so convert them here before building the spiral.
 const deck = 34.6;
+const balconySeats = new WeakMap();
 const elevations = new Map(landings.map((name, i) => ["landing-" + name.toLowerCase(), heights[i]]));
 function spiral(y, radius) {
   const angle = (y - heights[0]) * 0.49;
@@ -81,11 +82,18 @@ export default function install({ include, defineBody, defineDefault, definePlac
     "kaizen-locker": [structure(({ frame }) => {
       box(frame, 1.2, 1.7, 1, C.tealD, 0, 0.85, 0);
     }, V(0, 1.1, 0)), offset(-1.72, 0, 0.4)],
-    "operators-and-agents": [structure(({ frame }) => {
-      figure(frame, 0, 0, 0, frame.userData.operator ? C.oxide : C.teal, C.bone, 1.12);
-    }, V(0, 0.72, 0)), ({ frame, carrier, part }) => {
+    "operators-and-agents": [structure(({ frame, joint, part }) => {
+      const person = figure(frame, 0, 0, 0, frame.userData.operator ? C.oxide : C.teal, C.bone, 1.12);
+      // The balcony passenger takes the cabin's pose, including in the
+      // manifest. Bind its paint, shadow, anchor and fittings to those feet.
+      const balcony = balconySeats.get(frame);
+      if (balcony) mountAt(person, balcony, "balcony", part.slug);
+      joint("feet", person);
+      joint("coat", person, V(0, 0.65, 0));
+    }, "coat", { mount: "feet" }), ({ frame, carrier, part }) => {
       const seat = carrier.part.slug;
       mountAt(frame, carrier, seat === "cabin" ? "balcony" : "mount", part.slug);
+      if (seat === "cabin") balconySeats.set(frame, carrier);
       frame.userData.operator = seat === "landing-frame" || seat === "landing-merge";
     }],
     "instruction-pennants": [structure(({ frame }) => {
