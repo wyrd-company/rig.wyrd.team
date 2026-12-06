@@ -150,16 +150,16 @@ test("registration reads the current indices and positions even after an earlier
   }
 });
 
-function offsetWall(scale = 1) {
+function offsetWall(scale = 1, wallX = 65536) {
   // At storage X = 65536 one Float32 step is 2^-7. Move just the −X
   // wall two steps inward; the four side walls still end at the old X.
-  const g = new BoxGeometry(2, 2, 2).translate(65537, 0, 0);
-  const p = g.attributes.position, step = 2 ** -7;
-  for (let i = 4; i < 8; i++) p.setX(i, 65536 + 2 * step);
+  const g = new BoxGeometry(2, 2, 2).translate(wallX + 1, 0, 0);
+  const p = g.attributes.position, step = wallX * 2 ** -23;
+  for (let i = 4; i < 8; i++) p.setX(i, wallX + 2 * step);
   const mesh = new Mesh(g), world = new Group(), socket = {};
   world.add(mesh);
   mesh.scale.setScalar(scale);
-  mesh.position.x = -65536 * scale;
+  mesh.position.x = -wallX * scale;
   world.updateMatrixWorld(true);
   return { rows: obstacles({ world, motion: new Map([[mesh, socket]]) }), socket, step };
 }
@@ -175,17 +175,17 @@ test("a locally admissible weld moving a wall 15.625 mm cannot register a seat",
 });
 
 test("the physical weld limit follows each instance's linear transform", () => {
-  const geometry = offsetWall().rows[0].node.geometry, world = new Group(), motion = new Map();
+  const geometry = offsetWall(1, 32).rows[0].node.geometry, world = new Group(), motion = new Map();
   // The gap is along X. Stretching Y cannot enlarge it. Sharing the same
   // geometry between differently scaled or sheared instances must be safe.
-  for (const xScale of [2 ** -14, 2 ** -13]) {
+  for (const xScale of [0.125, 0.25]) {
     const mesh = new Mesh(geometry);
     mesh.scale.set(xScale, 4, 1);
     motion.set(mesh, {}); world.add(mesh);
   }
   const sheared = new Mesh(geometry);
   sheared.matrixAutoUpdate = false;
-  sheared.matrix.set(2 ** -14, 0, 0, 0, 2 ** -14, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  sheared.matrix.set(0.125, 0, 0, 0, 0.125, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
   motion.set(sheared, {}); world.add(sheared);
   world.updateMatrixWorld(true);
   const [small, large, shear] = obstacles({ world, motion });
@@ -208,10 +208,10 @@ test("the displaced face still reports its paint hit if only the registration ca
 });
 
 test("a sub-micrometre weld keeps a pin just beyond the ordinary guard out of the seat", () => {
-  const scale = 2 ** -14, { rows, socket } = offsetWall(scale), row = rows[0];
+  const scale = 0.125, { rows, socket } = offsetWall(scale, 32), row = rows[0];
   const displacement = row.topology.weldDisplacement;
   assert.equal(displacement, 2 ** -20); // 0.95367431640625 µm
-  // The 0.12 mm box has a 1 µm ordinary guard. The painted wall is
+  // The 0.25 m box has a 1 µm ordinary guard. The painted wall is
   // at +displacement; the proxy wall is at zero. Exercise both sides.
   const pin = x => ({ socket, position: new Vector3(x, 0.23 * scale, 0.17 * scale) });
   const exterior = pin(-1.05e-6);
@@ -238,17 +238,17 @@ test("the applied displacement extends the seam exclusion independently of the b
 });
 
 test("a swept parent scale revokes and restores the weld allowance on the same carrier", () => {
-  const geometry = offsetWall().rows[0].node.geometry;
+  const geometry = offsetWall(1, 32).rows[0].node.geometry;
   for (const reverse of [false, true]) {
     const world = new Group(), frame = new Group(), engine = new Group(), pin = new Group();
     const mesh = new Mesh(geometry);
     world.add(frame); frame.add(engine); engine.add(mesh, pin);
-    mesh.position.x = -65536;
+    mesh.position.x = -32;
     pin.position.set(0.5, 0.23, 0.17);
     const owner = { frame, part: { slug: "machine", kind: "machine" },
       body: { fittings: { out: "pin" } }, joints: new Map([["engine", engine], ["pin", pin]]) };
     const motion = new Map([[frame, owner]]), instances = new Map([["machine", [owner]]]);
-    function apply({ cabin }) { engine.scale.setScalar(2 ** -14); engine.scale.x *= 1 + (reverse ? 1 - cabin : cabin); }
+    function apply({ cabin }) { engine.scale.setScalar(0.125); engine.scale.x *= 1 + (reverse ? 1 - cabin : cabin); }
     const model = { world, motion, instances, pose(pose) { apply(pose); world.updateMatrixWorld(true); } };
     const cable = [{ at: "machine", fitting: "out" }, { through: [1, 0, 0] }];
     const ready = new Map([["wire", { cables: [cable] }]]);
@@ -330,7 +330,7 @@ function slidingBox(apply) {
 test("shared translation can revoke a seat during an otherwise rigid cable departure", () => {
   const { mesh, path } = slidingBox((engine, t) => {
     const u = Math.max(0, Math.min(1, (t - 0.4) / 0.23));
-    engine.position.set(600000 + 2 * u * u * (3 - 2 * u), 799999.8, 0);
+    engine.position.set(6000 + 2 * u * u * (3 - 2 * u), 7999.8, 0);
   });
   const [{ a, b }] = path.segments, [row] = path.meshes;
   path.set(0.4);
@@ -431,3 +431,31 @@ test("a painted world matrix must remain finite and affine at every replay pose"
     assert.ok(path.meshes[0].update().topology);
   }
 });
+
+test("the scene envelope alone denies both linear-cancellation castings", () => {
+  for (const spec of cancellingFaces) assert.equal(cancellingBox(spec).row.topology, undefined);
+});
+
+const domainCases = [
+  ["world translation", mesh => mesh.position.set(6001, 8000, 0)],
+  ["smallest singular value", mesh => mesh.scale.setScalar(0.099)],
+  ["largest singular value", mesh => mesh.scale.setScalar(10.01)],
+  ["rank ratio", mesh => mesh.scale.set(0.105, 9.9, 9.9)],
+  ["local coordinate magnitude", mesh => mesh.geometry.translate(1000, 0, 0)],
+  ["smallest local axis extent", mesh => mesh.geometry.scale(0.00049, 1, 1)],
+  ["largest local axis extent", mesh => mesh.geometry.scale(501, 1, 1)],
+];
+for (const [limit, change] of domainCases) {
+  test("seat eligibility enforces the " + limit + " limit", () => {
+    const world = new Group(), mesh = new Mesh(new BoxGeometry(2, 2, 2)), socket = {};
+    world.add(mesh);
+    const model = { world, motion: new Map([[mesh, socket]]) };
+    world.updateMatrixWorld(true);
+    assert.ok(obstacles(model)[0].topology);
+    change(mesh); world.updateMatrixWorld(true);
+    const [row] = obstacles(model);
+    assert.equal(row.topology, undefined);
+    const a = row.box.getCenter(new Vector3()), b = a.clone(); b.x = row.box.max.x + 1;
+    assert.equal(meshHits([row], { position: a, socket }, { position: b }).length, 1);
+  });
+}

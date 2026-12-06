@@ -1,7 +1,7 @@
 // A seat needs a complete painted casting. A draw call may expose only a
 // subset of its triangles; those triangles still obstruct foreign segments.
 import { Box3, BufferAttribute, BufferGeometry, Matrix3, Vector3 } from "three";
-import { containmentGeometry, finiteAffine, fullRank, positionStorage } from "./closed-shells.js";
+import { containmentGeometry, finiteAffine, rankRatio, positionStorage } from "./closed-shells.js";
 
 function triangleCount(geometry) {
   return geometry.index?.count ?? geometry.attributes.position.count;
@@ -38,19 +38,36 @@ export function drawnGeometry(mesh, geometry) {
   return drawn;
 }
 
-const minimum = 1e-6, maximum = 1e6;
-export const seatOriginLimit = 1e6;
+export const seatOriginLimit = 1e4;
 export function originDistance(matrix) {
   const e = matrix.elements;
   return Math.hypot(e[12], e[13], e[14]);
 }
 
+// The spectral radius of AᵀA is bounded by its maximum absolute row
+// sum. This bounds the square of the largest singular
+// value, even for shear. Applying it to A⁻¹ bounds the reciprocal minimum.
+function maxStretchSquared(matrix) {
+  const a = new Vector3().fromArray(matrix.elements, 0), b = new Vector3().fromArray(matrix.elements, 3);
+  const c = new Vector3().fromArray(matrix.elements, 6);
+  const ab = Math.abs(a.dot(b)), ac = Math.abs(a.dot(c)), bc = Math.abs(b.dot(c));
+  return Math.max(a.lengthSq() + ab + ac, b.lengthSq() + ab + bc, c.lengthSq() + ac + bc);
+}
+
 export function seatTransform(matrix) {
-  if (!finiteAffine(matrix) || !(originDistance(matrix) <= seatOriginLimit) || !fullRank(matrix)) return false;
-  // Frobenius norms bound the largest singular value and its inverse.
-  // Reject an uncertain scale conservatively in either direction.
+  if (!finiteAffine(matrix) || originDistance(matrix) > seatOriginLimit || !(rankRatio(matrix) >= 0.01)) return false;
   const linear = new Matrix3().setFromMatrix4(matrix);
-  return Math.hypot(...linear.elements) <= maximum && Math.hypot(...linear.invert().elements) <= 1 / minimum;
+  return maxStretchSquared(linear) <= 100 && maxStretchSquared(linear.invert()) <= 100;
+}
+
+// Registration checks the immutable local paint before building its shell.
+// seatTopology itself describes the shell independently of its eligibility.
+export function localSeatCasting(geometry) {
+  const { min, max } = geometry.boundingBox;
+  const extent = max.clone().sub(min);
+  if (![extent.x, extent.y, extent.z].every(v => v >= 0.001 && v <= 1000)) return;
+  if (Math.max(...min.toArray().map(Math.abs), ...max.toArray().map(Math.abs)) > 1000) return;
+  return seatTopology(geometry);
 }
 
 // Positions stored with p fraction bits are spaced 2^(floor(log2(M))-p)
@@ -229,9 +246,9 @@ function validateTopology(g) {
   if (!Storage) return;
   g.computeBoundingBox();
   const bounds = g.boundingBox, extent = bounds.getSize(new Vector3());
-  if (extent.toArray().some(x => !(x >= minimum && x <= maximum))) return;
+  if (!extent.toArray().every(v => v > 0 && Number.isFinite(v))) return;
   const magnitude = Math.max(...bounds.min.toArray().map(Math.abs), ...bounds.max.toArray().map(Math.abs));
-  if (!(magnitude > 0 && magnitude <= maximum)) return;
+  if (!(magnitude > 0 && Number.isFinite(magnitude))) return;
   let exponent = Math.floor(Math.log2(magnitude));
   if (2 ** exponent > magnitude) exponent--; // log2 can round up just below a power of two
   const step = 2 ** (exponent - (Storage === Float32Array ? 23 : 52));

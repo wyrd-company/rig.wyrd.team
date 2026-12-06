@@ -483,7 +483,10 @@ test("face precision follows the casting at millimetre and hundred-metre scales 
   for (const scale of [0.001, 100]) {
     const world = new Group(), box = new Mesh(new BoxGeometry(2, 2, 2));
     const socket = { part: { slug: "scaled box" } };
-    box.scale.setScalar(scale);
+    // Keep the same world dimensions with linear transforms inside the scene envelope.
+    const half = scale < 1 ? 2 ** -7 : 16;
+    box.geometry.scale(half, half, half);
+    box.scale.setScalar(scale / half);
     world.add(box);
     world.updateMatrixWorld(true);
     const meshes = obstacles({ world, motion: new Map([[box, socket]]) });

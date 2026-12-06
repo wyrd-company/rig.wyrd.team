@@ -3,7 +3,7 @@ import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, finiteAffine, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
-import { drawnGeometry, fullyDrawn, posedSeatTopology, seatTopology } from "./seat-castings.js";
+import { drawnGeometry, fullyDrawn, posedSeatTopology, localSeatCasting } from "./seat-castings.js";
 import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
@@ -78,7 +78,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    const localTopology = complete && source.storage && !spans.has(node) ? seatTopology(geometry) : undefined;
+    const localTopology = complete && source.storage && !spans.has(node) ? localSeatCasting(geometry) : undefined;
     const topology = posedSeatTopology(localTopology, node.matrixWorld);
     meshes.push({ node, mesh, box, localTopology, topology, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
