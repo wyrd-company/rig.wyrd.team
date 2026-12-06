@@ -122,6 +122,7 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
+    await page.route("**/_astro/*.css", route => route.fulfill({ path: join(dist, new URL(route.request().url()).pathname), contentType: "text/css" }));
     await page.goto("/wires/events/");
     const pins = page.locator('.marks[data-set="phone"] .step-marker');
     expect(await pins.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(["1", "2", "3", "4", "5"]);

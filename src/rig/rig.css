@@ -226,6 +226,6 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 /* Deep links scroll the step list inside its fixed plate. Keep that initial
    fragment scroll from carrying the picture above the viewport. */
 @media (max-width: 700px) {
-  html.rig-panel .page:has(.frames-stage):not(:has(.read article)) { padding-bottom: 0; gap: 0; }
+  html.rig-panel .page:has(.frames-stage):not(:has(.read > *)) { padding-bottom: 0; gap: 0; }
 }
 .callouts.compact-captions .marker-label { line-height: 14px; letter-spacing: normal; padding-inline: 3px; }
