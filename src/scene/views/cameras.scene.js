@@ -112,11 +112,10 @@ export default function install({ defineView }) {
     ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
     credentials: close([1, 29, -70], [-4, 26, -6], 43, 49, 41),
     events,
-    // Sight along the outbound cable: its distant light stays above the
-    // machine while the nearby exchange fittings keep their scale.
+    // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
-      desk: camera([-3.875, 27.625, -14.125], [36.56, 31.52, 4.74], 77.1, 2, [0.493, 0.659]),
-      phone: camera([-3.875, 27.625, -14.125], [37.89, 35.87, 0.43], 76.8, 2, [0.353, 0.58]),
+      desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
+      phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
     },
     telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
