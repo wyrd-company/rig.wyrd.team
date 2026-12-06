@@ -110,7 +110,7 @@ const xolotl = {
     // The outer button of the cheek boss stays forward of the rising overlay deck.
     joint("cheek", head, V(-0.36, 0.2, -1.646));
     joint("muzzle", head, V(4.55, -0.08, 0));
-    joint("mouth", head, V(4.8, -1.0, 0));
+    joint("mouth", head, V(4.683, -1.142, -0.789));
   },
 };
 
