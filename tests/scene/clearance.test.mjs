@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
+import { pathGeometry } from "./path-geometry.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { clearance, coverage, intersections, margin, obstacles } from "./clearance.js";
+import { clearance, coverage, endpoint, intersections, margin, obstacles, pendingPairs, prepared, stalePairs } from "./clearance.js";
 
-test("cables and spans clear the painted geometry at every cabin step and level separation", async t => {
+function canvasFixture(t) {
   // Builders paint textures onto canvases. Mesh dimensions and fittings are
   // independent of the pixels, including the dimensions of engraved plates.
   const ink = { measureText: () => ({ width: 0 }) };
@@ -14,8 +16,13 @@ test("cables and spans clear the painted geometry at every cabin step and level 
     ink[method] = () => {};
   globalThis.document = { createElement(tag) { assert.equal(tag, "canvas"); return { getContext: () => ink }; } };
   t.after(() => { delete globalThis.document; });
+}
+
+test("cables and spans clear the painted geometry at every cabin step and level separation", async t => {
+  canvasFixture(t);
   const result = clearance(readSceneParts(), await sceneDefinitions());
   t.diagnostic(`${result.parts} parts in ${result.levels.join(", ")}; ${result.wires} wires and ${result.spans} spans`);
+  for (const pair of pendingPairs) t.diagnostic(pair.label);
   for (const omission of result.omissions) t.diagnostic("Pending " + omission);
   const report = [...result.failures].map(([key, poses]) => key + " at [cabin, apart, stride] " + JSON.stringify(poses)).join("\n");
   assert.equal(result.failures.size, 0, report);
@@ -120,4 +127,52 @@ test("a full assembly requires all written wires and declared spans, a draft lis
   const draft = { one: {}, two: {} };
   assert.equal(coverage(draft, defs, entries, ["written"]).omissions.length, 3);
   assert.throws(() => coverage(draft, defs, entries, ["written"], true), /unregistered parts: two/);
+});
+
+
+test("the sweep uses the same posed paint and joint coordinates as the assembled scene", async t => {
+  canvasFixture(t);
+  const defs = await sceneDefinitions(), parts = readSceneParts(), callbacks = [];
+  const scene = prepared(parts, defs, callbacks);
+  const oracle = prepared(parts, defs).model;
+  const order = new Map(), nodes = [];
+  scene.model.world.traverse(n => { if (n.isMesh) order.set(n, order.size); });
+  oracle.world.traverse(n => { if (n.isMesh) nodes.push(n); });
+  for (const path of Object.values(motionPaths)) {
+    const replay = pathGeometry(scene, defs, callbacks, path.coordinate, []);
+    for (const value of [0, 0.125, 0.515, 0.625, 1]) {
+      replay.set(value);
+      oracle.pose(pathPose(path, value));
+      for (const m of replay.meshes) {
+        const actual = m.update(), expected = nodes[order.get(m.node)];
+        assert.equal(actual.visible, expected.visible, m.owner.part.slug);
+        if (expected.visible) {
+          assert.ok(expected.matrixWorld.elements.every((x, i) =>
+            Math.abs(x - actual.mesh.matrixWorld.elements[i]) < 1e-8), m.owner.part.slug);
+        }
+      }
+      for (const [name, route] of scene.ready) for (const [run, cable] of route.cables.entries()) {
+        for (let i = 1; i < cable.length; i++) {
+          const seg = replay.segments.find(g => g.name === `${name} cable ${run + 1} segment ${i}`);
+          for (const [end, wp] of [[seg.a, cable[i - 1]], [seg.b, cable[i]]])
+            assert.ok(end.update().position.distanceTo(endpoint(oracle, defs, wp).position) < 1e-8, seg.name);
+        }
+      }
+    }
+  }
+});
+
+
+test("an unresolved casting must still fail on its named wire and exact segment", () => {
+  const ready = new Map([["credentials", {}]]);
+  for (const pair of pendingPairs) {
+    const node = new Mesh();
+    const owner = { part: { slug: "wyrwood-agent" }, frame: { children: [null, null, null, null, null, node] } };
+    const candidate = { owner, node, mesh: { geometry: { type: "PlaneGeometry" } } };
+    assert.ok(pair.matches("final segment", "final segment", candidate));
+    assert.ok(!pair.matches("previous segment", "final segment", candidate));
+    assert.ok(!pair.matches("final segment", "final segment", { ...candidate, node: new Mesh() }));
+    assert.ok(stalePairs(ready, new Set()).includes(pair));
+    assert.ok(!stalePairs(ready, new Set([pair])).includes(pair));
+  }
 });

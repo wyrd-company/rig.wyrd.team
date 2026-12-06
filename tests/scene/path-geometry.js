@@ -1,0 +1,182 @@
+// Evaluate only the installed joints and geometry a candidate pair needs.
+// Local positions, scales, fittings and paint geometry come from the assembly.
+import { Matrix4, Quaternion, Vector3 } from "three";
+import { rest } from "../../src/scene/motion-paths.js";
+import { endpoint, obstacles, socketCasting } from "./clearance.js";
+import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
+import { spanProfile } from "./clearance-distance.js";
+
+const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
+const slideSpeed = 4.41 * 1.5 / 0.2;
+function nearest(node, table) {
+  for (let n = node; n; n = n.parent) if (table.has(n)) return n;
+}
+
+// A rigid mount and its descendants share the same transform. The walking
+// joints rotate; apart is a pure world Y translation for every rigid mount.
+export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
+  const { model, spans, ready } = scene;
+  model.pose(rest);
+  const walking = walkingJoints(model);
+  const cabin = new Map();
+  const animated = new Set(callbacks.map(c => c.frame));
+  for (const [node, it] of model.motion) {
+    if (!animated.has(it.frame) || it.part.kind === "leg") continue;
+    if (it.part.level !== "02") throw Error(it.part.slug + " needs a motion bound");
+    cabin.set(node, it.joints.get("front") === node ? "shutter" : "slide");
+  }
+  const factor = coordinate === "stride" ? 0 : sectionFactor(model, spans, coordinate);
+  // Include declared ties that are fully retracted at rest. Their painted
+  // meshes become visible when the other fitting moves.
+  const hiddenSpans = new Set(spans.flatMap(({ slug, name }) =>
+    model.instances.get(slug).map(it => it.joints.get(name))));
+  model.pose({ ...rest, apart: 1 });
+  const lifted = new Map();
+  model.world.traverse(n => lifted.set(n, n.matrixWorld.elements[13]));
+  model.pose(rest);
+  const meshes = obstacles(model, hiddenSpans);
+  const restY = new Map();
+  model.world.traverse(n => restY.set(n, n.matrixWorld.elements[13]));
+  function motion(node, points) {
+    const rise = node ? lifted.get(node) - restY.get(node) : 0;
+    if (coordinate === "apart") {
+      const level = Math.round(rise);
+      if (Math.abs(rise - level) > 1e-7) throw Error("Non-integral level lift");
+      return { group: level, rise: level, speed: () => Math.abs(level) };
+    }
+    if (coordinate === "cabin") {
+      const group = nearest(node, cabin);
+      return { group: group ?? fixed, rise: 0, speed(t) {
+        if (!group) return 0;
+        if (cabin.get(group) !== "shutter") return slideSpeed;
+        return shutter.find(r => t >= r.from && t < r.to)?.maxSpeed ?? 0;
+      } };
+    }
+    const group = nearest(node, walking);
+    if (!group) return { group: fixed, rise: 0, speed: () => 0 };
+    const { origin, angular, linear, phase } = walking.get(group);
+    const v = linear + angular * Math.max(...points.map(p => p.distanceTo(origin)));
+    return { group, rise: 0, speed(t) { return ((t + phase) % 1) < 0.78 ? 0 : v; } };
+  }
+
+  const owners = new Map(), points = new Map();
+  let epoch = 0, value = 0;
+  function point(w) {
+    const id = JSON.stringify(w);
+    if (points.has(id)) return points.get(id);
+    const base = endpoint(model, defs, w);
+    const p = { ...motion(base.node, [base.position]), base, position: base.position.clone(), socket: base.socket };
+    p.update = () => {
+      if (p.epoch === epoch) return p;
+      p.epoch = epoch;
+      if (coordinate === "apart") p.position.copy(base.position).y += value * p.rise;
+      else if (p.group !== fixed) base.node.localToWorld(p.position.copy(base.local));
+      return p;
+    };
+    points.set(id, p);
+    return p;
+  }
+  const segments = [];
+  for (const [wire, route] of ready) for (const [i, run] of route.cables.entries())
+    for (let j = 1; j < run.length; j++)
+      segments.push({ name: `${wire} cable ${i + 1} segment ${j}`, a: point(run[j - 1]), b: point(run[j]) });
+
+  const joints = new Map();
+  for (const { slug, name, from, to } of spans) for (const it of model.instances.get(slug)) {
+    const node = it.joints.get(name);
+    const segment = { name: slug + "." + name, a: point(from), b: point(to), self: node };
+    joints.set(node, segment);
+    segments.push(segment);
+  }
+  for (const m of meshes) {
+    const node = m.node, span = joints.get(node);
+    const matrix = node.matrixWorld.clone(), parentMotion = motion(node.parent, [new Vector3().setFromMatrixPosition(node.parent.matrixWorld)]);
+    if (!span) Object.assign(m, motion(node, corners(m.box)));
+    else {
+      const { a, b } = span;
+      const rigid = a.group === b.group && (coordinate === "apart" || a.group === parentMotion.group);
+      m.group = rigid ? a.group : node;
+      m.rise = rigid ? a.rise : undefined;
+      m.speed = t => rigid ? Math.max(a.speed(t), b.speed(t)) :
+        Math.max(a.speed(t), b.speed(t)) + factor * (a.speed(t) + b.speed(t));
+      if (coordinate === "stride" && (a.group !== fixed || b.group !== fixed))
+        throw Error(span.name + " needs a walking span orientation bound");
+      span.radius = Math.max(...spanProfile(node).map(v => v.length()));
+      span.painted = m;
+    }
+    m.visible = node.visible;
+    m.update = () => {
+      if (m.epoch === epoch) return m;
+      m.epoch = epoch;
+      if (span) {
+        const parent = node.parent.matrixWorld.clone();
+        if (coordinate !== "apart") { node.parent.updateWorldMatrix(true, false); parent.copy(node.parent.matrixWorld); }
+        else parent.elements[13] += value * parentMotion.rise;
+        const inverse = parent.clone().invert();
+        const a = span.a.update().position.clone().applyMatrix4(inverse);
+        const b = span.b.update().position.clone().applyMatrix4(inverse);
+        const d = b.clone().sub(a), length = d.length();
+        m.visible = length > 0;
+        const orientation = new Quaternion().setFromUnitVectors(zAxis, d.normalize());
+        m.mesh.matrixWorld.multiplyMatrices(parent, new Matrix4().compose(a.lerp(b, 0.5), orientation,
+          new Vector3(node.scale.x, node.scale.y, length)));
+      } else if (coordinate === "apart") {
+        m.mesh.matrixWorld.copy(matrix).elements[13] += value * m.rise;
+      } else if (m.group !== fixed) {
+        node.updateWorldMatrix(true, false);
+        m.mesh.matrixWorld.copy(node.matrixWorld);
+      }
+      m.mesh.matrix.copy(m.mesh.matrixWorld);
+      m.box.copy(m.mesh.geometry.boundingBox).applyMatrix4(m.mesh.matrixWorld);
+      return m;
+    };
+    if (!owners.has(m.owner)) owners.set(m.owner, []);
+    owners.get(m.owner).push(m);
+  }
+  // The casting selected for an embedded socket is independent of the cable
+  // approach. Re-evaluate whenever its own part has independently moving joints.
+  for (const p of points.values()) {
+    const castings = owners.get(p.socket) ?? [];
+    const invariant = castings.every(m => m.group === p.group);
+    let candidates = castings, fixedSeat = invariant;
+    const seats = new Map();
+    p.prepareSeat = (t, width) => {
+      if (invariant) return 0;
+      seats.clear();
+      const position = p.update().position;
+      let speed = 0;
+      candidates = castings.filter(m => {
+        const relative = m.group === p.group ? 0 : m.speed(t) + p.speed(t);
+        if (m.update().box.distanceToPoint(position) > relative * width + 0.00001) return false;
+        speed = Math.max(speed, relative);
+        return true;
+      });
+      fixedSeat = candidates.every(m => m.group === p.group);
+      return speed;
+    };
+    p.seat = self => {
+      if (!p.socket) return;
+      const previous = seats.get(self);
+      if (previous && (fixedSeat || previous.epoch === epoch)) return previous.node;
+      const node = socketCasting(candidates.map(m => m.update()).filter(m => m.visible), p.update(), self);
+      seats.set(self, { epoch, node });
+      return node;
+    };
+    p.seatChanges = !invariant;
+  }
+  const active = callbacks.filter(c => coordinate === "stride" ? model.motion.get(c.frame).part.kind === "leg" :
+    coordinate === "cabin" && model.motion.get(c.frame).part.kind !== "leg");
+  function set(t) {
+    value = t;
+    epoch++;
+    if (active.length) {
+      const pose = { ...rest, [coordinate]: t };
+      for (const fn of active) fn.apply(pose);
+    }
+  }
+  const cuts = [0, 1];
+  if (coordinate === "stride") for (const { phase } of walking.values())
+    for (const x of [0.78, 1, 1.78]) if (x - phase > 0 && x - phase < 1) cuts.push(x - phase);
+  if (coordinate === "cabin") cuts.push(...shutter.map(s => s.to));
+  return { set, meshes, segments, cuts };
+}

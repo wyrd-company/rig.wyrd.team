@@ -27,17 +27,24 @@ export function endpoint(model, defs, wp) {
     socket = socket.primary(alias.at);
     fitting = alias.fitting;
   }
-  const pin = socket.body.fittings[fitting];
+  const pin = fitting == null ? socket.body.anchor : socket.body.fittings[fitting];
   const node = pin?.isVector3 ? socket.frame : socket.joints.get(pin) ?? socket.frame;
-  return { position, node, ...(wp.offset ? {} : { socket }) };
+  const local = pin?.isVector3 ? pin.clone() : new Vector3();
+  if (wp.offset) local.add(new Vector3(...wp.offset));
+  return { position, node, local, ...(wp.offset ? {} : { socket }) };
 }
 
 // Build world bounds for this pose. The narrow phase uses both sides of the
 // actual paint triangles. Proxies share geometry without changing its material.
-export function obstacles(model) {
+export function obstacles(model, hiddenSpans = new Set()) {
   const meshes = [];
-  model.world.traverseVisible(node => {
+  let order = 0;
+  model.world.traverse(node => {
     if (!node.isMesh) return;
+    const index = order++;
+    for (let n = node; n; n = n.parent) {
+      if (!n.visible && !(n === node && hiddenSpans.has(node))) return;
+    }
     let parent = node;
     while (!model.motion.has(parent)) parent = parent.parent;
     const mesh = new Mesh(node.geometry, material);
@@ -46,7 +53,7 @@ export function obstacles(model) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    meshes.push({ node, mesh, box, order: meshes.length, owner: model.motion.get(parent) });
+    meshes.push({ node, mesh, box, order: index, owner: model.motion.get(parent) });
   });
   return meshes;
 }
@@ -97,13 +104,18 @@ export function socketCasting(meshes, end, self) {
   return best?.node;
 }
 
-export const pendingPair = {
+export const pendingPairs = [{
+  wire: "credentials",
   label: "Credentials cable 1 final segment → wyrwood-agent front pane (owned by piece 10, pending the agent’s leg mounts)",
   matches(segment, final, candidate) {
     return segment === final && candidate.owner.part.slug === "wyrwood-agent" &&
       candidate.node === candidate.owner.frame.children[5] && candidate.mesh.geometry.type === "PlaneGeometry";
   },
-};
+}];
+
+export function stalePairs(ready, observed) {
+  return pendingPairs.filter(pair => ready.has(pair.wire) && !observed.has(pair));
+}
 
 export function meshHits(meshes, a, b, self, seated, section) {
   const direction = b.position.clone().sub(a.position), length = direction.length();
@@ -159,8 +171,18 @@ export function coverage(parts, defs, entries, expectedWires, strict = false) {
   return { ready, spans, omissions };
 }
 
-export function prepared(parts, defs) {
-  const model = assemble(parts, defs);
+export function prepared(parts, defs, callbacks) {
+  // The sweep replays the installed pose callbacks on their actual joints.
+  // Capture them at build time, including callbacks on default bodies.
+  function observe(table) {
+    return new Map([...table].map(([key, body]) => [key, { ...body, build(ctx) {
+      return body.build({ ...ctx, onPose(apply) {
+        callbacks.push({ frame: ctx.frame, apply });
+        ctx.onPose(apply);
+      } });
+    } }]));
+  }
+  const model = assemble(parts, callbacks ? { ...defs, bodies: observe(defs.bodies), defaults: observe(defs.defaults) } : defs);
   const words = load(readFileSync(new URL("../../src/content/rig/wires.yml", import.meta.url), "utf8"));
   const { ready, spans, omissions } = coverage(parts, defs, model.entries, Object.keys(words), process.env.SCENE_CLEARANCE_STRICT === "1");
   const final = ready.get("credentials")?.cables[0].length - 1;
@@ -169,7 +191,7 @@ export function prepared(parts, defs) {
 
 export function clearance(parts, defs) {
   const { model, ready, spans, omissions, final } = prepared(parts, defs);
-  let pending = false;
+  const observed = new Set();
   const cabinPoses = [0, ...cabinSteps.map((_, i) => shotPose("cabin-step-" + (i + 1)).cabin)];
   const failures = new Map();
   const poses = cabinPoses.flatMap(cabin => [0, 0.5, 1].map(apart => [cabin, apart, 0]));
@@ -186,7 +208,8 @@ export function clearance(parts, defs) {
     function check(segment, a, b, self) {
       const slugs = new Set();
       for (const m of meshHits(meshes, a, b, self)) {
-        if (pendingPair.matches(segment, final, m)) pending = true;
+        const pending = pendingPairs.find(pair => pair.matches(segment, final, m));
+        if (pending) observed.add(pending);
         else slugs.add(m.owner.part.slug);
       }
       for (const slug of slugs) record(segment + " crosses " + slug);
@@ -204,6 +227,6 @@ export function clearance(parts, defs) {
       }
     }
   }
-  if (ready.has("credentials") && !pending) failures.set("Remove stale pending pair: " + pendingPair.label, []);
+  for (const pair of stalePairs(ready, observed)) failures.set("Remove stale pending pair: " + pair.label, []);
   return { failures, omissions, parts: model.entries.size, levels: [...new Set([...model.entries.values()].map(e => e.part.level))], wires: ready.size, spans: spans.length };
 }
