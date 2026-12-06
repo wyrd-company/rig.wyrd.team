@@ -37,21 +37,24 @@ export class StageHost {
     private mode: Mode = "spike",
     private makeFrames: ((container: HTMLElement, set: FrameSet) => Stage) | null = null,
   ) {
-    let viewport = [innerWidth, innerHeight];
+    let width = innerWidth, height = innerHeight;
     let restTimer = 0;
-    const windowChanged = () => {
+    const freshWhenIdle = () => {
       clearTimeout(restTimer);
-      viewport = [innerWidth, innerHeight];
-      if (this.want() !== this.choice) this.evaluate("window");
-      else this.resize();
-    };
-    window.addEventListener("resize", windowChanged);
-    this.observer = new ResizeObserver(entries => {
-      if (entries.some(entry => entry.target === container) || viewport[0] !== innerWidth || viewport[1] !== innerHeight)
-        return windowChanged();
-      clearTimeout(restTimer);
-      this.resize(true);
       restTimer = window.setTimeout(() => this.resize(), 120);
+    };
+    // A viewport resize can leave a max-width frame at the same size.
+    // Let the media queries replace its stage and ResizeObserver measure
+    // its box before refreshing any names left over from sheet motion.
+    window.addEventListener("resize", freshWhenIdle);
+    this.observer = new ResizeObserver(entries => {
+      clearTimeout(restTimer);
+      const sheetMoving = width === innerWidth && height === innerHeight
+        && entries.every(entry => entry.target !== container);
+      width = innerWidth;
+      height = innerHeight;
+      this.resize(sheetMoving);
+      if (sheetMoving) freshWhenIdle();
     });
     this.observer.observe(container);
   }
