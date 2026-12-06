@@ -359,7 +359,7 @@ function onTriangle(triangle, point) {
 export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
   const frame = localFrame(mesh.matrixWorld), delta = worldPoint.clone().sub(frame.origin);
   const local = delta.clone().applyMatrix3(frame.inverse);
-  let pin = local;
+  let pin = local, stepBound = Infinity;
   // The paint owns the encoding even when containment added cap triangles.
   const Storage = positionStorage(mesh.geometry.attributes.position);
   if (!Storage) return false;
@@ -372,14 +372,14 @@ export function touchesSocketFace(mesh, geometry, shells, worldPoint) {
     // maps that axis's step into metres. Their summed lengths bound one
     // step on every axis; also reject movements of a micrometre or more.
     const movement = pin.clone().sub(local).applyMatrix3(frame.linear).length();
-    const stepBound = local.toArray().reduce((sum, x, axis) => {
+    stepBound = local.toArray().reduce((sum, x, axis) => {
       const step = 2 ** Math.max(-149, Math.floor(Math.log2(Math.abs(x))) - 23);
       return sum + step * new Vector3().setFromMatrixColumn(mesh.matrixWorld, axis).length();
     }, 0);
     if (!(movement < 1e-6 && movement <= stepBound)) return false;
   }
   const residual = pin.clone().applyMatrix3(frame.linear).distanceTo(delta);
-  if (!(residual + pointRoundoff(worldPoint, frame.origin, worldDiameter(mesh)) < 1e-6)) return false;
+  if (!(residual <= stepBound && residual + pointRoundoff(worldPoint, frame.origin, worldDiameter(mesh)) < 1e-6)) return false;
   function visit(node) {
     if (!node.box.containsPoint(pin)) return false;
     if (node.children) return node.children.some(visit);

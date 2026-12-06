@@ -4,7 +4,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, 
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { meshHits, obstacles, socketCasting } from "./clearance.js";
 import { pathGeometry } from "./path-geometry.js";
-import { interiorVote } from "./clearance-distance.js";
+import { interiorVote, touchesSocketFace } from "./clearance-distance.js";
 import { measureWeld, seatTopology } from "./seat-castings.js";
 
 function fixture(geometry, scale = 1) {
@@ -351,5 +351,17 @@ test("switching to a manual carrier matrix during motion requires a new bound", 
   for (const t of [0, 0.75, 0]) {
     path.set(t);
     assert.equal(path.deformedCarrier(), t < 0.5 ? undefined : engine);
+  }
+});
+
+
+test("world roundoff alone can exhaust the face budget with zero reconstruction residual", () => {
+  for (const Storage of [Float32Array, Float64Array]) {
+    for (const x of [1e5, 1e10]) {
+      const { row } = distantBox({ Storage, rotation: [0, 0, 0], origin: [x, 0, 0], point: [x + 2, 0, 0], gap: 0.5 });
+      const { faces, shells } = row.localTopology;
+      const face = new Vector3(x + 1, 0, 0);
+      assert.equal(touchesSocketFace(row.mesh, faces, shells, face), x === 1e5);
+    }
   }
 });
