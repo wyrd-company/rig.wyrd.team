@@ -20,10 +20,10 @@ export function fullyDrawn(mesh) {
   return cursor === count;
 }
 
-export function drawnGeometry(mesh) {
-  const geometry = mesh.geometry, count = triangleCount(geometry);
-  const { start, count: length } = geometry.drawRange;
-  const groups = Array.isArray(mesh.material) ? geometry.groups.filter(g => mesh.material[g.materialIndex]?.visible)
+export function drawnGeometry(mesh, geometry) {
+  const count = triangleCount(geometry);
+  const { start, count: length } = mesh.geometry.drawRange;
+  const groups = Array.isArray(mesh.material) ? mesh.geometry.groups.filter(g => mesh.material[g.materialIndex]?.visible)
     : mesh.material.visible ? [{ start: 0, count }] : [];
   const indices = [];
   for (const group of groups) {

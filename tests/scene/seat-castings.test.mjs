@@ -134,3 +134,16 @@ test("winding minus one in a folded corner and plus two in overlapping shells gi
   assert.equal(doubled.seat(new Vector3()), undefined);
   assert.ok(doubled.seat(new Vector3(-0.8, 0.1, 0.2)));
 });
+
+test("registration reads the current indices and positions even after an earlier successful seat", () => {
+  const origin = new Vector3(0.2, 0.3, 0.4);
+  for (const change of ["replace index", "edit index", "edit position"]) {
+    const g = new BoxGeometry(2, 2, 2);
+    assert.ok(fixture(g).seat(origin));
+    g.clearGroups();
+    if (change === "replace index") g.setIndex(Array.from(g.index.array).slice(0, 6));
+    if (change === "edit index") g.index.array[1] = g.index.array[0];
+    if (change === "edit position") g.attributes.position.setX(0, 0.5);
+    assert.equal(fixture(g).seat(origin), undefined, change);
+  }
+});

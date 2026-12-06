@@ -4,6 +4,7 @@ import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
 import { drawnGeometry, fullyDrawn, seatTopology, seatTransform } from "./seat-castings.js";
+import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
@@ -62,7 +63,8 @@ export function obstacles(model, hiddenSpans = new Set()) {
     let parent = node;
     while (!model.motion.has(parent)) parent = parent.parent;
     const complete = fullyDrawn(node);
-    const geometry = complete ? node.geometry : drawnGeometry(node);
+    const source = registeredGeometry(node.geometry);
+    const geometry = complete ? source.geometry : drawnGeometry(node, source.geometry);
     if (!complete && !geometry.index.count) return;
     const mesh = new Mesh(geometry, material);
     mesh.matrixAutoUpdate = false;
@@ -70,7 +72,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    const topology = complete && !spans.has(node) && seatTransform(node.matrixWorld) ? seatTopology(geometry) : undefined;
+    const topology = complete && source.storage && !spans.has(node) && seatTransform(node.matrixWorld) ? seatTopology(geometry) : undefined;
     meshes.push({ node, mesh, box, topology, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
   return meshes;
