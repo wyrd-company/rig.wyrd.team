@@ -1135,7 +1135,10 @@ export async function mount(root, signal, replaceStage, state = {}) {
         "tool-" + state.part.replace(/^tool:/, "").toLowerCase(),
       ),
     );
-  if (bench) toggleMeter(true);
+  if (bench) {
+    root.dataset.benchmark = "running";
+    toggleMeter(true);
+  }
   if (direct) origin = null;
   if (stopped) $("#pause").textContent = "Resume walk";
   if (reduced) $("#pause").hidden = true;
