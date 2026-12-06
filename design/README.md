@@ -40,7 +40,7 @@ Carried into the build as named items, not as work now:
 - **The benchmark's peaks by kind of frame, and a label on any added load.** Both are conditions of piece 10.
 - **The Rig pauses as it first appears.** Seen on both machines. For piece 1's contract and the arrival's feature document.
 - **A stall every thirty seconds and two stretches at one frame a second on the Radeon machine.** Not the scene's, and not explained. Not pursued.
-- **One feature document for each view.** The design lead's, after piece 10.
+- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show; the operator's critique of the assembled climb may still revise them.
 - **The plan for the rest of the build:** the finish of the parts, the phone's scroll-driven climb, the look of the pages, publication. After the first milestone.
 
 ## What is settled
