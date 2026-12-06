@@ -26,17 +26,19 @@ import { sceneDefinitions } from "../src/scene/discover.node.js";
 import { CABIN, CABIN_STEPS, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
 import { LANDINGS, LEVELS } from "../src/rig/routes.ts";
 
+const candidateDirectory = ".astro/frames";
 const { values: options } = parseArgs({
   options: {
-    out: { type: "string", default: "public/frames" },
+    out: { type: "string", default: candidateDirectory },
     evidence: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
 if (options.help) {
   console.log("Usage: node scripts/frames.mjs [--out directory] [--evidence report.json]");
-  console.log("Render both frame sets. Exit 1 on a failed capture, toolchain check or byte limit.");
-  console.log("Example: node scripts/frames.mjs --out public/frames --evidence sizes.json");
+  console.log(`Render both candidate frame sets in ${candidateDirectory}/ by default.`);
+  console.log("Exit 1 on a failed capture, toolchain check or byte limit.");
+  console.log("Example: node scripts/frames.mjs --evidence sizes.json");
   process.exit(0);
 }
 
@@ -250,6 +252,7 @@ try {
   await writeFile(stagedIndex, index);
   await rename(stagedIndex, join(out, "index.json"));
   hashes["index.json"] = hash(index);
+  console.log("Candidate frame index:", join(options.out, "index.json"));
   if (evidence)
     await writeFile(
       evidence,
