@@ -12,6 +12,9 @@ import type { ShotData } from "../../src/rig/shots.ts";
 import { loadFrames } from "../../src/rig/frames-store.ts";
 import { markersIn } from "../../src/rig/site.ts";
 import { fit, type FrameRecord } from "../../src/rig/frame-fit.ts";
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { readSceneParts } from "../../src/scene/parts.node.js";
+import { refits } from "../../src/scene/views/refit-focal.js";
 
 const root = process.cwd();
 const read = (p: string) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8")) as Record<string, any>;
@@ -50,10 +53,17 @@ test("shotFor runs over every address and step in both sets", () => {
   writeFileSync(join(root, "tests/results/shots-summary.json"), JSON.stringify(summary, null, 2) + "\n");
 });
 
-test("the phone bench refits around the middle of the five racks when a sheet rises", () => {
+test("the phone bench refits around the middle of the five racks when a sheet rises", async () => {
+  // Project the racks through the bench camera now, so a camera or rack change
+  // fails here until the frames are rendered again.
+  const definitions = await sceneDefinitions();
+  const { bounds, focal } = refits(definitions, readSceneParts()).phone.bench;
   const record = frames.records.phone.bench;
-  // Painted rack bounds in the accepted 780 × 1688 still, measured in pixels.
-  const racks = { left: 269, right: 655, top: 839, bottom: 1260 };
+  expect(record.focal).toEqual(focal);
+  const racks = {
+    left: bounds.left * record.width, right: bounds.right * record.width,
+    top: bounds.top * record.height, bottom: bounds.bottom * record.height,
+  };
   const centreX = (racks.left + racks.right) / 2;
   const centreY = (racks.top + racks.bottom) / 2;
   expect(Math.abs(record.focal[0] * record.width - centreX)).toBeLessThan(1);
