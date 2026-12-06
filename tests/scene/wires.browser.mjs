@@ -20,15 +20,13 @@ export async function captureWires(capture) {
       console.log("Wire view " + wire + " awaits " + missing.join(", "));
       continue;
     }
-    const frame = await capture(camera, {
-      camera, focus: { wire, step: defs.routes.get(wire).cabin }, ground: "blueprint", pulse: 1,
-    }, 1280, 800);
+    const held = wire === "model-exchanges" || wire === "events";
+    const pose = { camera, set: "desk", focus: { wire, step: held ? null : defs.routes.get(wire).cabin },
+      ground: "blueprint", pulse: held ? null : 1 };
+    const frame = await capture(camera, pose, 1280, 800);
     if (wire === "model-exchanges") {
-      for (const view of ["model-route", "model-cheek"]) {
-        await capture(view, {
-          camera: view, focus: { wire, step: 2 }, ground: "blueprint", pulse: 1,
-        }, 1280, 800);
-      }
+      await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
+      await capture("model-cheek", { ...pose, camera: "model-cheek" }, 1280, 800);
     }
     let seen = 0;
     for (const [i, { at }] of steps.entries()) {

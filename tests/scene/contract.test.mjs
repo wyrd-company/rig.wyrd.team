@@ -228,9 +228,10 @@ async function checkFixture(t) {
   const dir = await mkdtemp(join(tmpdir(), "rig-scene-check-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   // Keep the real wire routes and replace the level installers. Include all parts so
-  // missing registrations cannot mask the strict result for a segment.
+  // missing registrations cannot mask the strict result for a segment. Retain the
+  // trunk installer for its two distinct wire taps.
   for (const path of ["scripts", "src"])
-    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") || path.includes("/scene/wires/") });
+    await cp(new URL(path, root), join(dir, path), { recursive: true, filter: path => !path.endsWith(".scene.js") || path.includes("/scene/wires/") || path.endsWith("/legs-and-keel/trunk.scene.js") });
   for (const path of ["docs", "design", "node_modules", "package.json"])
     await symlink(fileURLToPath(new URL(path, root)), join(dir, path));
   const installer = join(dir, "src/scene/levels/cabins/line.scene.js");

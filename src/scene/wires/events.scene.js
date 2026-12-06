@@ -3,16 +3,16 @@ import { cabinPorts } from "../routes.js";
 export default function install({ defineRoute }) {
   defineRoute("events", {
     cables: [
-      // The worker pod feeds NATS, then the keel trunk supplies the roof dish.
+      // The worker pod feeds the keel trunk, which supplies the roof dish.
       [
         { at: "horizon-github", fitting: "line" },
-        { at: "trowel-pod", fitting: "in", offset: [-47.32, -14.69, 16.82] },
+        { at: "trowel-pod", fitting: "in", offset: [-8, 8, -2] },
         { at: "trowel-pod", fitting: "in" },
-        { at: "nats", fitting: "out" },
+        { at: "trowel-pod", fitting: "in", offset: [3, -2, -2] },
         { at: "nats-trunk", fitting: "in" },
         { at: "nats-trunk", fitting: "in", offset: [-1.15, 9.55, -11.65] },
         cabinPorts.events.waypoint,
-        { at: "trowel-dish", fitting: "in", offset: [-0.14, -0.2, 0.73] },
+        { at: "trowel-dish", fitting: "in", offset: [-0.3, 0, 0.7] },
         { at: "dagu", fitting: "in" },
       ],
     ],

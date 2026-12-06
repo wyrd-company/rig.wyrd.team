@@ -4,6 +4,7 @@ import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, containmentCaps, containmentGeometry } from "./closed-shells.js";
 import { expectedSpans } from "./span-inventory.js";
+import { wireFolds } from "./wire-turns.js";
 import { modelCrossings } from "./model-runs.js";
 import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
@@ -259,9 +260,16 @@ export function clearance(parts, defs) {
     }
     for (const [name, route] of ready) {
       const cables = route.cables.map(cable => cable.map(wp => endpoint(model, defs, wp)));
+      const runs = cables.map(cable => cable.map(end => end.position));
+      if (!apart && !cabin && !stride && ["events", "model-exchanges"].includes(name) && defs.views.has("wire-" + name))
+        for (const fold of wireFolds(name, runs, defs.views)) record(fold);
       if (name === "model-exchanges") {
-        const runs = cables.map(cable => cable.map(end => end.position));
-        for (const crossing of modelCrossings(runs)) record(name + " " + crossing);
+        // Request and record meet at the cheek. Test them as two consecutive
+        // segments at that socket, including the ordinary double-back check.
+        const [request, voice, receipt] = runs;
+        const joined = receipt && request.at(-1).equals(receipt[0])
+          ? [[...request, ...receipt.slice(1)], voice] : runs;
+        for (const crossing of modelCrossings(joined)) record(name + " " + crossing);
       }
       for (const [c, points] of cables.entries()) {
         for (let i = 1; i < points.length; ++i)
