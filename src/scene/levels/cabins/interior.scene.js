@@ -103,8 +103,8 @@ export default function install({ include, defineBody, placePart, definePlacemen
   for (const [slug, point] of Object.values(featureSeats).flatMap(Object.entries)) {
     const origin = slug === "caddy-header-auth" ? doorOrigin : V();
     const inlet = inlets[slug]?.clone().sub(point) ?? V();
-    // The collector empties into Vector at its centre. Its cable exits at the outboard rim.
-    const outlet = slug === "otel-collector" ? V(-1.07, 0.52, -0.13).sub(point) : V();
+    // The cable exits through the front wall of the funnel, above the Vector manifold.
+    const outlet = slug === "otel-collector" ? V(-0.94, 0.99, 0.128).sub(point) : V();
     defineBody(slug, { anchor: V(), fittings: { in: inlet, out: outlet }, build: () => [cast(slug, point, origin)] });
   }
 
