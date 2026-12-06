@@ -3,7 +3,8 @@ import test from "node:test";
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { meshHits, obstacles, socketCasting } from "./clearance.js";
-import { seatTopology } from "./seat-castings.js";
+import { interiorVote } from "./clearance-distance.js";
+import { measureWeld, seatTopology } from "./seat-castings.js";
 
 function fixture(geometry, scale = 1) {
   const mesh = new Mesh(geometry), world = new Group(), socket = {};
@@ -190,4 +191,47 @@ test("the physical weld limit follows each instance's linear transform", () => {
   assert.equal(small.topology.weldDisplacement, 2 ** -20);
   assert.equal(large.topology, undefined);
   assert.equal(shear.topology, undefined);
+});
+
+test("the displaced face still reports its paint hit if only the registration cap is bypassed", () => {
+  const { rows, socket, step } = offsetWall(), row = rows[0];
+  assert.equal(row.topology, undefined);
+  const local = seatTopology(row.mesh.geometry), weld = measureWeld(local, row.mesh.matrixWorld);
+  assert.equal(weld.displacement, 2 * step);
+  // Inject the measured, over-budget proxy at the registration boundary;
+  // the normal socket selector and narrow phase still have to refuse it.
+  row.topology = { ...local, weldDisplacement: weld.displacement };
+  const pin = { socket, position: new Vector3(step, 0.23, 0.17) };
+  assert.equal(meshHits(rows, pin, { position: new Vector3(3, 0.23, 0.17) }).length, 1);
+  assert.equal(socketCasting(rows, pin), undefined);
+});
+
+test("a sub-micrometre weld keeps a pin just beyond the ordinary guard out of the seat", () => {
+  const scale = 2 ** -14, { rows, socket } = offsetWall(scale), row = rows[0];
+  const displacement = row.topology.weldDisplacement;
+  assert.equal(displacement, 2 ** -20); // 0.95367431640625 µm
+  // The 0.12 mm box has a 1 µm ordinary guard. The painted wall is
+  // at +displacement; the proxy wall is at zero. Exercise both sides.
+  const pin = x => ({ socket, position: new Vector3(x, 0.23 * scale, 0.17 * scale) });
+  const exterior = pin(-1.05e-6);
+  assert.equal(interiorVote(row.mesh, row.topology, exterior.position), undefined);
+  assert.equal(socketCasting(rows, exterior), undefined);
+  assert.equal(meshHits(rows, exterior, pin(3 * scale)).length, 1);
+  const nearInterior = pin(displacement + 1.05e-6);
+  assert.equal(socketCasting(rows, nearInterior), undefined);
+  assert.equal(socketCasting(rows, pin(displacement + 2.1e-6)), row.node);
+});
+
+test("the applied displacement extends the seam exclusion independently of the boundary guard", () => {
+  const g = new BoxGeometry(2, 2, 2), mesh = new Mesh(g), world = new Group(), socket = {};
+  const p = g.attributes.position, step = 2 ** -23;
+  for (let i = 0; i < 4; i++) p.setX(i, 1 + step);
+  world.add(mesh); world.updateMatrixWorld(true);
+  const [row] = obstacles({ world, motion: new Map([[mesh, socket]]) });
+  const d = new Vector3(1, Math.sqrt(2), Math.sqrt(3)).normalize();
+  // The pin is deep inside the box. Its first probe passes the welded
+  // vertical edge at 13 steps, between the old and expanded seam radii.
+  const pin = new Vector3(1, 0.23, 1 - 26 * step).addScaledVector(d, -0.6);
+  assert.equal(interiorVote(row.mesh, { ...row.topology, weldDisplacement: 0 }, pin), "inside");
+  assert.equal(interiorVote(row.mesh, row.topology, pin), undefined);
 });

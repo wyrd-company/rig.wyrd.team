@@ -278,10 +278,13 @@ function nearWeldedSeam(ray, seams, radius) {
 // When drift is positive, certify the same result for every possible
 // socket position in that world-space ball throughout the time interval.
 export function interiorVote(mesh, topology, point, drift = 0) {
-  const { geometry, tolerance } = topology;
+  const { geometry, tolerance, weldDisplacement } = topology;
   const matrix = mesh.matrixWorld, inverse = matrix.clone().invert();
   const diameter = worldDiameter(mesh);
-  const guard = 1e-6 * Math.max(1, diameter); // at least the absolute face encoding cap
+  // Every point of a triangle is a convex combination of its vertices.
+  // Moving the vertices by at most weldDisplacement can move its whole
+  // face by that far, including locations far from a seam.
+  const guard = 1e-6 * Math.max(1, diameter) + weldDisplacement;
   const roundoff = 64 * Number.EPSILON * (point.length() + new Vector3().setFromMatrixPosition(matrix).length() + diameter);
   const reach = drift + roundoff;
   if (nearBoundary(mesh, mesh.geometry, point, guard + reach) || nearBoundary(mesh, geometry, point, guard + reach)) return;
@@ -296,7 +299,7 @@ export function interiorVote(mesh, topology, point, drift = 0) {
   const weldReach = tolerance * Math.hypot(...new Matrix3().setFromMatrix4(matrix).elements);
   const inverseNorm = Math.hypot(...new Matrix3().setFromMatrix4(inverse).elements);
   const radius = reach * inverseNorm;
-  const seamRadius = (reach + weldReach) * inverseNorm;
+  const seamRadius = (reach + weldReach + weldDisplacement) * inverseNorm;
   let agreed;
   for (const probe of probes) {
     const direction = probe.clone().transformDirection(frame);
