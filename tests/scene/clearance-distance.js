@@ -136,7 +136,7 @@ function sweepTriangle(vertices, profile, direction, margin) {
   return range;
 }
 
-export function surfaceIntervals(mesh, start, end, direction, profile, margin, reach) {
+export function surfaceIntervals(mesh, start, end, direction, profile, margin, reach, inspect) {
   const matrix = mesh.matrixWorld, inverse = new Matrix4().copy(matrix).invert();
   const a = start.clone().applyMatrix4(inverse), b = end.clone().applyMatrix4(inverse);
   const m = inverse.elements;
@@ -156,9 +156,33 @@ export function surfaceIntervals(mesh, start, end, direction, profile, margin, r
       if (!possible(box)) continue;
       const vs = [triangle.a,triangle.b,triangle.c].map(v => v.clone().applyMatrix4(matrix).sub(start));
       const range = sweepTriangle(vs,profile,direction,margin);
-      if (range[0] <= range[1]) ranges.push(range);
+      if (range[0] <= range[1]) {
+        ranges.push(range);
+        inspect?.(range, radius => sweepTriangle(vs, profile, direction, radius));
+      }
     }
   }
   visit(treeFor(mesh.geometry));
   return ranges;
+}
+
+// A socket can change containment rank only by reaching a boundary.
+// Walk the same local BVH and measure candidate triangle distances in world units.
+export function nearBoundary(mesh, geometry, point, distance) {
+  const inverse = new Matrix4().copy(mesh.matrixWorld).invert();
+  const p = point.clone().applyMatrix4(inverse), e = inverse.elements;
+  const pad = new Vector3(...[0, 1, 2].map(i => distance * Math.hypot(e[i], e[i + 4], e[i + 8])));
+  const query = new Box3(p.clone().sub(pad), p.clone().add(pad));
+  const nearest = new Vector3();
+  function visit(node) {
+    if (!node.box.intersectsBox(query)) return false;
+    if (node.children) return node.children.some(visit);
+    return node.faces.some(({ triangle, box }) => {
+      if (!box.intersectsBox(query)) return false;
+      const world = triangle.clone();
+      for (const v of [world.a, world.b, world.c]) v.applyMatrix4(mesh.matrixWorld);
+      return world.closestPointToPoint(point, nearest).distanceToSquared(point) <= distance * distance;
+    });
+  }
+  return visit(treeFor(geometry));
 }

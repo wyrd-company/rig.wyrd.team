@@ -4,10 +4,11 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, socketCasting } from "./clearance.js";
 import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
-import { spanProfile } from "./clearance-distance.js";
+import { containmentGeometry } from "./closed-shells.js";
+import { nearBoundary, spanProfile } from "./clearance-distance.js";
 
 const fixed = Symbol("fixed"), zAxis = new Vector3(0, 0, 1);
-const slideSpeed = 4.41 * 1.5 / 0.2;
+
 function nearest(node, table) {
   for (let n = node; n; n = n.parent) if (table.has(n)) return n;
 }
@@ -18,12 +19,41 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   const { model, spans, ready } = scene;
   model.pose(rest);
   const walking = walkingJoints(model);
-  const cabin = new Map();
-  const animated = new Set(callbacks.map(c => c.frame));
-  for (const [node, it] of model.motion) {
-    if (!animated.has(it.frame) || it.part.kind === "leg") continue;
-    if (it.part.level !== "02") throw Error(it.part.slug + " needs a motion bound");
-    cabin.set(node, it.joints.get("front") === node ? "shutter" : "slide");
+  const cabin = new Map(), cabinCuts = new Set();
+  // Only the die, ward, shutters, plugs, machine slides and crate eyes
+  // move. Other named joints just ride their nearest actuated ancestor.
+  // Read each slide's actual travel and bound smoothstep by 1.5 / duration.
+  function slide(node, start, end, travelNode = node) {
+    if (!node || !travelNode) throw Error("Missing authored cabin joint");
+    cabinCuts.add(start); cabinCuts.add(end);
+    cabin.set(node, { start, end, travelNode, home: travelNode.position.clone() });
+  }
+  if (coordinate === "cabin") {
+    for (const { frame } of new Map(callbacks.map(c => [c.frame, c])).values()) {
+      const it = model.motion.get(frame), slug = it.part.slug;
+      if (it.part.kind === "leg") continue;
+      if (slug === "new-cabin") {
+        slide(it.joints.get("die"), 0, 0.2); slide(it.joints.get("ward"), 0.2, 0.4);
+      } else if (slug === "cabin-shell") {
+        slide(it.joints.get("roof"), 0.4, 0.63);
+        cabin.set(it.joints.get("front"), { shutter: true });
+      } else if (slug === "wyrwood-roots") {
+        for (const [key, node] of it.joints) if (key.startsWith("plug")) slide(node, 0.2, 0.4);
+      } else if (it.part.kind === "crate") {
+        const bin = it.joints.get("bin");
+        slide(bin, 0.4, 0.63);
+        for (const [key, node] of it.joints) if (/^[a-z]+[01]$/.test(key)) slide(node, 0.4, 0.63, bin);
+      } else {
+        const key = [...it.joints.keys()].find(k => ["ansible", "t3", "dagu", "tanks", "engine", "bench"].includes(k));
+        if (!key) throw Error(slug + " needs a cabin motion bound");
+        const start = key === "ansible" ? 0.55 : ["t3", "dagu"].includes(key) ? 0.76 : 0.4;
+        slide(it.joints.get(key), start, start + 0.23);
+      }
+    }
+    model.pose({ ...rest, cabin: 1 });
+    for (const spec of cabin.values()) if (!spec.shutter)
+      spec.speed = spec.travelNode.position.distanceTo(spec.home) * 1.5 / (spec.end - spec.start);
+    model.pose(rest);
   }
   const factor = coordinate === "stride" ? 0 : sectionFactor(model, spans, coordinate);
   // Include declared ties that are fully retracted at rest. Their painted
@@ -47,9 +77,13 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
     if (coordinate === "cabin") {
       const group = nearest(node, cabin);
       return { group: group ?? fixed, rise: 0, speed(t) {
-        if (!group) return 0;
-        if (cabin.get(group) !== "shutter") return slideSpeed;
-        return shutter.find(r => t >= r.from && t < r.to)?.maxSpeed ?? 0;
+        let bound = 0;
+        for (let n = group; n; n = nearest(n.parent, cabin)) {
+          const s = cabin.get(n);
+          if (s.shutter) bound += shutter.find(r => t >= r.from && t < r.to)?.maxSpeed ?? 0;
+          else if (t >= s.start && t < s.end) bound += s.speed;
+        }
+        return bound;
       } };
     }
     const group = nearest(node, walking);
@@ -136,7 +170,7 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   // The casting selected for an embedded socket is independent of the cable
   // approach. Re-evaluate whenever its own part has independently moving joints.
   for (const p of points.values()) {
-    const castings = owners.get(p.socket) ?? [];
+    const castings = (owners.get(p.socket) ?? []).filter(m => !m.isSpan);
     const invariant = castings.every(m => m.group === p.group);
     let candidates = castings, fixedSeat = invariant;
     const seats = new Map();
@@ -162,6 +196,18 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
       seats.set(self, { epoch, node });
       return node;
     };
+    p.stableSeat = (self, t, halfWidth) => {
+      const seat = p.seat(self);
+      if (!seat || fixedSeat) return seat;
+      // A moving competitor cannot take the seat anywhere in this interval
+      // if its swept bounds miss the socket. Otherwise keep the pair active.
+      return candidates.every(m => {
+        if (m.group === p.group) return true;
+        const reach = (m.speed(t) + p.speed(t)) * halfWidth + 0.00001;
+        return m.update().box.distanceToPoint(p.update().position) > reach ||
+          !nearBoundary(m.mesh, containmentGeometry(m.mesh.geometry), p.position, reach);
+      }) ? seat : undefined;
+    };
     p.seatChanges = !invariant;
   }
   const active = callbacks.filter(c => coordinate === "stride" ? model.motion.get(c.frame).part.kind === "leg" :
@@ -177,6 +223,30 @@ export function pathGeometry(scene, defs, callbacks, coordinate, shutter) {
   const cuts = [0, 1];
   if (coordinate === "stride") for (const { phase } of walking.values())
     for (const x of [0.78, 1, 1.78]) if (x - phase > 0 && x - phase < 1) cuts.push(x - phase);
-  if (coordinate === "cabin") cuts.push(...shutter.map(s => s.to));
+  if (coordinate === "cabin") {
+    cuts.push(...shutter.map(s => s.to), ...cabinCuts);
+    // The paid-out crate ties extend monotonically along Y. At zero length
+    // their cap disappears. Isolate the two neighbouring floating-point
+    // poses on either side so an invisible midpoint cannot hide deployment.
+    for (const segment of joints.values()) {
+      const paint = segment.painted;
+      if (!paint) continue;
+      set(0);
+      const stowed = !paint.update().visible;
+      set(1);
+      if (stowed === !paint.update().visible) continue;
+      if (!segment.name.startsWith("crates.")) throw Error(segment.name + " needs a visibility path");
+      let lo = 0, hi = 1;
+      while (true) {
+        const t = (lo + hi) / 2;
+        if (t === lo || t === hi) break;
+        set(t);
+        if (stowed === !paint.update().visible) lo = t;
+        else hi = t;
+      }
+      cuts.push(lo, hi);
+    }
+    set(0);
+  }
   return { set, meshes, segments, cuts };
 }

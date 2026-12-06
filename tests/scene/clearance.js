@@ -2,6 +2,8 @@ import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "t
 import { assemble, location } from "../../src/scene/assembly.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
+import { closedShells, containmentCaps, containmentGeometry } from "./closed-shells.js";
+import { expectedSpans } from "./span-inventory.js";
 import { modelCrossings } from "./model-runs.js";
 import { spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
@@ -39,6 +41,9 @@ export function endpoint(model, defs, wp) {
 // actual paint triangles. Proxies share geometry without changing its material.
 export function obstacles(model, hiddenSpans = new Set()) {
   const meshes = [];
+  const spans = new Set();
+  for (const copies of model.instances?.values() ?? []) for (const owner of copies)
+    for (const name of Object.keys(owner.body.spans ?? {})) spans.add(owner.joints.get(name));
   let order = 0;
   model.world.traverse(node => {
     if (!node.isMesh) return;
@@ -54,7 +59,7 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    meshes.push({ node, mesh, box, order: index, owner: model.motion.get(parent) });
+    meshes.push({ node, mesh, box, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
   return meshes;
 }
@@ -62,24 +67,42 @@ export function obstacles(model, hiddenSpans = new Set()) {
 // Intersect the entire line through each candidate mesh. Pair front/back
 // surfaces, preserving unpaired faces as sheets. This also detects a segment
 // entirely inside a closed casting, even when neither end crosses a face.
-function intervals(mesh, box, start, direction, length) {
+function intervals(mesh, box, start, direction, length, closedOnly = false) {
   const retreat = box.getSize(new Vector3()).length() + epsilon;
   const ray = new Raycaster(start.clone().addScaledVector(direction, -retreat), direction, 0, length + 2 * retreat);
   const local = mesh.worldToLocal(start.clone().add(direction)).sub(mesh.worldToLocal(start.clone()));
-  const ranges = [];
-  const entries = [];
-  let last = -Infinity;
-  for (const hit of ray.intersectObject(mesh, false)) {
-    const x = hit.distance - retreat;
-    if (Math.abs(x - last) < epsilon) continue;
-    last = x;
-    if (hit.face.normal.dot(local) < 0) {
-      entries.push(x);
-    } else {
-      ranges.push([entries.pop() ?? x, x]);
+  const ranges = [], events = new Map();
+  // Authored solid castings can be uncapped tubes or turned profiles.
+  // Valid radial end loops close their volume for containment only. Margin
+  // and painted-width tests still use the original triangles. Open sheets
+  // and other fitted spans cannot seat an incident cable or span.
+  const geometry = containmentGeometry(mesh.geometry), shells = closedShells(geometry);
+  let solid = mesh;
+  if (geometry !== mesh.geometry) {
+    solid = new Mesh(geometry, material);
+    solid.matrixWorld.copy(mesh.matrixWorld);
+  }
+  for (const hit of ray.intersectObject(solid, false)) {
+    const x = hit.distance - retreat, shell = shells[hit.faceIndex];
+    if (shell >= 0 || !closedOnly) ranges.push([x, x]);
+    if (shell < 0) continue;
+    if (!events.has(shell)) events.set(shell, []);
+    const crossings = events.get(shell);
+    const side = hit.face.normal.dot(local) < 0 ? 1 : 2;
+    const last = crossings.at(-1);
+    // Two triangles along one tessellation edge give one shell crossing.
+    // Two different shells sharing this plane each keep their own crossing.
+    if (last && Math.abs(x - last.x) < 1e-9) last.sides |= side;
+    else crossings.push({ x, sides: side });
+  }
+  for (const crossings of events.values()) {
+    let start;
+    for (const { x, sides } of crossings) {
+      if (sides === 3) continue; // grazing an edge, with no change of side
+      if (start === undefined) start = x;
+      else { ranges.push([start, x]); start = undefined; }
     }
   }
-  for (const x of entries) ranges.push([x, x]);
   return ranges;
 }
 
@@ -90,8 +113,8 @@ export function socketCasting(meshes, end, self) {
   let best, bestRank = 0;
   for (const candidate of meshes) {
     const { owner, node, mesh, box } = candidate;
-    if (owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
-    for (const [lo, hi] of intervals(mesh, box, end.position, probe, 0)) {
+    if (candidate.isSpan || owner !== end.socket || node === self || box.distanceToPoint(end.position) > epsilon) continue;
+    for (const [lo, hi] of intervals(mesh, box, end.position, probe, 0, true)) {
       if (lo > epsilon || hi < -epsilon) continue;
       // Prefer a solid interior over a touching face. For an equal seat,
       // the first mesh in the body's build order owns the fitting.
@@ -118,12 +141,24 @@ export function stalePairs(ready, observed) {
   return pendingPairs.filter(pair => ready.has(pair.wire) && !observed.has(pair));
 }
 
-export function meshHits(meshes, a, b, self, seated, section) {
+// Cap triangles are a boundary of the solid, never additional visible paint.
+// At a single pose only penetration matters. Across an interval, the cap
+// can move by drift even if the real side wall remains far from the cable.
+function capRanges(mesh, a, b, direction, section, drift) {
+  const cap = containmentCaps.get(mesh.geometry);
+  if (!cap) return [];
+  const proxy = new Mesh(cap, material);
+  proxy.matrixWorld.copy(mesh.matrixWorld);
+  const radius = Math.max(0, ...section.map(p => p.length()));
+  return surfaceIntervals(proxy, a, b, direction, section, drift, radius + drift);
+}
+
+export function meshHits(meshes, a, b, self, seated, section, distance = margin) {
   const direction = b.position.clone().sub(a.position), length = direction.length();
   if (length === 0) return [];
   direction.divideScalar(length);
   const profile = section ?? spanProfile(self);
-  const reach = margin + Math.max(0, ...profile.map(p => p.length()));
+  const reach = distance + Math.max(0, ...profile.map(p => p.length()));
   const segment = new Box3().setFromPoints([a.position, b.position]).expandByScalar(reach);
   const startCasting = seated ? seated[0] : socketCasting(meshes, a, self);
   const endCasting = seated ? seated[1] : socketCasting(meshes, b, self);
@@ -132,7 +167,9 @@ export function meshHits(meshes, a, b, self, seated, section) {
     const { node, mesh, box } = candidate;
     if (node === self || !segment.intersectsBox(box)) continue;
     const occupied = intervals(mesh, box, a.position, direction, length);
-    occupied.push(...surfaceIntervals(mesh, a.position, b.position, direction, profile, margin, reach));
+    if (profile.length || distance > margin)
+      occupied.push(...capRanges(mesh, a.position, b.position, direction, profile, Math.max(0, distance - margin)));
+    occupied.push(...surfaceIntervals(mesh, a.position, b.position, direction, profile, distance, reach));
     const ranges = [];
     for (const [lo, hi] of occupied.sort((a, b) => a[0] - b[0])) {
       if (hi < 0 || lo > length) continue;
@@ -157,7 +194,7 @@ export function intersections(meshes, a, b, self) {
   return [...new Set(meshHits(meshes, a, b, self).map(m => m.owner.part.slug))];
 }
 
-export function coverage(parts, defs, entries, expectedWires, strict = false) {
+export function coverage(parts, defs, entries, expectedWires, strict = false, inventory = expectedSpans) {
   const { ready, pending } = inspectRoutes(defs, entries);
   const missingParts = Object.keys(parts).filter(slug => !entries.has(slug));
   const omissions = expectedWires.filter(w => !ready.has(w)).map(w =>
@@ -166,6 +203,11 @@ export function coverage(parts, defs, entries, expectedWires, strict = false) {
   for (const span of inspectSpans(entries)) {
     if (span.missing.size) omissions.push(span.slug + "." + span.name + " needs " + [...span.missing].join(", "));
     else spans.push(span);
+  }
+  for (const [slug, names] of inventory) {
+    if (!Object.hasOwn(parts, slug)) continue;
+    const installed = entries.get(slug)?.body.spans ?? {};
+    for (const name of names) if (!Object.hasOwn(installed, name)) omissions.push(slug + "." + name + " needs a span declaration");
   }
   if (missingParts.length) omissions.push("unregistered parts: " + missingParts.join(", "));
   if ((strict || !missingParts.length) && omissions.length) throw Error(omissions.join("\n"));
@@ -234,4 +276,56 @@ export function clearance(parts, defs) {
   }
   for (const pair of stalePairs(ready, observed)) failures.set("Remove stale pending pair: " + pair.label, []);
   return { failures, omissions, parts: model.entries.size, levels: [...new Set([...model.entries.values()].map(e => e.part.level))], wires: ready.size, spans: spans.length };
+}
+
+
+// A changing segment at a nonconvex seat must stay connected to the socket.
+// At the midpoint the contracted margin gives a guaranteed occupied prefix.
+// Each triangle plus a convex span section has one convex contact interval.
+// Its possible interval must lie inside this prefix, or its guaranteed
+// interval must touch the prefix, to certify the whole time interval.
+export function seatedIntervalClear(m, a, b, seats, profile, drift) {
+  const d = b.position.clone().sub(a.position), length = d.length();
+  if (!length || drift >= margin) return false;
+  d.divideScalar(length);
+  const radius = Math.max(0, ...profile.map(p => p.length()));
+  const low = margin - drift, high = margin + drift;
+  let core = intervals(m.mesh, m.box, a.position, d, length);
+  // Across a virtual end cap a point can leave the solid without ever
+  // touching visible paint. Trim its motion neighbourhood out of the core.
+  const caps = capRanges(m.mesh, a.position, b.position, d, profile, drift);
+  for (const [lo, hi] of caps) {
+    const trimmed = [];
+    for (const [u, v] of core) {
+      if (v < lo || u > hi) trimmed.push([u, v]);
+      else {
+        if (u < lo) trimmed.push([u, lo]);
+        if (v > hi) trimmed.push([hi, v]);
+      }
+    }
+    core = trimmed;
+  }
+  core.push(...surfaceIntervals(m.mesh, a.position, b.position, d, profile, low, radius + low));
+  const joined = [];
+  for (const [lo, hi] of core.sort((a, b) => a[0] - b[0])) {
+    if (hi < 0 || lo > length) continue;
+    if (joined.length && joined.at(-1)[1] >= lo) joined.at(-1)[1] = Math.max(joined.at(-1)[1], hi);
+    else joined.push([lo, hi]);
+  }
+  const socketIntervals = joined.filter(([lo, hi]) =>
+    (lo <= 0 && seats[0] === m.node) || (hi >= length && seats[1] === m.node));
+  if (!socketIntervals.length) return false;
+  // An exposed virtual cap could admit a new, disconnected solid interval.
+  if (caps.some(([lo, hi]) => hi >= 0 && lo <= length && !socketIntervals.some(([u, v]) =>
+    u <= Math.max(0, lo) && v >= Math.min(length, hi)))) return false;
+  let clear = true;
+  surfaceIntervals(m.mesh, a.position, b.position, d, profile, high, radius + high, ([lo, hi], at) => {
+    if (!clear || hi < 0 || lo > length) return;
+    lo = Math.max(0, lo); hi = Math.min(length, hi);
+    if (socketIntervals.some(([start, end]) => start <= lo && end >= hi)) return;
+    const [innerLo, innerHi] = at(low);
+    clear = socketIntervals.some(([start, end]) =>
+      Math.max(0, start, innerLo) <= Math.min(length, end, innerHi));
+  });
+  return clear;
 }

@@ -5,9 +5,9 @@ import { Box3, Ray } from "three";
 import { motionPaths } from "../../src/scene/motion-paths.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { margin, meshHits, pendingPairs, prepared, stalePairs } from "./clearance.js";
+import { margin, meshHits, pendingPairs, prepared, seatedIntervalClear, stalePairs } from "./clearance.js";
+import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
-import { intervalCount } from "./motion-sampling.js";
 import { pathGeometry } from "./path-geometry.js";
 
 const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
@@ -45,36 +45,48 @@ function sweep(name, path) {
   const knots = [...new Set([...path.stops, ...cuts, ...Array.from({ length: 65 }, (_, i) => i / 64)])].sort((a, b) => a - b);
   const done = new Map(segments.map(g => [g, new Set()]));
   let exact = 0, samples = 0;
-  function check(g, m, t) {
-    if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin)) return;
+  let current;
+  function pose(t) { if (current !== t) { set(t); current = t; samples++; } }
+  function probe(g, m, t, drift, halfWidth) {
+    pose(t);
+    if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
     const seats = [g.a.seat(g.self), g.b.seat(g.self)];
-    // A line through a convex seat's margin neighbourhood has a single
-    // interval. It cannot re-enter. This also holds for a swept convex cap.
+    const stable = halfWidth && seats.includes(m.node) ? [g.a.stableSeat(g.self, t, halfWidth), g.b.stableSeat(g.self, t, halfWidth)] : seats;
     const shape = m.mesh.geometry.type;
-    if (seats.includes(m.node) && (shape === "BoxGeometry" || shape === "CylinderGeometry" &&
-      !m.mesh.geometry.parameters.openEnded && m.mesh.geometry.parameters.thetaLength === 2 * Math.PI)) return;
+    if (stable.includes(m.node) && (shape === "BoxGeometry" || shape === "CylinderGeometry" &&
+      !m.mesh.geometry.parameters.openEnded && m.mesh.geometry.parameters.thetaLength === 2 * Math.PI)) return "clear";
     exact++;
-    const section = g.painted && spanProfile(g.painted.mesh);
-    const hits = meshHits([m], g.a.update(), g.b.update(), g.self, seats, section);
-    if (!hits.length) return;
+    const section = g.painted ? spanProfile(g.painted.mesh) : [];
+    const a = g.a.update(), b = g.b.update();
+    if (!halfWidth) return meshHits([m], a, b, g.self, seats, section).length ? "hit" : "clear";
+    if (!drift && !meshHits([m], a, b, g.self, stable, section).length) return "clear";
+    if (!meshHits([m], a, b, g.self, [null, null], section, margin + drift).length) return "clear";
+    if (stable.includes(m.node) && seatedIntervalClear(m, a, b, stable, section, drift)) return "clear";
+    return meshHits([m], a, b, g.self, seats, section).length ? "hit" : "refine";
+  }
+  function report(g, m, result) {
+    if (!result) return;
     const pending = pendingPairs.find(pair => pair.matches(g.name, scene.final, m));
-    if (pending) observed.add(pending);
+    if (pending && result.state === "hit") observed.add(pending);
     else {
-      const key = g.name + " crosses " + m.owner.part.slug;
+      const key = g.name + (result.state === "hit" ? " crosses " : " uncertified against ") + m.owner.part.slug;
       if (!failures.has(key)) {
-        failures.set(key, { path: name, value: t });
-        console.log(key, name, t);
+        failures.set(key, { path: name, value: result.value });
+        console.log(key, name, result.value);
       }
     }
     done.get(g).add(m);
+  }
+  function held(g, m, t) {
+    if (probe(g, m, t, 0, 0) === "hit") report(g, m, { value: t, state: "hit" });
   }
   for (let k = 1; k < knots.length; k++) {
     const left = knots[k - 1], right = knots[k], width = right - left;
     const midpoint = (left + right) / 2;
     // Maintain the planted state separately from the positive-phase limit.
     const first = name === "walk" && left === 0 ? Number.EPSILON : left;
-    set(first);
-    const schedule = new Map();
+    pose(first);
+    const candidates = [];
     const seatSpeeds = new Map();
     function seatSpeed(point) {
       if (!seatSpeeds.has(point)) seatSpeeds.set(point, point.prepareSeat(midpoint, width));
@@ -83,34 +95,32 @@ function sweep(name, path) {
     for (const g of segments) {
       for (const m of meshes) {
         if (m.node === g.self || done.get(g).has(m)) continue;
-        const speed = Math.max(rate(g, m, path.coordinate, midpoint), seatSpeed(g.a), seatSpeed(g.b));
-        if (!near(g, m, margin + speed * width)) continue;
-        const same = m.group === g.a.group && m.group === g.b.group;
-        const fixedSeat = !g.a.seatChanges && !g.b.seatChanges;
+        const relative = rate(g, m, path.coordinate, midpoint);
+        if (!near(g, m, margin + relative * width)) continue;
+        const speed = Math.max(relative, seatSpeed(g.a), seatSpeed(g.b));
         if (speed === 0) {
-          check(g, m, first);
-          if (same && fixedSeat) done.get(g).add(m);
-          continue;
-        }
-        // A dyadic grid lets several pairs reuse a joint pose without
-        // forcing a slow pair to use the fastest pair's steps.
-        const count = intervalCount(width, speed, margin);
-        if (!schedule.has(count)) schedule.set(count, []);
-        schedule.get(count).push([g, m]);
+          held(g, m, first);
+          if (m.group === g.a.group && m.group === g.b.group && !g.a.seatChanges && !g.b.seatChanges) done.get(g).add(m);
+        } else candidates.push({ g, m, relative, speed });
       }
     }
-    const finest = Math.max(1, ...schedule.keys());
-    for (let n = 0; n <= finest; n++) {
-      const t = n === 0 ? first : left + width * n / finest;
-      set(t); samples++;
-      for (const [count, pairs] of schedule) {
-        if (n % (finest / count) !== 0) continue;
-        for (const [g, m] of pairs) if (!done.get(g).has(m)) check(g, m, t);
-      }
+    for (const { g, m, relative, speed } of candidates) {
+      // A whole block can clear on the swept boxes or the expanded narrow
+      // phase. Subdivide ambiguous blocks using that same bound at each
+      // midpoint. Seat changes affect eligibility, not geometric distance.
+      report(g, m, certifyInterval(first, right, speed, (t, displacement) => {
+        const halfWidth = displacement / speed;
+        return probe(g, m, t, relative * halfWidth, halfWidth);
+      }));
+    }
+    // At a visibility transition the two representable endpoints can be
+    // adjacent floats. Check the newly deployed cap in its actual pose.
+    if (right - left < 1e-14) {
+      for (const t of [first, right]) for (const g of segments) for (const m of meshes)
+        if (m.node !== g.self) held(g, m, t);
     }
     if (name === "walk" && left === 0) {
-      set(0);
-      for (const g of segments) for (const m of meshes) if (m.node !== g.self) check(g, m, 0);
+      for (const g of segments) for (const m of meshes) if (m.node !== g.self) held(g, m, 0);
     }
   }
   console.log(name, samples, "joint evaluations,", exact, "narrow-phase tests,", ((performance.now() - start) / 1000).toFixed(2), "s");
