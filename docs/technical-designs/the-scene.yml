@@ -146,6 +146,8 @@ proposed-design:
     show at that moment. Reduced motion changes how the eased values move,
     not what a pose can say.
 
+    The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The cabin opens to its selected stop. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
+
     A body that moves takes its position from the pose and from nothing else. What it sets does not depend on a clock or on the pose drawn before, so a cold render of a pose and a return to that pose give the same picture and the same fixes. `parts-from-the-list` says how a body moves.
   the-stage: |
     ```ts

@@ -35,7 +35,8 @@ import { readSceneParts } from "../src/scene/parts.node.js";
 import { registry } from "../src/scene/registry.js";
 import { inspectRoutes } from "../src/scene/routes.js";
 import { sceneDefinitions } from "../src/scene/discover.node.js";
-import { CABIN, CABIN_STEPS, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
+import { geometryForShot } from "../src/scene/motion-paths.js";
+import { CABIN, MANIFEST, STOPS, WIDTH } from "../src/rig/shots.ts";
 import { LANDINGS, LEVELS } from "../src/rig/routes.ts";
 
 const candidateDirectory = ".astro/frames";
@@ -70,16 +71,15 @@ const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory
 const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
 
 function shotPose(key, camera, set, subject) {
-  const pose = { camera, set };
+  const pose = { camera, set, ...geometryForShot(key) };
   if (key.startsWith("wire-")) {
     const wire = key.slice(5);
     pose.ground = "blueprint";
     pose.focus = definitions.routes.has(wire) ? { wire, step: null } : { parts: [] };
   } else if (key.startsWith("cabin-step-")) {
-    pose.cabin = Number(key.slice("cabin-step-".length)) / CABIN_STEPS;
     pose.focus = { parts: cabinParts };
   } else if (key === MANIFEST) {
-    pose.apart = 1;
+    return pose;
   } else if (subject) {
     pose.focus = { parts: [subject] };
   } else {
