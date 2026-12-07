@@ -1,5 +1,6 @@
+import { checkPhoneTags } from "./phone-tags.ts";
 import { test, expect } from "@playwright/test";
-import { phoneOverflow, ready, settledOn } from "./helpers.ts";
+import { ready, settledOn } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 
 const bench = "/levels/workbench/";
@@ -327,25 +328,4 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
   await expect(page.locator("#callout-operators-and-agents")).toHaveAttribute("title", "Executor claims a kanban-md task and keeps its log");
 });
 
-test("every phone stop shows at most five tags and preserves its callout links", async ({ page, request }) => {
-  await page.goto("/");
-  const data = await (await request.get((await page.locator("the-rig").getAttribute("data-rig"))!)).json();
-  const stops = Object.values(data.places) as { address: string; callouts: { part: string; address: string }[] }[];
-  expect(stops.length).toBeGreaterThan(0);
-  for (const { address, callouts } of stops) {
-    await page.goto(address);
-    await ready(page);
-    await settledOn(page, data.shots[address].phone[0]);
-    const tags = page.locator(".callouts .callout:visible");
-    expect.soft(await tags.count(), address).toBeLessThanOrEqual(5);
-    const links = await tags.evaluateAll(els => els.map(a => a.getAttribute("href")));
-    const more = page.getByRole("button", { name: /more here/ });
-    if (await more.count()) {
-      await more.click();
-      const extraLinks = page.getByRole("dialog").getByRole("link");
-      if (address in phoneOverflow) expect(await extraLinks.allTextContents()).toEqual(phoneOverflow[address as keyof typeof phoneOverflow]);
-      links.push(...await extraLinks.evaluateAll(els => els.map(a => a.getAttribute("href"))));
-    }
-    for (const callout of callouts) expect(links, address).toContain(callout.address);
-  }
-});
+test("every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);

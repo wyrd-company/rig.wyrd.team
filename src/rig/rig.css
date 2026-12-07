@@ -183,6 +183,8 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   .phone-more .caption { display: block; }
   .phone-still-tags { display: flex; position: absolute; bottom: 12px; left: 12px; right: 12px; gap: 4px; flex-wrap: wrap; }
   .phone-still-tags a { padding: 4px 6px; text-transform: uppercase; text-decoration: none; }
+  .landing-still-tags { inset: 0 4px; pointer-events: none; }
+  .landing-still-tags a { position: absolute; top: var(--tag-y); left: var(--tag-x); transform: translate(calc(-1 * var(--tag-x)), -50%); white-space: nowrap; pointer-events: auto; }
 }
 
 .callouts .callout { z-index: 1; }

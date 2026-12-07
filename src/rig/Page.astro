@@ -17,7 +17,7 @@ type Props = {
   description: string;
   frame?: { src: string; width: number; height: number };
   stills?: Still[];
-  phoneTags?: { href: string; text: string }[];
+  phoneTags?: { href: string; text: string; spot?: readonly [number, number] }[];
   frameAlt: string;
   dataHref: string;
   cannotDraw: string;
@@ -46,8 +46,8 @@ const host = stills ? "frames" : "spike";
       {stills ? (
         <figure class="frame frame-still" data-frame>
           <Stills stills={stills} alt={frameAlt} />
-          {phoneTags && <noscript><nav class="phone-still-tags" aria-label="Parts in view">
-            {phoneTags.map(tag => <a href={tag.href}>{tag.text}</a>)}
+          {!!phoneTags?.length && <noscript><nav class:list={["phone-still-tags", { "landing-still-tags": phoneTags.every(tag => tag.spot) }]} aria-label="Parts in view">
+            {phoneTags.map(tag => <a href={tag.href} style={tag.spot && `--tag-x:${tag.spot[0]}%;--tag-y:${tag.spot[1]}%`}>{tag.text}</a>)}
           </nav></noscript>}
         </figure>
       ) : (
