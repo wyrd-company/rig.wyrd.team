@@ -277,6 +277,8 @@ proposed-design:
     links. `Words.astro` is the only template that renders a plate, a place
     or a route.
 
+    What the frame carries with script off differs by size, and the difference is meant. A phone's Rig is its frames with script or without, so a place's frame carries its tags and the control for the rest either way. At the desk's size the callouts are drawn by the Rig, which needs script, so with script off a place's frame carries no callouts and the words are where they are: every callout is listed there with its caption and its link. A part's marker and a wire's discs are on the frame at both sizes.
+
     A foundation note is rendered by `Note.astro`: a Read surface with no
     frame and no Rig element. A link from a plate to a note, or from a note
     to a part, is an ordinary page load.
