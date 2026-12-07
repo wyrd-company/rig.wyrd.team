@@ -20,7 +20,7 @@ export const siteData = (rig: Rig) => rigData(rig, framesData(rig));
 // Label positions on the open sky or ground around the four full landing stills.
 // Percentages refer to the whole phone picture, which the read page never crops.
 const landingTagSpots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
-  frame: { "operators-and-agents": [46, 38], "lantern-designing": [100, 61], "kaizen-locker": [0, 66] },
+  frame: { "operators-and-agents": [46, 38], "lantern-designing": [100, 61], "kaizen-locker": [0, 68] },
   prove: {
     "operators-and-agents": [52, 30], "lantern-executing": [0, 41.5], "lantern-boat": [32, 58.5],
     "lantern-public-assets": [76, 64], "lantern-reporting": [100, 35.75],
