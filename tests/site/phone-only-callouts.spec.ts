@@ -1,4 +1,4 @@
-import { checkPhoneTags } from "./phone-tags.ts";
+import { checkPhoneTags, testTagSpacing } from "./phone-tags.ts";
 import { test, expect } from "@playwright/test";
 import { ready, settledOn } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
@@ -329,3 +329,5 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
 });
 
 test("every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);
+
+testTagSpacing();

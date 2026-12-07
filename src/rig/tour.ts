@@ -53,7 +53,7 @@ export class Tour {
   private moreHadFocus = false;
   onMore: (open: boolean) => void = () => {};
   private previousNames = new Map<string, NamePlace>();
-  private stillMarks: Element[] | null = null;
+  private stillOverlays: Element[] | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -100,8 +100,8 @@ export class Tour {
   }
 
   /** Puts a place's words in place, in one step. */
-  show(place: Place, article: Element, stillMarks: Element[] | null = null) {
-    this.stillMarks = stillMarks;
+  show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
+    this.stillOverlays = stillOverlays;
     this.setMore(false);
     if (this.more) {
       // The previous article can still be read behind a part's panel.
@@ -445,11 +445,11 @@ export class Tour {
       img.src = desk;
       if (source) source.srcset = phone;
     }
-    if (this.stillMarks && img) {
+    if (this.stillOverlays && img) {
       const still = img.closest("[data-still]")!;
-      still.querySelectorAll(":scope > style, :scope > .marks").forEach(el => el.remove());
-      still.append(...this.stillMarks.map(el => document.importNode(el, true)));
-      this.stillMarks = null;
+      still.querySelectorAll(":scope > :is(style, .marks, .phone-still-tags)").forEach(el => el.remove());
+      still.append(...this.stillOverlays.map(el => document.importNode(el, true)));
+      this.stillOverlays = null;
     }
     for (const layer of this.frame.querySelectorAll<HTMLElement>(".marks")) {
       const chosen = this.place.at === "wire" ? this.place.step : null;

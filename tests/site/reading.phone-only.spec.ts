@@ -27,3 +27,28 @@ test("on its side: no stage, and the page's picture follows a selection", async 
   await page.goBack();
   await expect(marks.locator(".filled")).toHaveCount(0);
 });
+
+test("narrow landscape picture tags follow navigation, Back and rotation", async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 320 });
+  await page.goto("/landings/prove/");
+  await ready(page);
+  const tags = page.locator("figure .phone-still-tags a:visible");
+  await expect(tags).toHaveCount(5);
+  await page.locator("#landing-prove-n-up").click();
+  await shown(page, "/landings/review/");
+  await expect(tags).toHaveCount(4);
+  await expect(tags.filter({ hasText: "Standards lantern" })).toHaveCount(1);
+  await page.goBack();
+  const boat = tags.filter({ hasText: "Boat lantern" });
+  await boat.focus();
+  await boat.press("Enter");
+  await shown(page, "/parts/lantern-boat/");
+  await expect(tags).toHaveCount(0);
+  await page.goBack();
+  await expect(boat).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tags).toHaveCount(0);
+  await expect(page.locator(".callouts .callout:visible")).toHaveCount(5);
+  await page.setViewportSize({ width: 480, height: 320 });
+  await expect(tags).toHaveCount(5);
+});

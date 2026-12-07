@@ -1,16 +1,22 @@
-import { expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 import { site } from "../../src/rig/routes.ts";
 import type { RigData } from "../../src/rig/tour.ts";
 import { phoneCallouts } from "../../src/scene/views/phone-callouts.ts";
 import { overflow } from "./bench-parts.ts";
 import { phoneOverflow, ready, settledOn } from "./helpers.ts";
 
-export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; javaScriptEnabled: boolean }) {
+async function visitData(page: Page) {
   await page.goto("/");
   const href = await page.locator("the-rig").getAttribute("data-rig");
   const data: RigData = await (await page.request.get(href!)).json();
   expect(Object.values(data.places).map(p => p.address).sort()).toEqual([...site.climb].sort());
 
+  return data;
+}
+
+export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; javaScriptEnabled: boolean }) {
+  const data = await visitData(page);
   for (const [slug, { address, callouts }] of Object.entries(data.places)) {
     await page.goto(address);
     if (javaScriptEnabled) {
@@ -40,5 +46,60 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
     for (const c of remaining) {
       await expect(disclosure.locator("li:visible").filter({ has: page.locator(`a[href="${c.address}"]`) }).locator(".caption")).toHaveText(c.line);
     }
+  }
+}
+
+// At 844 × 390 the reading layout uses the desk still and lists every callout
+// beside it. Narrower reading layouts use the phone still and its picture tags.
+export function testTagSpacing() {
+  for (const [width, height] of [[320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]]) {
+    test(`all stops keep their callouts apart at ${width} × ${height}`, async ({ page, javaScriptEnabled }) => {
+      await page.setViewportSize({ width, height });
+      const data = await visitData(page);
+      const deskReading = width > 700;
+      const staged = javaScriptEnabled && height > 500;
+      for (const [slug, { address, callouts }] of Object.entries(data.places)) {
+        await page.goto(address);
+        if (javaScriptEnabled) {
+          await ready(page);
+          if (staged) await settledOn(page, data.shots![address].phone[0]);
+          else await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "reading");
+        }
+        const figure = page.locator("figure[data-frame]");
+        const tags = figure.locator(".phone-still-tags a:visible, .callout:visible");
+        const links = deskReading ? page.locator("[data-callout-list] a:visible") : tags;
+        const area = deskReading ? page.locator("article[data-words]") : staged ? figure.locator(".callouts") : figure.locator("[data-frame-img]");
+        if (deskReading) await expect(tags, address).toHaveCount(0);
+        const subset = !deskReading && phoneCallouts[slug];
+        const bounds = (await area.boundingBox())!;
+        let expected = callouts.filter(c => !subset || subset.includes(c.part));
+        if (staged) {
+          // The stage crops its phone picture to fill the available space.
+          // Predict which authored fittings are in that crop from the record.
+          const shot = data.shots![address].phone[0];
+          const frames = data.frames!;
+          const record: FrameRecord = await (await page.request.get(frames.base + frames.files.phone[shot][1])).json();
+          const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
+          expected = expected.filter(c => fixFrom(record.parts[c.part], placed).seen !== "off");
+        }
+        const boxes = await links.evaluateAll(els => els.map(el => ({
+          href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
+        })));
+        expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
+        // The live stage places a tag using its integer offsetWidth/Height.
+        const rounding = staged ? 0.5 : 0;
+        for (const [i, tag] of boxes.entries()) {
+          const where = `${address} ${tag.name}`;
+          expect.soft(tag.left, where).toBeGreaterThanOrEqual(bounds.x - rounding);
+          expect.soft(tag.top, where).toBeGreaterThanOrEqual(bounds.y - rounding);
+          expect.soft(tag.right, where).toBeLessThanOrEqual(bounds.x + bounds.width + rounding);
+          expect.soft(tag.bottom, where).toBeLessThanOrEqual(bounds.y + bounds.height + rounding);
+          for (const other of boxes.slice(0, i)) {
+            const gap = Math.max(tag.left - other.right, other.left - tag.right, tag.top - other.bottom, other.top - tag.bottom);
+            expect.soft(gap, `${where} beside ${other.name}`).toBeGreaterThanOrEqual(2);
+          }
+        }
+      }
+    });
   }
 }

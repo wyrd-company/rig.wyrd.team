@@ -18,15 +18,15 @@ export const loadSite = () => loadRig(site);
 export const siteData = (rig: Rig) => rigData(rig, framesData(rig));
 
 // Label positions on the open sky or ground around the four full landing stills.
-// Percentages refer to the whole phone picture, which the read page never crops.
+// Each pair gives a horizontal percentage and a row in the still’s ten-row grid.
 const landingTagSpots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
-  frame: { "operators-and-agents": [46, 38], "lantern-designing": [100, 61], "kaizen-locker": [0, 68] },
+  frame: { "operators-and-agents": [46, 3], "lantern-designing": [100, 8], "kaizen-locker": [0, 9] },
   prove: {
-    "operators-and-agents": [52, 30], "lantern-executing": [0, 41.5], "lantern-boat": [32, 58.5],
-    "lantern-public-assets": [76, 64], "lantern-reporting": [100, 35.75],
+    "operators-and-agents": [52, 1], "lantern-executing": [0, 3], "lantern-boat": [32, 7],
+    "lantern-public-assets": [76, 8], "lantern-reporting": [100, 2],
   },
-  review: { "operators-and-agents": [45, 34.5], "lantern-review": [0, 62], "lantern-standards": [20, 68], "plumb-line": [100, 40.5] },
-  merge: { "operators-and-agents": [33, 37], "instruction-pennants": [25, 59], "skills-repository": [74, 24] },
+  review: { "operators-and-agents": [45, 3], "lantern-review": [0, 8], "lantern-standards": [20, 9], "plumb-line": [100, 4] },
+  merge: { "operators-and-agents": [33, 3], "instruction-pennants": [25, 7], "skills-repository": [74, 1] },
 };
 
 function stillTags(rig: Rig, slug: string) {
@@ -36,6 +36,7 @@ function stillTags(rig: Rig, slug: string) {
     const callout = callouts.find(c => c.part === part);
     if (!callout) throw Error(`Phone callout ${part} is missing from ${slug}`);
     return {
+      part,
       href: rig.partAddress(part),
       text: callout.label_short ?? callout.label ?? rig.parts[part].name,
       spot: landingTagSpots[slug]?.[part],

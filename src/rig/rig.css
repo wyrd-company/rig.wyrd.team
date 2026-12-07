@@ -183,8 +183,17 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   .phone-more .caption { display: block; }
   .phone-still-tags { display: flex; position: absolute; bottom: 12px; left: 12px; right: 12px; gap: 4px; flex-wrap: wrap; }
   .phone-still-tags a { padding: 4px 6px; text-transform: uppercase; text-decoration: none; }
-  .landing-still-tags { inset: 0 4px; pointer-events: none; }
-  .landing-still-tags a { position: absolute; top: var(--tag-y); left: var(--tag-x); transform: translate(calc(-1 * var(--tag-x)), -50%); white-space: nowrap; pointer-events: auto; }
+  /* Spread the rows around the landing. On a narrower still, each occupied
+     row grows to fit its label and the grid keeps the gap between rows. */
+  .landing-still-tags {
+    inset: 0 4px; display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(10, minmax(min-content, calc(5.5% - 4px)));
+    gap: 4px; align-content: center; align-items: center; pointer-events: none;
+  }
+  .landing-still-tags a {
+    grid-row: var(--tag-row); justify-self: start; max-width: 100%; position: relative;
+    left: var(--tag-x); transform: translateX(calc(-1 * var(--tag-x))); pointer-events: auto;
+  }
 }
 
 .callouts .callout { z-index: 1; }
