@@ -1,4 +1,4 @@
-import { checkPhoneTags, testTagSpacing } from "./phone-tags.ts";
+import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
 import { markerSweep, markerViewports } from "./marker-boxes.ts";
 import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
@@ -204,7 +204,7 @@ test("script off: the legs, cabins and mast keep five tags and disclose the othe
 
 test("script off: every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);
 
-testTagSpacing();
+testTagSpacing([...tagViewports.phone, ...tagViewports.desk]);
 
 for (const size of markerViewports) {
   test(`marker sweep without script at ${size.width} × ${size.height}`, async ({ page, request }) => {

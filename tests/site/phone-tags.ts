@@ -4,7 +4,7 @@ import { site } from "../../src/rig/routes.ts";
 import type { RigData } from "../../src/rig/tour.ts";
 import { phoneCallouts } from "../../src/scene/views/phone-callouts.ts";
 import { overflow } from "./bench-parts.ts";
-import { phoneOverflow, ready, settledOn } from "./helpers.ts";
+import { phoneOverflow, ready, setOf, settledOn } from "./helpers.ts";
 
 async function visitData(page: Page) {
   await page.goto("/");
@@ -49,31 +49,42 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
   }
 }
 
-// At 844 × 390 the reading layout uses the desk still and lists every callout
-// beside it. Narrower reading layouts use the phone still and its picture tags.
-export function testTagSpacing() {
-  for (const [width, height] of [[320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]]) {
+export const tagViewports = {
+  phone: [[320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
+  desk: [[1280, 800]],
+} as const;
+
+export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {
+  for (const [width, height] of viewports) {
     test(`all stops keep their callouts apart at ${width} × ${height}`, async ({ page, javaScriptEnabled }) => {
       await page.setViewportSize({ width, height });
       const data = await visitData(page);
-      const deskReading = width > 700;
-      const staged = javaScriptEnabled && height > 500;
+      const set = setOf(page);
+      const staged = javaScriptEnabled && !(width > height && height <= 500);
+      const deskReading = set === "desk" && !staged;
       for (const [slug, { address, callouts }] of Object.entries(data.places)) {
         await page.goto(address);
         if (javaScriptEnabled) {
           await ready(page);
-          if (staged) await settledOn(page, data.shots![address].phone[0]);
-          else await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "reading");
+          if (staged) {
+            await expect(page.locator(".frames-stage")).toHaveAttribute("data-set", set);
+            await settledOn(page, data.shots![address][set][0]);
+          } else {
+            await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "reading");
+          }
         }
         const figure = page.locator("figure[data-frame]");
-        const tags = figure.locator(".phone-still-tags a:visible, .callout:visible");
+        const stillTags = figure.locator(".phone-still-tags a:visible");
+        const stageTags = figure.locator(".callouts .callout:visible");
+        const tags = staged ? stageTags : stillTags;
+        await expect(staged ? stillTags : stageTags, address).toHaveCount(0);
         const links = deskReading ? page.locator("[data-callout-list] a:visible") : tags;
         const area = deskReading ? page.locator("article[data-words]") : staged ? figure.locator(".callouts") : figure.locator("[data-frame-img]");
         if (deskReading) await expect(tags, address).toHaveCount(0);
-        const subset = !deskReading && phoneCallouts[slug];
+        const subset = set === "phone" && phoneCallouts[slug];
         const bounds = (await area.boundingBox())!;
         let expected = callouts.filter(c => !subset || subset.includes(c.part));
-        if (staged) {
+        if (staged && set === "phone") {
           // The stage crops its phone picture to fill the available space.
           // Predict which authored fittings are in that crop from the record.
           const shot = data.shots![address].phone[0];
