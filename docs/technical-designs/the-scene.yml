@@ -189,7 +189,8 @@ proposed-design:
       surface, facing the view the part stands in.
     - It is **off** when that point lies outside the box's clear area. Its
       `edge` is then the point on the clear area's border toward it, which
-      is where the tour puts a marker such as "GitHub →".
+      is where the tour puts an edge marker, which points toward the
+      part and may be named "GitHub light".
     - It is **covered** when the point is inside the clear area and
       something that is not the part, or a part standing on it, is drawn
       over it.
@@ -546,8 +547,8 @@ proposed-design:
     1. Every one of the 173 parts is registered from the parts list and
        drawn with its own body or its kind's default, placed by rule on
        what carries it, each of its instances where it has several. The
-       one part with no known carrier is placed by name. The content
-       check finds the scene's registry and the parts list the same.
+       content check finds the scene's registry and the parts list the
+       same.
     2. All six wires are defined as cables and steps, every step at a
        fitting, the telemetry wire's loose end drawn loose, and each
        wire's step at the cabin named.

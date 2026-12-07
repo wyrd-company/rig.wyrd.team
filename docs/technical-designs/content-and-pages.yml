@@ -148,7 +148,7 @@ proposed-design:
 
     A landing carries callouts as a level does: its figure, the lanterns behind it, and what else `docs/features/the-landing-stops.yml` names for it.
 
-    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one.
+    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one, and so have the five legs, which a phone tags as Leg 01 to Leg 05.
 
     A callout's text is its `label`, or its part's `name` where it has none.
     Legs carry labels ("Leg 01 · Core services") and the rigging's
@@ -193,8 +193,8 @@ proposed-design:
     in `also_on`, each held to the same table: the Arcane agent on each
     worker leg, a foot on each leg. And a part whose carrier the notes do
     not name has `on_unknown` in place of `on`, with what the notes do
-    say; one part has it, the Wyrwood agent. The generator fails when a
-    part has neither.
+    say; no part has it today. The generator fails when a part has
+    neither.
 
     The collection files are generated from `design/copy/copy.yml` by
     `scripts/copy-to-collections.mjs`, which also reads `on` and
@@ -243,7 +243,10 @@ proposed-design:
 
     1. the frame `frames` assigns to the address by `shotFor`, as the
        page's largest image, with its size given so nothing shifts, and
-       for a part an ink marker at the part's recorded position;
+       for a part an ink marker at the part's recorded position, with
+       the part's name beside it where `DESIGN.md`'s marker rule finds
+       it a place, and for a wire a numbered disc at each step, named
+       only where it is an edge marker;
     2. `<article data-words data-address="…" data-build="…">`, rendered by
        `Words.astro` from the thing's entry: a plate for a part, followed
        by its longer page where it has one; the two names, the sentence
