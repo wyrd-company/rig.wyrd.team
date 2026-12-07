@@ -1,5 +1,8 @@
 // Shared steps for the site's suite.
 import { expect, type Page } from "@playwright/test";
+import { resolve } from "node:path";
+
+export const siteDist = resolve(process.env.RIG_DIST || "node_modules/.rigsite/dist");
 
 export type Status = { settled: boolean; failed: boolean; shot: string | null; wanted: string };
 

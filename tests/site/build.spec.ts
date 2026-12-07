@@ -7,9 +7,9 @@ import { test, expect } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { siteDist as dist } from "./helpers.ts";
 
 const root = process.cwd();
-const dist = join(root, "node_modules/.rigsite/dist");
 
 test("the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike", () => {
   const out = join(root, "tests/results/dist.json");

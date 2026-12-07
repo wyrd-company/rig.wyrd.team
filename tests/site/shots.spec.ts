@@ -4,8 +4,9 @@
 // it: the page's picture is the shot `shotFor` gives its address, in each
 // set. Node only; runs once, in the phone project.
 import { test, expect } from "@playwright/test";
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { siteDist as dist } from "./helpers.ts";
 import yaml from "js-yaml";
 import { shotFor, rigAddresses, stepAddresses, calloutProblems, unlistedStandins, markLabel } from "../../src/rig/shots.ts";
 import type { ShotData } from "../../src/rig/shots.ts";
@@ -329,8 +330,6 @@ test("a destination shown by a carrier that frames.standins.json does not list f
 });
 
 test("every built page shows the shot shotFor gives its address, in both sets", () => {
-  const dist = join(root, "node_modules/.rigsite/dist");
-  test.skip(!existsSync(dist), "no build");
   let checked = 0;
   for (const address of addresses) {
     const html = readFileSync(join(dist, address.slice(1), "index.html"), "utf8");
