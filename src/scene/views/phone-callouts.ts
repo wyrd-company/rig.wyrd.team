@@ -1,5 +1,14 @@
 // Places without a selection show every visible callout in both frame sets.
 export const phoneCallouts: Readonly<Record<string, readonly string[] | undefined>> = {
+  "legs-and-keel": [
+    "leg-01-infra",
+    "leg-02-worker",
+    "leg-03-postgres",
+    "leg-04-menagerie",
+    "leg-05-workstation",
+  ],
+  cabins: ["menagerie-crane", "toha-template", "new-cabin", "cabin", "wyrwood"],
+  rigging: ["skills-repository", "landing-frame", "plumb-line", "lantern-lines", "operators-and-agents"],
   workbench: [
     "rack-plan-build-release",
     "rack-agents-search-comms",

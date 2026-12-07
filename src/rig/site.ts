@@ -4,6 +4,7 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
+import { placeMarkers, placeNames } from "./marker-layout.ts";
 import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
@@ -125,4 +126,51 @@ export function framesData(rig: Rig) {
 export function framesUsed(rig: Rig): string[] {
   const { frames } = framesData(rig);
   return Object.values(frames.files).flatMap((byKey) => Object.values(byKey).flat());
+}
+
+/** The reading picture is rounded down to whole CSS pixels, up to 1200px.
+ * Emit a container rule only when a decision changes. A wire has one
+ * additional set of name decisions per selectable step in reading mode. */
+export function stillAnnotations(still: Still) {
+  const marks = still.markers.map((m, i) => ({
+    ...m, selector: `still-${still.set}-mark-${i}`, size: m.n ? 30 : 12,
+    textWidth: 14 + 8 * m.label.length,
+  }));
+  const rules: string[] = [];
+  const previous = new Map<string, Record<string, string>>();
+  for (let width = 1; marks.length && width <= 1200; width++) {
+    const height = width * still.height / still.width;
+    const area = { left: 0, top: 0, right: width, bottom: height };
+    const inputs = marks.map(m => ({
+      x: m.x * width / 100, y: m.y * height / 100,
+      pin: { width: m.size, height: m.size }, text: { width: m.textWidth, height: 22 },
+      step: !!m.n, edge: !!m.direction, chosen: false,
+    }));
+    const positions = placeMarkers(inputs, area);
+    let changes = "";
+    function emit(selector: string, style: Record<string, string>) {
+      const last = previous.get(selector);
+      const declarations = Object.entries(style).filter(([key, value]) => last?.[key] !== value);
+      if (declarations.length) changes += `${selector}{${declarations.map(([k, v]) => k + ":" + v).join(";")}}`;
+      previous.set(selector, { ...last, ...style });
+    }
+    marks.forEach((m, i) => {
+      const p = positions[i];
+      emit("." + m.selector, p ? { display: "block", "--dx": p.dx.toFixed(3) + "px", "--dy": p.dy.toFixed(3) + "px" } : { display: "none" });
+    });
+    const pins = positions.map(p => p.pin);
+    for (const chosen of [null, ...marks.flatMap(m => m.n ? [m.n] : [])]) {
+      const names = placeNames(pins, inputs.map((m, i) => ({ ...m, chosen: chosen !== null && chosen === marks[i].n })), area);
+      names.forEach((name, i) => {
+        const scope = chosen ? `.marks[data-chosen="${chosen}"] ` : "";
+        const side = name?.side ?? -1;
+        const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
+        const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
+        emit(scope + "." + marks[i].selector, { "--caption-display": name ? "block" : "none",
+          "--caption-x": left ?? "0px", "--caption-y": top ?? "0px" });
+      });
+    }
+    if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);
+  }
+  return { marks, css: rules.join("") };
 }

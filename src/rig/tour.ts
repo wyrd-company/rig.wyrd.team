@@ -8,6 +8,8 @@
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
+import { placeMarkers, placeNames, clamp, type NamePlace } from "./marker-layout.ts";
+import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
@@ -37,6 +39,8 @@ export function placeSlug(place: Place): string | null {
   return null;
 }
 
+type Tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement;
+
 export class Tour {
   readonly read: HTMLElement;
   readonly frame: HTMLElement;
@@ -48,6 +52,8 @@ export class Tour {
   private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
   private moreHadFocus = false;
   onMore: (open: boolean) => void = () => {};
+  private previousNames = new Map<string, NamePlace>();
+  private stillMarks: Element[] | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -94,7 +100,8 @@ export class Tour {
   }
 
   /** Puts a place's words in place, in one step. */
-  show(place: Place, article: Element) {
+  show(place: Place, article: Element, stillMarks: Element[] | null = null) {
+    this.stillMarks = stillMarks;
     this.setMore(false);
     if (this.more) {
       // The previous article can still be read behind a part's panel.
@@ -223,7 +230,7 @@ export class Tour {
   /** Lays the callouts and markers out from the stage's `where()`; none
    * without a stage, and none while the stage is unsettled. A tag keeps its
    * element across layouts, so focus on it survives a stage being replaced. */
-  layout() {
+  layout(sheetMoving = false) {
     const host = this.host();
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
@@ -254,6 +261,12 @@ export class Tour {
     this.callouts.toggleAttribute("data-veiled", !settled || failed);
     if (stage && settled && !failed) {
       const occupied: DOMRect[] = [];
+      const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
+      if (offsets && this.more) {
+        const more = this.more.button.getBoundingClientRect();
+        const layer = this.callouts.getBoundingClientRect();
+        occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
+      }
       for (const c of list) {
         if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
@@ -269,9 +282,16 @@ export class Tour {
         if (a.title !== c.line) a.title = c.line;
         a.style.left = `${fix.x}px`;
         a.style.top = `${fix.y}px`;
-        if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
+        const offset = offsets?.[c.part];
+        a.toggleAttribute("data-angled", !!offset);
+        if (stage instanceof FramesStage && offset) {
+          const box = phoneTagBox(fix, offset, stage.clearArea(), a.getBoundingClientRect(), occupied);
+          occupied.push(box);
+          a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
+          this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
+        } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
-      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag);
+      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag, sheetMoving);
     }
     // A focused tag that is going away hands focus to the heading; the
     // navigator returns it when the stage settles.
@@ -303,54 +323,89 @@ export class Tour {
     }
   }
 
+  private leader(tag: Tag, id: string, x: number, y: number, toX: number, toY: number) {
+    const line = tag(`leader-${id}`, () => {
+      const el = document.createElement("span");
+      el.className = "picture-leader";
+      el.setAttribute("aria-hidden", "true");
+      return el;
+    });
+    line.style.left = `${x}px`;
+    line.style.top = `${y}px`;
+    line.style.width = `${Math.hypot(toX - x, toY - y)}px`;
+    line.style.transform = `rotate(${Math.atan2(toY - y, toX - x)}rad)`;
+  }
+
   /** The marks `shotFor` gives the address: a marker on each that is seen,
    * an edge marker toward each that is out; a wire's are its steps, each
    * placed from the record's entry for that step (its fitting), as numbered
    * links to the steps, the chosen one filled. */
-  private layoutMarks(stage: FramesStage, tag: (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement) {
+  private layoutMarks(stage: FramesStage, tag: Tag, sheetMoving: boolean) {
     const place = this.place!;
     const { marks, filled } = stage.shownMarks();
-    marks.forEach((name, i) => {
+    const area = stage.clearArea();
+
+    const visible = marks.flatMap((name, i) => {
       const fix = stage.where(name);
-      if (!fix || fix.seen === "covered") return;
+      if (!fix || fix.seen === "covered") return [];
       const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
       const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
       const step = place.at === "wire" ? stepOf(name) : null;
-      let el: HTMLElement;
+      const id = step ? `marker-step-${step.n}` : `marker-${name}`;
+      const el = tag(id, () => {
+        const pin = document.createElement(step ? "a" : "span");
+        pin.className = step ? "marker step-marker" : "marker";
+        if (step) pin.append(String(step.n));
+        const caption = document.createElement("span");
+        caption.className = "marker-label";
+        const head = document.createElement("span");
+        head.className = "marker-head";
+        head.setAttribute("aria-hidden", "true");
+        pin.append(caption, head);
+        return pin;
+      });
       if (step) {
+        // Reuse the focused link even if the next picture shows another wire.
         const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
-        // A step's marker keeps its element from one layout to the next, so
-        // focus on it survives; a cached picture of another wire can be
-        // swapped in under it, so its link and name are set every time.
-        el = tag(`marker-step-${step.n}`, () => {
-          const a = document.createElement("a");
-          a.className = "marker step-marker";
-          return a;
-        });
         const a = el as HTMLAnchorElement;
         if (a.getAttribute("href") !== href) a.href = href;
-        a.textContent = String(step.n);
-        a.dataset.stepName = label;
-        if (fix.edge) a.dataset.direction = edgeSide(fix, stage.clearArea())!;
-        else delete a.dataset.direction;
         a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
         el.classList.toggle("filled", filled === i);
-      } else {
-        el = tag(`marker-${name}`, () => {
-          const s = document.createElement("span");
-          s.className = "marker";
-          const l = document.createElement("span");
-          l.className = "marker-label";
-          l.textContent = label;
-          s.append(l);
-          return s;
-        });
       }
+      if (fix.edge) el.dataset.direction = edgeSide(fix, area)!;
+      else delete el.dataset.direction;
       el.dataset.mark = name;
       el.dataset.seen = fix.seen;
       el.classList.toggle("edge-marker", fix.seen === "off");
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
+      const caption = el.firstElementChild as HTMLElement;
+      if (caption.textContent !== label) caption.textContent = label;
+      el.hidden = false;
+      caption.hidden = false;
+      return [{ el, caption, x, y, edge: !!fix.edge, step: !!step, chosen: filled === i }];
+    });
+    // Finish all DOM writes before reading the intrinsic sizes.
+    const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
+      text: m.caption.getBoundingClientRect() }));
+    const positions = placeMarkers(sizes, area);
+    const names = placeNames(positions.map(p => p.pin), sizes, area,
+      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
+    this.previousNames.clear();
+    visible.forEach(({ el, caption, x, y }, i) => {
+      el.hidden = !positions[i];
+      if (el.hidden) return;
+      const { pin } = positions[i];
+      el.style.left = `${pin.left + pin.width / 2}px`;
+      el.style.top = `${pin.top + pin.height / 2}px`;
+      const name = names[i];
+      caption.hidden = !name;
+      if (name) {
+        this.previousNames.set(el.id, name);
+        caption.style.left = `${name.box.left - pin.left}px`;
+        caption.style.top = `${name.box.top - pin.top}px`;
+      }
+      if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
+        this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
+      }
     });
   }
 
@@ -389,8 +444,18 @@ export class Tour {
     if (img && !img.src.endsWith(desk)) {
       img.src = desk;
       if (source) source.srcset = phone;
-      // The page's markers were placed for the address it was loaded at.
-      this.frame.querySelectorAll(".marks").forEach((m) => m.setAttribute("hidden", ""));
+    }
+    if (this.stillMarks && img) {
+      const still = img.closest("[data-still]")!;
+      still.querySelectorAll(":scope > style, :scope > .marks").forEach(el => el.remove());
+      still.append(...this.stillMarks.map(el => document.importNode(el, true)));
+      this.stillMarks = null;
+    }
+    for (const layer of this.frame.querySelectorAll<HTMLElement>(".marks")) {
+      const chosen = this.place.at === "wire" ? this.place.step : null;
+      layer.dataset.chosen = String(chosen ?? "");
+      for (const pin of layer.querySelectorAll(".step-marker"))
+        pin.classList.toggle("filled", !!chosen && pin.getAttribute("href") === `#step-${chosen}`);
     }
   }
 

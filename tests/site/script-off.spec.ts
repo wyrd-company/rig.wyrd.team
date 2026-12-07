@@ -1,3 +1,5 @@
+import { markerSweep, markerViewports } from "./marker-boxes.ts";
+import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 // Script off: every Rig page carries its picture and its marks. A part's
 // page marks the part (or the carrier it is shown by); a wire's page marks
@@ -62,7 +64,7 @@ test("script off: a wire's page marks each step its record holds, by step, numbe
   const held = [1, 2, 3, 4, 5].filter((n) => record.parts[`events/${n}`]);
   const markers = page.locator('.marks[data-set="phone"] .step-marker');
   await expect(markers).toHaveCount(held.length);
-  expect(await markers.allTextContents()).toEqual(held.map(String));
+  expect(await markers.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(held.map(String));
   expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("data-mark")))).toEqual(held.map((n) => `events/${n}`));
   // Each is a link to its step, and the step the address names is marked.
   expect(await markers.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(held.map((n) => `#step-${n}`));
@@ -120,13 +122,20 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
+    await page.route("**/_astro/*.css", route => route.fulfill({ path: join(dist, new URL(route.request().url()).pathname), contentType: "text/css" }));
     await page.goto("/wires/events/");
     const pins = page.locator('.marks[data-set="phone"] .step-marker');
-    await expect(pins).toHaveText(["1", "2", "3", "4", "5"]);
+    expect(await pins.evaluateAll(els => els.map(el => el.firstChild?.textContent))).toEqual(["1", "2", "3", "4", "5"]);
     await expect(pins.first()).toHaveAttribute("data-direction", "left");
-    await expect(pins.first()).toHaveAttribute("style", /left:0\.000%;top:40\.000%/);
+    const picture = (await page.locator("figure picture img").boundingBox())!;
+    const edge = pins.first().locator("xpath=preceding-sibling::*[1]");
+    const start = await edge.evaluate(el => [parseFloat(getComputedStyle(el).left), parseFloat(getComputedStyle(el).top)]);
+    expect(start[0]).toBeCloseTo(0, 1);
+    expect(start[1]).toBeCloseTo(picture.height * 0.4, 0);
     await expect(pins.nth(1)).toHaveAttribute("href", "#step-2");
-    await expect(pins.nth(1)).toHaveAttribute("style", /left:30\.000%;top:60\.000%/);
+    const pin = (await pins.nth(1).boundingBox())!;
+    expect(pin.x + pin.width / 2).toBeCloseTo(picture.x + picture.width * 0.3, 0);
+    expect(pin.y + pin.height / 2).toBeCloseTo(picture.y + picture.height * 0.6, 0);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -176,3 +185,25 @@ test("script off: Own shows its three in-frame tags and keeps its two off-frame 
     ["Epic orchestration lantern", "/parts/lantern-epic-orchestration/"],
   ]);
 });
+
+test("script off: the legs, cabins and mast keep five tags and disclose the other two parts", async ({ page }) => {
+  for (const [address, names] of Object.entries(phoneOverflow)) {
+    await rigPage(page, address);
+    const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
+    await expect(tags).toHaveCount(5);
+    if (address === "/levels/legs-and-keel/") expect(await tags.allTextContents()).toEqual(["Leg 01", "Leg 02", "Leg 03", "Leg 04", "Leg 05"]);
+    const disclosure = page.locator("[data-phone-callouts]");
+    await disclosure.getByText("2 more here", { exact: true }).filter({ visible: true }).click();
+    expect(await disclosure.getByRole("link").allTextContents()).toEqual(names);
+    const parts = await page.locator(".callout-list a").evaluateAll(els => els.map(a => a.getAttribute("href")));
+    const links = await tags.or(disclosure.getByRole("link")).evaluateAll(els => els.map(a => a.getAttribute("href")));
+    expect(links.sort(), address).toEqual(parts.sort());
+  }
+});
+
+for (const size of markerViewports) {
+  test(`marker sweep without script at ${size.width} × ${size.height}`, async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await markerSweep(page, request, size, false);
+  });
+}
