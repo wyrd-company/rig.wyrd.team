@@ -204,6 +204,29 @@ test("script off: the legs, cabins and mast keep five tags and disclose the othe
 
 test("script off: every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);
 
+test("landing tags fit inside the phone still and keep clear of one another", async ({ page }) => {
+  for (const width of [320, 390, 700]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const slug of ["frame", "prove", "review", "merge"]) {
+      const picture = await (await rigPage(page, `/landings/${slug}/`)).boundingBox();
+      const boxes = await page.locator("figure .phone-still-tags a:visible").evaluateAll(links =>
+        links.map(link => ({ name: link.textContent, ...link.getBoundingClientRect().toJSON() })));
+      expect(boxes.length, slug).toBeGreaterThan(0);
+      for (const [i, tag] of boxes.entries()) {
+        const where = `${slug} at ${width}px: ${tag.name}`;
+        expect(tag.left, where).toBeGreaterThanOrEqual(picture!.x);
+        expect(tag.top, where).toBeGreaterThanOrEqual(picture!.y);
+        expect(tag.right, where).toBeLessThanOrEqual(picture!.x + picture!.width);
+        expect(tag.bottom, where).toBeLessThanOrEqual(picture!.y + picture!.height);
+        for (const other of boxes.slice(0, i)) {
+          const gap = Math.max(tag.left - other.right, other.left - tag.right, tag.top - other.bottom, other.top - tag.bottom);
+          expect(gap, `${where} beside ${other.name}`).toBeGreaterThanOrEqual(2);
+        }
+      }
+    }
+  }
+});
+
 for (const size of markerViewports) {
   test(`marker sweep without script at ${size.width} × ${size.height}`, async ({ page, request }) => {
     test.setTimeout(300_000);

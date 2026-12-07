@@ -22,10 +22,10 @@ export const siteData = (rig: Rig) => rigData(rig, framesData(rig));
 const landingTagSpots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
   frame: { "operators-and-agents": [46, 38], "lantern-designing": [100, 61], "kaizen-locker": [0, 66] },
   prove: {
-    "operators-and-agents": [52, 33], "lantern-executing": [0, 41.5], "lantern-boat": [32, 58.5],
-    "lantern-public-assets": [76, 64], "lantern-reporting": [100, 38.5],
+    "operators-and-agents": [52, 30], "lantern-executing": [0, 41.5], "lantern-boat": [32, 58.5],
+    "lantern-public-assets": [76, 64], "lantern-reporting": [100, 35.75],
   },
-  review: { "operators-and-agents": [45, 36.5], "lantern-review": [0, 62], "lantern-standards": [20, 68], "plumb-line": [100, 40] },
+  review: { "operators-and-agents": [45, 34.5], "lantern-review": [0, 62], "lantern-standards": [20, 68], "plumb-line": [100, 40.5] },
   merge: { "operators-and-agents": [33, 37], "instruction-pennants": [25, 59], "skills-repository": [74, 24] },
 };
 
