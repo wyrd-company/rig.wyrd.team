@@ -275,12 +275,17 @@ wyrwood-agent:
   name: Wyrwood agent
   sentence: A host agent on Docker hosts supplying each bound cabin its Vault and SSH agent sockets. Configured in docs/external.md.
   what_it_is: Host agent providing policy-scoped Vault and Transit-backed SSH sockets to bound containers.
-  carried_by: Docker hosts; configured outside the infrastructure code.
+  carried_by: Every host leg carries a Wyrwood agent.
   wired_to: Wyrwood controller, OpenBao vault, Menagerie bindings and each cabin's Wyrwood roots.
   source_repo:
     - Homelab · 819ab74
   source: docs/foundation/homelab.md (intro); docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#how-a-workspace-gets-credentials
-  on_unknown: The notes put a Wyrwood agent on Docker hosts and name none of them.
+  'on': leg-04-menagerie
+  also_on:
+    - leg-01-infra
+    - leg-02-worker
+    - leg-03-postgres
+    - leg-05-workstation
 menagerie-pod:
   level: '01'
   kind: pod

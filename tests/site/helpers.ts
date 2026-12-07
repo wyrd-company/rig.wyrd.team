@@ -1,5 +1,8 @@
 // Shared steps for the site's suite.
 import { expect, type Page } from "@playwright/test";
+import { resolve } from "node:path";
+
+export const siteDist = resolve(process.env.RIG_DIST || "node_modules/.rigsite/dist");
 
 export type Status = { settled: boolean; failed: boolean; shot: string | null; wanted: string };
 
@@ -50,3 +53,10 @@ export const setOf = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 70
 
 /** The failed state's message, from the copy. */
 export const FAILED = "The picture for this view did not load; the words are complete. Open it directly:";
+
+/** The two authored callouts behind More at each of the seven-callout stops. */
+export const phoneOverflow = {
+  "/levels/legs-and-keel/": ["OpenBao vault", "Xolotl"],
+  "/levels/cabins/": ["The crates", "Identity keys"],
+  "/levels/rigging/": ["Instruction pennants", "Kaizen locker"],
+};

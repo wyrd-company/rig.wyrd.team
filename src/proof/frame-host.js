@@ -23,6 +23,8 @@ export function mount(root, signal) {
           ? "desk"
           : "live";
     if (kind === mode) return;
+    // Let the live meter publish its resize warning and readings before replacing its canvas.
+    if (mode === "live" && !lost && root.dataset.benchmark === "running") return;
     const id = ++version;
     if (mode) {
       state = root.frameState?.() ?? {
@@ -37,6 +39,7 @@ export function mount(root, signal) {
     root.innerHTML = template;
     root.className = "";
     root.removeAttribute("data-ready");
+    delete root.dataset.benchmark;
     root.dataset.stage = kind;
     root.frameState = null;
     if (kind === "live") {

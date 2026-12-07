@@ -4,6 +4,7 @@
 // everything a visitor needs to go on from it is inside it, its neighbour
 // links included. Every address in it comes from the routes the Rig was
 // loaded at: the site's at the root, the navigation spike's under /spike.
+import { phoneCallouts } from "../scene/views/phone-callouts.ts";
 import type { Rig } from "./content.ts";
 import { passages } from "./content.ts";
 import { stepId, LEVELS, LANDINGS } from "./routes.ts";
@@ -34,6 +35,13 @@ const sourceLink = (row: string) => {
 };
 
 const place = type === "level" || type === "landing" || type === "ground" ? places[slug] : null;
+const primary = place && rig.routes.base === "" ? phoneCallouts[slug] : undefined;
+const moreParts = primary && place ? [...new Set([
+  ...place.callouts.map(c => c.part),
+  // The bench disclosure also serves as the inventory of tools on its racks.
+  ...(slug === "workbench" ? rig.partList.filter(p => p.data.level === place.number).map(p => p.id) : []),
+])].filter(part => !primary.includes(part)) : [];
+const moreId = `${scope}-more-parts`;
 const partSlug = type === "part" ? slug : type === "landing" ? place!.part! : null;
 const part = partSlug ? parts[partSlug] : null;
 const wire = type === "wire" ? wires[slug] : null;
@@ -124,15 +132,36 @@ const levelGroups = type === "manifest"
   )}
   {place && place.callouts.length > 0 && (
     <section aria-labelledby={`${scope}-callouts`}>
-      <h2 id={`${scope}-callouts`} class="label">On this level</h2>
+      <h2 id={`${scope}-callouts`} class="label">{type === "landing" ? "At this landing" : "On this level"}</h2>
       <ul class="callout-list" data-callout-list>
         {place.callouts.map((c) => (
-          <li>
+          <li data-phone-extra={primary && !primary.includes(c.part) ? "" : undefined}>
             <a id={`${scope}-c-${c.part}`} href={rig.partAddress(c.part)} data-part={c.part}>{c.label ?? parts[c.part].name}</a>
             <span class="caption">{c.line}</span>
           </li>
         ))}
       </ul>
+      {primary && moreParts.length > 0 && (
+        <div class="phone-more" data-phone-callouts={primary.join(" ")}>
+          <details>
+            <summary>{moreParts.length} more here</summary>
+            <ul>
+              {moreParts.map(part => {
+                const callout = place.callouts.find(c => c.part === part);
+                return <li><a id={`${scope}-more-${part}`} href={rig.partAddress(part)}>{callout?.label ?? parts[part].name}</a>{callout && <span class="caption">{callout.line}</span>}</li>;
+              })}
+            </ul>
+          </details>
+          <button class="more-button" type="button" id={`${moreId}-button`} aria-haspopup="dialog" aria-expanded="false" aria-controls={moreId} hidden>{moreParts.length} more here</button>
+          <dialog id={moreId} aria-labelledby={`${moreId}-heading`}>
+            <header>
+              <h2 id={`${moreId}-heading`}>Parts in view</h2>
+              <button type="button">Close</button>
+            </header>
+            <p role="status"></p>
+          </dialog>
+        </div>
+      )}
     </section>
   )}
   {part && partSlug && (

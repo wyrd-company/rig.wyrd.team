@@ -207,7 +207,15 @@ void main() {
   vec2 delta=(q.xy/q.w-p.xy/p.w)*viewport*.5;
   segmentLength=max(.0001,length(delta));
   vec2 tangent=delta/segmentLength;
+  float focus=max(weights[0],max(weights[int(part.x)],max(weights[int(part.y)],mod(part.z,2.)*weights[9])));
+  focus=max(focus,texelFetch(selectedBodies,ivec2(int(part.z)/2,0),0).r);
+  #ifdef HAIRLINE_CONTEXT
+  halfWidth=mix(.375,.75,focus)*density;
+  float strength=mix(.32,.78,blueprint);
+  #else
   halfWidth=.75*density;
+  float strength=mix(.24,.78,blueprint);
+  #endif
   float extent=halfWidth+.5;
   float along=mix(-extent,segmentLength+extent,position.x);
   // A tangent surface approaches the camera faster than a depth bias can
@@ -219,9 +227,7 @@ void main() {
   // Half of a centred stroke lies on the approaching face at a crease.
   gl_Position.z-=.00006 + .000008*gl_Position.w;
   coord=vec2(along,position.y*extent)*gl_Position.w;
-  float focus=max(weights[0],max(weights[int(part.x)],max(weights[int(part.y)],mod(part.z,2.)*weights[9])));
-  focus=max(focus,texelFetch(selectedBodies,ivec2(int(part.z)/2,0),0).r);
-  opacity=mix(mix(.24,.78,blueprint),1.,focus)*(1.-smoothstep(260.,900.,-a.z));
+  opacity=mix(strength,1.,focus)*(1.-smoothstep(260.,900.,-a.z));
 }`;
 export const strokeFragment = `
 precision highp float;

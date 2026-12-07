@@ -1,0 +1,42 @@
+---
+import { readSceneParts } from "../../../scene/parts.node.js";
+import { STOPS } from "../../../rig/shots.ts";
+import "../../../proof/proof.css";
+const parts = readSceneParts("src/content/rig/parts.yml");
+const choices = [...STOPS, "part-xolotl", "wire-events", "cabin-step-5", "manifest"];
+const names = ["Ground", "Legs and keel", "Cabins", "Workbench", "Rigging", ...STOPS.slice(5), "Xolotl", "Events", "Opened cabin", "Manifest"];
+---
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>The assembled Rig</title></head>
+<body>
+<main data-checkpoint data-revision={process.env.RIG_BUILD ?? "development"}>
+  <canvas tabindex="0" aria-label="The assembled Rig. Use Page Down or Page Up to climb, or the arrow keys to look around."></canvas>
+  <nav aria-label="Scene controls">
+    <button data-prev aria-label="Previous stop">↑</button>
+    <label>View <select>{choices.map((key, i) => <option value={key}>{names[i]}</option>)}</select></label>
+    <button data-next aria-label="Next stop">↓</button>
+  </nav>
+  <pre tabindex="0" aria-label="Benchmark readings" hidden></pre>
+  <script type="application/json" data-parts set:html={JSON.stringify(parts).replaceAll("<", "\\u003c")} />
+</main>
+<script>
+  import { inspectScene } from "../../../scene/checkpoint.js";
+  const root = document.querySelector("[data-checkpoint]")!;
+  inspectScene(root, JSON.parse(root.querySelector("[data-parts]")!.textContent!)).catch(error => {
+    const status = root.querySelector("pre")!;
+    status.hidden = false;
+    status.textContent = "The scene could not start. " + error.message;
+  });
+</script>
+<style>
+  main { position: fixed; inset: 0; background: #263747; color: #1c1a30; font: 500 1rem "Instrument Sans", sans-serif; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  nav, pre { position: absolute; bottom: 1rem; left: 1rem; max-width: calc(100% - 2rem); box-sizing: border-box; background: #f6ecd4; border: 1px solid #1c1a30; }
+  nav { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem; }
+  [hidden] { display: none; }
+  select, button { min-height: 44px; font: inherit; color: inherit; background: #f6ecd4; border: 1px solid #777; }
+  button { min-width: 44px; cursor: pointer; }
+  pre { overflow: auto; max-height: 40vh; padding: 0.75rem; font: 400 0.75rem/1.5 "Martian Mono", monospace; }
+</style>
+</body></html>

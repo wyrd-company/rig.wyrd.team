@@ -145,6 +145,10 @@ proposed-design:
     `drawPose`, so a frame cannot differ from what the live stage would
     show at that moment. Reduced motion changes how the eased values move,
     not what a pose can say.
+
+    The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The cabin opens to its selected stop. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
+
+    A body that moves takes its position from the pose and from nothing else. What it sets does not depend on a clock or on the pose drawn before, so a cold render of a pose and a return to that pose give the same picture and the same fixes. `parts-from-the-list` says how a body moves.
   the-stage: |
     ```ts
     type Fix = {
@@ -185,7 +189,8 @@ proposed-design:
       surface, facing the view the part stands in.
     - It is **off** when that point lies outside the box's clear area. Its
       `edge` is then the point on the clear area's border toward it, which
-      is where the tour puts a marker such as "GitHub →".
+      is where the tour puts an edge marker, which points toward the
+      part and may be named "GitHub light".
     - It is **covered** when the point is inside the clear area and
       something that is not the part, or a part standing on it, is drawn
       over it.
@@ -196,7 +201,7 @@ proposed-design:
     model. Every vertex carries the index of the part it belongs to. The
     index is drawn by replaying the same batched geometry into a target
     of its own, one sample to the pixel, with each fragment's part index
-    as its colour. It is a pass of its own, not a channel beside the
+    as its colour. Repeated bodies have separate picking slots that return the same part name, so a carrier can focus the copy attached to it. It is a pass of its own, not a channel beside the
     paint, because the contour line paints into the multisampled canvas,
     where an index would be averaged. Things with no geometry of their
     own that can be pointed at write into the same target: a horizon
@@ -256,57 +261,67 @@ proposed-design:
     line says the Rig is shown from pictures, and the live stage returns on
     the next page load.
   parts-from-the-list: |
-    The live scene imports the parts list's slugs, kinds and `on` relations
-    at build. For each part it finds a body and a place.
+    The live scene imports the parts list's slugs, kinds and `on` relations at build. For each part it finds a body and a place. The code is `src/scene/`. Its `README.md` is the reference for whoever adds a body, and this section is the design that reference follows.
 
     ```ts
     type Body = {
-      build(ctx: BuildContext): Mesh[];      // geometry in the part's own frame
-      shadow?(ctx: BuildContext): Mesh[];    // a low-detail stand-in for the shadow pass
-      anchor: Vector3;                       // where its callout points
-      fittings: Record<string, Vector3>;     // where a cable or another part attaches
+      build(ctx: BuildContext): Object3D[] | void;    // geometry, meshes or groups, in the part's own frame
+      shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass
+      anchor: Vector3 | string;                       // where its callout points
+      fittings: Record<string, Vector3 | string | FittingRef>;     // where a cable or another part attaches
+      spans?: Record<string, [from: FittingRef, to: FittingRef]>;  // a segment drawn between two fittings
+    };
+    type FittingRef = { at: string; fitting: string };  // a part, and one of its body's fittings
+    type BuildContext = {
+      part: Part;
+      frame: Object3D;                                // the body's own frame
+      siblings: Part[];
+      paint: Record<string, string>;                  // the paint tokens
+      markPlate: MarkPlate;                           // the engraving helper
+      joint(name: string, node: Object3D, offset?: Vector3): void;
+      onPose(apply: (pose: Pose) => void): void;
     };
 
     defineBody("xolotl", xolotlBody);            // a part's own body
     defineDefault("pod", podHousing);            // a kind's default body
     definePlacement("pod", alongThigh);          // where a kind sits on what carries it
+    placePart("nats-trunk", atTheKeel);          // where one part sits
     ```
 
-    A placement rule receives the part, the part it is `on`, and the part's
-    position among its siblings in the list: legs around the hull by their
-    count, pods along a leg's thigh, cabins in the rack's slots, modules on
-    their group's machine, tools along a rack's two rails, lanterns down
-    their lines, landings up the mast. A part without a body of its own is
-    drawn with its kind's default, which declares the fittings its kind
-    needs, so the Rig is whole and wired at every commit and is finished
-    progressively. A body sees only `BuildContext`: the paint tokens, the
-    engraving helpers, and its own frame.
+    A body's origin is the point its placement puts on its carrier, with +Y up and distances in metres. A leg's origin is its hip.
 
-    A part the parts list puts on several carriers, by `also_on`, is one
-    part drawn once on each: the Arcane agent on each worker leg, a foot
-    on each leg. Every instance carries the part's one index, so any of
-    them selects the part's one address. `where()` answers for the
-    instance on `on`, and where that one is not seen, for the first of
-    the others that is; a frame's record does the same. A part with
-    `on_unknown` has no carrier to be placed on, and the scene places it
-    by name.
+    A placement rule receives the part, the instance of the part it is `on`, and the part's position among its siblings, which are the parts of its kind on that carrier in the list's order: legs around the hull by their count, pods along a leg's thigh, cabins in the rack's slots, modules on their group's machine, tools along a rack's two rails, lanterns down their lines, landings up the mast. A part's frame starts attached to its carrier's frame, and a rule may move it onto one of the carrier's joints, as a pod goes onto a leg's thigh. The rules that come with the scene seat most kinds in rows at their carrier's `mount` fitting, a pod at `thigh` and a tool at `rail`; legs and lights are placed in the world, and landings, lanterns and pennants by offsets in their carrier's frame. A carrier that is present and lacks the fitting a rule needs is an error naming the child, the carrier and the fitting.
+
+    A part without a body of its own is drawn with its kind's default, which declares the fittings its kind needs, so the Rig is whole and wired at every commit and is finished progressively. The fittings each kind must declare are named in one place in the code, `src/scene/defaults.js`, and the README says what each means. A body sees only `BuildContext`: the paint tokens, the engraving helper, its part and that part's siblings, and its own frame.
+
+    **A body that moves.** A leg walks and a cabin opens, so a body may return groups, and may have nodes that move apart from its frame. It registers such a node as a joint, by name, and from then on the scene's passes follow it: the paint, the shadow, the contour line, the part index and the cables. An anchor or a fitting given as a point is fixed in the body's frame and stays there whatever joints exist. One given as a name is the origin of the joint of that name, or a point offset from it when the joint is registered with an offset, and it moves as the joint moves. A fitting may also be a reference to another part's fitting, which is how a cabin names the fittings on the things it carries. A body moves its joints in a callback that is handed the pose, under the rule `the-pose` gives: from the pose alone. The first version of this design returned meshes fixed in the body's frame and gave a body no way to move; the first slice built showed that the leg, its pods, their cables and the picking could not follow one another without this, and the design lead accepted the change.
+
+    **A segment between parts.** Some geometry belongs to one part and reaches another: the line from a horizon light to the fitting it reaches. A body declares such a segment as a span, by the two fittings it joins, builds a mesh of unit length for it and registers that mesh as a joint under the span's name. The stage sets the segment's ends after every rigid body has taken its pose. A bent line is several named spans. A span is not drawn until both of its ends exist, the targets of any references included, and the rest of the body and its other spans are drawn meanwhile. The content check names each span left out and what it waits for, and with `--strict` a span left out fails the check.
+
+    **Who defines a kind.** A kind's default body and its placement rule are each defined once for the whole scene. Each level's folder owns the kinds that stand on that level alone: legs and keel owns `leg` and `pod`; the horizon owns `light`; cabins owns `group`, `module`, `crate` and `key`; the workbench owns `rack`, `tool`, `hoist` and `extension`; the rigging owns `landing`, `lantern` and `pennant`. `structure` and `landmark` stand on more than one level, so no level defines either by kind: a level gives its own structures and landmarks their bodies and their places by slug, and the defaults that come with the scene serve the rest. The code enforces both halves, so that levels built side by side cannot collide when they are joined.
+
+    **While the Rig is partly built.** A part whose carrier is not yet registered has nowhere to be placed. An installer may give it a surveyed position that holds until its carrier is present and gives way to the carrier's rule after. A part that has an established standing position on a carrier is placed by slug from that position, which is converted once into the carrier's frame, so the part follows the carrier from then on.
+
+    A part the parts list puts on several carriers, by `also_on`, is one part drawn once on each: the Arcane agent on each worker leg, a foot on each leg. Every instance carries the part's one index, so any of them selects the part's one address. `where()` answers for the instance on `on`, and where that one is not seen, for the first of the others that is; a frame's record does the same. Something that stands on a part drawn more than once stands on that part's first instance, the one on its `on`, unless the list names other carriers for it too. A part with `on_unknown` has no carrier to be placed on, and the scene places it by name.
+
+    **How the scene finds what is defined.** Each level, the wires and the views have a folder under `src/scene/`, and every file in them named `*.scene.js` is an installer the scene discovers. There is no shared index to edit. The browser and the content check discover the same files, so the check's registry is the one the renderer draws.
   wires: |
     A wire is one or more cables, each a physical run the scene draws,
     and a list of steps, each standing at a fitting on one of them.
 
     ```ts
     type Waypoint =
-      | { at: string; fitting: string }      // a part, and one of its body's fittings
+      | { at: string; fitting: string; offset?: [number, number, number] }   // a part, and one of its body's fittings
       | { ground: string }                   // a named point on the ground: the visitor
       | { through: Vector3 }                 // a bend, belonging to no part
-      | { open: string };                    // a cable end that plugs into nothing
+      | { open: string; fitting?: string };  // a cable end that plugs into nothing
 
     defineRoute("telemetry", {
       cables: [
         [ { at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" } ],
         [ { at: "cabin", fitting: "collector" }, { open: "loose-end" } ],
       ],
-      steps: [ [0, 0], [0, 1], [1, 1] ],     // step n stands at waypoint [cable, index]
+      steps: [ [1, 1], [1, 2], [2, 2] ],     // step n stands at waypoint [cable, index], each counted from one
       cabin: 3,                              // the step that stands at the cabin
     });
     ```
@@ -325,6 +340,12 @@ proposed-design:
     the step's `at`; every fitting exists on its part's body; and a wire
     has a `gap` exactly when one of its cables ends open.
 
+    Clearance is measured in world space. A cable follows its centreline with a 0.02 metre margin from other bodies, including sheets. A spanning mesh keeps that margin around its rendered cross-section. A segment touching its fitting can leave one casting’s margin neighbourhood once, continuously from the socket. Every other casting keeps the margin everywhere.
+
+    Steps, cables and waypoints are all counted from one, as the words count a wire's steps. A waypoint at a fitting may carry an offset in that fitting's own axes, so a bend beside a fitting moves with it; a `through` point is a place in the world and does not move. An open end is a named point, or a part with a fitting where the loose end has a body of its own. `where("events/2")` answers for a step while its wire is the focus, since a route is lit only then.
+
+    A wire is drawn whole or not at all. Until every part, fitting and named end on its route is registered, the stage leaves the wire out and draws the others, and the content check lists what it waits for; with `--strict` a wire left out fails the check.
+
     `cabin` names the step that stands at the cabin, for each of the six,
     since each touches the cabin at one fitting its body declares: ingress
     at the Caddy door, step 5; credentials at the Wyrwood roots, step 4;
@@ -335,6 +356,8 @@ proposed-design:
     wire's steps can stand on something the cabin carries: credentials
     has the roots and then the identity keys, and events the dish and
     then Dagu.
+
+    The six are kept in one table in the code, `cabinPorts` in `src/scene/routes.js`: for each wire its cabin step, the name of its fitting on the cabin, and the waypoint on the part that physically holds that fitting. The cabin's fittings are named `caddy-door`, `roots`, `roof-dish`, `harness-out`, `loose-end` and `lantern-in`. The cabin's body declares them as references to those parts' fittings, so each is wherever its part is as the cabin opens, and a step's marker reads as the part that holds it. The wires' routes take their cabin waypoint and step from the same table. Telemetry's cable leaves the cabin at its `collector` and ends at the loose end.
 
     The visitor, where the ingress wire starts, is the first waypoint of
     that route: a point on the ground the scene registers by name. The
@@ -354,6 +377,8 @@ proposed-design:
     or the blueprint, and the contour line reads it for its strength.
     Easing the weights over `focus-change` in `DESIGN.md` gives the
     cross-fade.
+  unfocused-line: >-
+    The assembled scene draws an unfocused contour or eligible crease 0.75 CSS pixels wide and a focused one 1.5 CSS pixels wide, scaled to the drawing buffer. In dusk and night views, each visible unfocused face takes 92% of the colour already behind it and 8% of `focus.line-drawing`. Paint the focused bodies first, mark the visible unfocused surfaces in stencil while writing their depth, then tint the marked samples once. Crossing rings and slings share that single tint, even where they pass over a painted rack. Where the canvas has no stencil attachment, use the existing opaque line-drawing fill and retain the hairline contours. Unfocused ink blends at 32% strength over the result. Wire views keep the navy blueprint fill, dim windows and 78% blueprint line strength with the same hairline width. Focused ink retains its full strength, and both widths keep the contour's existing distance fade.
   the-look: >-
     The look is the proof's, moved into one module that owns it: three flat
     tones from the angle to the sun, one cast shadow, haze, unlit lights,
@@ -415,10 +440,10 @@ proposed-design:
     | Transferred before the frame paints | 150 kB | 133 kB in the proof | Held |
     | Transferred before the scene is interactive | 1 MB, of which script 450 kB | 312 kB and 184 kB, with four parts finished | Held; grows with each body |
     | Source triangles, whole Rig | 350,000 | About 133,000 drawn at arrival; the cabin is 60,552. The benchmark's copies took the paint pass to 424,554 and to 570,422 on the Radeon 610M | Working limit: the readings give no reason to cut it. Verified when finished bodies are read |
-    | Submitted for one frame | 1,000,000 triangles without the part index, 1,450,000 with it, and 250 draw calls | 334,266 and 137 at arrival | A planning figure, not what decides. The benchmark does not yet report the peak for each kind of frame |
+    | Submitted for one frame | 1,000,000 triangles without the part index, 1,450,000 with it, and 250 draw calls | 334,266 and 137 at arrival | A planning figure, not what decides. The benchmark reads the peak separately for frames that draw the part index and frames that do not |
     | Frame time in each phase of the fixed run, as the benchmark prints it, with the buffer at its cap, on the Radeon 610M at sixty frames a second | 20 ms mean and 33.4 ms at the 95th percentile. Frames that draw the part index are read apart and held to the same two | On the benchmark's copies at 6 megapixels, with the index, at four times the proof's triangles: means of 16.8 to 19.4 ms and a 95th percentile of 33.3 ms or less | Working limit. Verified on the finished scene |
     | Drawing buffer | 6 megapixels, and a device pixel ratio of 2 | Uncapped in the proof; the benchmark caps it by a switch | Working limit |
-    | A desk frame | 120 kB | 73 kB in the proof | Held |
+    | A desk frame | 120 kB | 73 kB in the proof | Held. Frames encode at Q76. A frame over its byte limit steps down one quality point at a time to a floor of Q74. |
 
     The four limits on drawing are working limits: numbers to build to,
     which a reading of the finished scene verifies. They were candidates
@@ -511,6 +536,8 @@ proposed-design:
 
     When a frame cannot be held, the buffer's cap is lowered before any
     rule of the look is changed. The phone's budgets are in `frames`.
+  focus-and-copies: |-
+    A place that focuses a carrier lights only the copies on that carrier. Focusing a repeated part lights every copy. What a cabin carries is drawn once, in the opened cabin.
   the-first-milestone: |
     The first piece of the build is the scene made from the parts list,
     and both frame sets rendered from it. It finishes no part. It is done
@@ -520,8 +547,8 @@ proposed-design:
     1. Every one of the 173 parts is registered from the parts list and
        drawn with its own body or its kind's default, placed by rule on
        what carries it, each of its instances where it has several. The
-       one part with no known carrier is placed by name. The content
-       check finds the scene's registry and the parts list the same.
+       content check finds the scene's registry and the parts list the
+       same.
     2. All six wires are defined as cables and steps, every step at a
        fitting, the telemetry wire's loose end drawn loose, and each
        wire's step at the cabin named.
@@ -531,9 +558,7 @@ proposed-design:
     4. The strict build, with no allowance for what does not resolve,
        gives a frame and its marks to all 218 destinations, the 185
        addresses and 33 steps, in each set.
-    5. Every callout of every place is seen in that place's own shot, in
-       each set. Where one is not, the camera moves or the place names
-       another part; either is recorded.
+    5. Every callout of a place is seen in that place's own shot, in each set. On the desk a place shows all of its callouts where the Rig runs; with script off the desk's page is a Read surface whose words list them, as `content-and-pages` says. On a phone it shows five at most as tags, as `DESIGN.md` asks, and a place may declare which: the bench shows its five racks, and Own the three of its five that its frame holds. A callout a phone place does not show as a tag is listed behind the control that says how many more parts the view holds, with its caption and its link, and it is still seen in the place's phone shot. The one exception is a callout recorded as outside the phone frame, which today is Own's task ownership and epic orchestration lanterns: that record is kept apart from the choice of tags, and such a callout's part has a picture of its own in that set by the fourth condition. Where any other callout is not seen, the camera moves or the place names another part; either is recorded.
     6. Every destination shown by a carrier and not by its own part is
        on a list that is committed, with the carrier that stands in. The
        check fails on a stand-in that is not on the list, so the list

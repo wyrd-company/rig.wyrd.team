@@ -20,22 +20,27 @@ legs-and-keel:
   callouts:
     - part: leg-01-infra
       label: Leg 01 · Core services
+      label_short: Leg 01
       line: Swarm, Caddy gate, Pocket ID, Wyrwood controller, Actions runner
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-02-worker
       label: Leg 02 · Shared services
+      label_short: Leg 02
       line: 7 service pods, Arcane agent and Docker socket proxy
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-03-postgres
       label: Leg 03 · Data
+      label_short: Leg 03
       line: Hosts PostgreSQL by role
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-04-menagerie
       label: Leg 04 · Workspace provisioning
+      label_short: Leg 04
       line: Hosts Menagerie crane, Arcane agent and Docker socket proxy
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-05-workstation
       label: Leg 05 · Workstation
+      label_short: Leg 05
       line: Own role for Wyrwood, Menagerie pod, Docker agent
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: openbao-vault
@@ -86,18 +91,23 @@ workbench:
   source: docs/foundation/tools.md (intro); docs/foundation/tools.md#how-tools-are-installed
   callouts:
     - part: rack-plan-build-release
+      label_short: Planning
       line: 13 tools from Beholder and gh to Boat
       source: docs/foundation/tools.md#planning-build-and-release
     - part: rack-agents-search-comms
+      label_short: Agent tools
       line: 9 tools for Discord, search, browsing and memory
       source: docs/foundation/tools.md#agent-tools-search-and-communication
     - part: rack-evidence-publishing
+      label_short: Evidence
       line: 8 tools for captures, images, R2 and Postplan
       source: docs/foundation/tools.md#evidence-and-publishing
     - part: rack-shell-data-infra
+      label_short: Shell
       line: 10 tools including bao, rg, jq, usql, zellij
       source: docs/foundation/tools.md#shell-data-and-infrastructure
     - part: rack-workspace-commands
+      label_short: Commands
       line: The git and gh shims, ledger and skills sync
       source: docs/foundation/tools.md#workspace-commands
     - part: boat
@@ -148,7 +158,16 @@ frame:
   leaves_behind: Reviewed Refinery YAML design documents
   source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
   part: landing-frame
-  callouts: []
+  callouts:
+    - part: operators-and-agents
+      line: Operator confirms the problem and what must hold
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-designing
+      line: End-to-end scenarios and reviewed Refinery YAML design documents
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: kaizen-locker
+      line: Holds work observations until Kaizen vets durable lessons
+      source: docs/foundation/skills.md#where-guidance-belongs
 own:
   kind: landing
   rig_name: Own
@@ -159,7 +178,22 @@ own:
   leaves_behind: An issue, a task and a pull request
   source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
   part: landing-own
-  callouts: []
+  callouts:
+    - part: operators-and-agents
+      line: Executor claims a kanban-md task and keeps its log
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-task-authoring
+      line: Separates GitHub issues, kanban-md tasks and pull requests
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-task-ownership
+      line: Covers kanban-md task claims, logs and executor handoffs
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/tools.md#planning-build-and-release
+    - part: lantern-epic-planning
+      line: Dedicated epic boards, coordination patterns and release plans
+      source: docs/foundation/development.md#how-multi-task-work-is-coordinated
+    - part: lantern-epic-orchestration
+      line: Short passes read boards, task logs and pull requests
+      source: docs/foundation/development.md#how-multi-task-work-is-coordinated
 prove:
   kind: landing
   rig_name: Prove
@@ -170,7 +204,22 @@ prove:
   leaves_behind: Small commits and evidence at a commit
   source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
   part: landing-prove
-  callouts: []
+  callouts:
+    - part: operators-and-agents
+      line: Executor builds in small commits and proves the result
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-executing
+      line: Checkable units, small commits, commit-tied evidence and guard checks
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-boat
+      line: Fresh-machine checks and test previews in disposable Boat sandboxes
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/tools.md#planning-build-and-release
+    - part: lantern-public-assets
+      line: Checked URLs for screenshots and recordings in reports
+      source: docs/foundation/development.md#sharing-evidence-and-reaching-operators
+    - part: lantern-reporting
+      line: Reports lead with the result and link their sources
+      source: docs/foundation/development.md#sharing-evidence-and-reaching-operators
 review:
   kind: landing
   rig_name: Review
@@ -181,7 +230,19 @@ review:
   leaves_behind: Review findings and a pull request verdict
   source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
   part: landing-review
-  callouts: []
+  callouts:
+    - part: operators-and-agents
+      line: Independent reviewer checks the change to risk-scaled depth
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-review
+      line: Risk-scaled independent review rounds, findings and pull request verdicts
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: lantern-standards
+      line: Shared standards for repositories, interfaces, stack and overlay precedence
+      source: docs/foundation/skills.md#where-guidance-belongs
+    - part: plumb-line
+      line: Shared standards both executor and reviewer measure against
+      source: docs/foundation/skills.md (intro)
 merge:
   kind: landing
   rig_name: Merge
@@ -192,4 +253,13 @@ merge:
   leaves_behind: An accepted commit merged under stated gates
   source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
   part: landing-merge
-  callouts: []
+  callouts:
+    - part: operators-and-agents
+      line: Merge authority integrates the approved commit under stated gates
+      source: docs/foundation/development.md#how-a-change-moves-from-goal-to-merge
+    - part: instruction-pennants
+      line: '4 context layers: core, harness, workspace and repository'
+      source: docs/foundation/development.md#instructions-skills-and-records
+    - part: skills-repository
+      line: Shared handbook of procedures; base for workspace overlays
+      source: docs/foundation/skills.md (intro); docs/foundation/skills.md#how-skills-reach-agents

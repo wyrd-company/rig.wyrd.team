@@ -7,9 +7,9 @@ import { test, expect } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { siteDist as dist } from "./helpers.ts";
 
 const root = process.cwd();
-const dist = join(root, "node_modules/.rigsite/dist");
 
 test("the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike", () => {
   const out = join(root, "tests/results/dist.json");
@@ -30,6 +30,10 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
   writeFileSync(join(copy, "spike/index.html"), "<!doctype html><title>spike</title>");
   const page = join(copy, "parts/nats/index.html");
   writeFileSync(page, readFileSync(page, "utf8").replace('href="/levels/legs-and-keel/"', 'href="/levels/legs-and-keel/#no-such-id"'));
+  // A build from a checkout with changes, whatever the checkout this suite
+  // runs in: the build's identity is marked as it would be.
+  const home = join(copy, "index.html");
+  writeFileSync(home, readFileSync(home, "utf8").replace(/(<meta name="rig-build" content=")([^"-]+)(-dirty)?"/, '$1$2-dirty"'));
   const run = spawnSync("node", [join(root, "scripts/check-dist.mjs"), copy, "--deploy"], { encoding: "utf8" });
   expect(run.status).toBe(1);
   expect(run.stderr).toContain("dist holds 1 files under /spike/, the spike's: spike/index.html");
@@ -38,11 +42,13 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
   rmSync(copy, { recursive: true, force: true });
 });
 
-test("asked to build the spike's routes, the build fails its check of dist", () => {
+test("requested proof and spike routes build before the deployment check rejects them", () => {
   test.setTimeout(120_000);
   const out = join(root, "node_modules/.rigsite/dist-with-spike");
-  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--allow-unresolved", "--with", "spike", "--out", out], { encoding: "utf8" });
+  const run = spawnSync("node", [join(root, "scripts/build.mjs"), "--with", "proof,spike", "--out", out], { encoding: "utf8" });
   expect(run.status).toBe(1);
   expect(run.stderr).toMatch(/dist holds \d+ files under \/spike\/, the spike's/);
+  expect(run.stderr).toMatch(/dist holds \d+ files under \/proof\/, the proof's/);
+  expect(readFileSync(join(out, "proof/index.html"), "utf8")).toContain("xolotl-plate");
   rmSync(out, { recursive: true, force: true });
 });

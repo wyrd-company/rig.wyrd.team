@@ -72,7 +72,8 @@ docker-socket-proxy:
   on: leg-02-worker
   also_on: [leg-04-menagerie]
 wyrwood-agent:
-  on_unknown: "The notes put a Wyrwood agent on Docker hosts and name none of them."
+  on: leg-04-menagerie
+  also_on: [leg-01-infra, leg-02-worker, leg-03-postgres, leg-05-workstation]
 menagerie-pod:
   on: leg-05-workstation
 docker-agent-project:

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { toolNames } from "./tools.js";
 import { markPlate } from "./engraving.js";
-import { V, C, M, Bm, box, cyl, beam, figure, plate } from "./rig.js";
+import { V, C, M, Bm, box, cyl, beam, figure, plate } from "./primitives.js";
 
 const mono = '700 80px "Martian Mono"';
 const group = (parent, x = 0, y = 0, z = 0) => {
@@ -705,43 +705,61 @@ export function finishRig(R, anchor) {
   })) {
     const g = R.parts[k],
       side = g.userData.side;
-    for (const m of g.children.filter(
-      (o) => o.isMesh && !o.material.isMeshBasicMaterial,
-    )) {
-      const geom = m.geometry;
-      if (geom.type === "BoxGeometry" || geom.type === "CylinderGeometry")
-        markPlate(
-          m,
-          m.material.color.getStyle(),
-          k === "otel" ? "vents" : "case",
-        );
-    }
-    const tag = group(g, side * 1.19, 0.56, 0);
-    tag.rotation.y = (side * Math.PI) / 2;
-    box(tag, 1.48, 0.49, 0.13, C.dark, 0, 0, 0);
-    badge(tag, name, 1.32, 0.32, 0, 0.015, 0.08);
-    for (let i = 0; i < 4; i++)
-      boss(
-        tag,
-        -0.64 + (i % 2) * 1.28,
-        -0.19 + Math.floor(i / 2) * 0.38,
-        0.08,
-        0.057,
-      );
-    for (let i = 0; i < 4; i++)
-      box(g, 0.12, 0.32, 0.09, C.brass, -0.49 + i * 0.32, 0.36, 1.04);
-    tube(
-      g,
-      [
-        [0, 0.34, 0],
-        [side * 0.8, 0.35, 0.8],
-        [side * 1.03, 0.05, 1.12],
-        [side * 0.58, -0.31, 1.13],
-      ],
-      0.08,
-      C.tealD,
-    );
+    finishPod(g, name, side, k === "otel");
   }
+  finishWorkerLeg(l);
+  buildSocketProxy(group(R.parts.arcaneWorker, 0.6, 1.9, 0));
+
+  const wb = R.parts.workbench;
+  for (const [i, name] of ["Homebrew", "npm", "uv", "Boat"].entries()) {
+    const g = group(wb, -12.8 + i * 5.6, 35.1, 7);
+    beam(g, V(0, 0, 0), V(0, 1.1, 0.62), 0.13, 0.13, C.oxide);
+    cyl(g, 0.3, 0.3, 0.65, 12, C.brass, 0, 1.1, 0.62).rotation.z = Math.PI / 2;
+    box(g, 0.06, 0.82, 0.06, C.dark, 0, 0.7, 0.94);
+    anchor(name, g, 0, 1.1, 0.61);
+  }
+}
+
+export function finishPod(g, name, side, vents = false) {
+  for (const m of g.children.filter(
+    (o) => o.isMesh && !o.material.isMeshBasicMaterial,
+  )) {
+    const geom = m.geometry;
+    if (geom.type === "BoxGeometry" || geom.type === "CylinderGeometry")
+      markPlate(
+        m,
+        m.material.color.getStyle(),
+        vents ? "vents" : "case",
+      );
+  }
+  const tag = group(g, side * 1.19, 0.56, 0);
+  tag.rotation.y = (side * Math.PI) / 2;
+  box(tag, 1.48, 0.49, 0.13, C.dark, 0, 0, 0);
+  badge(tag, name, 1.32, 0.32, 0, 0.015, 0.08);
+  for (let i = 0; i < 4; i++)
+    boss(
+      tag,
+      -0.64 + (i % 2) * 1.28,
+      -0.19 + Math.floor(i / 2) * 0.38,
+      0.08,
+      0.057,
+    );
+  for (let i = 0; i < 4; i++)
+    box(g, 0.12, 0.32, 0.09, C.brass, -0.49 + i * 0.32, 0.36, 1.04);
+  tube(
+    g,
+    [
+      [0, 0.34, 0],
+      [side * 0.8, 0.35, 0.8],
+      [side * 1.03, 0.05, 1.12],
+      [side * 0.58, -0.31, 1.13],
+    ],
+    0.08,
+    C.tealD,
+  );
+}
+
+export function finishWorkerLeg(l) {
   for (const joint of [l.thigh, l.shin, l.foot]) {
     for (const m of joint.children.filter((m) => m.isMesh && !m.material.map)) {
       const g = m.geometry,
@@ -778,18 +796,11 @@ export function finishRig(R, anchor) {
       boss(g, -5.4 + i * 1.3, -0.55, 0.13, 0.13);
       if (i % 2) box(g, 0.5, 0.15, 0.06, C.oxideD, -5 + i * 1.2, 0.49, 0.14);
     }
-    badge(g, "02   WORKER", 4.1, 0.69, 0, 0.06, 0.16, 0, C.mustard, C.dark);
+    badge(g, l.def.n + "   " + l.def.name, 4.1, 0.69, 0, 0.06, 0.16, 0, C.mustard, C.dark);
   }
-  const proxy = group(R.parts.arcaneWorker, 0.6, 1.9, 0);
+}
+
+export function buildSocketProxy(proxy) {
   box(proxy, 0.58, 0.43, 0.5, C.dark, 0, 0, 0);
   boss(proxy, 0, 0.03, 0.27, 0.13);
-
-  const wb = R.parts.workbench;
-  for (const [i, name] of ["Homebrew", "npm", "uv", "Boat"].entries()) {
-    const g = group(wb, -12.8 + i * 5.6, 35.1, 7);
-    beam(g, V(0, 0, 0), V(0, 1.1, 0.62), 0.13, 0.13, C.oxide);
-    cyl(g, 0.3, 0.3, 0.65, 12, C.brass, 0, 1.1, 0.62).rotation.z = Math.PI / 2;
-    box(g, 0.06, 0.82, 0.06, C.dark, 0, 0.7, 0.94);
-    anchor(name, g, 0, 1.1, 0.61);
-  }
 }

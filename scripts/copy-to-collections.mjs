@@ -69,6 +69,7 @@ const callouts = (map) =>
     const out = { part };
     if (!parts[part]) fail(`callout ${part} names no part`);
     else if (c.name !== parts[part].name) out.label = c.name;
+    if (c.name_short) out.label_short = c.name_short;
     out.line = c.line;
     out.source = c.source;
     return out;
@@ -82,9 +83,9 @@ for (const [slug, level] of Object.entries(copy.levels)) {
 }
 for (const [partSlug, landing] of Object.entries(copy.landings)) {
   const short = partSlug.replace(/^landing-/, "");
-  const { name, ...rest } = landing;
+  const { name, callouts: map, ...rest } = landing;
   if (!parts[partSlug]) fail(`landing ${partSlug} names no part`);
-  places[short] = { kind: "landing", rig_name: name, ...rest, part: partSlug, callouts: [] };
+  places[short] = { kind: "landing", rig_name: name, ...rest, part: partSlug, callouts: map ? callouts(map) : [] };
 }
 
 // --- wires -----------------------------------------------------------------

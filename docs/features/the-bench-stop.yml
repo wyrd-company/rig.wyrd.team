@@ -1,0 +1,107 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  set: string
+  seen: array
+  covered-by: array
+  told-apart-by: array
+  callouts: array
+background:
+  description: >-
+    The bench stop is the fourth of the climb's ten stops: level 03, the Workbench, a railed deck on top of the cabin scaffold. `docs/concepts/workbench.yml` says what stands on it. This document says what a visitor has to be able to see at that stop, on the desk and on a phone, so that its camera can be set and judged. It is a level view: the whole deck is the subject and the Rig round it is context. The close views of the five racks and of the four landmarks are views of their own and are not set here.
+  steps:
+    - given: the scene is assembled from the parts list and the climb has ten stops
+    - and: the bench stop focuses level 03 and everything that stands on the bench deck
+    - and: the stop is drawn for the desk frame set and for the phone frame set
+rules:
+  - rule: The whole deck is seen, and nothing stands in front of a rack
+    description: >-
+      At the first assembled checkpoint the crane's tower, the tree's canopy and the lantern lines stood between the camera and the racks, in the unfocused tone but opaque, and Beholder stood over the end of the planning rack. A level view shows the level. The camera is chosen from the side of the deck where the fewest things stand in front of it. A thin line of the unfocused Rig may cross the deck where no side is clear of them; a solid body may not.
+    scenarios:
+      the-deck-is-whole:
+        description: The deck and its rail are seen corner to corner.
+        steps:
+          - given: the bench stop in either set
+          - when: the picture is drawn
+          - then: the whole bench deck and its rail are inside the frame
+          - and: the mast's foot is seen rising from the deck
+          - and: the top of the cabin scaffold is seen below the deck, so the bench reads as the level above the cabins
+      all-five-racks-are-seen:
+        description: Every rack can be found and none hides another.
+        steps:
+          - given: the bench stop in either set
+          - when: the picture is drawn
+          - then: each of the five racks is seen with its coloured top rail and both of its shelves
+          - and: no rack is covered by another rack over more than a third of its length
+      no-solid-body-stands-in-front-of-a-rack:
+        description: The crane, the tree and the hook block stay out of the way.
+        steps:
+          - given: the bench stop in either set
+          - when: the picture is drawn
+          - then: no tower, canopy, boom, hook block or yard of the unfocused Rig lies between the camera and any rack
+          - and: no painted landmark covers a rack's tools
+          - but: the tree's trunk rises through the deck and through the workspace-commands rack, as it does in the proof, and is seen doing so
+  - rule: The four landmarks and the four hoists are found from here
+    description: >-
+      The bench has four things with bodies of their own beside the racks that carry their plates, and four hoists at its edge, one for each installer that stocks it. A visitor at this stop should be able to see that they are there. Their detail belongs to their own views.
+    scenarios:
+      the-landmarks-stand-at-their-corners:
+        steps:
+          - given: the bench stop on the desk
+          - when: the picture is drawn
+          - then: Beholder's eye on its stalk is seen at the deck's corner, turned toward the cabins
+          - and: Boat's three lifeboats are seen on their davits at the deck's side
+          - and: the Deck horn and the Seek light are seen on their stands
+      the-hoists-are-at-the-edge:
+        steps:
+          - given: the bench stop on the desk
+          - when: the picture is drawn
+          - then: the four hoists are seen at the deck's edge
+      the-phone-may-lose-what-is-behind:
+        description: A phone's frame is narrow, and the racks come first.
+        steps:
+          - given: the bench stop on the phone
+          - when: all five racks cannot be held together with all four landmarks and the hoists
+          - then: the five racks are held
+          - and: a landmark or a hoist that falls outside the frame or behind the deck is recorded, and is reached by name from the control that says how many more parts the view holds
+          - but: no landmark is cut by the edge of the frame; it is in or it is out
+  - rule: The words and the picture do not sit on each other
+    description: >-
+      On the desk the level's two names and its sentence stand at the bottom left and callouts stand in a column at either side. On a phone the names stand at the top over sky, the altimeter's chips stand at the right edge at mid height, and a sheet rises from the bottom.
+    scenarios:
+      the-desk-leaves-the-bottom-left-open:
+        steps:
+          - given: the bench stop on the desk
+          - when: the picture is drawn
+          - then: the deck stands right of the frame's centre
+          - and: open ground or sky is behind the bottom left of the frame, where the level's names stand
+      the-phone-keeps-the-deck-in-the-middle-band:
+        steps:
+          - given: the bench stop on the phone
+          - when: the picture is drawn
+          - then: sky is behind the top of the frame, where the level's names stand
+          - and: the deck and its racks stand in the middle band of the frame, clear of the bottom third where the sheet rises
+  - rule: The stop names its racks first
+    description: >-
+      The copy gives the bench seven callouts: the five racks, Boat and Beholder. The desk shows all seven. A phone shows five at most, and those are the five racks, since the level's sentence is about them; Boat and Beholder are behind the control that says how many more. On a phone each rack's tag carries a short name, since the full names are too long for a phone's tag. The desk's callouts, the plates and the reading lists keep the full names. Each called-out part is seen at its anchor in this picture. A tool is too small to read from here, and its name is its rack's close view's job.
+    scenarios:
+      the-desk-names-seven:
+        steps:
+          - given: the bench stop on the desk
+          - when: its callouts are laid out
+          - then: they name the five racks, Boat and Beholder
+          - and: each one's part is seen where its leader ends
+          - and: no leader crosses a rack
+      the-phone-names-the-five-racks:
+        steps:
+          - given: the bench stop on the phone
+          - when: its tags are laid out
+          - then: they name the five racks, each on open deck, ground or sky beside its rack
+          - and: each tag carries its rack's short name, which are Planning, Agent tools, Evidence, Shell and Commands
+          - and: Boat and Beholder are listed behind the control that says how many more parts the view holds
+      painted-tool-names-are-not-read-from-here:
+        steps:
+          - given: the bench stop in either set
+          - when: the picture is drawn
+          - then: lettering painted under the tools is drawn only if it can be read at this size
+          - and: no tool is called out

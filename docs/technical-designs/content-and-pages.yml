@@ -120,6 +120,7 @@ proposed-design:
     type Callout = {
       part: string;            // the part the callout selects
       label?: string;          // only where the callout says more than the part's name
+      label_short?: string;    // a shorter text for a phone's tag, where the full one is too long for it
       line: string;            // the caption under the name
       source: string;
     };
@@ -144,6 +145,10 @@ proposed-design:
     two climb links take the `rig_name` of the place they lead to, not
     its two names joined, so the link stays short. The ground is a place
     like a level, with no callouts.
+
+    A landing carries callouts as a level does: its figure, the lanterns behind it, and what else `docs/features/the-landing-stops.yml` names for it.
+
+    On a phone's tag a callout's text is its `label_short` where it has one. The desk's callout, the part's plate and every reading list keep the full text, so a part still has one name and the short form is only ever a tag. The copy writes the field as `name_short` beside the callout's name, and the collections carry it as `label_short`. The five bench racks have one, and so have the five legs, which a phone tags as Leg 01 to Leg 05.
 
     A callout's text is its `label`, or its part's `name` where it has none.
     Legs carry labels ("Leg 01 · Core services") and the rigging's
@@ -188,8 +193,8 @@ proposed-design:
     in `also_on`, each held to the same table: the Arcane agent on each
     worker leg, a foot on each leg. And a part whose carrier the notes do
     not name has `on_unknown` in place of `on`, with what the notes do
-    say; one part has it, the Wyrwood agent. The generator fails when a
-    part has neither.
+    say; no part has it today. The generator fails when a part has
+    neither.
 
     The collection files are generated from `design/copy/copy.yml` by
     `scripts/copy-to-collections.mjs`, which also reads `on` and
@@ -238,7 +243,10 @@ proposed-design:
 
     1. the frame `frames` assigns to the address by `shotFor`, as the
        page's largest image, with its size given so nothing shifts, and
-       for a part an ink marker at the part's recorded position;
+       for a part an ink marker at the part's recorded position, with
+       the part's name beside it where `DESIGN.md`'s marker rule finds
+       it a place, and for a wire a numbered disc at each step, named
+       only where it is an edge marker;
     2. `<article data-words data-address="…" data-build="…">`, rendered by
        `Words.astro` from the thing's entry: a plate for a part, followed
        by its longer page where it has one; the two names, the sentence
@@ -268,6 +276,8 @@ proposed-design:
     With script off the page is a Read surface: the frame, the words, the
     links. `Words.astro` is the only template that renders a plate, a place
     or a route.
+
+    What the frame carries with script off differs by size, and the difference is meant. A phone's Rig is its frames with script or without, so a place's frame carries its tags and the control for the rest either way. At the desk's size the callouts are drawn by the Rig, which needs script, so with script off a place's frame carries no callouts and the words are where they are: every callout is listed there with its caption and its link. A part's marker and a wire's discs are on the frame at both sizes.
 
     A foundation note is rendered by `Note.astro`: a Read surface with no
     frame and no Rig element. A link from a plate to a note, or from a note
@@ -485,14 +495,6 @@ proposed-design:
 
     The build is a Node script and needs no tool on a runner but Node
     and pnpm. `task build` is a convenience that calls it.
-
-    While the scene cannot yet resolve every destination there is a
-    second command for a laptop, `pnpm build:draft`. It allows only the
-    destinations and callouts that a committed list,
-    `frames.unresolved.json`, already names, so a draft cannot get worse
-    unnoticed, and it says what it allowed. It is never what a
-    deployment runs, and it and its list go when the first milestone is
-    done.
 
     A deployment is three steps, and both of the repository's deployment
     actions, for Cloudflare Pages and for GitHub Pages, run the same

@@ -2,7 +2,8 @@
 // `design-challenges.a-frame-for-every-address`: which frame an address
 // shows in each set, and what to mark in it. Used by the page templates,
 // the Rig's data file (which the frames stage reads) and the build's check.
-// Plain TypeScript; its only import is the routes module.
+// Plain TypeScript; it imports the routes module, the one decoder, and
+// the table of close views, which is the scene's.
 //
 // A shot is chosen in two stages. The first lists candidate shots from the
 // data alone. The second reads the records, through `fixFrom`, and takes the
@@ -12,6 +13,8 @@
 import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { site, LANDINGS } from "./routes.ts";
+import { CLOSE_VIEWS } from "./close-views.ts";
+import { phoneCallouts, phoneOffFrameCallouts } from "../scene/views/phone-callouts.ts";
 import type { Place } from "./routes.ts";
 
 export type { FrameSet };
@@ -28,31 +31,9 @@ export const CABIN_STEPS = 5;
 /** Each set's width: part of a picture's identity. */
 export const WIDTH: Record<FrameSet, number> = { desk: 1920, phone: 780 };
 
-/** Close views: a part that has a view of its own in a set. The proof's scene
- * defines these; the parts list's `view` field is empty for every part. The
- * desk set adds the views of leg 02, the planning rack and the masthead; a
- * phone has no close views of legs and racks. The new cabin's close view is
- * the cabin fully open. */
-const LANDMARK_VIEWS: Record<string, string> = {
-  xolotl: "part-xolotl",
-  wyrwood: "part-treeTop",
-  "menagerie-crane": "part-crane",
-  beholder: "part-beholder",
-  boat: "part-boat",
-  "deck-horn": "part-deckHorn",
-  "seek-light": "part-seek",
-  "toha-template": "part-toha",
-  [CABIN]: cabinShot(CABIN_STEPS),
-};
-export const CLOSE_VIEWS: Record<FrameSet, Record<string, string>> = {
-  phone: LANDMARK_VIEWS,
-  desk: {
-    ...LANDMARK_VIEWS,
-    "leg-02-worker": "leg02",
-    "rack-plan-build-release": "rack",
-    "skills-repository": "masthead",
-  },
-};
+/** Close views: a part that has a view of its own in a set. The scene's to
+ * say; read through the one import in close-views.ts. */
+export { CLOSE_VIEWS };
 
 /** Every shot key a set uses. */
 export function shotKeys(set: FrameSet): string[] {
@@ -77,7 +58,8 @@ export type PartInfo = {
 };
 export type ShotData = {
   parts: Record<string, PartInfo>;
-  /** Each wire's steps, as their `at`. */
+  /** Each wire's steps, as their `at`. A wire's marks are its steps by
+   * number; this gives how many, and the part at each for a marker's label. */
   wires: Record<string, string[]>;
   /** Each set's records, by shot key. */
   records: Record<FrameSet, Record<string, FrameRecord | undefined>>;
@@ -96,7 +78,7 @@ export type Reason =
 
 export type Shot = {
   shot: string;
-  /** What to mark, in order: part slugs, or `visitor`. */
+  /** What to mark, in order: part slugs, or a wire's steps as `events/2`. */
   marks: string[];
   /** The step the address names, as an index into `marks` (a wire), or null. */
   filled: number | null;
@@ -106,6 +88,31 @@ export type Shot = {
    * so a page still has a picture, and the build reports it. */
   problem: { reason: Reason; detail: string } | null;
 };
+
+// --- Marks -----------------------------------------------------------------------
+
+/** A wire's step as a mark, and as a wire's shot records its fitting:
+ * `events/2`. A step is marked at its fitting, not at its part's anchor. */
+export const stepMark = (wire: string, n: number) => `${wire}/${n}`;
+
+/** The wire and step a mark names, or null for a part's slug. */
+export function stepOf(mark: string): { wire: string; n: number } | null {
+  const m = /^([a-z0-9-]+)\/([1-9][0-9]*)$/.exec(mark);
+  return m ? { wire: m[1], n: Number(m[2]) } : null;
+}
+
+/** A marker's label: the part's name, or for a step the name of the part at
+ * that step; the visitor, where the ingress wire starts, has no part. */
+export function markLabel(
+  mark: string,
+  stepsOf: (wire: string) => string[] | undefined,
+  nameOf: (slug: string) => string | undefined,
+): string {
+  const step = stepOf(mark);
+  const part = step ? stepsOf(step.wire)?.[step.n - 1] : mark;
+  if (!part) return mark;
+  return part === "visitor" ? "Visitor" : (nameOf(part) ?? part);
+}
 
 // --- shotFor ---------------------------------------------------------------------
 
@@ -143,7 +150,12 @@ export function partCandidates(slug: string, set: FrameSet, parts: Record<string
   const list: string[] = [];
   const add = (k: string | null | undefined) => k && !list.includes(k) && list.push(k);
   add(views[slug]);
-  for (const c of carriersOf(slug, parts)) add(views[c]);
+  const carriers = carriersOf(slug, parts);
+  for (const carrier of carriers) add(views[carrier]);
+  // The bank represents closed cabins. Their shared interior is drawn once,
+  // on the crane, and the opening exposes different fittings at each step.
+  if (carriers.includes("cabin"))
+    for (let step = CABIN_STEPS; step >= 1; step--) add(cabinShot(step));
   add(levelStop(parts[slug]?.level ?? ""));
   return list;
 }
@@ -222,8 +234,11 @@ export function shotFor(address: string, set: FrameSet, data: ShotData): Shot {
     case "wire": {
       const steps = data.wires[place.wire];
       if (!steps) return fail(STOPS[0], [], "not-an-address", address);
+      // Each step by number, in order, read from the record's entry for that
+      // step: the fitting where the step's cable ends.
       const filled = place.step && place.step <= steps.length ? place.step - 1 : null;
-      return checkMarks(ok(wireShot(place.wire), [...steps], filled), records[wireShot(place.wire)]);
+      const marks = steps.map((_, i) => stepMark(place.wire, i + 1));
+      return checkMarks(ok(wireShot(place.wire), marks, filled), records[wireShot(place.wire)]);
     }
     case "part": {
       const part = data.parts[place.part];
@@ -266,7 +281,23 @@ export function stepAddresses(data: Pick<ShotData, "parts" | "wires">): string[]
   ];
 }
 
-/** The places' callouts that are not seen in the place's own shot. */
+/** The destinations shown by a carrier that `frames.standins.json` does not
+ * list for the set with that carrier. A stand-in cannot appear unnoticed:
+ * the build's check and the suite both fail on each one returned. */
+export function unlistedStandins(
+  results: Record<string, Pick<Shot, "carrier" | "problem">>,
+  listed: Record<string, string> | undefined,
+): { address: string; carrier: string }[] {
+  return Object.entries(results)
+    .filter(([address, r]) => !r.problem && r.carrier && listed?.[address] !== r.carrier)
+    .map(([address, r]) => ({ address, carrier: r.carrier! }));
+}
+
+/** The places' callouts that are not seen in the place's own shot. Every
+ * callout must be seen in both sets except those explicitly recorded as
+ * outside a place's phone frame in `phoneOffFrameCallouts` (which must still
+ * be seen on desk). Every declared phone tag in `phoneCallouts` must also
+ * belong to the place's authored callouts. */
 export function calloutProblems(
   places: Record<string, { kind: string; callouts: { part: string }[] }>,
   set: FrameSet,
@@ -277,7 +308,15 @@ export function calloutProblems(
     const address = place.kind === "ground" ? site.addressOf({ ground: true })
       : place.kind === "level" ? site.addressOf({ level: slug }) : site.addressOf({ landing: slug });
     const { shot } = shotFor(address, set, data);
+    const primary = set === "phone" ? phoneCallouts[slug] : undefined;
+    const offFrame = set === "phone" ? phoneOffFrameCallouts[slug] : undefined;
+    if (primary) {
+      const listed = new Set(place.callouts.map((c) => c.part));
+      for (const part of primary)
+        if (!listed.has(part)) out.push(`${slug}: phone callout ${part} is not in callouts (${set})`);
+    }
     for (const c of place.callouts) {
+      if (offFrame?.includes(c.part)) continue;
       const s = standing(data.records[set][shot], c.part);
       if (s !== "seen") out.push(`${slug}: callout ${c.part} is ${s === "absent" ? "not in the record" : s} in ${shot} (${set})`);
     }

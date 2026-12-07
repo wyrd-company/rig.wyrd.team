@@ -14,11 +14,17 @@ export type Entry = {
   inside: boolean;
   /** How many steps deep this entry is within its address; 0 on arrival. */
   steps?: number;
+  /** The phone’s parts sheet at this same address. */
+  more?: boolean;
 };
 export type Outcome = "shown" | "overtaken" | "offline" | "loading";
 
 const isEntry = (v: unknown): v is Entry =>
   !!v && typeof v === "object" && "place" in v && "scrollY" in v && "inside" in v;
+
+function stillOverlays(doc: Document) {
+  return [...doc.querySelectorAll("[data-frame] > [data-still] > :is(style, .marks, .phone-still-tags)")];
+}
 
 export class Navigator {
   private seq = 0;
@@ -27,7 +33,7 @@ export class Navigator {
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of
    * pages, not of state: history stays the only record of where to go. */
-  private pages = new Map<string, { article: Element; title: string }>();
+  private pages = new Map<string, { article: Element; title: string; overlays: Element[] }>();
   private saveTimer = 0;
   /** Requests started and pushes made, for the suite to read. */
   readonly counts = { requests: 0, pushes: 0, fullLoads: 0 };
@@ -64,7 +70,7 @@ export class Navigator {
     const article = document.querySelector("article[data-words]");
     if (article) {
       this.shown = url.pathname;
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: document.title });
+      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: document.title, overlays: stillOverlays(document).map(el => el.cloneNode(true) as Element) });
       this.tour.show(place, article);
       this.placed(place);
     }
@@ -75,6 +81,7 @@ export class Navigator {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     document.addEventListener("focusin", this.onFocus);
     window.addEventListener("pagehide", () => this.save());
+    this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
     this.tour.onSettled = () => this.settled();
   }
@@ -157,8 +164,8 @@ export class Navigator {
       const article = doc.querySelector<HTMLElement>("article[data-words]");
       if (!article || article.dataset.address !== url.pathname) return this.fullLoad(url, pop);
       if (article.dataset.build !== this.build) return this.fullLoad(url, pop);
-      page = { article, title: doc.title };
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title });
+      page = { article, title: doc.title, overlays: stillOverlays(doc) };
+      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title, overlays: page.overlays });
     }
 
     // Accepted: in one step, push, place, words, title and focus.
@@ -169,7 +176,7 @@ export class Navigator {
     }
     this.shown = url.pathname;
     this.pendingFocus = null;
-    this.tour.show(place, document.importNode(page.article, true));
+    this.tour.show(place, document.importNode(page.article, true), page.overlays);
     this.placed(place);
     document.title = page.title;
     if (pop) this.restore(pop);
@@ -196,6 +203,30 @@ export class Navigator {
     if (pop) location.replace(url.href);
     else location.assign(url.href);
     return "loading";
+  }
+
+  private changeMore(open: boolean) {
+    const entry = history.state;
+    if (!isEntry(entry)) return;
+    if (!open) {
+      if (entry.more) history.back();
+      return;
+    }
+    // Forward can revisit an open-sheet entry at desk width, where it has
+    // no visible invoker. After rotating back, reuse that same entry.
+    if (entry.more) {
+      this.tour.setMore(true);
+      return;
+    }
+    this.save();
+    const previous = history.state;
+    if (!this.tour.setMore(true)) return;
+    // Opening a modal focuses its first link synchronously. Keep that focus
+    // on the new entry and the invoker on the entry that Back will restore.
+    const sheet = { ...history.state, more: true };
+    history.replaceState(previous, "", location.href);
+    history.pushState(sheet, "", location.href);
+    this.counts.pushes += 1;
   }
 
   // --- Back and Forward ----------------------------------------------------
@@ -225,10 +256,14 @@ export class Navigator {
    * only once the picture has settled gets focus then; the heading has it
    * meanwhile. */
   private restore(entry: Entry) {
+    this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
-    const target = entry.focus ? document.getElementById(entry.focus) : null;
+    const found = entry.focus ? document.getElementById(entry.focus) : null;
+    // A control this layout hides, or a link in a closed sheet, cannot take focus.
+    const target = found?.getClientRects().length ? found : null;
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
+    if (target?.closest("dialog[open]")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
       ? { id: entry.focus, from: heading }
       : null;

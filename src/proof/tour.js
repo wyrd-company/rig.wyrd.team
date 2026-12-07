@@ -10,6 +10,7 @@ import {
   indexPoints,
   configurations,
   newPhases,
+  recordBuffer,
   recordCounts,
   summaries,
   report,
@@ -66,6 +67,10 @@ export async function mount(root, signal, replaceStage, state = {}) {
   const fixedHeading = "Fixed run, 30 s · " + ink + " ink";
   let M,
     raf = 0;
+  function setLoad(load) {
+    M.setLoad(load);
+    $(".load-notice").hidden = load === 1;
+  }
   function fallback() {
     cancelAnimationFrame(raf);
     replaceStage();
@@ -82,7 +87,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
     ]);
     if (signal.aborted) return;
     M = module.machine(canvas, ink === "contour", matrix ? 4 : config.load);
-    M.setLoad(config.load);
+    setLoad(config.load);
   } catch (error) {
     console.warn("Rig scene unavailable", error);
     fallback();
@@ -110,6 +115,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
     benchFrames = [],
     phases = bench ? newPhases() : null,
     headline = "",
+    buffers = [],
     buffer,
     result = "",
     stats = {},
@@ -683,10 +689,11 @@ export async function mount(root, signal, replaceStage, state = {}) {
       const run = {
         gapMs,
         afterPaceChangeMs,
-        repeat: gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
+        repeat: disturbances.has("resized") || gapMs + afterPaceChangeMs > (gapMs + elapsed * 1000) / 2,
         ...config,
         indexEnabled,
-        buffer,
+        buffers,
+        buffer: buffers[0],
         samples: M.samples,
         ink,
         gpu: M.gpu,
@@ -716,7 +723,8 @@ export async function mount(root, signal, replaceStage, state = {}) {
         startupMs = null;
         startupGaps = [];
         config = configs[runs.length];
-        M.setLoad(config.load);
+        buffers = [];
+        setLoad(config.load);
         resetRoute();
         recentIntervals = [];
         consecutiveGaps = 0;
@@ -865,6 +873,7 @@ export async function mount(root, signal, replaceStage, state = {}) {
             });
           }
         }
+        if (recordBuffer(buffers, stats.buffer)) disturbances.add("resized");
         recordCounts(phases[benchSection], stats);
       }
       drawing = true;
@@ -1126,7 +1135,10 @@ export async function mount(root, signal, replaceStage, state = {}) {
         "tool-" + state.part.replace(/^tool:/, "").toLowerCase(),
       ),
     );
-  if (bench) toggleMeter(true);
+  if (bench) {
+    root.dataset.benchmark = "running";
+    toggleMeter(true);
+  }
   if (direct) origin = null;
   if (stopped) $("#pause").textContent = "Resume walk";
   if (reduced) $("#pause").hidden = true;

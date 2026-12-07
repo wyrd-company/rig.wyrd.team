@@ -4,9 +4,10 @@
 // step shows. Server-side only.
 
 import { loadFrames } from "./frames-store.ts";
-import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
-import type { FrameSet } from "./frame-fit.ts";
-import { shotFor, rigAddresses, stepAddresses } from "./shots.ts";
+import { placeMarkers, placeNames } from "./marker-layout.ts";
+import { edgeSide, fit, fixFrom, wholeBox } from "./frame-fit.ts";
+import type { FrameRecord, FrameSet } from "./frame-fit.ts";
+import { shotFor, rigAddresses, stepAddresses, stepOf, markLabel } from "./shots.ts";
 import type { ShotData, Shot } from "./shots.ts";
 import type { Rig } from "./content.ts";
 
@@ -23,8 +24,10 @@ export function shotData(rig: Rig): ShotData {
 }
 
 export type Marker = {
+  /** The mark: a part's slug, or a wire's step as `events/2`. */
   name: string;
   label: string;
+  direction?: string;
   /** Percentages of the picture; for a mark that is out, the point on the
    * picture's edge toward it. */
   x: number;
@@ -44,29 +47,43 @@ export type Still = {
   problem: Shot["problem"];
 };
 
+/** The markers a picture carries for a shot's marks, each placed from the
+ * record's entry for that mark by the one decoder, with the picture shown
+ * whole: on the mark where it is in the picture, at the picture's edge
+ * toward it where it is out. A wire's step is numbered by its step. A mark
+ * the record does not hold has no marker; the build reports it. */
+export function markersIn(
+  record: FrameRecord,
+  shot: Pick<Shot, "marks" | "filled">,
+  labelOf: (mark: string) => string,
+): Marker[] {
+  const placed = fit(record, wholeBox(record));
+  const markers: Marker[] = [];
+  shot.marks.forEach((name, i) => {
+    const entry = record.parts[name] ? fixFrom(record.parts[name], placed) : null;
+    if (!entry) return;
+    const [x, y] = entry.seen === "off" ? entry.edge! : [entry.x, entry.y];
+    markers.push({
+      name,
+      label: labelOf(name),
+      direction: entry.edge ? edgeSide(entry, placed) : undefined,
+      x: (100 * x) / record.width,
+      y: (100 * y) / record.height,
+      seen: entry.seen,
+      n: stepOf(name)?.n ?? null,
+      filled: shot.filled === i,
+    });
+  });
+  return markers;
+}
+
 /** The picture an address shows in a set, with its markers. */
 export function stillFor(rig: Rig, address: string, set: FrameSet): Still {
   const frames = loadFrames();
   const data = shotData(rig);
   const r = shotFor(address, set, data);
   const record = frames.records[set][r.shot];
-  const placed = fit(record, wholeBox(record));
-  const isWire = /\/wires\//.test(address);
-  const markers: Marker[] = [];
-  r.marks.forEach((name, i) => {
-    const entry = record.parts[name] ? fixFrom(record.parts[name], placed) : null;
-    if (!entry) return; // not in the record: reported by the build, nothing to place
-    const [x, y] = entry.seen === "off" ? entry.edge! : [entry.x, entry.y];
-    markers.push({
-      name,
-      label: name === "visitor" ? "Visitor" : (rig.parts[name]?.name ?? name),
-      x: (100 * x) / record.width,
-      y: (100 * y) / record.height,
-      seen: entry.seen,
-      n: isWire ? i + 1 : null,
-      filled: r.filled === i,
-    });
-  });
+  const markers = markersIn(record, r, (mark) => markLabel(mark, (w) => data.wires[w], (slug) => rig.parts[slug]?.name));
   return {
     set,
     src: FRAMES + frames.files[set][r.shot].file,
@@ -109,4 +126,51 @@ export function framesData(rig: Rig) {
 export function framesUsed(rig: Rig): string[] {
   const { frames } = framesData(rig);
   return Object.values(frames.files).flatMap((byKey) => Object.values(byKey).flat());
+}
+
+/** The reading picture is rounded down to whole CSS pixels, up to 1200px.
+ * Emit a container rule only when a decision changes. A wire has one
+ * additional set of name decisions per selectable step in reading mode. */
+export function stillAnnotations(still: Still) {
+  const marks = still.markers.map((m, i) => ({
+    ...m, selector: `still-${still.set}-mark-${i}`, size: m.n ? 30 : 12,
+    textWidth: 14 + 8 * m.label.length,
+  }));
+  const rules: string[] = [];
+  const previous = new Map<string, Record<string, string>>();
+  for (let width = 1; marks.length && width <= 1200; width++) {
+    const height = width * still.height / still.width;
+    const area = { left: 0, top: 0, right: width, bottom: height };
+    const inputs = marks.map(m => ({
+      x: m.x * width / 100, y: m.y * height / 100,
+      pin: { width: m.size, height: m.size }, text: { width: m.textWidth, height: 22 },
+      step: !!m.n, edge: !!m.direction, chosen: false,
+    }));
+    const positions = placeMarkers(inputs, area);
+    let changes = "";
+    function emit(selector: string, style: Record<string, string>) {
+      const last = previous.get(selector);
+      const declarations = Object.entries(style).filter(([key, value]) => last?.[key] !== value);
+      if (declarations.length) changes += `${selector}{${declarations.map(([k, v]) => k + ":" + v).join(";")}}`;
+      previous.set(selector, { ...last, ...style });
+    }
+    marks.forEach((m, i) => {
+      const p = positions[i];
+      emit("." + m.selector, p ? { display: "block", "--dx": p.dx.toFixed(3) + "px", "--dy": p.dy.toFixed(3) + "px" } : { display: "none" });
+    });
+    const pins = positions.map(p => p.pin);
+    for (const chosen of [null, ...marks.flatMap(m => m.n ? [m.n] : [])]) {
+      const names = placeNames(pins, inputs.map((m, i) => ({ ...m, chosen: chosen !== null && chosen === marks[i].n })), area);
+      names.forEach((name, i) => {
+        const scope = chosen ? `.marks[data-chosen="${chosen}"] ` : "";
+        const side = name?.side ?? -1;
+        const left = ["var(--right-side)", "var(--left-side)", "var(--centred-x)", "var(--centred-x)"][side];
+        const top = ["var(--centred-y)", "var(--centred-y)", "var(--above)", "var(--below)"][side];
+        emit(scope + "." + marks[i].selector, { "--caption-display": name ? "block" : "none",
+          "--caption-x": left ?? "0px", "--caption-y": top ?? "0px" });
+      });
+    }
+    if (changes) rules.push(width === 1 ? changes : `@container (min-width:${width}px){${changes}}`);
+  }
+  return { marks, css: rules.join("") };
 }

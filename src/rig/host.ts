@@ -26,7 +26,7 @@ export class StageHost {
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
-  onLayout: () => void = () => {};
+  onLayout: (sheetMoving: boolean) => void = () => {};
   /** Called when the stage settles: its picture swapped in, or failed. */
   onSettle: () => void = () => {};
 
@@ -37,7 +37,25 @@ export class StageHost {
     private mode: Mode = "spike",
     private makeFrames: ((container: HTMLElement, set: FrameSet) => Stage) | null = null,
   ) {
-    this.observer = new ResizeObserver(() => this.resize());
+    let width = innerWidth, height = innerHeight;
+    let restTimer = 0;
+    const freshWhenIdle = () => {
+      clearTimeout(restTimer);
+      restTimer = window.setTimeout(() => this.resize(), 120);
+    };
+    // A viewport resize can leave a max-width frame at the same size.
+    // Let the media queries replace its stage and ResizeObserver measure
+    // its box before refreshing any names left over from sheet motion.
+    window.addEventListener("resize", freshWhenIdle);
+    this.observer = new ResizeObserver(entries => {
+      clearTimeout(restTimer);
+      const sheetMoving = width === innerWidth && height === innerHeight
+        && entries.every(entry => entry.target !== container);
+      width = innerWidth;
+      height = innerHeight;
+      this.resize(sheetMoving);
+      if (sheetMoving) freshWhenIdle();
+    });
     this.observer.observe(container);
   }
 
@@ -95,9 +113,13 @@ export class StageHost {
 
   /** The stage's box: the frame, less what a sheet or panel covers of it.
    * The clear area is taken with the page at its top, so scrolling the
-   * words does not move the picture under them. */
+   * words does not move the picture under them. The box is the frame inside
+   * its border, where the picture and its tags are positioned. */
   box(): Box {
-    const r = this.container.getBoundingClientRect();
+    const outer = this.container.getBoundingClientRect();
+    const css = getComputedStyle(this.container);
+    const [bl, br, bt, bb] = ["Left", "Right", "Top", "Bottom"].map((s) => parseFloat(css.getPropertyValue(`border-${s.toLowerCase()}-width`)) || 0);
+    const r = { left: outer.left + bl, right: outer.right - br, top: outer.top + bt, width: outer.width - bl - br, height: outer.height - bt - bb };
     const clear = { top: 0, right: 0, bottom: 0, left: 0 };
     if (this.mode === "frames") {
       const panel = document.querySelector<HTMLElement>(".panel:not([hidden])");
@@ -111,9 +133,9 @@ export class StageHost {
     return { width: r.width, height: r.height, clear };
   }
 
-  resize() {
+  resize(sheetMoving = false) {
     this.stage?.resize(this.box());
     this.stage?.show(this.state(), 0);
-    this.onLayout();
+    this.onLayout(sheetMoving);
   }
 }

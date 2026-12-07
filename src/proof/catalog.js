@@ -1,5 +1,5 @@
 import { buildCabin } from "./cabin.js";
-import { V, C, box, plate, beam } from "./rig.js";
+import { V, C, box, plate, beam } from "./primitives.js";
 
 export const otherRacks = {
   rackAgent: [

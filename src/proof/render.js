@@ -95,7 +95,7 @@ void main(){
  finalColor=vec4(color,1.);gl_FragDepth=texture(depths,st).r;
  #endif
 }`;
-export function makeRenderer(canvas, batches, renderer, contourInk) {
+export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineContext = false } = {}) {
   const scene = new T.Scene(),
     pass = new T.Scene();
   const cam = new T.PerspectiveCamera(32, 1, 0.5, 2400),
@@ -133,14 +133,15 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
     shadeSky: u(rgb("sky-night-low")),
     shadowTint: u(rgb("rig-wood").lerp(rgb("sky-dusk-ground"), 0.57)),
   };
-  const mat = new T.RawShaderMaterial({
+  const paint = {
     uniforms,
     defines,
     vertexShader: meshVertex,
     fragmentShader: meshFragment,
     glslVersion: T.GLSL3,
     side: T.DoubleSide,
-  });
+  };
+  const mat = new T.RawShaderMaterial(paint);
   for (const m of batches.objects) {
     m.material = mat;
     scene.add(m);
@@ -200,6 +201,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
   const strokeMaterial = contourInk
     ? new T.RawShaderMaterial({
         uniforms: strokeUniforms,
+        defines: hairlineContext ? { HAIRLINE_CONTEXT: 1 } : {},
         vertexShader: strokeVertex,
         fragmentShader: strokeFragment,
         glslVersion: T.GLSL3,
@@ -213,9 +215,32 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
     stroke.material = strokeMaterial;
     lines.add(stroke);
   }
+  // A context face marks the visible samples in stencil without covering
+  // what was painted behind it. One wash over that mask gives a stack of
+  // overlapping slings exactly the same tint as one sling.
+  // WebGL may grant the canvas a drawing buffer without the requested stencil.
+  const canWash = hairlineContext && contourInk && gl.getContextAttributes()?.stencil;
+  const mask = canWash ? new T.RawShaderMaterial({
+    ...paint,
+    colorWrite: false,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: T.ReplaceStencilOp,
+  }) : null;
+  const wash = canWash ? new T.MeshBasicMaterial({
+    color: colors["focus-line-drawing"],
+    opacity: 0.08,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: T.EqualStencilFunc,
+  }) : null;
+  let contextBodies = batches.objects;
   const frustum = new T.Frustum(),
     view = new T.Matrix4();
-  let dpr = 1,
+  let buffer, dpr = 1,
     width = 0,
     height = 0;
   return {
@@ -233,17 +258,22 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
           ? 255
           : 0;
       selectedBodies.needsUpdate = true;
+      // Each assembled batch has a single owner, including mounted copies.
+      if (canWash)
+        contextBodies = batches.objects.filter(
+          mesh => !bodyMask[mesh.geometry.attributes.owner.getX(0)],
+        );
     },
     gpu: gpu
       ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)
       : gl.getParameter(gl.RENDERER),
     samples: gl.getParameter(gl.SAMPLES),
-    resize(w, h, quality, cap) {
+    resize(w, h, quality, cap, maxDpr = Infinity) {
       width = w;
       height = h;
       dpr = quality
         ? 2
-        : Math.min(window.devicePixelRatio, contourInk ? Infinity : 1.5);
+        : Math.min(window.devicePixelRatio, contourInk ? maxDpr : 1.5);
       const windowDpr = dpr;
       if (cap) dpr = Math.min(dpr, Math.sqrt((cap * 1e6) / (w * h)));
       renderer.setDrawingBufferSize(w, h, dpr);
@@ -253,12 +283,15 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       quadUniforms.pixel.value.set(0.75 / w, 0.75 / h);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
-      return {
+      buffer = {
         width: gl.drawingBufferWidth,
         height: gl.drawingBufferHeight,
         deviceDpr: window.devicePixelRatio,
         capped: dpr < windowDpr,
+        viewportWidth: w,
+        viewportHeight: h,
       };
+      return buffer;
     },
     draw(blueprint, night, after, measure) {
       quadUniforms.farPlane.value = cam.far;
@@ -290,7 +323,22 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       if (measure) record("shadow");
       uniforms.shadow.value = false;
       mat.uniformsNeedUpdate = true;
+      const drawWash = canWash && !weights[0] && !blueprint;
+      if (drawWash)
+        for (const mesh of contextBodies) {
+          mesh.renderOrder = 1;
+          mesh.material = mask;
+        }
       renderer.render(scene, cam);
+      if (drawWash) {
+        for (const mesh of contextBodies) {
+          mesh.renderOrder = 0;
+          mesh.material = mat;
+        }
+        quad.material = wash;
+        renderer.render(pass, screen);
+        quad.material = shader;
+      }
       if (measure) record("paint");
       let lineCount = 0;
       if (contourInk) {
@@ -318,6 +366,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
       renderer.render(after, cam);
       if (measure) record("wires");
       return {
+        buffer,
         passes,
         lines: lineCount,
         calls: renderer.info.render.calls,
@@ -330,6 +379,8 @@ export function makeRenderer(canvas, batches, renderer, contourInk) {
     dispose() {
       selectedBodies.dispose();
       target?.dispose();
+      mask?.dispose();
+      wash?.dispose();
       strokeMaterial?.dispose();
       for (const o of batches.strokes) o.geometry.dispose();
       shader.dispose();

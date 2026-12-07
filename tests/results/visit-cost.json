@@ -5,11 +5,11 @@
     "climb": 1800000
   },
   "first": {
-    "bytes": 72163,
+    "bytes": 72366,
     "items": [
       {
         "what": "page /",
-        "bytes": 1512
+        "bytes": 1503
       },
       {
         "what": "script/style rig.9zME8Og5.css",
@@ -20,31 +20,27 @@
         "bytes": 0
       },
       {
-        "what": "script/style Page.astro_astro_type_script_index_0_lang.CLbtu8BW.js",
-        "bytes": 944
+        "what": "script/style Page.astro_astro_type_script_index_0_lang.BOCy9NB3.js",
+        "bytes": 943
       },
       {
         "what": "picture ground",
-        "bytes": 47733
+        "bytes": 47669
       },
       {
-        "what": "script/style the-rig.Byykt2Mh.js",
-        "bytes": 8499
+        "what": "script/style the-rig.BOhdpABn.js",
+        "bytes": 8757
       },
       {
         "what": "data file",
-        "bytes": 9271
+        "bytes": 9291
       },
       {
         "what": "record ground",
-        "bytes": 1776
+        "bytes": 1775
       },
       {
         "what": "picture ground",
-        "bytes": 0
-      },
-      {
-        "what": "data file",
         "bytes": 0
       }
     ]
@@ -52,25 +48,29 @@
   "further": [
     {
       "address": "/levels/legs-and-keel/",
-      "bytes": 55952,
+      "bytes": 55659,
       "items": [
         {
           "what": "record legs",
-          "bytes": 1770
+          "bytes": 1769
         },
         {
           "what": "picture legs",
-          "bytes": 52419
+          "bytes": 52161
+        },
+        {
+          "what": "data file",
+          "bytes": 0
         },
         {
           "what": "page /levels/legs-and-keel/",
-          "bytes": 1763
+          "bytes": 1729
         }
       ]
     },
     {
       "address": "/levels/cabins/",
-      "bytes": 96860,
+      "bytes": 96858,
       "items": [
         {
           "what": "record cabins",
@@ -86,13 +86,13 @@
         },
         {
           "what": "page /levels/cabins/",
-          "bytes": 1746
+          "bytes": 1744
         }
       ]
     },
     {
       "address": "/levels/workbench/",
-      "bytes": 96366,
+      "bytes": 96362,
       "items": [
         {
           "what": "record bench",
@@ -108,13 +108,13 @@
         },
         {
           "what": "page /levels/workbench/",
-          "bytes": 1773
+          "bytes": 1769
         }
       ]
     },
     {
       "address": "/levels/rigging/",
-      "bytes": 80639,
+      "bytes": 80634,
       "items": [
         {
           "what": "record mast",
@@ -130,13 +130,13 @@
         },
         {
           "what": "page /levels/rigging/",
-          "bytes": 1739
+          "bytes": 1734
         }
       ]
     },
     {
       "address": "/landings/frame/",
-      "bytes": 93691,
+      "bytes": 93685,
       "items": [
         {
           "what": "record Frame",
@@ -152,14 +152,18 @@
         },
         {
           "what": "page /landings/frame/",
-          "bytes": 1633
+          "bytes": 1627
         }
       ]
     },
     {
       "address": "/landings/own/",
-      "bytes": 78627,
+      "bytes": 78624,
       "items": [
+        {
+          "what": "data file",
+          "bytes": 0
+        },
         {
           "what": "record Own",
           "bytes": 1738
@@ -169,18 +173,14 @@
           "bytes": 75241
         },
         {
-          "what": "data file",
-          "bytes": 0
-        },
-        {
           "what": "page /landings/own/",
-          "bytes": 1648
+          "bytes": 1645
         }
       ]
     },
     {
       "address": "/landings/prove/",
-      "bytes": 91622,
+      "bytes": 91617,
       "items": [
         {
           "what": "record Prove",
@@ -196,14 +196,18 @@
         },
         {
           "what": "page /landings/prove/",
-          "bytes": 1676
+          "bytes": 1671
         }
       ]
     },
     {
       "address": "/landings/review/",
-      "bytes": 97670,
+      "bytes": 97666,
       "items": [
+        {
+          "what": "data file",
+          "bytes": 0
+        },
         {
           "what": "record Review",
           "bytes": 1801
@@ -213,18 +217,14 @@
           "bytes": 94189
         },
         {
-          "what": "data file",
-          "bytes": 0
-        },
-        {
           "what": "page /landings/review/",
-          "bytes": 1680
+          "bytes": 1676
         }
       ]
     },
     {
       "address": "/landings/merge/",
-      "bytes": 79162,
+      "bytes": 79155,
       "items": [
         {
           "what": "record Merge",
@@ -240,13 +240,13 @@
         },
         {
           "what": "page /landings/merge/",
-          "bytes": 1621
+          "bytes": 1614
         }
       ]
     }
   ],
   "climb": {
-    "bytes": 842752,
+    "bytes": 842626,
     "requests": 46
   }
 }

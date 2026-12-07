@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rig scene contract fixture</title>
+<link rel="stylesheet" href="/src/proof/proof.css">
+<style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style>
+<canvas></canvas>
+<script type="module">
+  import { createScene, scene } from "../../src/scene/index.js";
+  import { lineWithDefaultCabin, lineWithMissingRoofAlias, registryLineFixture } from "./registry-line.js";
+  await Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(f => document.fonts.load(f)));
+  const list = await (await fetch("./parts.json")).json();
+  if (new URL(location.href).searchParams.has("pod"))
+    list["fixture-pod"] = { level: "01", kind: "pod", name: "Fixture pod", on: "leg-02-worker" };
+  const query = new URL(location.href).searchParams;
+  let defs = scene;
+  if (query.has("line")) defs = registryLineFixture;
+  if (query.has("default-cabin")) defs = lineWithDefaultCabin();
+  if (query.has("missing-roof-alias")) defs = lineWithMissingRoofAlias();
+  if (query.has("no-light")) delete list["horizon-registry"];
+  if (query.has("telemetry")) {
+    const routes = new Map(scene.routes);
+    routes.set("telemetry", {
+      cables: [[{ at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" }],
+               [{ at: "cabin", fitting: "collector" }, { open: "loose-end" }]],
+      steps: [[1, 1], [1, 2], [2, 2]], cabin: 3,
+    });
+    defs = { ...scene, routes };
+  }
+  if (defs.views.has("wire-model-exchanges")) {
+    const views = new Map(defs.views);
+    const cheek = { eye: [32, 29, -22], target: [20.5, 27, -1.5], fov: 27, width: 6, focal: [0.5, 0.5] };
+    views.set("model-cheek", { desk: cheek, phone: cheek });
+    defs = { ...defs, views };
+  }
+  window.stage = createScene(document.querySelector("canvas"), list, defs);
+</script>

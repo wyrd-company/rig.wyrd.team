@@ -6,6 +6,7 @@ import { loadRig, rigData } from "./content.ts";
 import type { Rig } from "./content.ts";
 import { site } from "./routes.ts";
 import { stillsFor, framesData } from "./site.ts";
+import { phoneCallouts } from "../scene/views/phone-callouts.ts";
 import { CABIN, CABIN_STEPS } from "./shots.ts";
 
 export type SiteType = "ground" | "level" | "landing" | "part" | "wire" | "manifest";
@@ -15,6 +16,33 @@ export const loadSite = () => loadRig(site);
 /** The site's data file: the Rig's names and addresses, and for the frames
  * stage which shot each address shows. */
 export const siteData = (rig: Rig) => rigData(rig, framesData(rig));
+
+// Label positions on the open sky or ground around the four full landing stills.
+// Each pair gives a horizontal percentage and a row in the still’s ten-row grid.
+const landingTagSpots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
+  frame: { "operators-and-agents": [46, 3], "lantern-designing": [100, 8], "kaizen-locker": [0, 9] },
+  prove: {
+    "operators-and-agents": [52, 1], "lantern-executing": [0, 3], "lantern-boat": [32, 7],
+    "lantern-public-assets": [76, 8], "lantern-reporting": [100, 2],
+  },
+  review: { "operators-and-agents": [45, 3], "lantern-review": [0, 8], "lantern-standards": [20, 9], "plumb-line": [100, 4] },
+  merge: { "operators-and-agents": [33, 3], "instruction-pennants": [25, 7], "skills-repository": [74, 1] },
+};
+
+function stillTags(rig: Rig, slug: string) {
+  const { callouts } = rig.places[slug];
+  const parts = phoneCallouts[slug] ?? callouts.map(c => c.part);
+  return parts.map(part => {
+    const callout = callouts.find(c => c.part === part);
+    if (!callout) throw Error(`Phone callout ${part} is missing from ${slug}`);
+    return {
+      part,
+      href: rig.partAddress(part),
+      text: callout.label_short ?? callout.label ?? rig.parts[part].name,
+      spot: landingTagSpots[slug]?.[part],
+    };
+  });
+}
 
 export async function sitePage(type: SiteType, slug = "") {
   const rig = await loadSite();
@@ -56,6 +84,8 @@ export async function sitePage(type: SiteType, slug = "") {
       title: type === "ground" ? rig.site.page.title : `${name} — The Rig`,
       description,
       stills: stillsFor(rig, address),
+      phoneTags: type === "ground" ? stillTags(rig, "ground")
+        : type === "level" || type === "landing" ? stillTags(rig, slug) : undefined,
       frameAlt: type === "ground" ? "The Rig on the plain at dusk" : `The Rig at ${name}`,
       dataHref: data.href,
       cannotDraw: rig.site.states.cannot_draw.text,
