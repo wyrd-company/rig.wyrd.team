@@ -304,6 +304,10 @@ test("a redirect between 333 ms draws keeps the full frame in the cadence histor
   clock.tick(333);
   clock.choose("cabins", 313);
   assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
+  // A short draw makes the history [333, 333, 100], so the next first step
+  // is 333 ms only if the redirect draw's full frame was recorded; dropping
+  // it would leave [333, 100] and a 216.5 ms step.
+  clock.tick(100);
   // A second choice reads the history that includes the redirect draw.
   clock.choose("bench", 313);
   assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
