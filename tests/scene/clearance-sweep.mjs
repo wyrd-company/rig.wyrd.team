@@ -9,7 +9,7 @@ import { margin, meshHits, pendingPairs, prepared, seatedIntervalClear, stalePai
 import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
-import { sharedMotion, wireSpans, wireProbe, wireReach } from "./wire-clearance.js";
+import { sharedMotion, verifyWireHosts, wireSpans, wireProbe, wireReach } from "./wire-clearance.js";
 import { pathGeometry } from "./path-geometry.js";
 
 const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
@@ -153,6 +153,7 @@ function sweep(name, path) {
 }
 
 for (const [name, path] of Object.entries(motionPaths)) sweep(name, path);
+verifyWireHosts(installed);
 for (const pair of stalePairs(scene.ready, observed)) throw Error("Remove stale pending pair: " + pair.label);
 console.log(failures.size, "unexpected pairs in", ((performance.now() - started) / 1000).toFixed(2), "s");
 process.exitCode = Number(failures.size > 0);
