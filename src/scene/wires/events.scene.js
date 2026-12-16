@@ -9,7 +9,8 @@ export default function install({ defineRoute }) {
     cables: [
       // Lead in below the bowl, then round the gear on the way to Dagu.
       [
-        { at: "horizon-github", fitting: "line" },
+        // Seen almost end-on, a drop here would read as a second turn.
+        { at: "horizon-github", fitting: "line", sag: 0 },
         { at: "xolotl", fitting: "in", offset: [-2.45865, 4.79852, -0.504], foot: [-1.5525, 4.4876, 0.2] },
         { at: "trowel-pod", fitting: "in" },
         { at: "trowel-pod", fitting: "in", offset: [3, -2, -2], foot: [1.35, -2.095, -1.45] },
