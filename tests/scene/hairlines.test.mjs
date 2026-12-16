@@ -7,7 +7,8 @@ import { rgb } from "../../src/proof/render.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
 const ghost = rgb("focus-line-drawing").toArray().map(c => c * 255);
-const tint = (rgb, weight = 0.08) => rgb.map((c, i) => c * (1 - weight) + ghost[i] * weight);
+const tint = rgb => rgb.map((c, i) => c * 0.92 + ghost[i] * 0.08);
+const quarter = (background, paint) => background.map((c, i) => c * 0.75 + paint[i] * 0.25);
 function near(actual, expected, tolerance, label) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected} ± ${tolerance}, got ${actual}`);
 }
@@ -43,9 +44,21 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     near(masked.focusedStroke.strength, 1, 0.025, "focused ink");
     near(masked.contextStroke.strength, 0.32, 0.025, "unfocused ink");
   });
-  await t.test("the carrier between subject and background has its own wash and stroke", () => {
-    color(masked.carrier.far, tint(masked.backdrop.far, 0.20), "carrier");
-    color(masked.carrier.overlap, masked.backdrop.overlap, "ordinary face in front of carrier");
+  for (const [i, light] of ["dusk", "night"].entries()) {
+    await t.test(`the nearest carrier face mixes its shaded paint once at ${light}`, () => {
+      const { painted, stacked, backdrop } = masked.mixes[i];
+      for (const point of ["overSky", "overGround"])
+        color(stacked[point], quarter(backdrop[point], painted[point]), point);
+    });
+  }
+  await t.test("nearer ordinary and focused faces hide the carrier", () => {
+    const { painted, backdrop } = masked.mixes[0];
+    color(masked.carrier.overlap, tint(backdrop.overlap), "ordinary face in front of carrier");
+    color(masked.nearerFocus.overlap, painted.overlap, "focused face in front of carrier");
+  });
+  await t.test("the carrier between subject and background has its own paint and stroke", () => {
+    const { painted, backdrop } = masked.mixes[0];
+    color(masked.carrier.far, quarter(backdrop.far, painted.far), "carrier");
     near(masked.carrierStroke.width, 1.125, 0.10, "carrier width");
     near(masked.carrierStroke.strength, 0.60, 0.025, "carrier ink");
   });
@@ -66,6 +79,7 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     color(plain.nearFocused.far, ghost, "opaque unfocused face");
     color(plain.carrier.far, ghost, "opaque carrier fallback");
     near(plain.carrierStroke.width, 0.75, 0.1, "fallback carrier width");
+    near(plain.carrierStroke.strength, 0.32, 0.025, "fallback carrier ink");
     near(plain.contextStroke.width, 0.75, 0.1, "fallback width");
     near(plain.contextStroke.strength, 0.32, 0.025, "fallback ink");
   });
