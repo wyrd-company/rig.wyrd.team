@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BoxGeometry, Group, Mesh, Vector3 } from "three";
+import { obstacles } from "./clearance.js";
+import { apart, bears, clear, meets } from "./solid-geometry.js";
+
+const v = (...xyz) => new Vector3(...xyz);
+const frame = new Group();
+function box(position, ...size) {
+  const world = new Mesh(new BoxGeometry(...size));
+  world.position.copy(position);
+  world.updateMatrixWorld();
+  return obstacles({ world, motion: new Map([[world, { part: { slug: "block" } }]]) });
+}
+
+test("Apart checks the margin, edge crossings and enclosed solids", () => {
+  const a = box(v());
+  assert.equal(apart(a, box(v(1.02, 0, 0))), undefined);
+  assert.ok(apart(a, box(v(1.019, 0, 0))).point.isVector3);
+  assert.ok(apart(a, box(v(1.25, 0, 0)), 0.3));
+  assert.ok(apart(a, box(v(), 2, 0.2, 0.2)));
+  assert.ok(apart(a, box(v(), 3, 3, 3)));
+});
+
+test("Meets checks the named seat, centimetre tolerance and far side", () => {
+  const joint = { at: v(0.5, 0, 0), direction: v(1, 0, 0) };
+  const a = box(v());
+  assert.equal(meets(a, box(v(1.01, 0, 0)), joint), undefined);
+  assert.match(meets(a, box(v(1, 0, 0)), { ...joint, at: v(2, 0, 0) }).reason, /away/);
+  assert.match(meets(a, box(v(1.011, 0, 0)), joint).reason, /gap/);
+  assert.match(meets(a, box(v(1, 0, 0)), { ...joint, at: v(0, 1, 0) }).reason, /misses/);
+  assert.match(meets(a, box(v(0.2, 0, 0), 0.25, 1, 1), joint).reason, /far side/);
+});
+
+test("Bears on needs the entire lowest face, including over a slot", () => {
+  const foot = box(v(0, 1, 0));
+  assert.equal(bears(foot, box(v(0, -0.01, 0))), undefined);
+  assert.ok(bears(foot, box(v(0, 0.011, 0))));
+  assert.ok(bears(foot, box(v(0.01, 0, 0))));
+  assert.ok(bears(foot, [...box(v(-0.51, 0, 0)), ...box(v(0.51, 0, 0))]));
+});
+
+test("Clear space checks box and cylinder interiors and allows only named paint", () => {
+  for (const kind of ["box", "cylinder"]) {
+    const space = { kind, bottom: v(), width: 1, depth: 1, radius: 0.5, height: 2 };
+    const allowed = box(v());
+    const rule = other => clear([...allowed, ...other], frame, space, new Set(allowed));
+    assert.equal(rule(box(v(1.01, 0, 0))), undefined);
+    assert.ok(rule(box(v(0.99, 0, 0))));
+    assert.ok(rule(box(v(0, 1, 0), 3, 0.2, 3)));
+    assert.ok(rule(box(v(0, 1, 0), 3, 3, 3)));
+    assert.equal(Boolean(rule(box(v(0.9, 1, 0.9)))), kind === "box");
+  }
+});
