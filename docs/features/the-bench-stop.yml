@@ -79,6 +79,14 @@ rules:
           - when: the deck is built
           - then: its tools still hang on it by rule
           - and: the Deck horn, the Seek light, Boat and Beholder stand where the scenarios below put them, and not where a turned rack would carry them
+      a-landmarks-hardware-is-carried-by-the-deck:
+        description: Beholder, Boat, the Deck horn and the Seek light are each one part drawn twice, as a cut plate that hangs on a rack and as hardware that stands on the deck. The parts list puts each on the rack that carries its plate. Its own view frames the hardware, and its callout lands there.
+        steps:
+          - given: one of those four parts as the subject of its own view
+          - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
+          - then: what carries it is the bench deck, which the part's body declares as `fixedTo`
+          - and: the deck takes the carrier's step, and the rack is drawn as any unfocused part
+          - and: the plate stays on its rack, and the parts list and the words still put the part on that rack
       a-rack-that-cannot-face-the-camera-and-clear-a-line:
         description: What happens where the lantern lines over the deck leave a rack no place.
         steps:

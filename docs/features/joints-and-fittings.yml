@@ -94,6 +94,23 @@ rules:
           - when: the cabin is built
           - then: both plugs stay in their sockets at every pose and do not move
           - and: the case is recorded, with a picture of the wall, for the design lead
+  - rule: The crane's tower stands on the deck
+    description: >-
+      The Menagerie crane's tower is a square lattice on four feet, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands on the deck, with Leg 04's shoulder beside its base. The two inboard feet are on the deck, and the two outboard feet end past the cut corner with nothing flush under them. This rule guarantees that all four feet stand on something and that the tower stays where the accepted pictures have it, since the opened cabin hangs from its jib and every cabin picture follows it.
+    scenarios:
+      every-foot-of-the-tower-is-seated:
+        steps:
+          - given: the crane's tower at rest
+          - when: its four feet are looked at from the cabins stop and in the crane's own view
+          - then: each foot bears on the overlay deck, or on a plinth bracketed to the deck's corner that carries the feet the deck does not reach
+          - and: the plinth is painted with the crane and is part of it, and no new part is on the list
+          - but: the tower, its jib and the hook do not move
+      the-deck-is-what-carries-the-crane:
+        steps:
+          - given: the crane as the subject of its own view
+          - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
+          - then: what carries it is the overlay deck, which the crane's body declares as `fixedTo`
+          - and: the parts list still puts the crane on Leg 04, whose role runs it
   - rule: The dish stands clear of the shell and of the gear
     description: >-
       The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. This rule guarantees both at every pose, and keeps the dish where the events wire needs it. It is about the shell as it is. How the dish stands with a closed end is part of that end's design, in the rule below.
