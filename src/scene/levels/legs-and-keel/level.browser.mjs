@@ -23,6 +23,11 @@ export default async function verify({ parts, capture, draw }) {
       assert.ok(result.read[slug]?.where, set + " fix for " + slug);
     for (const slug of callouts)
       assert.equal(result.fixes[slug].seen, "seen", set + " callout for " + slug);
+    // The Discord light needs the Deck pod and the trunk has no close view.
+    if (set === "desk") {
+      assert.equal(result.fixes["deck-pod"].seen, "seen");
+      assert.equal(result.fixes["nats-trunk"].seen, "seen");
+    }
   }
 
   // Turn past the far-side pods, then use the wider ground view for
@@ -42,7 +47,7 @@ export default async function verify({ parts, capture, draw }) {
   }
   for (const degrees of [0, 15, 30, 45, 60, 75, 90, 105, 225])
     await turn("legs", degrees);
-  for (const degrees of [75, 235]) await turn("ground", degrees);
+  for (const degrees of [75, 235, 305]) await turn("ground", degrees);
   assert.deepEqual(
     [...waiting],
     [],
