@@ -54,6 +54,15 @@ test("a named neighbour must be close at this pose and cannot excuse a later con
   assert.equal(run(wide, 0.06, { host: wide.node }), 1);
 });
 
+test("a named casting touching the lead qualifies below eight centimetres only", () => {
+  // The front face is the stated distance from the pin. Even the larger
+  // box contact, including its margin, ends inside the 30 cm lead.
+  for (const gap of [0.075, 0.088]) {
+    const part = box(gap + 0.05, 0.5);
+    assert.equal(run(part, 0, { host: part.node }), gap < 0.08 ? 0 : 1, "gap " + gap);
+  }
+});
+
 test("a change of span class during a sweep must also clear the hanging path", () => {
   const part = box(1, 0);
   const span = { from: {}, start: { hosts: [] }, end: { hosts: [] } };
