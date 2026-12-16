@@ -61,7 +61,7 @@ rules:
           - given: no design of the cabin's closed end is recorded
           - when: the events wire is routed as a cable
           - then: both fittings, the dish's inlet and Dagu, are kept where they are
-          - and: the spans between them may be moved so that they meet this document's clearance and hanging rules against the cabin as it stands, with its end open
+          - and: every span of the run may be moved, from where the wire comes up to the cabin, through the approach to the dish's inlet, and on from the inlet to Dagu, so that each meets this document's clearance and hanging rules against the cabin as it stands, with its end open
           - and: nothing is routed round, through or past a wall that is not designed
           - but: once the design is recorded, the events wire is brought to it by the piece that closes the end, not by the wires piece
   - rule: A route is spans between points that hold the cable
