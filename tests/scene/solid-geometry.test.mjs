@@ -1,13 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { obstacles } from "./clearance.js";
 import { apart, bears, clear, meets } from "./solid-geometry.js";
 
 const v = (...xyz) => new Vector3(...xyz);
 const frame = new Group();
-function box(position, ...size) {
-  const world = new Mesh(new BoxGeometry(...size));
+const box = (position, ...size) => paint(position, new BoxGeometry(...size));
+function paint(position, geometry) {
+  const world = new Mesh(geometry);
   world.position.copy(position);
   world.updateMatrixWorld();
   return obstacles({ world, motion: new Map([[world, { part: { slug: "block" } }]]) });
@@ -67,4 +69,28 @@ test("a plate needs contact on both sides of its seat", () => {
   const offset = box(v(0.65, 2, 0), 0.04, 1, 1);
   const missed = meets([...offset, ...seat(0.50, 0.63)], wall, { ...joint, through: offset[0].node });
   assert.match(missed?.reason, /misses the required mesh/);
+});
+
+test("Meets checks the local skin of a hollow wall and preserves the void behind it", () => {
+  // Two skins from x = 0 to 0.2 and 0.8 to 1, joined off the measurement line.
+  const section = [
+    ...box(v(0.1, 0, 0), 0.2, 1, 1),
+    ...box(v(0.9, 0, 0), 0.2, 1, 1),
+    ...box(v(0.5, 0.45, 0), 0.6, 0.1, 1),
+  ];
+  const seat = x => ({ at: v(x, 0, 0), direction: v(1, 0, 0) });
+  const support = end => box(v(end - 0.5, 0, 0));
+  const inside = end => box(v(end - 0.05, 0, 0), 0.1, 0.1, 0.1);
+  // The same crossings in a single closed mesh with an inward-facing cavity.
+  const cavity = new BoxGeometry(0.6, 0.6, 0.6);
+  cavity.index.array.reverse();
+  const shell = paint(v(0.5, 0, 0), mergeGeometries([new BoxGeometry(), cavity]));
+  for (const wall of [section, shell]) {
+    assert.equal(meets(support(0), wall, seat(0)), undefined);
+    assert.equal(meets(support(-0.01), wall, seat(0)), undefined);
+    assert.match(meets(support(-0.011), wall, seat(0))?.reason, /gap 0.0110 m/);
+    assert.match(meets(support(0.3), wall, seat(0))?.reason, /far side/);
+    assert.equal(meets(inside(0.8), wall, seat(0.8)), undefined);
+    assert.match(meets(inside(0.7), wall, seat(0.8))?.reason, /gap 0.1000 m/);
+  }
 });

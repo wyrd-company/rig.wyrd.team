@@ -60,31 +60,50 @@ export function meets(first, second, { at, direction, through }) {
   const reach = extent.getSize(new Vector3()).length() + at.distanceTo(extent.min);
   const ray = new Ray(at.clone().addScaledVector(axis, -reach), axis);
   const pointAt = distance => at.clone().addScaledVector(axis, distance);
-  function limits(items, required) {
+  function sections(items) {
     const crossings = [], hit = new Vector3();
-    let found = !required;
     for (const item of items) for (const face of faces(item)) {
-      if (!ray.intersectTriangle(...face, false, hit)) continue;
-      if (item.node === required) found = true;
-      crossings.push(hit.sub(at).dot(axis));
+      if (ray.intersectTriangle(...face, false, hit))
+        crossings.push({ x: hit.sub(at).dot(axis), node: item.node });
     }
-    if (!found) return { failure: { point: at, reason: "misses the required mesh at the joint" } };
-    crossings.sort((a, b) => a - b);
-    // Between consecutive surfaces the line is entirely in material or
-    // entirely in air. Probe the middle, away from the faces at either end.
-    // This keeps a seat against the wall from hiding a gap to the plate.
-    for (let i = 1; i < crossings.length; i++) {
-      const start = crossings[i - 1], gap = crossings[i] - start;
-      if (gap <= contact + epsilon) continue;
-      const left = pointAt(start + gap / 4), right = pointAt(start + 3 * gap / 4);
-      if (!items.some(item => hits(item, left, right, 0)))
-        return { failure: { point: pointAt(start), reason: `gap ${gap.toFixed(4)} m inside joint` } };
+    // Separate the skins of a hollow casting. Between consecutive crossings
+    // the line is entirely in material or entirely in air.
+    const runs = [];
+    for (const { x, node } of crossings.sort((a, b) => a.x - b.x)) {
+      const last = runs.at(-1);
+      const gap = last ? x - last.far : 0;
+      if (last && (gap <= epsilon || items.some(item =>
+        hits(item, pointAt(last.far + gap / 4), pointAt(x - gap / 4), 0)))) {
+        last.far = x;
+        last.required ||= node === through;
+      } else {
+        runs.push({ near: x, far: x, required: node === through });
+      }
     }
-    return { near: crossings[0], far: crossings.at(-1) };
+    return runs;
   }
-  const a = limits(first, through), b = limits(second);
-  if (a.failure || b.failure) return a.failure ?? b.failure;
-  if (!Number.isFinite(a.far + b.near)) return { point: at, reason: "misses the joint" };
+
+  // Zero is the declared seat. Only the material nearest that seat on
+  // either side determines contact and how far an end can penetrate.
+  const distance = run => Math.max(0, run.near, -run.far);
+  const closest = runs => runs.reduce((best, run) =>
+    !best || distance(run) < distance(best) ? run : best, undefined);
+  const source = sections(first);
+  const a = closest(source), b = closest(sections(second));
+  if (!a || !b) return { point: at, reason: "misses the joint" };
+
+  // Only a named starting mesh requires a continuous path to the contact.
+  // A gap beyond the plate or behind the wall is outside that path.
+  if (through) {
+    const end = source.indexOf(a);
+    const plate = source.findLastIndex((run, i) => i <= end && run.required);
+    if (plate < 0) return { point: at, reason: "misses the required mesh at the joint" };
+    for (let i = plate; i < end; i++) {
+      const start = source[i].far, gap = source[i + 1].near - start;
+      if (gap > contact + epsilon)
+        return { point: pointAt(start), reason: `gap ${gap.toFixed(4)} m inside joint` };
+    }
+  }
   const point = pointAt(a.far);
   if (a.far > b.far + epsilon || b.near < a.near - epsilon)
     return { point, reason: "through the far side" };
