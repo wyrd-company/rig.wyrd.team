@@ -222,3 +222,11 @@ test("changing the controls mid-flight applies the new duration and curve only t
   assert.ok(clock.tick(99).t < 1);
   assert.equal(clock.tick(2), "cabins");
 });
+
+test("a long frame stall advances the interactive camera by at most 100 ms", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  assert.equal(clock.tick(100).t, 0.125);
+  assert.equal(clock.tick(2299).t, 0.25);
+  assert.ok(Math.abs(clock.tick(100).t - 0.375) < 1e-6);
+});

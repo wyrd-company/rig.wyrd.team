@@ -118,11 +118,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   }
   function draw(key, dt, track) {
     go(key);
-    const cameraSeconds = dt;
-    if (!bench) dt = Math.min(0.1, dt);
     elapsed += dt;
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
-    else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
+    else camera = flight ? advanceFlight(flight, dt) : goal;
     if (camera === goal) flight = null;
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3)) : pose;
@@ -167,7 +165,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     requestAnimationFrame(tick);
   }
   function tick(now) {
-    draw(goal, Math.max(0, (now - last) / 1000));
+    draw(goal, Math.max(0, Math.min(0.1, (now - last) / 1000)));
     last = now;
     if (moving) requestAnimationFrame(tick);
     else scheduled = false;
