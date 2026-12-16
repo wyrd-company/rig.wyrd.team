@@ -2,18 +2,18 @@ import { CatmullRomCurve3, Group, Mesh, TubeGeometry } from "three";
 import { C, M, V, add, beam, box, cyl } from "../../../proof/primitives.js";
 
 // Follow the hull from the prow round the worker side. Each hip gets
-// a low seat and one on either shoulder of the bend. Leave the pipe
-// at its original height at the two wire take-offs.
+// a low seat and one on either shoulder of the bend. Keep each wire pin
+// just inside the pipe wall on the side the cable leaves.
 export const trunkHeight = 19.9;
 const route = [
   [18.2, 0, 0],
-  [17.27, 0, -2.53],
+  [16.91, 0, -2.29],
   [15.8, -0.65, -4.2, "2-in"],
   [13.9, -2.65, -6.1],
   [11.6, -2.9, -7.6, "2"],
   [9.1, -2.65, -8.1],
   [7.2, -0.6, -8.5, "2-out"],
-  [4, 0, -8.8],
+  [4, 0, -8.39],
   [-1.6, -0.6, -9.2, "3-in"],
   [-3.5, -2.65, -9.3],
   [-5.9, -2.9, -9.5, "3"],
