@@ -38,6 +38,8 @@ export type BuildContext = {
 };
 export type FittingRef = { at: string; fitting: string };
 export type Body = {
+  /** Body this one is fixed to in the scene. Overrides the parts list's `on` for support styling and shadows. */
+  fixedTo?: string;
   // A body-local point, or the origin of a joint registered during build.
   anchor: Vector3 | string;
   fittings: Record<string, Vector3 | string | FittingRef>;
@@ -107,7 +109,8 @@ export interface SceneStage {
   readonly kind: "live";
   readonly focal: [number, number] | undefined;
   readonly gpu: string;
-  drawPose(pose: Pose): FrameStats;
+  /** Pass seconds since the focus changed to sample the shadow transition at a specific time. */
+  drawPose(pose: Pose, elapsedSeconds?: number): FrameStats;
   where(partOrStep: string): Fix | null;
   fixAll(): Record<string, Fix>;
   partAt(x: number, y: number): string | null;
