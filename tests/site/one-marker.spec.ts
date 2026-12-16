@@ -5,7 +5,7 @@
 // checks the marker is at that point of the picture (or, for a part the
 // sheet covers, at the clear area's edge toward it). And `fixFrom` is the
 // only code that reads a record's entry.
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ready, settledOn, shotOf, stage } from "./helpers.ts";
@@ -119,11 +119,25 @@ test("a part arrow shows paper and ink on light and dark ground", async ({ page 
   await page.goto(path);
   await ready(page);
   await settledOn(page, await shotOf(page, path));
-  const arrow = page.locator(".callouts .edge-marker:not(.step-marker)");
+  await checkArrowPaint(page, page.locator(".callouts"));
+});
+
+test.describe("without script", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a part arrow shows paper and ink on light and dark ground", async ({ page }, info) => {
+    const set = info.project.name.endsWith("-phone") ? "phone" : "desk";
+    await page.goto("/parts/horizon-github/");
+    await checkArrowPaint(page, page.locator(`figure .marks[data-set="${set}"]`));
+  });
+});
+
+async function checkArrowPaint(page: Page, layer: Locator) {
+  const arrow = layer.locator(".edge-marker:not(.step-marker)");
   await expect(arrow).toBeVisible();
   // Keep the real marker at the edge and replace only the picture behind it.
   for (const ground of ["#fff", "#000"]) {
-    await page.locator(".callouts").evaluate((el, color) => { el.style.background = color; }, ground);
+    await layer.evaluate((el, color) => { el.style.background = color; }, ground);
     const png = await arrow.screenshot({ scale: "css" });
     const paint = await page.evaluate(async url => {
       const image = new Image();
@@ -141,10 +155,10 @@ test("a part arrow shows paper and ink on light and dark ground", async ({ page 
       };
       return { paper: count(246, 236, 212), ink: count(28, 26, 48) };
     }, "data:image/png;base64," + png.toString("base64"));
-    expect(paint.paper, ground).toBeGreaterThan(3);
-    expect(paint.ink, ground).toBeGreaterThan(12);
+    expect.soft(paint.paper, `paper on ${ground}`).toBeGreaterThan(3);
+    expect.soft(paint.ink, `ink on ${ground}`).toBeGreaterThan(12);
   }
-});
+}
 
 test("a part arrow needs a leader only when pushed aside, independently of its neighbour", async ({ page }, info) => {
   test.skip(!info.project.name.endsWith("-phone"));
