@@ -266,6 +266,7 @@ proposed-design:
     ```ts
     type Body = {
       build(ctx: BuildContext): Object3D[] | void;    // geometry, meshes or groups, in the part's own frame
+      fixedTo?: string;                               // the body this one is fixed to, where that is not the part it is `on`
       shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass
       anchor: Vector3 | string;                       // where its callout points
       fittings: Record<string, Vector3 | string | FittingRef>;     // where a cable or another part attaches
@@ -340,7 +341,7 @@ proposed-design:
     the step's `at`; every fitting exists on its part's body; and a wire
     has a `gap` exactly when one of its cables ends open.
 
-    Clearance is measured in world space. A cable follows its centreline with a 0.02 metre margin from other bodies, including sheets. A spanning mesh keeps that margin around its rendered cross-section. A segment touching its fitting can leave one casting’s margin neighbourhood once, continuously from the socket. Every other casting keeps the margin everywhere.
+    Clearance is measured in world space. A traced cable is held to the feature document `docs/features/a-traced-wire.yml`, under its rule "A cable keeps clear of every part by its own thickness", and to nothing in this section. That rule gives a traced cable's margin and every allowance from it. A spanning mesh is the segment a body declares as a span between two fittings, such as the crane's slings, and is not a traced cable. A spanning mesh keeps a margin of 0.02 metres around its rendered cross-section from other bodies, sheets included.
 
     Steps, cables and waypoints are all counted from one, as the words count a wire's steps. A waypoint at a fitting may carry an offset in that fitting's own axes, so a bend beside a fitting moves with it; a `through` point is a place in the world and does not move. An open end is a named point, or a part with a fitting where the loose end has a body of its own. `where("events/2")` answers for a step while its wire is the focus, since a route is lit only then.
 
@@ -375,7 +376,7 @@ proposed-design:
     | Bears on | A thing that stands, and the face it stands on | The standing thing's lowest face is within 1 cm of that face, and the whole outline of its lowest face lies inside the outline of the face it stands on. A foot that touches at a corner and hangs over the side does not bear |
     | Clear space | A space in a body's frame, and the things that may be in it | No point of any body is in the space, except the things named |
 
-    The margin is 2 cm, the cable check's own. A case may name a wider gap, and then that gap is the margin for it.
+    The margin of a case is 2 cm unless the case names a wider gap, and then that gap is the margin for it. It is the same 2 cm a spanning mesh keeps. A traced cable's margin is not set here. It is the feature document's, 0.08 m from the cable's centreline.
 
     **A clear space** is a box or an upright cylinder, given by where it starts, how big it is and which way it points, in the frame of the body it belongs to. What may be in it is named as things are named anywhere else, so a space can allow one piece of a body and not another: a landing's floor and not the board that stands on it.
 
@@ -425,7 +426,7 @@ proposed-design:
     | K3 | The same supports and the sphere | Apart | Each support against the vault's sphere | Rest | Guards: each clears it by 0.3 m today | 05a |
     | K4 | The pipe does not meet the leg's joint | Bears on | The foot of every saddle the trunk has on the keel's hull. There are five at least, one beside each leg, and two more at any bend the loop makes round a joint | Rest | To be built: the thing not built yet is the saddles. The hull is there today | 05a |
     | K5 | The trunk and its saddles stand clear of the legs | Apart | The trunk, and every saddle it has, against every part of each of the five legs, with a gap of 0.2 m | Rest | The trunk as the check finds it. The saddles are to be built. Through a stride, by eye at the ground | 05a |
-    | C1 | The cabin's plate floats | Meets | The definition plate against the cabin's wall | All six | Waiting at the closed pose. Guards at the five steps | 05b |
+    | C1 | The cabin's plate floats | Meets | Where a seat is fitted, the definition plate against its seat and the seat against the cabin's front wall, both with no gap; where none is, the plate against the front wall | All six | Waiting at all six. Measured through the plate into the wall, the gap is 4.54 m at the closed pose and 0.13 m at each of the five steps, so the plate floats in every accepted picture as well | 05b |
     | C2 | Two plugs hang in the air | Bears on, or Meets | Each Wyrwood root's plug bearing on its cradle where it is drawn back, and meeting its socket where it is in | All six | To be built at the closed pose and the first step: the thing not built yet is the cradles, and the plugs are there today. Guards from the second step on. That each lead hangs, by eye at the cabins stop | 05b |
     | C3 | The dish passes through the cabin's shell | Apart | The Trowel dish and its post against the cabin's shell as it is today, which is its roof and its front shutter | All six | Waiting at the closed pose: the dish's rim is in the shell. The five steps as the check finds them | 05b |
     | C4 | The dish and the gear | Apart | The Trowel dish and its post against the Dagu gear | All six | Guards: they stand 0.27 m apart at the closed pose | 05b |
@@ -445,9 +446,7 @@ proposed-design:
     writes the weights: every part of the level in focus on the climb; in
     a part's view the part and whatever stands on it, and nothing else; a
     route's parts and its cable in a wire's view. In a part's view, at a
-    landing stop and in the opened cabin's steps, the part the subject is
-    on, by `on` in the relations data, takes a weight between the two, as
-    `DESIGN.md` says of what carries the subject. The shaders read a
+    landing stop and in the opened cabin's steps, what carries the subject takes a weight between the two, as `DESIGN.md` says of it. What carries a thing is the body it is fixed to in the scene. That is the carrier of the instance in view: the part it is `on` in the relations data for the instance on `on`, and the `also_on` part an instance stands on for each other instance, unless its body's declaration names another in the optional `fixedTo` field. Xolotl's body names the keel, since Leg 01's role runs it and the hull holds it at the prow. The relations data and the words keep `on`, and `fixedTo` changes only this weight and the shadow's strength. The shaders read a
     fragment's weight from the texture to mix paint with the line drawing
     or the blueprint, and the contour line reads it for its strength.
     Easing the weights over `focus-change` in `DESIGN.md` gives the
