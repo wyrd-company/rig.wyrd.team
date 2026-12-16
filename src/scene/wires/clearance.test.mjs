@@ -63,6 +63,21 @@ test("a named casting touching the lead qualifies below eight centimetres only",
   }
 });
 
+test("a carried span keeps its band and a separate neighbour can touch the lead", () => {
+  const post = box(0.5, 0, 2);
+  function hits(gap, height) {
+    const lip = box(gap + 0.05, 0.5);
+    const carrier = post.node, start = { carrier, hosts: [lip.node] };
+    const span = { from: { carrier }, start, end: { hosts: [] } };
+    const a = { position: new Vector3(0, height, 0) }, b = { position: new Vector3(1, height, 0) };
+    return wireHits(span, [post, lip], a, b).map(m => m === post ? "post" : "lip");
+  }
+  assert.deepEqual(hits(0.075, 0.06), []);
+  assert.deepEqual(hits(0.088, 0.06), ["lip"]);
+  assert.deepEqual(hits(0.075, 0.071), ["post"]);
+  assert.deepEqual(hits(0.088, 0.049), ["post", "lip"]);
+});
+
 test("a change of span class during a sweep must also clear the hanging path", () => {
   const part = box(1, 0);
   const span = { from: {}, start: { hosts: [] }, end: { hosts: [] } };
