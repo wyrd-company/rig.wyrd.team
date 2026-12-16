@@ -55,20 +55,14 @@ rules:
           - when: the view is set
           - then: the camera is moved until the fitting is seen
           - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
-      the-events-wire-enters-the-closed-cabin-by-the-dishs-notch:
-        description: The cabin's end is closed, by the operator's choice. The Trowel dish looks out of it through a notch in the gable, as `docs/features/joints-and-fittings.yml` says, and the events wire's cable passes in through that notch. The notch is cut where the route already is, by the piece that closes the end, so the route does not change to make room for the wall.
+      the-events-wires-way-into-the-closed-cabin-waits-on-the-ends-design:
+        description: The operator chose to close the end of the cabin that the events wire enters by. How that end is closed is not yet designed, as `docs/features/joints-and-fittings.yml` says, and that design says how the cable reaches the Trowel dish and Dagu.
         steps:
-          - given: the events wire traced, with the cabin closed
-          - when: its fourth step, the Trowel dish, and its fifth, Dagu, are looked at
-          - then: the fourth step's fitting and marker are seen, on the dish, outside the gable
-          - and: the cable passes the gable through the notch, behind the dish, and keeps its margin from the gable and the end wall
-          - and: the fifth step is behind the end wall, so its marker stands at its fitting with its numeral at full strength, and the cable inside the cabin is drawn as a hidden length
-          - and: the case is recorded in the wires piece's reply, with the wire's two pictures
-      the-cable-stays-clear-while-the-cabin-opens:
-        steps:
-          - given: the events wire's cable, and the cabin opening through its third step
-          - when: the roof and its gable lift and the end wall drops
-          - then: the cable check holds the cable clear of both for the whole of that movement
+          - given: no design of the cabin's closed end is recorded
+          - when: the events wire is routed as a cable
+          - then: its run to the dish's inlet and on to Dagu stays where it is, and both fittings are kept
+          - and: nothing is routed round, through or past a wall that is not designed
+          - but: once the design is recorded, the events wire is brought to it by the wires piece, on top of the cabin's piece
   - rule: A route is spans between points that hold the cable
     description: >-
       These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.
@@ -126,13 +120,13 @@ rules:
           - and: the cable's centreline keeps the full 0.08 m from every other part, and from every other piece of the carrier's own body that the span does not lie on
           - and: the cable is held to the carrier at each end of the span, by the fitting, fairlead or clamp at that routing point
       a-free-span-comes-off-its-carrier-over-a-short-length:
-        description: Where a span that lies on structure meets a span that does not, the cable has to get from resting on the carrier to clear of it. It does so over a set length, beside the hardware that holds it.
+        description: Where a span that lies on structure meets a span that does not, the cable has to get from resting on the carrier to clear of it. It does so over a set length, beside whatever holds it there, which may be a numbered fitting such as a socket, or a fairlead, or a clamp.
         steps:
-          - given: a routing point at which a span on structure meets a hanging or a straight span, and the fairlead or clamp that holds the cable there, which stands on the same carrier
+          - given: a routing point at which a span on structure meets a hanging or a straight span, and the fitting, fairlead or clamp that holds the cable there, which stands on the same carrier
           - when: the cable check runs on the span that does not lie on structure
-          - then: within 0.3 m of that routing point the cable may be nearer than 0.08 m to the named carrier and to that fairlead or clamp, down to resting on them, with its centreline never less than 0.05 m from the carrier's surface
+          - then: within 0.3 m of that routing point the cable may be nearer than 0.08 m to the named carrier and to that fitting, fairlead or clamp, down to resting on them, with its centreline never less than 0.05 m from the carrier's surface
           - and: beyond 0.3 m from the routing point the full 0.08 m holds against the carrier too
-          - and: along the whole span, the transition included, the full 0.08 m holds against every part that is not the named carrier or that hardware
+          - and: along the whole span, the transition included, the full 0.08 m holds against every part that is not the named carrier or what holds the cable at that point
       a-span-with-no-named-carrier-touches-nothing:
         description: What happens where a route lays a span on something it has not named.
         steps:
