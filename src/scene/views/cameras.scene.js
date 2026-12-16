@@ -132,19 +132,22 @@ export default function install({ defineView }) {
     },
     credentials: {
       desk: camera([8, 9, -60], [-7, 25, 1], 40, 81, [0.458, 0.52]),
-      phone: camera([8, 9, -60], [-7, 25, 1], 48, 55.6, [0.439, 0.509]),
+      phone: camera([14, 6, -36], [-7, 23.85, 1], 48, 92.64, [0.503, 0.5]),
     },
     events: {
       desk: camera([36, 36, -81], [-5, 24, -2], 16, 45.55, [0.686, 0.741]),
-      phone: camera([6.6, 25.9, -30.4], [2, 28.8, -8.9], 92, 25.73, [0.595, 0.469]),
+      phone: camera([7.6, 26.9, -29.4], [2, 27.05, -8.9], 92, 28.72, [0.586, 0.5]),
     },
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
       desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
-      phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
+      phone: camera([41, 42, -52], [26.65, 24.76, 0], 35, 18.77, [0.04, 0.5]),
     },
     telemetry: close([4, 35, -45], [8, 25, -10], 33, 28, 26),
-    skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 25),
+    skills: {
+      desk: camera([27, 51, -48], [-1, 45, -3], 47, 34, [0.47, 0.48]),
+      phone: camera([29, 51, -47], [-1, 36.56, -3], 47, 24.09, [0.278, 0.76]),
+    },
   };
   for (const [name, view] of Object.entries(wires)) defineView("wire-" + name, view);
   defineView("events", events); // The contract slice also draws this named camera directly.
