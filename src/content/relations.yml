@@ -93,7 +93,9 @@ nats-trunk:
   on: keel
   speaks_to: [trowel-pod, xolotl, clickhouse, trowel-dish, events, model-exchanges]
 # Leg 01's role runs it. The hull holds it at the prow, which its body in the
-# scene declares as `fixedTo`; see DESIGN.md, "What carries the subject".
+# scene declares as `fixedTo`; see DESIGN.md, "What carries the subject". A
+# landmark on a leg, this one and the Menagerie crane, is linked from its page
+# as "Run by" the leg, not "Carried by" it.
 xolotl:
   on: leg-01-infra
 

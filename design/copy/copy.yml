@@ -48,7 +48,7 @@ levels:
       leg-04-menagerie:
         name: "Leg 04 · Workspace provisioning"
         name_short: "Leg 04"
-        line: "Runs Menagerie, with an Arcane agent and Docker socket proxy"
+        line: "Runs Menagerie, with Arcane agent and Docker socket proxy"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-05-workstation:
         name: "Leg 05 · Workstation"
@@ -539,7 +539,7 @@ plates:
     kind: leg
     kicker: "Level 01 · Workspace provisioning"
     name: "Leg 04"
-    sentence: "The workspace provisioning leg, with its Arcane agent and read-only Docker socket proxy; its role runs Menagerie, whose crane tower stands on the deck beside its shoulder."
+    sentence: "The workspace provisioning leg, with its Arcane agent and read-only Docker socket proxy; its role runs Menagerie, whose crane tower stands on the deck."
     what_it_is: "Shared services role running Menagerie, the Arcane agent and a read-only Docker socket proxy."
     carried_by: "Level 01; configured and deployed as code, by role."
     wired_to: "Menagerie crane, Caddy gate via Docker socket proxy and Wyrwood agents."
@@ -1137,7 +1137,7 @@ plates:
     name: "Menagerie crane"
     sentence: "The crane over the cabin rack; it creates and manages workspace containers, sets Wyrwood bindings and issues Xolotl keys before first start."
     what_it_is: "Ansible-managed Compose service that provisions, manages and backs up development workspaces."
-    carried_by: "Leg 04, the workspace provisioning role, runs it; the tower stands on the overlay deck beside that leg's shoulder. Leg 05 carries the Menagerie pod."
+    carried_by: "Leg 04's role runs it; tower on the overlay deck. Leg 05 carries the Menagerie pod."
     wired_to: "Toha template, New cabin, Wyrwood bindings, Xolotl keys and Menagerie backup tag."
     source_repo:
       - "Homelab · 819ab74"
@@ -2901,6 +2901,9 @@ controls:
   carried_by:
     label: "Carried by {name}"
     source: "docs/technical-designs/content-and-pages.yml#pages"
+  run_by:
+    label: "Run by {name}"
+    source: "docs/technical-designs/content-and-pages.yml#pages; DESIGN.md#what-carries-the-subject"
   climb_up:
     label: "Climb up: {name}"
     source: "docs/technical-designs/content-and-pages.yml#pages"
