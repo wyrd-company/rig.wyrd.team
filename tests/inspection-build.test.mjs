@@ -27,6 +27,24 @@ test("aliased output parents cannot overwrite or nest the two builds", t => {
   }
 });
 
+test("replacing an output cannot remove a link used to reach the other build", t => {
+  const dir = mkdtempSync(resolve("node_modules/.inspection-links-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const strict = join(dir, "strict"), sibling = join(dir, "sibling"), alias = join(dir, "alias");
+  mkdirSync(strict);
+  mkdirSync(sibling);
+  symlinkSync(strict, alias, "dir");
+  symlinkSync(sibling, join(strict, "saved"), "dir");
+  const proof = join(alias, "saved", "inspection");
+  for (const [out, inspect] of [[strict, proof], [proof, strict]]) {
+    const build = run(".", "scripts/build.mjs", "--out", out, "--inspect", inspect);
+    assert.equal(build.status, 1);
+    assert.match(build.stderr, /outputs must be separate directories/);
+    assert.deepEqual(readdirSync(strict), ["saved"]);
+    assert.deepEqual(readdirSync(sibling), []);
+  }
+});
+
 test("the strict site gates the separate inspection build", async t => {
   const dir = resolve("node_modules/.rigbuild/inspection-test");
   t.after(() => rmSync(dir, { recursive: true, force: true }));

@@ -19,6 +19,7 @@
 //
 // After the strict build passes, write a separate, non-deployable copy
 // with the proof routes. Only the strict output goes to check-dist.
+// Give both outputs as direct paths without symlinks in either path.
 // The inspection page reads its starting pace from src/scene/pace.js.
 // Run node --test tests/inspection-build.test.mjs with frames installed.
 //
@@ -34,9 +35,9 @@
 
 import { cpSync, mkdirSync, rmSync, symlinkSync, readdirSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { basename, dirname, join, resolve, relative, sep } from "node:path";
+import { dirname, join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -46,11 +47,14 @@ const withRoutes = new Set((arg("--with", "") || "").split(",").filter(Boolean))
 const deploy = args.includes("--deploy");
 const inspect = args.includes("--inspect") ? arg("--inspect") : null;
 
-// The output may not exist yet. Resolve its deepest existing ancestor
-// before comparing paths, and let realpath reject dangling symlinks.
-function physicalPath(path) {
-  if (lstatSync(path, { throwIfNoEntry: false })) return realpathSync(path);
-  return join(physicalPath(dirname(path)), basename(path));
+// Either build replaces its output tree. A link followed during preflight
+// can disappear with that tree, changing where the other path leads.
+// Check every existing component before either build can remove anything.
+function hasSymlink(path) {
+  for (let current = path; current !== dirname(current); current = dirname(current)) {
+    if (lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) return true;
+  }
+  return false;
 }
 
 function overlap(a, b) {
@@ -62,8 +66,8 @@ if (inspect !== null) {
   if (!inspect || inspect.startsWith("-") || deploy || withRoutes.size)
     throw Error("Use --inspect <directory> without --deploy or --with");
   const dest = resolve(inspect);
-  if (overlap(out, dest) || overlap(physicalPath(out), physicalPath(dest)))
-    throw Error("The strict and inspection outputs must be separate directories");
+  if (overlap(out, dest) || hasSymlink(out) || hasSymlink(dest))
+    throw Error("The strict and inspection outputs must be separate directories with no symlinks in either path");
 }
 const linksArg = arg("--links", null);
 const linksFile = linksArg ? resolve(linksArg) : null;
