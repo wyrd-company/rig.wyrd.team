@@ -23,7 +23,18 @@ function orbit(view, width, height) {
   };
 }
 
-export function cameraOrbit(views, set, path) {
+export const turnArc = MathUtils.degToRad(40);
+
+// Yaw is relative to a named, stationary view. Authors can shorten
+// either side in degrees, but cannot widen the desk arc.
+export function boundYaw(views, set, path, yaw) {
+  if (set !== "desk" || typeof path !== "string" || path === "manifest") return 0;
+  const limits = views.get(path)?.desk.turn;
+  const side = degrees => degrees == null ? turnArc : MathUtils.clamp(MathUtils.degToRad(degrees), 0, turnArc);
+  return MathUtils.clamp(yaw, -side(limits?.left), side(limits?.right));
+}
+
+export function cameraOrbit(views, set, path, yaw = 0) {
   const [w, h] = sizes[set];
   const read = (name) => {
     if (typeof name !== "string") return { ...name, target: name.target.clone() };
@@ -42,13 +53,13 @@ export function cameraOrbit(views, set, path) {
       a[key] = MathUtils.lerp(a[key], b[key], t);
     a.focal = a.focal.map((v, i) => MathUtils.lerp(v, b.focal[i], t));
   }
+  a.az += boundYaw(views, set, path, yaw);
   return a;
 }
 
 export function placeCamera(camera, views, pose, box) {
   const [w, h] = sizes[pose.set];
-  const a = cameraOrbit(views, pose.set, pose.camera);
-  a.az += pose.yaw;
+  const a = cameraOrbit(views, pose.set, pose.camera, pose.yaw);
   camera.position
     .set(
       Math.sin(a.az) * Math.cos(a.el),
@@ -107,7 +118,7 @@ export function ease(curve, time) {
 
 // A retrace plays the same slice of the original curve backwards, even
 // for asymmetric easing. A redirect starts a new path at the drawn orbit.
-export function startFlight(views, set, camera, goal, pace, previous) {
+export function startFlight(views, set, camera, goal, pace, previous, yaw = 0) {
   if (previous?.origin === goal) {
     return {
       ...previous, origin: null, goal, elapsed: 0,
@@ -115,11 +126,11 @@ export function startFlight(views, set, camera, goal, pace, previous) {
       start: previous.elapsed / previous.duration, end: 0,
     };
   }
-  const from = cameraOrbit(views, set, camera);
+  const from = cameraOrbit(views, set, camera, yaw);
   const to = cameraOrbit(views, set, goal);
   const duration = flightSeconds(camera === "manifest" ? null : from, goal === "manifest" ? null : to, set, pace);
   return {
-    origin: typeof camera === "string" ? camera : null, goal, from, to, duration,
+    origin: !yaw && typeof camera === "string" ? camera : null, goal, from, to, duration,
     elapsed: 0, start: 0, end: 1, curve: pace.curve,
   };
 }

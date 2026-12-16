@@ -1,7 +1,7 @@
 // The inspection page uses the same cameras, focus, renderer and motion
 // paths as the catalog. The normal site continues to ship its baked frames.
 import { pace } from "./pace.js";
-import { advanceFlight, cameraOrbit, curves, startFlight } from "./camera.js";
+import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
 import { motionPlayer, motionPaths, pathPose } from "./motion-paths.js";
 import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
@@ -92,6 +92,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let choices;
   let advance = motionPlayer();
   let camera = "ground", goal = "ground", flight = null, from = null, elapsed = 0, yaw = 0;
+  let drag, turn, turnedOption;
+  let focusSeconds = 0.6;
   let resizes = 0;
   let set, cap = 6, moving = false, scheduled = false, last = 0;
   function resize(limit = cap) {
@@ -100,6 +102,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const next = width <= 700 ? "phone" : "desk";
     if (set !== next) {
       set = next;
+      if (!bench) canvas.style.touchAction = set === "phone" ? "auto" : "none";
+      yaw = 0;
+      drag = turn = turnedOption = null;
       choices = inspectionViews(scene, set);
       select.replaceChildren(...Array.from(choices, ([key, subject]) => new Option(label(key, subject, parts), key)));
       if (!choices.has(goal)) goal = "ground";
@@ -110,10 +115,28 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   }
   resize();
   window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
+  // A native select only sends change for a different option. While
+  // turned, leave the authored option available to choose again.
+  function showTurn() {
+    if (yaw && !turnedOption) {
+      turnedOption = new Option(label(goal, choices.get(goal), parts) + " (turned)", "");
+      turnedOption.hidden = turnedOption.disabled = true;
+      select.add(turnedOption);
+      turnedOption.selected = true;
+    } else if (!yaw && turnedOption) {
+      turnedOption.remove();
+      turnedOption = null;
+      select.value = goal;
+    }
+  }
   function go(key) {
     if (goal === key) return;
     if (bench) from = cameraOrbit(scene.views, set, camera);
-    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight);
+    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, yaw);
+    drag = turn = null;
+    yaw = 0;
+    showTurn();
+    focusSeconds = 0;
     goal = select.value = key;
     elapsed = 0;
     if (!bench) {
@@ -141,12 +164,22 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
     else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
     if (camera === goal) flight = null;
+    if (turn) {
+      const t = Math.min(1, Math.max(0, (performance.now() - turn.start) / turn.ms));
+      yaw = turn.from + (turn.to - turn.from) * ease(turn.curve, t);
+      if (t === 1) {
+        yaw = turn.to;
+        turn = null;
+      }
+    }
+    if (!bench) showTurn();
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3)) : pose;
     const geometry = advance(target, dt, reduced);
-    moving = !!flight || Object.keys(geometry).some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
+    focusSeconds += seconds;
+    moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || Object.keys(geometry).some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
       || (goal === "ground" && !reduced && elapsed < 3);
-    const stats = stage.drawPose({ ...pose, ...geometry, yaw });
+    const stats = stage.drawPose({ ...pose, ...geometry, yaw }, bench || reduced ? undefined : focusSeconds);
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;
     return stats;
   }
@@ -163,19 +196,55 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const i = Math.max(0, STOPS.indexOf(goal));
     go(STOPS[Math.min(STOPS.length - 1, Math.max(0, i + direction))]);
   }
-  select.addEventListener("change", () => go(select.value));
+  function canTurn() {
+    return !flight && set === "desk" && goal !== "manifest";
+  }
+  function turnTo(target, returning = false) {
+    drag = null;
+    const to = boundYaw(scene.views, set, goal, target);
+    if (to === turn?.to) return;
+    if (reduced || yaw === to) {
+      turn = null;
+      yaw = to;
+    } else {
+      // DESIGN's control and plate-enter share cubic-bezier(.2,0,0,1).
+      turn = { from: yaw, to, start: performance.now(), ms: returning ? 400 : 120,
+        curve: returning ? "flight" : "plate-enter" };
+    }
+    wake();
+  }
+  select.addEventListener("change", () => {
+    if (select.value === goal) turnTo(0, true);
+    else go(select.value);
+  });
   root.querySelector("[data-next]").onclick = () => move(1);
   root.querySelector("[data-prev]").onclick = () => move(-1);
   canvas.addEventListener("keydown", event => {
-    if (["PageUp", "PageDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+    if (event.key === "PageUp" || event.key === "PageDown") {
       event.preventDefault();
-      if (event.key.startsWith("Page")) move(event.key === "PageDown" ? 1 : -1);
-      else { yaw += (event.key === "ArrowLeft" ? -1 : 1) * 0.12; wake(); }
+      move(event.key === "PageDown" ? 1 : -1);
+    } else if (canTurn() && ["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === "Escape") turnTo(0, true);
+      else turnTo((turn?.to ?? yaw) + (event.key === "ArrowLeft" ? -1 : 1) * Math.PI / 36);
     }
   });
-  canvas.onpointerdown = event => canvas.setPointerCapture(event.pointerId);
+  canvas.onpointerdown = event => {
+    if (!canTurn() || drag || event.button !== 0 || !event.isPrimary) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX };
+  };
   canvas.onpointermove = event => {
-    if (canvas.hasPointerCapture(event.pointerId)) { yaw -= event.movementX * 0.006; wake(); }
+    if (event.pointerId !== drag?.id) return;
+    const dx = drag.x - event.clientX;
+    if (!dx) return;
+    drag.x = event.clientX;
+    turn = null;
+    yaw = boundYaw(scene.views, set, goal, yaw + dx / canvas.clientWidth * turnArc);
+    wake();
+  };
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = event => {
+    if (event.pointerId === drag?.id) drag = null;
   };
   function wake() {
     if (scheduled) return;

@@ -163,30 +163,37 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
 
 // Drive the inspection page's own handlers and clock. Observe the camera
 // passed to the renderer, including its progress between named views.
-async function inspectionClock(t, search = "?pace=0.8,0.8,linear") {
-  let now = 0, frame, camera;
+async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = false) {
+  let now = 0, frame, camera, yaw, focusSeconds;
   t.mock.method(performance, "now", () => now);
   const globals = {
     document: { fonts: { load() {} } },
-    window: { addEventListener() {} },
+    window: new EventTarget(),
     location: { search },
     requestAnimationFrame: callback => { frame = callback; },
-    matchMedia: () => ({ matches: false }),
-    Option: class {},
+    matchMedia: () => ({ matches: reduced }),
+    Option: class { remove() {} },
   };
   Object.assign(globalThis, globals);
   t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
-  const view = Object.assign(new EventTarget(), { replaceChildren() {} });
+  const view = Object.assign(new EventTarget(), { replaceChildren() {}, add() {} });
   const elements = {
-    canvas: Object.assign(new EventTarget(), { clientWidth: 960, clientHeight: 600 }),
+    canvas: Object.assign(new EventTarget(), { clientWidth: 960, clientHeight: 600, style: {}, setPointerCapture() {} }),
     "[data-view]": view, "[name=curve]": { add() {} },
     "[name=shortest]": {}, "[name=longest]": {}, "[data-line]": {},
     "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: selector => elements[selector], dataset: {} };
-  const stage = { resize() {}, drawPose(pose) { camera = pose.camera; } };
+  const stage = { resize() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; } };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
+    get yaw() { return yaw; },
+    get focusSeconds() { return focusSeconds; },
+    get scheduled() { return !!frame; },
+    canvas: elements.canvas,
+    press(key) {
+      elements.canvas.dispatchEvent(Object.assign(new Event("keydown"), { key }));
+    },
     choose(key, afterMs = 0) {
       now += afterMs;
       view.value = key;
@@ -332,4 +339,138 @@ test("six choices on consecutive draws at 3 fps keep the final flight within one
   }
   assert.equal(camera, "cabins");
   assert.ok(Math.abs(frames * frame - 800) <= frame, `flight took ${frames} draws`);
+});
+
+test("the camera bounds desk yaw about the same subject, with optional shorter sides", () => {
+  const bench = orbit("bench"), arc = 40 * Math.PI / 180;
+  for (const sign of [-1, 1]) {
+    assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", sign * Math.PI),
+      { ...bench, az: bench.az + sign * arc });
+  }
+  const views = new Map(scene.views);
+  views.set("limited", { desk: { ...views.get("bench").desk, turn: { left: 12, right: 90 } } });
+  assert.equal(cameraOrbit(views, "desk", "limited", -1).az, bench.az - 12 * Math.PI / 180);
+  assert.equal(cameraOrbit(views, "desk", "limited", 2).az, bench.az + arc);
+  assert.deepEqual(cameraOrbit(views, "desk", "manifest", 1), orbit("manifest"));
+  assert.deepEqual(cameraOrbit(views, "phone", "bench", 1), cameraOrbit(views, "phone", "bench"));
+});
+
+test("where follows the turned bench and the rendered part index agrees", async t => {
+  const { dev } = await import("astro");
+  const { chromium } = await import("@playwright/test");
+  const server = await dev({ server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" });
+  t.after(() => server.stop());
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route("**/fixture", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+  await page.goto("http://127.0.0.1:" + server.address.port + "/fixture");
+  const marks = await page.evaluate(async parts => {
+    const { createScene } = await import("/src/scene/index.js");
+    const { wholeBox } = await import("/src/rig/frame-fit.ts");
+    const stage = createScene(document.createElement("canvas"), parts);
+    stage.resize(wholeBox({ width: 960, height: 600 }));
+    const pose = { camera: "bench", focus: { level: "workbench" } };
+    stage.drawPose(pose);
+    const before = stage.fixAll();
+    stage.drawPose({ ...pose, yaw: Math.PI / 9 });
+    const moved = [];
+    for (const [slug, fix] of Object.entries(before)) {
+      if (fix.seen !== "seen") continue;
+      const after = stage.where(slug);
+      if (after?.seen === "seen" && Math.abs(after.x - fix.x) > 10)
+        moved.push([slug, stage.partAt(after.x, after.y)]);
+    }
+    stage.dispose();
+    return moved;
+  }, readSceneParts());
+  assert.ok(marks.some(([slug, picked]) => slug === picked), JSON.stringify(marks));
+});
+
+const pointer = clientX => ({ pointerId: 1, button: 0, isPrimary: true, clientX });
+const degrees = radians => radians * 180 / Math.PI;
+
+test("drag tracks the canvas width, holds at the limit and flies from the released angle", async t => {
+  const clock = await inspectionClock(t);
+  const { canvas } = clock;
+  canvas.onpointerdown(pointer(960));
+  canvas.onpointermove(pointer(0));
+  clock.tick(1);
+  assert.equal(degrees(clock.yaw), 40);
+  canvas.onpointermove(pointer(-100));
+  clock.tick(200);
+  assert.equal(degrees(clock.yaw), 40);
+  canvas.onpointermove(pointer(380));
+  canvas.onpointerup(pointer(380));
+  canvas.onpointermove(pointer(460));
+  clock.tick(1);
+  assert.equal(degrees(clock.yaw), 20);
+  clock.choose("Own");
+  canvas.onpointerdown(pointer(960));
+  canvas.onpointermove(pointer(0));
+  const flight = clock.tick(20);
+  assert.equal(flight.from.az, orbit("ground").az + Math.PI / 9);
+  assert.deepEqual(flight.to, orbit("Own"));
+  assert.equal(clock.yaw, 0);
+  for (let i = 0; i < 10 && clock.scheduled; i++) clock.tick(100);
+  assert.equal(clock.yaw, 0);
+});
+
+test("keys use control over 120 ms, stop at the arc and return in 400 ms", async t => {
+  const clock = await inspectionClock(t);
+  clock.press("ArrowRight");
+  clock.tick(24);
+  assert.ok(Math.abs(degrees(clock.yaw) - 2.5) < 1e-5);
+  clock.tick(96);
+  assert.equal(degrees(clock.yaw), 5);
+  for (let i = 0; i < 10; i++) clock.press("ArrowRight");
+  clock.tick(120);
+  assert.equal(degrees(clock.yaw), 40);
+  for (const reset of [() => clock.press("Escape"), () => clock.choose("ground")]) {
+    reset();
+    clock.tick(200);
+    assert.ok(Math.abs(degrees(clock.yaw) - 20) < 1e-5);
+    clock.tick(200);
+    assert.equal(clock.yaw, 0);
+    clock.canvas.onpointerdown(pointer(912));
+    clock.canvas.onpointermove(pointer(0));
+    clock.canvas.onpointerup(pointer(0));
+    clock.tick(1);
+    assert.equal(degrees(clock.yaw), 38);
+    clock.press("ArrowRight");
+    clock.tick(120);
+    assert.equal(degrees(clock.yaw), 40);
+  }
+});
+
+test("reduced motion turns immediately, phones and the manifest stay authored", async t => {
+  const clock = await inspectionClock(t, "", true);
+  clock.press("ArrowLeft");
+  clock.tick(0);
+  assert.equal(degrees(clock.yaw), -5);
+  assert.equal(clock.focusSeconds, undefined);
+  assert.equal(clock.scheduled, false);
+  for (const [width, goal] of [[390, "ground"], [960, "manifest"]]) {
+    clock.canvas.clientWidth = width;
+    window.dispatchEvent(new Event("resize"));
+    clock.choose(goal);
+    clock.canvas.onpointerdown(pointer(0));
+    clock.canvas.onpointermove(pointer(300));
+    clock.press("ArrowRight");
+    assert.equal(clock.tick(0), goal);
+    assert.equal(clock.yaw, 0);
+    assert.equal(clock.scheduled, false);
+  }
+});
+
+test("a short flight keeps drawing until the focus shadow settles", async t => {
+  const clock = await inspectionClock(t, "?pace=0.4,0.4,linear");
+  clock.choose("bench");
+  for (let i = 0; i < 3; i++) clock.tick(100);
+  assert.equal(clock.tick(100), "bench");
+  assert.equal(clock.focusSeconds, 0.4);
+  clock.tick(100);
+  clock.tick(100);
+  assert.equal(clock.focusSeconds, 0.6);
+  assert.equal(clock.scheduled, false);
 });
