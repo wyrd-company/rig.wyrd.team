@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
+import { pace } from "../../src/scene/pace.js";
+import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
+import { shotKeys } from "../../src/rig/shots.ts";
+import { readSceneParts } from "../../src/scene/parts.node.js";
 
 test("an interrupted climb retraces just one path and pursues the latest destination", () => {
   const advance = motionPlayer();
@@ -57,4 +63,273 @@ test("the matrix exports each drawn buffer and asks to repeat only resized runs"
   assert.match(screen, /Run 2 resized during measurement\. Repeat this run/);
   assert.match(screen, /640 × 600 pixels.*\(run 2\)/);
   assert.match(screen, /960 × 600 pixels.*\(run 1, 2, 3, 4, 5\)/);
+});
+
+const scene = await sceneDefinitions();
+const fly = (from, to, setting = pace, previous) => startFlight(scene.views, "desk", from, to, setting, previous);
+const orbit = camera => cameraOrbit(scene.views, "desk", camera);
+
+test("picture distance adds travel, framed width and one metre per three degrees", () => {
+  const a = orbit("legs");
+  const b = { ...a, el: 0, target: a.target.clone() };
+  a.el = 0;
+  b.target.x += 10;
+  b.az += Math.PI / 6;
+  b.distance += 5 / (2 * Math.tan(a.fov * Math.PI / 360) * 1920 / 1200);
+  assert.ok(Math.abs(flightSeconds(a, b, "desk", pace) - (pace.shortest + pace.longest) / 2) < 1e-8);
+  for (const [from, to] of [["legs", "cabins"], ["bench", "mast"]])
+    assert.ok(fly(from, to).duration > 1.6);
+  assert.equal(fly("cabin-step-1", "cabin-step-2").duration, pace.shortest);
+  assert.equal(fly("manifest", "legs").duration, pace.longest);
+  assert.equal(fly("legs", "manifest").duration, pace.longest);
+});
+
+test("each design curve passes through its cubic midpoint", () => {
+  for (const [name, x] of [["flight", 0.5], ["plate-enter", 0.2], ["plate-exit", 0.6125], ["linear", 0.5]])
+    assert.ok(Math.abs(ease(name, x) - 0.5) < 1e-6, name);
+  assert.ok(Math.abs(ease("flight", 0.3390625) - 0.15625) < 1e-6);
+  assert.equal(ease("linear", 0.25), 0.25);
+});
+
+test("redirects use the drawn orbit and the next pace", () => {
+  const first = fly("bench", "mast");
+  const camera = advanceFlight(first, 0.6);
+  const next = fly(camera, "Own", { shortest: 1, longest: 2, curve: "linear" }, first);
+  assert.deepEqual(orbit(advanceFlight(next, 0)), orbit(camera));
+  assert.equal(next.duration, flightSeconds(orbit(camera), orbit("Own"), "desk", { shortest: 1, longest: 2 }));
+  assert.equal(advanceFlight(next, next.duration / 2).t, 0.5);
+  assert.equal(advanceFlight(next, next.duration / 2), "Own");
+});
+
+test("retraces replay the flown slice in reverse, with a 400 ms floor", () => {
+  for (const elapsed of [0.15, 0.65]) {
+    const out = fly("bench", "mast", { ...pace, curve: "plate-enter" });
+    const halfway = advanceFlight(out, elapsed / 2);
+    const camera = advanceFlight(out, elapsed / 2);
+    const back = fly(camera, "bench", pace, out);
+    assert.equal(back.duration, Math.max(elapsed, 0.4));
+    assert.deepEqual(advanceFlight(back, 0), camera);
+    assert.deepEqual(advanceFlight(back, back.duration / 2), halfway);
+    assert.equal(advanceFlight(back, back.duration / 2), "bench");
+  }
+});
+
+test("the menu covers each frame set and picks up new cameras", () => {
+  for (const set of ["desk", "phone"]) {
+    const views = inspectionViews(scene, set);
+    assert.deepEqual([...views.keys()].sort(), shotKeys(set).sort());
+    assert.equal(views.get("part-treeTop"), "wyrwood");
+    const extended = new Map(scene.views).set("new-view", { [set]: {} });
+    assert.ok(inspectionViews({ ...scene, views: extended }, set).has("new-view"));
+  }
+});
+
+test("an unreadable line uses the pace file, a readable one respects the control limits", () => {
+  assert.equal(readPace(null), pace);
+  assert.equal(readPace("bad,2,linear"), pace);
+  assert.equal(readPace("1,,linear"), pace);
+  assert.deepEqual(readPace("-1,5,missing"), { shortest: 0.4, longest: 3, curve: "flight" });
+  assert.deepEqual(readPace("1.43,1,linear"), { shortest: 1.45, longest: 1.45, curve: "linear" });
+});
+
+for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoothstep despite a pace override`, async t => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  const globals = {
+    document: { fonts: { load() {} }, hasFocus: () => true },
+    window: { addEventListener() {} },
+    location: { search: "?bench=" + mode + "&pace=3,3,linear" },
+    requestAnimationFrame: callback => callback(time += 187.5),
+    matchMedia: () => ({ matches: false }),
+    Option: class {},
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
+  const element = { clientWidth: 900, clientHeight: 600, replaceChildren() {} };
+  const root = { querySelector: () => element, dataset: {} };
+  const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
+  const samples = [];
+  const stage = {
+    resize() {},
+    drawPose({ camera }) {
+      if (camera.to === "part-xolotl") samples.push(camera.t);
+      return { buffer: { width: 900, height: 600 }, triangles: 4, calls: 4, passes };
+    },
+  };
+  await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
+  assert.deepEqual(samples, Array(mode === "1" ? 1 : 5).fill([0.15625, 0.5, 0.84375]).flat());
+  assert.equal(root.dataset.benchmark, "complete");
+});
+
+// Drive the inspection page's own handlers and clock. Observe the camera
+// passed to the renderer, including its progress between named views.
+async function inspectionClock(t, search = "?pace=0.8,0.8,linear") {
+  let now = 0, frame, camera;
+  t.mock.method(performance, "now", () => now);
+  const globals = {
+    document: { fonts: { load() {} } },
+    window: { addEventListener() {} },
+    location: { search },
+    requestAnimationFrame: callback => { frame = callback; },
+    matchMedia: () => ({ matches: false }),
+    Option: class {},
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
+  const view = Object.assign(new EventTarget(), { replaceChildren() {} });
+  const elements = {
+    canvas: Object.assign(new EventTarget(), { clientWidth: 960, clientHeight: 600 }),
+    "[data-view]": view, "[name=curve]": { add() {} },
+    "[name=shortest]": {}, "[name=longest]": {}, "[data-line]": {},
+    "[data-next]": {}, "[data-prev]": {},
+  };
+  const root = { querySelector: selector => elements[selector], dataset: {} };
+  const stage = { resize() {}, drawPose(pose) { camera = pose.camera; } };
+  await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
+  return {
+    choose(key, afterMs = 0) {
+      now += afterMs;
+      view.value = key;
+      view.dispatchEvent(new Event("change"));
+    },
+    change(name, value) {
+      const input = elements[`[name=${name}]`];
+      input.value = value;
+      input.onchange();
+    },
+    tick(ms) {
+      const draw = frame;
+      frame = null;
+      draw(now += ms);
+      return camera;
+    },
+  };
+}
+
+test("changing the controls mid-flight applies the new duration and curve only to the next flight", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  assert.equal(clock.tick(100).t, 0.125);
+  clock.change("shortest", "0.50");
+  clock.change("longest", "0.50");
+  clock.change("curve", "plate-enter");
+  for (let i = 2; i <= 7; i++) assert.ok(Math.abs(clock.tick(100).t - i / 8) < 1e-6);
+  assert.ok(clock.tick(99).t < 1);
+  assert.equal(clock.tick(2), "legs");
+  clock.choose("cabins");
+  // At 20% of its duration plate-enter has covered half the path.
+  assert.ok(Math.abs(clock.tick(100).t - 0.5) < 1e-6);
+  for (let i = 0; i < 3; i++) clock.tick(100);
+  assert.ok(clock.tick(99).t < 1);
+  assert.equal(clock.tick(2), "cabins");
+});
+
+test("a long frame stall advances the interactive camera by at most 100 ms", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  assert.equal(clock.tick(100).t, 0.125);
+  assert.equal(clock.tick(2299).t, 0.25);
+  assert.ok(Math.abs(clock.tick(100).t - 0.375) < 1e-6);
+});
+
+test("steady three-frame-per-second rendering keeps short and long flights within one frame", async t => {
+  const clock = await inspectionClock(t, "");
+  const frame = 1000 / 3;
+  function travel(key) {
+    clock.choose(key);
+    for (let i = 1; i <= 30; i++) {
+      if (clock.tick(frame) === key) return i * frame;
+    }
+    assert.fail("did not reach " + key);
+  }
+  travel("cabin-step-1");
+  const short = travel("cabin-step-2");
+  travel("legs");
+  const long = travel("cabins");
+  for (const [elapsed, duration] of [[short, pace.shortest], [long, pace.longest]]) {
+    assert.ok(elapsed >= duration * 1000 && elapsed <= duration * 1000 + frame,
+      `short took ${short} ms, long took ${long} ms`);
+  }
+});
+
+test("a 700 ms pause after nine 60 fps draws costs one step of an 800 ms flight", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  const frame = 1000 / 60;
+  for (let i = 1; i <= 9; i++) assert.ok(Math.abs(clock.tick(frame).t - i / 48) < 1e-6);
+  assert.ok(Math.abs(clock.tick(700).t - 10 / 48) < 1e-6);
+  let elapsed = 9 * frame + 700;
+  while (elapsed < 1600) {
+    elapsed += frame;
+    if (clock.tick(frame) === "legs") break;
+  }
+  assert.ok(Math.abs(elapsed - (800 + 700 - frame)) <= frame + 1e-6);
+});
+
+test("a sustained drop from 60 to 3 fps counts real time after four slow frames", async t => {
+  const clock = await inspectionClock(t, "?pace=2,2,linear");
+  clock.choose("legs");
+  const fast = 1000 / 60, slow = 1000 / 3;
+  for (let i = 0; i < 9; i++) clock.tick(fast);
+  for (let i = 1; i <= 4; i++)
+    assert.ok(Math.abs(clock.tick(slow).t - (9 + i) * fast / 2000) < 1e-6);
+  for (let i = 1; i <= 5; i++)
+    assert.ok(Math.abs(clock.tick(slow).t - (13 * fast + i * slow) / 2000) < 1e-6);
+  assert.equal(clock.tick(slow), "legs");
+});
+
+test("a new flight starts with the median of the available frame intervals", async t => {
+  const clock = await inspectionClock(t);
+  clock.tick(0); // Establish the preceding draw for the four measured intervals.
+  clock.choose("legs");
+  for (const ms of [15, 25, 35, 45]) clock.tick(ms);
+  clock.choose("cabins");
+  assert.ok(Math.abs(clock.tick(5).t - 30 / 800) < 1e-6);
+});
+
+test("a stall must strictly exceed both 100 ms and four median steps", async t => {
+  const clock = await inspectionClock(t, "?pace=2,2,linear");
+  clock.choose("legs");
+  for (let i = 0; i < 8; i++) clock.tick(20);
+  assert.ok(Math.abs(clock.tick(100).t - 260 / 2000) < 1e-6);
+  for (let i = 0; i < 8; i++) clock.tick(30);
+  assert.ok(Math.abs(clock.tick(120).t - 620 / 2000) < 1e-6);
+  assert.ok(Math.abs(clock.tick(121).t - 650 / 2000) < 1e-6);
+});
+
+test("a redirect between 333 ms draws keeps the full frame in the cadence history", async t => {
+  const clock = await inspectionClock(t);
+  clock.tick(20); // The first draw after wake has no predecessor.
+  clock.choose("legs");
+  clock.tick(333);
+  clock.choose("cabins", 313);
+  assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
+  // A short draw makes the history [333, 333, 100], so the next first step
+  // is 333 ms only if the redirect draw's full frame was recorded; dropping
+  // it would leave [333, 100] and a 216.5 ms step.
+  clock.tick(100);
+  // A second choice reads the history that includes the redirect draw.
+  clock.choose("bench", 313);
+  assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
+  assert.ok(Math.abs(clock.tick(333).t - 666 / 800) < 1e-6);
+  assert.equal(clock.tick(333), "bench");
+});
+
+test("six choices on consecutive draws at 3 fps keep the final flight within one frame", async t => {
+  const clock = await inspectionClock(t);
+  const frame = 1000 / 3;
+  clock.tick(20);
+  clock.tick(frame);
+  let camera;
+  for (const key of ["legs", "cabins", "bench", "mast", "legs", "cabins"]) {
+    clock.choose(key, frame - 20);
+    camera = clock.tick(20);
+  }
+  let frames = 1;
+  while (camera !== "cabins" && frames < 12) {
+    camera = clock.tick(frame);
+    frames++;
+  }
+  assert.equal(camera, "cabins");
+  assert.ok(Math.abs(frames * frame - 800) <= frame, `flight took ${frames} draws`);
 });

@@ -74,3 +74,59 @@ export function placeCamera(camera, views, pose, box) {
   camera.updateMatrixWorld(true);
   return a.focal;
 }
+
+// The frame width at the subject includes both the authored minimum and
+// the field of view. Read it from the orbit so a redirect can start mid-zoom.
+export function flightSeconds(a, b, set, pace) {
+  if (!a || !b) return pace.longest;
+  const [w, h] = sizes[set];
+  const width = o => 2 * o.distance * Math.tan(MathUtils.degToRad(o.fov / 2)) * w / h;
+  const direction = o => new Vector3().setFromSphericalCoords(1, Math.PI / 2 - o.el, o.az);
+  const turn = MathUtils.radToDeg(direction(a).angleTo(direction(b)));
+  const metres = a.target.distanceTo(b.target) + Math.abs(width(a) - width(b)) + turn / 3;
+  return MathUtils.lerp(pace.shortest, pace.longest, MathUtils.clamp((metres - 5) / 40, 0, 1));
+}
+
+export const curves = { flight: [0.65, 0.35], "plate-enter": [0.2, 0], "plate-exit": [0.3, 1], linear: null };
+
+export function ease(curve, time) {
+  if (time === 0 || time === 1 || curve === "linear") return time;
+  // All three DESIGN curves have y controls 0 and 1. Solve x(u) for
+  // clock time before evaluating y(u).
+  const [x1, x2] = curves[curve];
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const u = (lo + hi) / 2, v = 1 - u;
+    const x = 3 * v * u * (v * x1 + u * x2) + u ** 3;
+    if (x < time) lo = u;
+    else hi = u;
+  }
+  const u = (lo + hi) / 2;
+  return u * u * (3 - 2 * u);
+}
+
+// A retrace plays the same slice of the original curve backwards, even
+// for asymmetric easing. A redirect starts a new path at the drawn orbit.
+export function startFlight(views, set, camera, goal, pace, previous) {
+  if (previous?.origin === goal) {
+    return {
+      ...previous, origin: null, goal, elapsed: 0,
+      duration: Math.max(0.4, previous.elapsed),
+      start: previous.elapsed / previous.duration, end: 0,
+    };
+  }
+  const from = cameraOrbit(views, set, camera);
+  const to = cameraOrbit(views, set, goal);
+  const duration = flightSeconds(camera === "manifest" ? null : from, goal === "manifest" ? null : to, set, pace);
+  return {
+    origin: typeof camera === "string" ? camera : null, goal, from, to, duration,
+    elapsed: 0, start: 0, end: 1, curve: pace.curve,
+  };
+}
+
+export function advanceFlight(flight, dt) {
+  flight.elapsed = Math.min(flight.duration, flight.elapsed + dt);
+  if (flight.elapsed === flight.duration) return flight.goal;
+  const time = MathUtils.lerp(flight.start, flight.end, flight.elapsed / flight.duration);
+  return { from: flight.from, to: flight.to, t: ease(flight.curve, time) };
+}
