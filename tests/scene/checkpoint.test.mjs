@@ -58,3 +58,56 @@ test("the matrix exports each drawn buffer and asks to repeat only resized runs"
   assert.match(screen, /640 × 600 pixels.*\(run 2\)/);
   assert.match(screen, /960 × 600 pixels.*\(run 1, 2, 3, 4, 5\)/);
 });
+
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
+import { pace } from "../../src/scene/pace.js";
+
+const scene = await sceneDefinitions();
+const fly = (from, to, setting = pace, previous) => startFlight(scene.views, "desk", from, to, setting, previous);
+const orbit = camera => cameraOrbit(scene.views, "desk", camera);
+
+test("picture distance adds travel, framed width and one metre per three degrees", () => {
+  const a = orbit("legs");
+  const b = { ...a, el: 0, target: a.target.clone() };
+  a.el = 0;
+  b.target.x += 10;
+  b.az += Math.PI / 6;
+  b.distance += 5 / (2 * Math.tan(a.fov * Math.PI / 360) * 1920 / 1200);
+  assert.ok(Math.abs(flightSeconds(a, b, "desk", pace) - (pace.shortest + pace.longest) / 2) < 1e-8);
+  for (const [from, to] of [["legs", "cabins"], ["bench", "mast"]])
+    assert.ok(fly(from, to).duration > 1.6);
+  assert.equal(fly("cabin-step-1", "cabin-step-2").duration, pace.shortest);
+  assert.equal(fly("manifest", "legs").duration, pace.longest);
+  assert.equal(fly("legs", "manifest").duration, pace.longest);
+});
+
+test("each design curve passes through its cubic midpoint", () => {
+  for (const [name, x] of [["flight", 0.5], ["plate-enter", 0.2], ["plate-exit", 0.6125], ["linear", 0.5]])
+    assert.ok(Math.abs(ease(name, x) - 0.5) < 1e-6, name);
+  assert.ok(Math.abs(ease("flight", 0.3390625) - 0.15625) < 1e-6);
+  assert.equal(ease("linear", 0.25), 0.25);
+});
+
+test("redirects use the drawn orbit and the next pace", () => {
+  const first = fly("bench", "mast");
+  const camera = advanceFlight(first, 0.6);
+  const next = fly(camera, "Own", { shortest: 1, longest: 2, curve: "linear" }, first);
+  assert.deepEqual(orbit(advanceFlight(next, 0)), orbit(camera));
+  assert.equal(next.duration, flightSeconds(orbit(camera), orbit("Own"), "desk", { shortest: 1, longest: 2 }));
+  assert.equal(advanceFlight(next, next.duration / 2).t, 0.5);
+  assert.equal(advanceFlight(next, next.duration / 2), "Own");
+});
+
+test("retraces replay the flown slice in reverse, with a 400 ms floor", () => {
+  for (const elapsed of [0.15, 0.65]) {
+    const out = fly("bench", "mast", { ...pace, curve: "plate-enter" });
+    const halfway = advanceFlight(out, elapsed / 2);
+    const camera = advanceFlight(out, elapsed / 2);
+    const back = fly(camera, "bench", pace, out);
+    assert.equal(back.duration, Math.max(elapsed, 0.4));
+    assert.deepEqual(advanceFlight(back, 0), camera);
+    assert.deepEqual(advanceFlight(back, back.duration / 2), halfway);
+    assert.equal(advanceFlight(back, back.duration / 2), "bench");
+  }
+});
