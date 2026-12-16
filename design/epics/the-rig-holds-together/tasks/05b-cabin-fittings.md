@@ -57,6 +57,8 @@ Background:
 
 Beside pieces 03, 04 and 05a, and 06. Piece 06 routes wires to the cabin's fittings: where a fitting moves, tell the orchestrator, and rebase onto the epic head before review. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries.
 
+One case is shared with piece 05a, row C11 of the inventory in `docs/technical-designs/the-scene.yml`: the plinth this piece builds under the crane's tower stands clear of the saddles 05a gives the trunk. If this piece is built first, it declares the case as to be built and names the saddles as the thing not built yet. If 05a is built first, the case is already declared with the plinth as the thing not built yet, and this piece builds it and runs the case. Whichever is second moves neither the tower nor the other piece's work, and names the case in its reply if the two cannot both stand.
+
 ## Prerequisites
 
 - The operator's choice for the cabin's open wall, recorded in `docs/features/joints-and-fittings.yml`. This piece does not start on the recommendation alone.

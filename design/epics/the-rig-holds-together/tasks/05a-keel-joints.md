@@ -53,6 +53,8 @@ Background:
 
 Beside pieces 03, 04 and 05b, and 06. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries: rebase onto the epic head before review. The Events and Credentials wires end on the keel: where a fitting moves, tell the orchestrator.
 
+One case is shared with piece 05b, row C11 of the inventory in `docs/technical-designs/the-scene.yml`: the trunk's saddles stand clear of the plinth that 05b builds under the crane's tower, at the overlay deck's cut corner. If this piece is built first, it declares the case as to be built and names the plinth as the thing not built yet. If 05b is built first, the case is already declared with the saddles as the thing not built yet, and this piece builds them and runs it. Whichever is second moves neither the tower nor the other piece's work, and names the case in its reply if the two cannot both stand.
+
 ## Review
 
 GPT-6.2 Sol at `high`, on the assembled scene. The design lead on the pictures. Merged into the epic branch on acceptance.

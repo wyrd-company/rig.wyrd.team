@@ -115,12 +115,20 @@ rules:
           - and: a bracket under it meets the deck's outer face at the cut corner, with a gap of 1 cm or less, so the plinth is carried by the deck and not by the posts
           - and: the plinth and its bracket are painted with the crane and are part of it, and no new part is on the list
       the-plinth-stands-clear-of-the-trunk:
-        description: The NATS trunk passes round the hull under this corner, and the keel joints piece gives it saddles.
+        description: The NATS trunk passes round the hull under this corner. Its pipe is there today.
         steps:
-          - given: the plinth and its bracket, and the trunk and its saddles beneath them
+          - given: the plinth and its bracket, and the trunk's pipe beneath them
           - when: the solids check runs
-          - then: no point of the plinth or its bracket is within the margin of the trunk or of a saddle
-          - but: where no plinth at that corner can clear them, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
+          - then: no point of the plinth or its bracket is within the margin of the pipe
+          - but: where no plinth at that corner can clear it, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
+      the-plinth-stands-clear-of-the-trunks-saddles:
+        description: The keel joints piece gives the trunk saddles, and the cabin fittings piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
+        steps:
+          - given: the plinth and its bracket, and every saddle the trunk has
+          - when: the first of the two pieces is built
+          - then: that piece declares the case as to be built, and names the other piece's thing as the one not built yet
+          - and: when the second piece is built, the case runs on the two together, and no point of the plinth or its bracket is within the margin of a saddle
+          - but: where they cannot both stand, the second piece names the case in its reply with the distance it misses by and moves neither the tower nor the other piece's thing
       the-rail-does-not-pass-through-the-tower:
         steps:
           - given: the overlay deck's rail, whose corner is inside the tower's base
