@@ -6,6 +6,7 @@ import { closedShells, finiteAffine, fullRank, containmentCaps, containmentGeome
 import { drawnGeometry, fullyDrawn, posedSeatTopology, localSeatCasting } from "./seat-castings.js";
 import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
+import { wireSpans, wireHits } from "./wire-clearance.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
 import { localFrame, interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
@@ -280,6 +281,7 @@ export function prepared(parts, defs, callbacks) {
 
 export function clearance(parts, defs) {
   const { model, ready, spans, omissions, final } = prepared(parts, defs);
+  const installed = wireSpans(model, ready);
   const observed = new Set();
   const cabinPoses = [0, ...cabinSteps.map((_, i) => shotPose("cabin-step-" + (i + 1)).cabin)];
   const failures = new Map();
@@ -296,7 +298,8 @@ export function clearance(parts, defs) {
     }
     function check(segment, a, b, self) {
       const slugs = new Set();
-      for (const m of meshHits(meshes, a, b, self)) {
+      const cable = installed.get(segment);
+      for (const m of cable ? wireHits(cable, meshes, a, b) : meshHits(meshes, a, b, self)) {
         const pending = pendingPairs.find(pair => pair.matches(segment, final, m));
         if (pending) observed.add(pending);
         else slugs.add(m.owner.part.slug);

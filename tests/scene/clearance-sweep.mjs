@@ -9,12 +9,14 @@ import { margin, meshHits, pendingPairs, prepared, seatedIntervalClear, stalePai
 import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
+import { sharedMotion, wireSpans, wireProbe, wireReach } from "./wire-clearance.js";
 import { pathGeometry } from "./path-geometry.js";
 
 const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const defs = await sceneDefinitions(), callbacks = [];
 const scene = prepared(readSceneParts(), defs, callbacks);
+const installed = wireSpans(scene.model, scene.ready);
 const shutterModule = new URL("../../src/scene/levels/cabins/shutter.js", import.meta.url);
 const shutter = existsSync(shutterModule) ? (await import(shutterModule)).shutterSpeedBounds : [];
 if (scene.model.entries.has("cabin-shell") && !shutter.length) throw Error("The shutter needs a motion bound");
@@ -26,6 +28,10 @@ for (const name of scene.omissions) console.log("Pending " + name);
 const box = new Box3(), line = new Box3(), ray = new Ray();
 function near(g, m, padding) {
   const a = g.a.update().position, b = g.b.update().position;
+  if (g.wire) {
+    if (m.node === g.wire.start.carrier) return true;
+    padding = wireReach(a, b, padding - margin);
+  }
   box.copy(m.update().box).expandByScalar(padding + (g.radius ?? 0));
   line.setFromPoints([a, b]);
   ray.origin.copy(a);
@@ -34,7 +40,7 @@ function near(g, m, padding) {
 }
 
 function rate(g, m, coordinate, t) {
-  if (g.a.group === m.group && g.b.group === m.group) return 0;
+  if (sharedMotion(g, m, coordinate)) return 0;
   if (coordinate === "apart" && m.rise !== undefined && !g.self)
     return Math.max(Math.abs(g.a.rise - m.rise), Math.abs(g.b.rise - m.rise));
   const speed = g.painted ? g.painted.speed(t) : Math.max(g.a.speed(t), g.b.speed(t));
@@ -43,6 +49,7 @@ function rate(g, m, coordinate, t) {
 
 function sweep(name, path) {
   const start = performance.now(), { set, meshes, segments, cuts, deformedCarrier } = pathGeometry(scene, defs, callbacks, path.coordinate, shutter);
+  for (const g of segments) g.wire = installed.get(g.name);
   const knots = [...new Set([...path.stops, ...cuts, ...Array.from({ length: 65 }, (_, i) => i / 64)])].sort((a, b) => a - b);
   const done = new Map(segments.map(g => [g, new Set()]));
   let exact = 0, samples = 0;
@@ -68,6 +75,10 @@ function sweep(name, path) {
     if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
     const seats = [g.a.seat(g.self), g.b.seat(g.self)];
     const stable = halfWidth && seats.includes(m.node) ? [g.a.stableSeat(g.self, t, halfWidth), g.b.stableSeat(g.self, t, halfWidth)] : seats;
+    if (g.wire) {
+      exact++;
+      return wireProbe(g.wire, m, g.a.update().position, g.b.update().position, seats, stable, drift, g);
+    }
     if (stable.includes(m.node) && convexCasting(m.mesh)) return "clear";
     exact++;
     const section = g.painted ? spanProfile(g.painted.mesh) : [];
@@ -114,7 +125,7 @@ function sweep(name, path) {
         const speed = Math.max(relative, seatSpeed(g.a), seatSpeed(g.b));
         if (speed === 0) {
           held(g, m, first);
-          if (m.group === g.a.group && m.group === g.b.group && !g.a.seatChanges && !g.b.seatChanges) done.get(g).add(m);
+          if (sharedMotion(g, m, path.coordinate) && !g.a.seatChanges && !g.b.seatChanges) done.get(g).add(m);
         } else candidates.push({ g, m, relative, speed });
       }
     }
