@@ -51,6 +51,10 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
         color(stacked[point], quarter(backdrop[point], painted[point]), point);
     });
   }
+  await t.test("carrier batches tied at the same depth use the focused draw’s winning paint", () => {
+    const { painted, stacked } = masked.tiedBatches;
+    color(stacked.overSky, quarter(masked.mixes[0].backdrop.overSky, painted.overSky), "tied batches");
+  });
   await t.test("nearer ordinary and focused faces hide the carrier", () => {
     const { painted, backdrop } = masked.mixes[0];
     color(masked.carrier.overlap, tint(backdrop.overlap), "ordinary face in front of carrier");
@@ -93,26 +97,29 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
   const desk = await browser.newPage();
   await desk.route("**/fixture", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
   await desk.goto(page.url());
-  const shadow = await desk.evaluate(async () => {
-    const { sampleShadows } = await import("/tests/scene/hairlines.browser.mjs");
-    return sampleShadows();
-  });
-  await t.test("one shadow takes the strongest caster and eases through the focus change", () => {
-    for (const [i, weight] of [0.25, 0.5, 0.5, 1, 1].entries()) {
-      const sand = shadow.sand[i], full = shadow.full[i];
-      assert.ok(sand[0] - full[0] > 20, "visible shadow " + i);
-      const mix = amount => sand.map((c, j) => c + (full[j] - c) * amount);
-      color(shadow.start[i], full, "start " + i);
-      color(shadow.middle[i], mix((1 + weight) / 2), "300 ms " + i);
-      color(shadow.end[i], mix(weight), "600 ms " + i);
-    }
-  });
-  await t.test("a body's fixedTo takes precedence over its parts-list parent", () => {
-    for (const [i, weight] of [0.5, 0.5, 0.25, 1, 1].entries()) {
-      const expected = shadow.sand[i].map((c, j) => c + (shadow.full[i][j] - c) * weight);
-      color(shadow.override[i], expected, "physical support " + i);
-    }
-  });
+  for (const stencil of [true, false]) {
+    const buffer = stencil ? "with stencil" : "zero stencil";
+    const shadow = await desk.evaluate(async stencil => {
+      const { sampleShadows } = await import("/tests/scene/hairlines.browser.mjs");
+      return sampleShadows(stencil);
+    }, stencil);
+    await t.test(`one shadow takes the strongest caster and eases through the focus change (${buffer})`, () => {
+      for (const [i, weight] of [0.25, 0.5, 0.5, 1, 1].entries()) {
+        const sand = shadow.sand[i], full = shadow.full[i];
+        assert.ok(sand[0] - full[0] > 20, "visible shadow " + i);
+        const mix = amount => sand.map((c, j) => c + (full[j] - c) * amount);
+        color(shadow.start[i], full, "start " + i);
+        color(shadow.middle[i], mix((1 + weight) / 2), "300 ms " + i);
+        color(shadow.end[i], mix(weight), "600 ms " + i);
+      }
+    });
+    await t.test(`a body's fixedTo takes precedence over its parts-list parent (${buffer})`, () => {
+      for (const [i, weight] of [0.5, 0.5, 0.25, 1, 1].entries()) {
+        const expected = shadow.sand[i].map((c, j) => c + (shadow.full[i][j] - c) * weight);
+        color(shadow.override[i], expected, "physical support " + i);
+      }
+    });
+  }
   const supports = await desk.evaluate(async parts => {
     const { sampleSupports } = await import("/tests/scene/hairlines.browser.mjs");
     return sampleSupports(parts);
