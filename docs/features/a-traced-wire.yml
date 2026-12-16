@@ -110,6 +110,21 @@ rules:
           - when: the cable check runs
           - then: the cable's centreline is at least 0.08 m from the part, which is the cable's 0.06 m radius and the 2 cm margin
           - but: within 0.3 m of a fitting the cable may touch that fitting, since it enters it
+          - and: a span that lies on structure may touch the one part it lies on, as the next scenario says
+      a-span-on-structure-rests-on-one-named-part:
+        description: A span that follows structure touches what it follows, and nothing else. The route names, for each such span, the one part it lies on, which is that span's carrier.
+        steps:
+          - given: a span that lies on structure, and the carrier its route names for it
+          - when: the cable check runs
+          - then: along the whole span the cable's centreline is between 0.05 m and 0.07 m from the carrier's surface, so the cable rests on it and neither stands off it nor sinks into it by more than 1 cm
+          - and: the cable's centreline keeps the full 0.08 m from every other part, and from every other piece of the carrier's own body that the span does not lie on
+          - and: the cable is held to the carrier at each end of the span, by the fitting, fairlead or clamp at that routing point
+      a-span-with-no-named-carrier-touches-nothing:
+        description: What happens where a route lays a span on something it has not named.
+        steps:
+          - given: a span drawn on structure whose route names no carrier for it, or names a part the span does not rest on
+          - when: the cable check runs
+          - then: the span is held to the full margin against every part, and fails where it touches one
       the-drawn-width-does-not-change-the-clearance:
         description: On a far span the cable is drawn 2 pixels wide, which is wider than 0.12 m would be there.
         steps:

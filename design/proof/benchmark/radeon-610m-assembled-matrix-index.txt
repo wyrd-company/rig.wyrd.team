@@ -15,7 +15,7 @@ Gaps are excluded from frame statistics. A phase is extended by the full gap. Fo
 The first four intervals are compared with their three peers. Start-up is timed from navigation (or a configuration change) to the first draw after any start-up gaps.
 Caps in MP · window uses the full window buffer
 Run	Load	Cap 	Used  	Disturbance	arrival	    	climb	    	xolotl	    	events	    	cabin	    	mast
-   	    	    	      	           	Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean	P95
+					Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean	P95
 1  	1   	none	window	none       	17.1   	16.8	17.7 	16.8	16.7  	16.8	16.7  	16.7	16.8 	16.8	16.7	16.7
 2  	1   	8   	window	none       	18.1   	16.7	17.0 	16.8	16.7  	16.7	16.7  	16.7	18.2 	16.8	16.7	16.7
 3  	1   	6   	6     	none       	16.7   	16.7	16.7 	16.7	18.1  	16.8	16.7  	16.8	16.7 	16.8	16.7	16.7

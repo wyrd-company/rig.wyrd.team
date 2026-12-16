@@ -97,12 +97,20 @@ rules:
           - then: the camera returns the way it came
           - and: the return takes as long as the part of the flight already flown
           - but: where that is less than 0.4 seconds, the return takes 0.4 seconds
-      no-camera-move-finishes-in-under-four-tenths-of-a-second:
-        description: The floor under every move of the camera. Where it and another timing disagree, the floor governs.
+      no-animated-camera-move-finishes-in-under-four-tenths-of-a-second:
+        description: The floor is for moves the scene animates. Where it and another timing of such a move disagree, the floor governs.
         steps:
-          - given: any move of the camera, whether begun, redirected, retraced or brought back from a turn
+          - given: a move of the camera that the scene animates, which is a flight, a redirect, a retrace or the return from a turn
           - when: the move is timed from its start to its rest
           - then: it takes at least 0.4 seconds
+      what-the-visitor-moves-directly-has-no-floor:
+        description: A drag is the visitor's own hand, and a cut is not a move.
+        steps:
+          - given: a turn made by dragging, a turn made by an arrow key, or a cut between places under reduced motion
+          - when: it is timed
+          - then: a drag turns the view with the pointer, with no easing and no least time, and stops when the pointer does
+          - and: a key press turns the view 5 degrees over 120 milliseconds, on `control`'s curve, or at once under reduced motion
+          - and: a cut under reduced motion cross-fades as `DESIGN.md` says, and the floor does not apply to it
       the-rigs-own-parts-keep-their-conditions:
         steps:
           - given: the cabin opening or the levels parting
