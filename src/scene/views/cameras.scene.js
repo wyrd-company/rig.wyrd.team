@@ -141,7 +141,7 @@ export default function install({ defineView }) {
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
       desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
-      phone: camera([41, 42, -52], [26.65, 24.76, 0], 35, 18.77, [0.04, 0.5]),
+      phone: camera([41, 42, -52], [26.65, 24.45, 0], 35, 17.5, [0.02, 0.5]),
     },
     telemetry: close([4, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: {
