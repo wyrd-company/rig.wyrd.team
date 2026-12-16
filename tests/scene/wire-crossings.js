@@ -53,7 +53,7 @@ export function wireCrossings(runs, cables = [], camera) {
   // Keep the original stay and turn checks. Also test the drawn path
   // between the same routing points, including the hanging midsections.
   const samples = runs.map((run, r) => [run[0], ...run.slice(1).flatMap((p, i) =>
-    centreline(run[i], p, cables[r][i]).slice(1))]);
+    centreline(run[i], p, cables[r][i], cables[r][i + 1]).slice(1))]);
   const pins = samples.map((run, r) => run.map(p => cables[r][runs[r].indexOf(p)]));
   return [...new Set([...chords, ...crossingsOf(samples, pins, camera)])];
 }

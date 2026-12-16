@@ -24,3 +24,14 @@ test("the centreline drops four percent between square 30 cm entries", () => {
   }
   assert.deepEqual(centreline(a, b, { sag: 0 }), [a, b]);
 });
+
+test("the straight lead continues for 30 cm beyond either horizon core", () => {
+  const a = new Vector3(), b = new Vector3(340, 55, 20);
+  for (const at of ["horizon-github", "horizon-models"]) {
+    const light = { at, fitting: "line" };
+    const path = centreline(a, b, light, {});
+    assert.ok(path[1].distanceTo(a) > 3.59 + 1.6 + 0.3);
+    assert.ok(Math.abs(path.at(-2).distanceTo(b) - 0.3) < 1e-9);
+    assert.ok(centreline(b, a, {}, light).reverse().every((p, i) => p.distanceTo(path[i]) < 1e-9));
+  }
+});

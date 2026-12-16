@@ -1,5 +1,5 @@
 import { Box3, Ray, Triangle, Vector3 } from "three";
-import { centreline, fullSag, hangs, lead, radius, steep } from "../../src/scene/wires/span.js";
+import { centreline, fullSag, hangs, lead, radius, steep, straightLead } from "../../src/scene/wires/span.js";
 import { surfaceIntervals } from "./clearance-distance.js";
 import { meshHits, socketCasting } from "./clearance.js";
 
@@ -25,28 +25,46 @@ export function wireSpans(model, ready) {
     return node;
   }
   for (const [wire, route] of ready) for (const [i, run] of route.cables.entries()) {
-    const pins = run.map(wp => ({
-      hosts: wp.offset ? [] : (route.hosts?.[(wp.at ?? wp.open) + "." + wp.fitting] ?? []).map(casting),
-      carrier: wp.carrier && casting(wp.carrier),
-      light: !wp.offset && (wp.at === "horizon-github" || wp.at === "horizon-models"),
-      deck: !wp.offset && wp.at === "group-agent-sessions" && wp.fitting === "out" &&
-        casting("group-agent-sessions#2"),
-    }));
+    const pins = run.map((wp, index) => {
+      const key = (wp.at ?? wp.open) + "." + wp.fitting;
+      const names = wp.offset ? [] : route.hosts?.[key] ?? [];
+      return {
+        key, names, hosts: names.map(casting), witnessed: new Set(),
+        carrier: wp.carrier && casting(wp.carrier),
+        light: (index === 0 || index === run.length - 1) && straightLead(wp) > lead,
+        deck: !wp.offset && key === "group-agent-sessions.out" && casting("group-agent-sessions#2"),
+      };
+    });
     for (let j = 1; j < run.length; j++) {
       const name = `${wire} cable ${i + 1} segment ${j}`;
       const from = run[j - 1];
       if (from.sag != null && !(from.sag >= 0 && from.sag <= fullSag)) throw Error(name + " has invalid sag");
-      spans.set(name, { from, start: pins[j - 1], end: pins[j], previous: pins[j - 2]?.carrier });
+      spans.set(name, { from, to: run[j], start: pins[j - 1], end: pins[j], previous: pins[j - 2]?.carrier });
     }
   }
   return spans;
 }
 
+// Keep a witness across the entire sweep. A neighbour may move away for
+// part of the opening, but a name that never qualifies is a route error.
+export function verifyWireHosts(spans) {
+  for (const [name, { start, end }] of spans) for (const pin of [start, end]) {
+    for (const [index, node] of pin.hosts.entries()) {
+      if (!pin.witnessed.has(node))
+        throw Error(name + ": " + pin.names[index] + " never within 0.08 m of " + pin.key);
+    }
+  }
+}
+
 // Only walking joints can rotate both pins relative to gravity.
 // A rigid translation preserves even a hanging cable's clearance.
 export function sharedMotion(g, m, coordinate) {
-  return g.a.group === m.group && g.b.group === m.group &&
-    !(g.wire && coordinate === "stride" && typeof m.group !== "symbol");
+  if (g.a.group !== m.group || g.b.group !== m.group) return false;
+  if (!g.wire || coordinate !== "stride" || typeof m.group === "symbol") return true;
+  // A short span between two pins on the same limb stays straight under
+  // every rotation. Longer free spans may change slope or direction of sag.
+  return Boolean(g.wire.start.carrier) || g.wire.from.sag === 0 ||
+    g.a.base.position.distanceTo(g.b.base.position) <= 2;
 }
 
 // Broad phase encloses both the chord and every possible hanging sample.
@@ -98,21 +116,34 @@ function recedes(m, pin, other, drift) {
   return reachable && away;
 }
 
+function pinGap(m, pin, other) {
+  const zero = new Vector3(), nearest = new Vector3();
+  let gap = Infinity;
+  const axis = other.clone().sub(pin).normalize();
+  surfaceIntervals(m.mesh, pin, other, axis, [], clearance, clearance, ([lo, hi], _, vertices) => {
+    if (lo > 0 || hi < 0) return;
+    new Triangle(...vertices).closestPointToPoint(zero, nearest);
+    gap = Math.min(gap, nearest.length());
+  });
+  return gap;
+}
+
 function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
   const { start, end, previous, from } = span, node = m.node;
-  if (start.carrier === node)
-    return restsOn(m, a, b, drift) && clear(m, a, b, resting + drift);
+  if (start.carrier === node) {
+    if (!restsOn(m, a, b, drift) || !clear(m, a, b, resting + drift)) return false;
+    for (const pin of [start, end]) if (pin.hosts.includes(node)) pin.witnessed?.add(node);
+    return true;
+  }
 
-  const points = centreline(a, b, from, hanging);
-  // The horizon pin and the whole 30 cm lead are inside the luminous
-  // core. Keep the one connected departure test on the exiting chord.
+  const points = centreline(a, b, from, span.to, hanging);
+  // The first chord extends through the whole core and its exterior
+  // lead. Beyond it every chord must clear the sphere in full.
   if ((start.light && seats[0] === node) || (end.light && seats[1] === node)) {
     if (end.light) points.reverse();
-    if (drift) return false;
-    const last = hanging ? 2 : 1;
-    for (let i = 1; i <= last; ++i)
-      if (meshHits([m], { position: points[i - 1] }, { position: points[i] }, null, [node, null], [], clearance).length) return false;
-    points.splice(0, last);
+    if (drift || meshHits([m], { position: points[0] }, { position: points[1] },
+      null, [node, null], [], clearance).length) return false;
+    points.shift();
   }
   const length = a.distanceTo(b);
   // The outlet is recessed into the machine deck. Only a continuous
@@ -125,15 +156,17 @@ function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
   // can never exempt the whole casting along a long cable.
   function entry(i, pin) {
     if (pin.light) return false;
-    if (seats[i] === node) return true;
+    if (seats[i] === node) {
+      pin.witnessed?.add(node);
+      return true;
+    }
     if (!pin.hosts.includes(node)) return false;
     const [p, q] = i ? [b, a] : [a, b];
     const joint = i ? segment?.b : segment?.a;
     const travel = joint && joint.group === m.group ? 0 : drift;
-    const low = clearance - travel;
-    if (low <= 0) return false;
-    return surfaceIntervals(m.mesh, p, q, q.clone().sub(p).normalize(), [], low, low)
-      .some(([lo, hi]) => lo <= 0 && hi >= 0) || travel > 0 && recedes(m, p, q, travel);
+    const gap = pinGap(m, p, q);
+    if (gap < clearance) pin.witnessed?.add(node);
+    return gap + travel < clearance || travel > 0 && travel < clearance && recedes(m, p, q, travel);
   }
   const leave = previous === node, arrive = end.carrier === node;
   const trimStart = leave || entry(0, start), trimEnd = arrive || entry(1, end);
@@ -142,7 +175,8 @@ function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
   // by at most 0.04 * 2d. Never certify across a collapsed segment.
   const minLength = length - 2 * drift;
   if (minLength <= 0) return false;
-  const movement = drift * (1 + 2 * entryLength / minLength + 2 * fullSag);
+  const inset = Math.max(entryLength, straightLead(from), straightLead(span.to));
+  const movement = drift * (1 + 2 * inset / minLength + 2 * fullSag);
   if (leave || arrive) {
     if (!hanging && !clear(m, a, b, resting + movement)) return false;
     if (hanging && leave && !clear(m, a, points[1], resting + movement)) return false;

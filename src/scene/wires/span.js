@@ -11,16 +11,24 @@ export function hangs(a, b, from) {
   return !from.carrier && from.sag !== 0 && length > 2 && Math.abs(a.y - b.y) <= steep * length;
 }
 
-export function centreline(a, b, from, hanging = hangs(a, b, from)) {
+// The two horizon pins sit 1.6 m above the centre of a 3.59 m core.
+// Even the longest exit leaves a full straight lead outside the light.
+export function straightLead(pin) {
+  return pin?.fitting === "line" && !pin.offset &&
+    (pin.at === "horizon-github" || pin.at === "horizon-models") ? 3.6 + 1.6 + lead : lead;
+}
+
+export function centreline(a, b, from, to, hanging = hangs(a, b, from)) {
   if (!hanging) return [a, b];
-  const length = a.distanceTo(b), inset = lead / length;
+  const length = a.distanceTo(b), start = straightLead(from), end = straightLead(to);
+  if (length <= start + end) return [a, b];
   const drop = (from.sag ?? fullSag) * length;
   const points = [a];
   // The quartic has zero slope at both ends and unit drop at the middle.
   // Its tangent continues the two straight leads into the socket mouths.
   for (let i = 0; i <= divisions; i++) {
     const u = i / divisions;
-    const point = a.clone().lerp(b, inset + (1 - 2 * inset) * u);
+    const point = a.clone().lerp(b, (start + (length - start - end) * u) / length);
     point.y -= drop * (4 * u * (1 - u)) ** 2;
     points.push(point);
   }

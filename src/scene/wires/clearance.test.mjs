@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { obstacles } from "../../../tests/scene/clearance.js";
-import { wireHits, wireProbe } from "../../../tests/scene/wire-clearance.js";
+import { verifyWireHosts, wireHits, wireProbe } from "../../../tests/scene/wire-clearance.js";
 
 function box(x, y, length = 0.1) {
   const world = new Group(), node = new Mesh(new BoxGeometry(length, 1, 1));
@@ -81,6 +82,17 @@ test("a recessed outlet's connected departure stays within its own limit", () =>
   assert.equal(departure(0.64, false), 1);
   assert.equal(departure(0.64, true), 0);
   assert.equal(departure(0.72, true), 1);
+
+  // Both contacts end before 43 cm, but the second follows open air.
+  const slab = new BoxGeometry(0.04, 1, 1);
+  const node = new Mesh(mergeGeometries([slab, slab.clone().translate(0.28, 0, 0)]));
+  const world = new Group();
+  world.add(node);
+  world.updateMatrixWorld();
+  const [m] = obstacles({ world, motion: new Map([[node, {}]]) });
+  const span = { from: {}, start: { deck: node, hosts: [] }, end: { hosts: [] } };
+  const mounted = [node, null];
+  assert.equal(wireProbe(span, m, new Vector3(), seats.position, mounted, mounted, 0), "hit");
 });
 
 test("a light accepts its own line at either end, while an unrelated cable must clear it", () => {
@@ -88,9 +100,23 @@ test("a light accepts its own line at either end, while an unrelated cable must 
   const light = { hosts: [], light: true }, other = { hosts: [] };
   const pin = { position: new Vector3(), socket: m.owner };
   const far = { position: new Vector3(100, 0, 0) };
-  const span = { from: {}, start: light, end: other };
+  const span = { from: { at: "horizon-github", fitting: "line" }, start: light, end: other };
   assert.equal(wireHits(span, [m], pin, far).length, 0);
-  assert.equal(wireHits({ ...span, start: other, end: light }, [m], far, pin).length, 0);
+  assert.equal(wireHits({ from: {}, to: span.from, start: other, end: light }, [m], far, pin).length, 0);
   assert.equal(wireHits(span, [m], { position: pin.position }, far).length, 1);
-  assert.equal(wireHits({ ...span, start: other }, [m], pin, far).length, 1);
+  assert.equal(wireHits({ from: {}, start: other, end: other }, [m], pin, far).length, 1);
+});
+
+test("a named neighbour must have at least one qualifying pose across the sweep", () => {
+  const m = box(0, 0);
+  const start = { key: "outlet", names: ["stand#0"], hosts: [m.node], witnessed: new Set() };
+  const span = { from: {}, start, end: { hosts: [] } };
+  const spans = new Map([["cable", span]]);
+  const seats = [null, null];
+  const check = y => wireProbe(span, m, new Vector3(0, y, 0), new Vector3(1, y, 0), seats, seats, 0);
+  assert.equal(check(0.4), "clear");
+  assert.throws(() => verifyWireHosts(spans), /stand#0 never within/);
+  assert.equal(check(0.04), "clear");
+  assert.equal(check(0.4), "clear");
+  verifyWireHosts(spans);
 });

@@ -134,7 +134,7 @@ export function makeCables(model, defs) {
         const points = [knots[0]], pins = [0];
         for (let i = 1; i < knots.length; ++i) {
           if (preview) points.push(knots[i]);
-          else points.push(...centreline(knots[i - 1], knots[i], waypoints[i - 1]).slice(1));
+          else points.push(...centreline(knots[i - 1], knots[i], waypoints[i - 1], waypoints[i]).slice(1));
           pins.push(points.length - 1);
         }
         Object.assign(cable, { points, pins });
