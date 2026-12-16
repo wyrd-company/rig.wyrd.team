@@ -13,6 +13,7 @@ import {
 import { buildHead } from "../../../proof/finish.js";
 import { outline } from "../../../proof/fittings.js";
 import { surveyed } from "../../fittings.js";
+import { buildLedges } from "./trunk.js";
 
 function hullCourse(frame, height, depth, sx, sz, paint) {
   const rim = outline.map(([x, z]) => new Vector2(sx * x, sz * z));
@@ -35,6 +36,7 @@ const keel = {
     collector: V(0, -2, 5.6),
   },
   build({ frame, joint }) {
+    buildLedges(frame);
     hullCourse(frame, 0, 2, 1, 1, C.bone);
     hullCourse(frame, -0.7, 0.7, 1.035, 1.06, C.oxide);
     box(frame, 15, 4.6, 8.4, C.tealD, 0.5, -4.3, 0);
