@@ -111,8 +111,33 @@ rules:
           - when: the cable check runs
           - then: the cable's centreline is at least 0.08 m from the part, which is the cable's 0.06 m radius and the 2 cm margin
           - but: within 0.3 m of a fitting the cable may touch that fitting, since it enters it
-          - and: within the same 0.3 m it may touch the part that fitting is mounted on, where the route names that part for that fitting, since a fitting set into a casting cannot be entered without passing near the casting; for the events wire these are the Trowel dish's bowl and post at its inlet and the casting beside the Dagu fitting, and each such named part is recorded in the wires piece's reply
+          - and: within the same 0.3 m it may come nearer than 0.08 m to the parts its route names at that fitting, as the scenario after next says
           - and: a span that lies on structure may touch the one part it lies on, as the next scenario says
+      a-fitting-set-among-castings-names-what-the-cable-may-come-near:
+        description: Some fittings sit closer to solid parts than a cable's margin, so no cable could enter them and keep 0.08 m from everything. They are accepted parts and do not move. The route names, at each such fitting, the parts the cable may come near. A part can be named for one of two reasons only. It is the part the fitting is mounted on. Or it is a neighbouring casting that itself sits within 0.08 m of the fitting. As measured on the assembled scene, the events wire's inlet on the Trowel dish is 0.032 m from the dish's post and its Dagu fitting 0.065 m from a casting beside it; the agent sessions outlet is 0.047 m from a casting on its own stand and 0.051 m from one of the next module's; and the identity keys' inlet is 0.026 m from the ring of a key on the rail.
+        steps:
+          - given: a fitting, and the parts the route names at it
+          - when: the cable check runs on the cable that enters that fitting
+          - then: within 0.3 m of the fitting the cable may come nearer than 0.08 m to each named part, and may touch it
+          - and: beyond 0.3 m from the fitting the full 0.08 m holds against those parts too
+          - and: within the 0.3 m and beyond it, the full 0.08 m holds against every part the route does not name at that fitting
+          - and: each named part is listed in the wires piece's reply, with the fitting it is named at and its distance from that fitting
+      a-part-named-for-no-reason-is-not-excused:
+        description: What happens where a route names a part that is neither the fitting's mount nor within the margin of the fitting.
+        steps:
+          - given: a part named at a fitting that the fitting is not mounted on, and that is 0.08 m or more from the fitting
+          - when: the cable check runs
+          - then: the naming fails the check, and the cable is held to the full margin against that part
+      a-horizon-lights-core-is-its-own-cables-fitting:
+        description: This is a separate case from the one above, since here the pin is inside a body. A horizon light is an opaque core, a sphere about 3.59 m in radius, and its cable's pin is inside it, 1.6 m above its centre and so about 2 m under its surface. No route from that pin can be clear of the core within 0.3 m. For the cable that ends on a light, and for no other, the light's core is the fitting itself.
+        steps:
+          - given: a horizon light, and the one cable whose route ends on that light's pin
+          - when: the cable check runs
+          - then: that cable may lie inside that light's core, from its pin to where it comes out
+          - and: it leaves the core once, by one connected length, and does not enter it again
+          - and: once outside, it keeps the full 0.08 m from the core, beyond 0.3 m from where it came out
+          - and: it keeps the full 0.08 m from every other body throughout
+          - but: any other cable keeps the full 0.08 m from that light's core, as from any part
       a-span-on-structure-rests-on-one-named-part:
         description: A span that follows structure touches what it follows, and nothing else. The route names, for each such span, the one part it lies on, which is that span's carrier.
         steps:
@@ -158,6 +183,7 @@ rules:
           - when: the fitting is looked at in the wire's view
           - then: the cable's last 0.3 m runs straight into the fitting's mouth
           - and: the fitting is a socket, a clamp or an insulator that is seen on the part
+          - but: at a horizon light, whose pin is inside its core, it is the 0.3 m outside the core that runs straight, on the line from the pin
   - rule: The Credentials wire goes round the crane by the crane
     description: >-
       The Credentials wire runs from the OpenBao vault under the keel to Wyrwood on leg 01, to the Menagerie crane, to the cabin's Wyrwood roots and to the identity keys. In today's desk view its run up to the crane's cab and back down makes a narrow V through the air beside the tree, and one of its cables ends on the far side of a leg, where its end is not seen. This rule is judged by eye, by the design lead, from the wire's two views.
