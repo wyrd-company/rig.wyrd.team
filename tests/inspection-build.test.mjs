@@ -12,6 +12,21 @@ function run(cwd, ...args) {
   return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
 }
 
+test("aliased output parents cannot overwrite or nest the two builds", t => {
+  const dir = mkdtempSync(resolve("node_modules/.inspection-alias-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const outputs = join(dir, "outputs"), alias = join(dir, "output-alias");
+  mkdirSync(outputs);
+  symlinkSync(outputs, alias, "dir");
+  const site = join(outputs, "site"), other = join(alias, "site");
+  for (const [strict, proof] of [[site, other], [site, join(other, "nested")], [join(site, "nested"), other]]) {
+    const build = run(".", "scripts/build.mjs", "--out", strict, "--inspect", proof);
+    assert.equal(build.status, 1);
+    assert.match(build.stderr, /outputs must be separate directories/);
+    assert.deepEqual(readdirSync(outputs), []);
+  }
+});
+
 test("the strict site gates the separate inspection build", async t => {
   const dir = resolve("node_modules/.rigbuild/inspection-test");
   t.after(() => rmSync(dir, { recursive: true, force: true }));

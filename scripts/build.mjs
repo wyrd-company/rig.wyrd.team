@@ -34,9 +34,9 @@
 
 import { cpSync, mkdirSync, rmSync, symlinkSync, readdirSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { dirname, join, resolve, relative, sep } from "node:path";
+import { basename, dirname, join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -45,11 +45,24 @@ const out = resolve(arg("--out", join(root, "dist")));
 const withRoutes = new Set((arg("--with", "") || "").split(",").filter(Boolean));
 const deploy = args.includes("--deploy");
 const inspect = args.includes("--inspect") ? arg("--inspect") : null;
+
+// The output may not exist yet. Resolve its deepest existing ancestor
+// before comparing paths, and let realpath reject dangling symlinks.
+function physicalPath(path) {
+  if (lstatSync(path, { throwIfNoEntry: false })) return realpathSync(path);
+  return join(physicalPath(dirname(path)), basename(path));
+}
+
+function overlap(a, b) {
+  const left = join(a, sep), right = join(b, sep);
+  return left.startsWith(right) || right.startsWith(left);
+}
+
 if (inspect !== null) {
   if (!inspect || inspect.startsWith("-") || deploy || withRoutes.size)
     throw Error("Use --inspect <directory> without --deploy or --with");
   const dest = resolve(inspect);
-  if ((out + sep).startsWith(dest + sep) || (dest + sep).startsWith(out + sep))
+  if (overlap(out, dest) || overlap(physicalPath(out), physicalPath(dest)))
     throw Error("The strict and inspection outputs must be separate directories");
 }
 const linksArg = arg("--links", null);
