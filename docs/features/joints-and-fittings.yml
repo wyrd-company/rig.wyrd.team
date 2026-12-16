@@ -57,15 +57,24 @@ rules:
           - and: the events and credentials wires' fittings on the trunk stay on the trunk
   - rule: Nothing about the closed cabin floats
     description: >-
-      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.4 m off its wall in the air and slides to the wall during the first step. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
+      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.54 m off its front wall in the air. During the first step it slides toward the wall and stops 0.13 m short of it, where it hangs in the air through all five steps, with nothing between it and the wall. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
     scenarios:
       the-plate-is-on-the-cabin-at-every-pose:
-        description: The definition plate does not move.
+        description: The definition plate does not move, and it is held. In the accepted pictures it looks as if it is on the wall, and it is 0.13 m off it.
         steps:
           - given: the cabin at its closed pose or at any of its five steps
           - when: the picture is drawn
-          - then: the plate is on the cabin's wall, where the accepted picture of the first step shows it
+          - then: the plate stands where the accepted picture of the first step shows it
+          - and: a seat of its own holds it to the cabin's front wall, so that plate, seat and wall meet with no gap between them
+          - and: the seat is part of the plate, and no new part is on the list
           - and: the first step keeps its name and its caption, with no motion of the plate
+      the-plates-seat-leaves-the-accepted-steps-alone:
+        description: What happens where a seat shows in a step's picture.
+        steps:
+          - given: each of the five steps set beside its accepted picture, in each set
+          - when: the two are compared
+          - then: the plate is where it was, and the seat is behind it or at its edge
+          - but: where no seat can hold the plate there without showing as more than its edge, the plate moves the 0.13 m to the wall, and the picture before and the picture after go to the design lead
       an-unplugged-root-rests-in-a-cradle:
         description: A root that is not yet in its socket is still held by the cabin.
         steps:
@@ -94,6 +103,53 @@ rules:
           - when: the cabin is built
           - then: both plugs stay in their sockets at every pose and do not move
           - and: the case is recorded, with a picture of the wall, for the design lead
+  - rule: The crane's tower stands on the deck
+    description: >-
+      The Menagerie crane's tower is a square lattice on four posts, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands at the deck's corner, with Leg 04's shoulder beside its base. None of its four feet is seated. Every post's bottom is at 22.00 m and the deck's top face is at 22.12 m. The two inboard posts run 12 cm into the deck. The two outboard posts miss the deck and end in the air past the cut corner, beside the hull's side. This rule guarantees that each foot stands on a face that is seen, and that the tower, its jib and its hook stay where the accepted pictures have them, since the opened cabin hangs from the jib and every cabin picture follows it. The plinth is new geometry in two accepted pictures, the cabins stop and the crane's own view. It is a small shelf at the deck's corner under the tower's base, where today two posts end beside the hull.
+    scenarios:
+      every-foot-ends-on-a-face-at-the-decks-height:
+        steps:
+          - given: the crane's tower at rest, with its tower, jib and hook where they are today
+          - when: its four feet are checked, and looked at from the cabins stop and in the crane's own view
+          - then: each of the two inboard posts ends on the overlay deck's top face, within 1 cm of it, with the whole outline of its foot on that face
+          - and: each of the two outboard posts ends on the top face of the plinth, within 1 cm of it, with the whole outline of its foot on that face
+          - and: all four posts end at the deck's height, so each loses the 12 cm it has below it today, which is inside the deck or in the air
+          - but: no post moves sideways, and nothing of the tower above the deck's top changes
+      the-plinth-continues-the-deck-past-its-corner:
+        steps:
+          - given: the plinth under the two outboard feet
+          - when: the deck's corner is built
+          - then: the plinth's top face is level with the deck's top face and carries on from it past the cut corner
+          - and: it reaches at least 0.1 m beyond each outboard foot on every side that is not the deck's, and is at least 0.1 m thick
+          - and: a bracket under it meets the deck's outer face at the cut corner, with a gap of 1 cm or less, so the plinth is carried by the deck and not by the posts
+          - and: the plinth and its bracket are painted with the crane and are part of it, and no new part is on the list
+      the-plinth-stands-clear-of-the-trunk:
+        description: The NATS trunk passes round the hull under this corner. Its pipe is there today.
+        steps:
+          - given: the plinth and its bracket, and the trunk's pipe beneath them
+          - when: the solids check runs
+          - then: no point of the plinth or its bracket is within the margin of the pipe
+          - but: where no plinth at that corner can clear it, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
+      the-plinth-stands-clear-of-the-trunks-saddles:
+        description: The keel joints piece gives the trunk saddles, and the cabin fittings piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
+        steps:
+          - given: the plinth and its bracket, and every saddle the trunk has
+          - when: the first of the two pieces is built
+          - then: that piece declares the case as to be built, and names the other piece's thing as the one not built yet
+          - and: when the second piece is built, the case runs on the two together, and no point of the plinth or its bracket is within the margin of a saddle
+          - but: where they cannot both stand, the second piece names the case in its reply with the distance it misses by and moves neither the tower nor the other piece's thing
+      the-rail-does-not-pass-through-the-tower:
+        steps:
+          - given: the overlay deck's rail, whose corner is inside the tower's base
+          - when: the solids check runs
+          - then: the rail touches no post or brace of the tower
+          - and: where it would, the rail ends at a stanchion short of the tower on each side, and the tower is not moved
+      the-deck-is-what-carries-the-crane:
+        steps:
+          - given: the crane as the subject of its own view
+          - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
+          - then: what carries it is the overlay deck, which the crane's body declares as `fixedTo`
+          - and: the parts list still puts the crane on Leg 04, whose role runs it
   - rule: The dish stands clear of the shell and of the gear
     description: >-
       The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. This rule guarantees both at every pose, and keeps the dish where the events wire needs it. It is about the shell as it is. How the dish stands with a closed end is part of that end's design, in the rule below.

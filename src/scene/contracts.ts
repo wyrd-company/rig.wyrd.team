@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from "three";
+import type { Mesh, Object3D, Vector3 } from "three";
 import type { Kind } from "../rig/kinds.ts";
 import type { Box, Fix, FrameSet } from "../rig/frame-fit.ts";
 
@@ -38,6 +38,8 @@ export type BuildContext = {
 };
 export type FittingRef = { at: string; fitting: string };
 export type Body = {
+  /** Body this one is fixed to in the scene. Overrides the parts list's `on` for support styling and shadows. */
+  fixedTo?: string;
   // A body-local point, or the origin of a joint registered during build.
   anchor: Vector3 | string;
   fittings: Record<string, Vector3 | string | FittingRef>;
@@ -107,7 +109,8 @@ export interface SceneStage {
   readonly kind: "live";
   readonly focal: [number, number] | undefined;
   readonly gpu: string;
-  drawPose(pose: Pose): FrameStats;
+  /** Pass seconds since the focus changed to sample the shadow transition at a specific time. */
+  drawPose(pose: Pose, elapsedSeconds?: number): FrameStats;
   where(partOrStep: string): Fix | null;
   fixAll(): Record<string, Fix>;
   partAt(x: number, y: number): string | null;
@@ -116,3 +119,26 @@ export interface SceneStage {
   sampleIndex(points: { x: number; y: number }[], frame: FrameStats): Promise<number[]>;
   dispose(): void;
 }
+
+// Test-only declarations in levels/*/*.solids.js. A named piece resolves
+// through a body joint. A selector locates existing, unlabelled paint.
+export type SolidThing = {
+  body: string;
+  on?: string;
+  piece?: string;
+  pick?: (instance: Instance) => Object3D[];
+};
+type Space = { bottom: Vector3; height: number } & (
+  | { kind: "box"; width: number; depth: number; yaw: number }
+  | { kind: "cylinder"; radius: number }
+);
+export type SolidCase = { id: string } & (
+  | { kind: "apart"; a: SolidThing; b: SolidThing; gap?: number }
+  | { kind: "meets"; a: SolidThing; b: SolidThing; joint: () => { at: Vector3; direction: Vector3; through?: Mesh } }
+  | { kind: "bears"; a: SolidThing; b: SolidThing }
+  | { kind: "clear"; body: string; space: () => Space; allow: SolidThing[] }
+);
+export type SolidInstaller = (context: {
+  step: number;
+  instance: (slug: string, on?: string) => Instance;
+}) => SolidCase[];

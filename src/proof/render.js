@@ -7,20 +7,20 @@ const u = (value) => ({ value });
 const meshVertex = `
 precision highp float;
 in vec3 position, normal, paint; in vec2 uv; in vec4 part; in float owner;
-uniform sampler2D selectedBodies; flat out float selected;
+uniform sampler2D selectedBodies; flat out vec2 selected;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform bool shadow;
 out vec3 tone, face; out vec2 label; flat out vec4 id;
 void main(){
  vec4 w=modelMatrix*vec4(position,1.);
- selected=texelFetch(selectedBodies,ivec2(int(owner),0),0).r;
+ selected=texelFetch(selectedBodies,ivec2(int(owner),0),0).rg;
  face=mat3(modelMatrix)*normal; tone=paint; label=uv; id=part;
  if(shadow){w.x-=w.y*2.45; w.z-=w.y*.62; w.y=.012;}
  gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const meshFragment = `
 precision highp float;
-in vec3 tone,face; flat in float selected; in vec2 label; flat in vec4 id;
+in vec3 tone,face; flat in vec2 selected; in vec2 label; flat in vec4 id;
 uniform sampler2D lettering;
 uniform float weights[10], blueprint, night; uniform bool shadow;
 uniform vec3 ghost, navy, windowBlue, shadowTint, shadeSky;
@@ -30,7 +30,11 @@ layout(location=1) out vec4 surface;
 #endif
 void main(){
  if(shadow){
+  #ifdef CAST_STRENGTH
+  color=vec4(selected.g,0.,0.,1.);
+  #else
   color=vec4(shadowTint,1.);
+  #endif
   #ifndef CONTOUR_INK
   surface=vec4(.5,.5,1.,0.);
   #endif
@@ -42,7 +46,7 @@ void main(){
  vec3 paint=mix(p*k,shadeSky,.09*(1.-k));
  paint=mix(paint,p,id.w); paint*=mix(1.,mix(.36,1.,id.w),night);
  float keep=max(weights[0],max(weights[int(id.x)],max(id.y>0.?weights[int(id.y)]:0.,id.z*weights[9])));
- keep=max(keep,selected);
+ keep=max(keep,selected.r);
  vec3 drawing=mix(ghost,mix(navy,windowBlue,id.w),blueprint);
  color=vec4(mix(drawing,paint,keep),1.);
  #ifndef CONTOUR_INK
@@ -55,6 +59,8 @@ const quadVertex = `precision highp float; in vec3 position; out vec2 st;
 void main(){st=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
 const quadFragment = `
 precision highp float; in vec2 st;out vec4 finalColor;
+uniform sampler2D castStrength;
+uniform vec3 shadowTint;
 uniform sampler2D albedo, normals, depths; uniform vec2 pixel;uniform float blueprint,night,farPlane;
 uniform mat4 eyeToWorld, invProj;uniform vec3 eye,ink,blueLine,ground,haze,top,mid,low,horizon,blueGround,navy,nightSky,nightGround;
 float distAt(vec2 uv){float d=texture(depths,uv).r;return .5*farPlane/(farPlane-d*(farPlane-.5));}
@@ -81,7 +87,12 @@ vec3 atmosphere(){
 }
 void main(){
  #ifdef CONTOUR_INK
+ #ifdef CAST_STRENGTH
+ float amount=blueprint>=.99?0.:texelFetch(castStrength,ivec2(gl_FragCoord.xy),0).r;
+ finalColor=vec4(mix(atmosphere(),shadowTint,amount),1.);
+ #else
  finalColor=vec4(atmosphere(),1.);
+ #endif
  #else
  float d=distAt(st);vec4 code=texture(normals,st);vec3 color=texture(depths,st).r>=1.?atmosphere():texture(albedo,st).rgb;
  vec2 o=1.0*pixel;vec2 dx=vec2(o.x,0.),dy=vec2(0.,o.y);
@@ -112,14 +123,18 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   const weights = new Float32Array(10);
   weights[0] = 1;
   const bodyMask = new Uint8Array(batches.index.names.length);
+  // Red is paint selection. Green is the current shadow strength, which
+  // can still be between stops while the inspection camera is flying.
+  const selection = new Uint8Array(2 * bodyMask.length);
   const selectedBodies = new T.DataTexture(
-    bodyMask,
+    selection,
     bodyMask.length,
     1,
-    T.RedFormat,
+    T.RGFormat,
   );
   selectedBodies.needsUpdate = true;
-  let selectedKey = "";
+  const previous = new Uint8Array(bodyMask.length);
+  let selectedKey = "", lastProgress = 1;
   const uniforms = {
     selectedBodies: u(selectedBodies),
     weights: u(weights),
@@ -146,7 +161,25 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     m.material = mat;
     scene.add(m);
   }
+  const gl = renderer.getContext();
+  // Project each caster once. MAX resolves overlap before the sky pass
+  // mixes the winning strength with the actual sand at that sample.
+  const cast = hairlineContext && contourInk ? new T.WebGLRenderTarget(1, 1, {
+    format: T.RedFormat,
+    depthBuffer: false,
+    samples: gl.getParameter(gl.SAMPLES),
+  }) : null;
+  const shadowMaterial = cast ? new T.RawShaderMaterial({
+    ...paint,
+    defines: { ...defines, CAST_STRENGTH: 1 },
+    blending: T.CustomBlending,
+    blendEquation: T.MaxEquation,
+    depthTest: false,
+    depthWrite: false,
+  }) : null;
   const quadUniforms = {
+    castStrength: u(cast?.texture ?? null),
+    shadowTint: uniforms.shadowTint,
     albedo: u(target?.textures[0] ?? null),
     normals: u(target?.textures[1] ?? null),
     depths: u(target?.depthTexture ?? null),
@@ -175,7 +208,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     quadUniforms[name] = u(rgb(token));
   const shader = new T.RawShaderMaterial({
     uniforms: quadUniforms,
-    defines,
+    defines: cast ? { ...defines, CAST_STRENGTH: 1 } : defines,
     vertexShader: quadVertex,
     fragmentShader: quadFragment,
     glslVersion: T.GLSL3,
@@ -188,8 +221,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   pass.add(quad);
   renderer.autoClear = false;
   renderer.info.autoReset = false;
-  const gl = renderer.getContext(),
-    gpu = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpu = gl.getExtension("WEBGL_debug_renderer_info");
   const lines = new T.Scene();
   const strokeUniforms = {
     ...uniforms,
@@ -198,19 +230,18 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     viewport: u(new T.Vector2()),
     density: u(1),
   };
-  const strokeMaterial = contourInk
-    ? new T.RawShaderMaterial({
-        uniforms: strokeUniforms,
-        defines: hairlineContext ? { HAIRLINE_CONTEXT: 1 } : {},
-        vertexShader: strokeVertex,
-        fragmentShader: strokeFragment,
-        glslVersion: T.GLSL3,
-        side: T.DoubleSide,
-        transparent: true,
-        depthWrite: false,
-        forceSinglePass: true,
-      })
-    : null;
+  const strokeMaterialOptions = {
+    uniforms: strokeUniforms,
+    defines: hairlineContext ? { HAIRLINE_CONTEXT: 1 } : {},
+    vertexShader: strokeVertex,
+    fragmentShader: strokeFragment,
+    glslVersion: T.GLSL3,
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+  };
+  const strokeMaterial = contourInk ? new T.RawShaderMaterial(strokeMaterialOptions) : null;
   for (const stroke of batches.strokes) {
     stroke.material = strokeMaterial;
     lines.add(stroke);
@@ -220,24 +251,45 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   // overlapping slings exactly the same tint as one sling.
   // WebGL may grant the canvas a drawing buffer without the requested stencil.
   const canWash = hairlineContext && contourInk && gl.getContextAttributes()?.stencil;
-  const mask = canWash ? new T.RawShaderMaterial({
+  // Preserve the subject in bit 2. Bits 0–1 record the closest context
+  // face. A carrier crossing the subject therefore reads 6 instead of 2.
+  const subject = 4;
+  const faceMask = ref => canWash ? new T.RawShaderMaterial({
     ...paint,
     colorWrite: false,
     stencilWrite: true,
-    stencilRef: 1,
+    stencilWriteMask: 3,
+    stencilRef: ref,
     stencilZPass: T.ReplaceStencilOp,
   }) : null;
-  const wash = canWash ? new T.MeshBasicMaterial({
+  const mask = faceMask(1), carrierMask = faceMask(2);
+  const tint = (ref, bits, opacity) => canWash ? new T.MeshBasicMaterial({
     color: colors["focus-line-drawing"],
-    opacity: 0.08,
+    opacity,
     transparent: true,
     depthTest: false,
     depthWrite: false,
     stencilWrite: true,
-    stencilRef: 1,
+    stencilRef: ref,
+    stencilFuncMask: bits,
     stencilFunc: T.EqualStencilFunc,
   }) : null;
-  let contextBodies = batches.objects;
+  const wash = tint(1, 3, 0.08), carrierWash = tint(2, 7, 0.20), crossingWash = tint(6, 7, 0.08);
+  const carrierInk = canWash ? new T.RawShaderMaterial({
+    ...strokeMaterialOptions,
+    defines: { CARRIER: 1 },
+    stencilWrite: true,
+    stencilFunc: T.EqualStencilFunc,
+    stencilFuncMask: subject,
+  }) : null;
+  const crossingInk = canWash ? new T.RawShaderMaterial({
+    ...strokeMaterialOptions,
+    stencilWrite: true,
+    stencilFunc: T.EqualStencilFunc,
+    stencilFuncMask: subject,
+    stencilRef: subject,
+  }) : null;
+  let contextBodies = batches.objects, carriers = new Set();
   const frustum = new T.Frustum(),
     view = new T.Matrix4();
   let buffer, dpr = 1,
@@ -247,22 +299,34 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     cam,
     scene,
     weights,
-    focusParts(parts) {
-      const key = (parts || []).join("|");
-      if (key === selectedKey) return;
-      selectedKey = key;
-      for (let i = 0; i < bodyMask.length; i++)
-        bodyMask[i] = parts?.some(
-          (k) => batches.index.contains(k, i) || batches.index.names[i] === k,
-        )
-          ? 255
-          : 0;
+    focusParts(parts, supports = [], progress = 1) {
+      const key = (parts || []).join("|") + ":" + supports.join("|") + ":" + (cast && weights[0]);
+      if (key === selectedKey && progress === lastProgress) return;
+      const first = !selectedKey;
+      if (key !== selectedKey) {
+        for (let i = 0; i < previous.length; i++) previous[i] = selection[2 * i + 1];
+        selectedKey = key;
+        for (let i = 0; i < bodyMask.length; i++)
+          bodyMask[i] = parts?.some(
+            (k) => batches.index.contains(k, i) || batches.index.names[i] === k,
+          )
+            ? 255
+            : 0;
+        carriers = new Set(supports.filter(id => !bodyMask[id]));
+        // Each assembled batch has a single owner, including mounted copies.
+        if (canWash)
+          contextBodies = batches.objects.filter(
+            mesh => !bodyMask[mesh.geometry.attributes.owner.getX(0)],
+          );
+      }
+      for (let i = 0; i < bodyMask.length; i++) {
+        const strength = weights[0] || bodyMask[i] ? 255 : carriers.has(i) ? 128 : 64;
+        if (first) previous[i] = strength;
+        selection[2 * i] = bodyMask[i];
+        selection[2 * i + 1] = Math.round(previous[i] + (strength - previous[i]) * progress);
+      }
+      lastProgress = progress;
       selectedBodies.needsUpdate = true;
-      // Each assembled batch has a single owner, including mounted copies.
-      if (canWash)
-        contextBodies = batches.objects.filter(
-          mesh => !bodyMask[mesh.geometry.attributes.owner.getX(0)],
-        );
     },
     gpu: gpu
       ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)
@@ -278,6 +342,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       if (cap) dpr = Math.min(dpr, Math.sqrt((cap * 1e6) / (w * h)));
       renderer.setDrawingBufferSize(w, h, dpr);
       target?.setSize(canvas.width, canvas.height);
+      cast?.setSize(canvas.width, canvas.height);
       strokeUniforms.viewport.value.set(canvas.width, canvas.height);
       strokeUniforms.density.value = canvas.height / h;
       quadUniforms.pixel.value.set(0.75 / w, 0.75 / h);
@@ -312,24 +377,40 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
         calls = counts.calls;
         triangles = counts.triangles;
       }
-      if (contourInk) renderer.render(pass, screen);
+      if (contourInk && !cast) renderer.render(pass, screen);
       if (measure) record("paint");
       // The same silhouette projected onto the ground forms a single flat cast shadow.
       if (blueprint < 0.99) {
         uniforms.shadow.value = true;
+        if (cast) {
+          renderer.setRenderTarget(cast);
+          renderer.clear();
+          scene.overrideMaterial = shadowMaterial;
+        }
         mat.uniformsNeedUpdate = true;
         renderer.render(scene, cam);
+        if (cast) {
+          scene.overrideMaterial = null;
+          renderer.setRenderTarget(null);
+        }
       }
       if (measure) record("shadow");
+      if (cast) renderer.render(pass, screen);
       uniforms.shadow.value = false;
       mat.uniformsNeedUpdate = true;
       const drawWash = canWash && !weights[0] && !blueprint;
+      const drawCarriers = drawWash && carriers.size > 0;
+      mat.stencilWrite = drawCarriers;
+      mat.stencilRef = subject;
+      mat.stencilZPass = T.ReplaceStencilOp;
       if (drawWash)
         for (const mesh of contextBodies) {
           mesh.renderOrder = 1;
-          mesh.material = mask;
+          mesh.material = drawCarriers && carriers.has(mesh.geometry.attributes.owner.getX(0))
+            ? carrierMask : mask;
         }
       renderer.render(scene, cam);
+      mat.stencilWrite = false;
       if (drawWash) {
         for (const mesh of contextBodies) {
           mesh.renderOrder = 0;
@@ -337,6 +418,12 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
         }
         quad.material = wash;
         renderer.render(pass, screen);
+        if (drawCarriers) {
+          quad.material = carrierWash;
+          renderer.render(pass, screen);
+          quad.material = crossingWash;
+          renderer.render(pass, screen);
+        }
         quad.material = shader;
       }
       if (measure) record("paint");
@@ -347,7 +434,16 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
         );
         lines.updateMatrixWorld();
         for (const stroke of batches.strokes) {
+          const carrier = drawCarriers && carriers.has(stroke.userData.owner);
+          if (stroke.userData.rope && !carrier) stroke.visible = false;
           if (!stroke.visible || !frustum.intersectsObject(stroke)) continue;
+          // Two disjoint stencil tests split an edge at the subject's
+          // silhouette, including the half of a rim outside its face.
+          if (carrier && !stroke.geometry.groups.length) {
+            stroke.geometry.addGroup(0, 6, 0);
+            stroke.geometry.addGroup(0, 6, 1);
+          }
+          stroke.material = carrier ? [carrierInk, crossingInk] : strokeMaterial;
           stroke.geometry.userData.select(
             stroke.matrixWorld,
             cam,
@@ -379,6 +475,13 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     dispose() {
       selectedBodies.dispose();
       target?.dispose();
+      cast?.dispose();
+      shadowMaterial?.dispose();
+      carrierInk?.dispose();
+      crossingInk?.dispose();
+      carrierMask?.dispose();
+      carrierWash?.dispose();
+      crossingWash?.dispose();
       mask?.dispose();
       wash?.dispose();
       strokeMaterial?.dispose();

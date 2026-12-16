@@ -13,16 +13,14 @@ properties:
     legs stand for kinds of host, not for particular machines.
   leg-01-infra: >-
     The core services role. Its pods are the Swarm manager, the Caddy gate,
-    Pocket ID, the Wyrwood controller and the Actions runner. Xolotl is
-    mounted where this leg meets the prow.
+    Pocket ID, the Wyrwood controller and the Actions runner. The role also runs Xolotl, which is mounted on the hull at the prow and not on this leg.
   leg-02-worker: >-
     The shared services role. Its pods are NATS, the Trowel pod, the Deck pod, the Seek
     pod, ClickHouse, the OpenTelemetry gateway and Grafana.
   leg-03-postgres: >-
     The data role: PostgreSQL, as one tank.
   leg-04-menagerie: >-
-    The workspace provisioning role, which runs Menagerie. The Menagerie crane's tower stands on
-    this leg's shoulder.
+    The workspace provisioning role, which runs Menagerie. The Menagerie crane's tower stands on the overlay deck beside this leg's shoulder, and not on the leg.
   leg-05-workstation: >-
     The workstation role, a slimmer leg configured on its own. Its pods are Wyrwood,
     the Menagerie pod and the Docker agent project.
