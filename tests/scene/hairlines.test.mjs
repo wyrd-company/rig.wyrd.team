@@ -7,7 +7,7 @@ import { rgb } from "../../src/proof/render.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
 const ghost = rgb("focus-line-drawing").toArray().map(c => c * 255);
-const tint = rgb => rgb.map((c, i) => c * 0.92 + ghost[i] * 0.08);
+const tint = (rgb, weight = 0.08) => rgb.map((c, i) => c * (1 - weight) + ghost[i] * weight);
 function near(actual, expected, tolerance, label) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected} ± ${tolerance}, got ${actual}`);
 }
@@ -43,6 +43,17 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     near(masked.focusedStroke.strength, 1, 0.025, "focused ink");
     near(masked.contextStroke.strength, 0.32, 0.025, "unfocused ink");
   });
+  await t.test("the carrier between subject and background has its own wash and stroke", () => {
+    color(masked.carrier.far, tint(masked.backdrop.far, 0.20), "carrier");
+    color(masked.carrier.overlap, masked.backdrop.overlap, "ordinary face in front of carrier");
+    near(masked.carrierStroke.width, 1.125, 0.10, "carrier width");
+    near(masked.carrierStroke.strength, 0.60, 0.025, "carrier ink");
+  });
+  await t.test("a carrier over paint goes back to a hairline and a single light tint", () => {
+    color(masked.crossing.overlap, tint(masked.painted.far), "over focused paint");
+    near(masked.crossingStroke.width, 0.75, 0.10, "crossing width");
+    near(masked.crossingStroke.strength, 0.32, 0.025, "crossing ink");
+  });
   await t.test("one face and two overlapping faces each tint the backdrop once", () => {
     color(masked.context.far, tint(masked.painted.paper), "one face");
     color(masked.context.overlap, tint(masked.painted.paper), "overlapping faces");
@@ -53,6 +64,8 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     color(plain.nearFocused.sky, plain.painted.sky, "empty sky");
     color(plain.nearFocused.overlap, plain.painted.overlap, "nearest focused face");
     color(plain.nearFocused.far, ghost, "opaque unfocused face");
+    color(plain.carrier.far, ghost, "opaque carrier fallback");
+    near(plain.carrierStroke.width, 0.75, 0.1, "fallback carrier width");
     near(plain.contextStroke.width, 0.75, 0.1, "fallback width");
     near(plain.contextStroke.strength, 0.32, 0.025, "fallback ink");
   });
@@ -63,4 +76,50 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     }, readSceneParts());
     color(boom, tint(sky), "phone boom");
   });
+  const desk = await browser.newPage();
+  await desk.route("**/fixture", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+  await desk.goto(page.url());
+  const shadow = await desk.evaluate(async () => {
+    const { sampleShadows } = await import("/tests/scene/hairlines.browser.mjs");
+    return sampleShadows();
+  });
+  await t.test("one shadow takes the strongest caster and eases through the focus change", () => {
+    for (const [i, weight] of [0.25, 0.5, 0.5, 1, 1].entries()) {
+      const sand = shadow.sand[i], full = shadow.full[i];
+      assert.ok(sand[0] - full[0] > 20, "visible shadow " + i);
+      const mix = amount => sand.map((c, j) => c + (full[j] - c) * amount);
+      color(shadow.start[i], full, "start " + i);
+      color(shadow.middle[i], mix((1 + weight) / 2), "300 ms " + i);
+      color(shadow.end[i], mix(weight), "600 ms " + i);
+    }
+  });
+  await t.test("a body's fixedTo takes precedence over its parts-list parent", () => {
+    for (const [i, weight] of [0.5, 0.5, 0.25, 1, 1].entries()) {
+      const expected = shadow.sand[i].map((c, j) => c + (shadow.full[i][j] - c) * weight);
+      color(shadow.override[i], expected, "physical support " + i);
+    }
+  });
+  const supports = await desk.evaluate(async parts => {
+    const { sampleSupports } = await import("/tests/scene/hairlines.browser.mjs");
+    return sampleSupports(parts);
+  }, readSceneParts());
+  for (const key of ["Frame", "Own", "Prove", "Review", "Merge"]) {
+    await t.test(key + " has a stronger mast and ladder", () => {
+      assert.ok(supports[key].post > 50, "mast");
+      assert.ok(supports[key].ladder > 50, "ladder");
+    });
+  }
+  for (let i = 1; i <= 5; i++) {
+    await t.test("cabin step " + i + " shows four slings beside the painted feed", () => {
+      const { slings, feed } = supports["cabin-step-" + i];
+      for (const [n, { visible, hits }] of slings.entries())
+        assert.ok(visible > 10 && hits > visible * 0.35, "sling " + n + " strengthened at " + hits + "/" + visible);
+      assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed");
+    });
+  }
+  for (const set of ["desk", "phone"]) {
+    await t.test("Xolotl strengthens the prow at the neck on " + set, () => {
+      assert.ok(supports[set] > 20, "darkened pixels on the prow: " + supports[set]);
+    });
+  }
 });

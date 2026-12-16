@@ -14,21 +14,18 @@ The design is ready to plan a build from when these exist and have been reviewed
 - the phone's Rig built from frames (proven as a spike in `src/proof/`; four framings and the phone's tag layout are not at the finish);
 - one feature document for each view, with the interaction as scenarios (waits on the scene assembled from the parts list, and on what the operator says of its layout, views and climb at that checkpoint).
 
-What is waiting: one thing, the operator's approval of the plan for the first milestone. The work is paused there, at his instruction, to pace its cost.
+The first milestone is done. Its plan is in `design/epics/scene-from-the-parts-list/`: the scene made from the parts list, with both frame sets rendered from it. The operator accepted it on 2026-12-15, after climbing the assembled Rig and reading it on the Radeon 610M, and said of it: "I think overall it works, it just needs polish."
 
-The plan is in `design/epics/scene-from-the-parts-list/`: the scene made from the parts list, with both frame sets rendered from it, in thirteen pieces with two checkpoints. Nothing in it is on a board or dispatched. His approval carries three questions:
+What is waiting: the polish. Its plan is in `design/epics/the-rig-holds-together/`, in sixteen pieces with two checkpoints. It answers the operator's critique point by point, and finishes no part. Nothing in it is on a board or dispatched. On 2026-12-15 the operator chose that every piece runs, a bounded drag to turn on the desk among them; one piece stays conditional. The benchmark on the Radeon 610M is no longer asked of the operator: the orchestrator runs it through an agent on that machine.
 
-1. **May `docs/stack-foundation` be pushed and its pull request opened,** or is the epic branch cut from it as it stands? Nothing has been pushed.
-2. **What may the orchestrator merge** into the epic branch?
-3. **Is Opus 5.5 a second reader on pieces 1, 10 and 11,** beside GPT-6.2 Sol? Recommendation: yes, on those three.
-
-Everything else he is asked for comes later, each at the stage it gates. None of it is owed now.
+What the operator is asked for after that, each at the stage it gates:
 
 | Asked for | When | What it gates |
 |---|---|---|
-| What he makes of the layout, the views and how the climb moves; and one benchmark run on the Radeon 610M | Piece 10 of the plan, the scene first assembled | Nothing in the first milestone. Cameras that move are another turn of piece 11's loop. The run is the baseline for the working limits |
-| His acceptance of the milestone, by approving its pull request | Piece 13, the milestone checked | The first milestone's close |
-| The phone check, on an iPhone and an Android phone | With piece 13, when he has the site from frames at phone size | The plan for the next milestone, the phone's climb: whether 780-pixel pictures are sharp enough |
+| Three choices in the polish's briefs: the bench's racks facing one side, the cabin's open wall, and the arc a drag may turn through | Piece 01 of the polish | Its pieces 04, 05b and 09, none of which starts before its answer is recorded |
+| The pace of the camera, set with controls on the inspection page | After piece 08 of the polish | The values written into `DESIGN.md`. Nothing waits on it |
+| Acceptance of the polish: a walk of the live scene on the inspection page with the critique list, the stills at phone size, and one marker on a physical phone | Piece 14 of the polish | The polish's close |
+| The phone check, on an iPhone and an Android phone | With the polish's acceptance at piece 14, if it has not been made | The plan for the phone's climb: whether 780-pixel pictures are sharp enough. It does not gate the polish |
 | May the Rig's element be a plain custom element | Before the milestone that mounts the live scene in the site's pages | That milestone's first piece |
 | His critique of each level's look against the bar | As each level is finished, in the finishing milestone | That level's acceptance. Until then the accepted cabin and Xolotl frames are the working standard |
 | The host, and where accepted frames are kept | Before the publication milestone | A deployment |
@@ -40,7 +37,7 @@ Carried into the build as named items, not as work now:
 - **The benchmark's peaks by kind of frame, and a label on any added load.** Both are conditions of piece 10.
 - **The Rig pauses as it first appears.** Seen on both machines. For piece 1's contract and the arrival's feature document.
 - **A stall every thirty seconds and two stretches at one frame a second on the Radeon machine.** Not the scene's, and not explained. Not pursued.
-- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show; the operator's critique of the assembled climb may still revise them.
+- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show. The operator's critique of the assembled climb has since revised both, and three more were written for the polish, which are not about one view: `docs/features/joints-and-fittings.yml` for the keel's joints and the closed cabin, `docs/features/a-traced-wire.yml` for what makes a wire read as a cable, and `docs/features/moving-between-places.yml` for a flight's time and the turn by dragging. Three choices in them were the operator's, made on 2026-12-16: the bench's racks all face the visitor, the cabin's end is to be closed, and a drag turns the view 40 degrees each way. How the cabin's end is closed is not designed yet, and is marked as waiting where it stands.
 - **The plan for the rest of the build:** the finish of the parts, the phone's scroll-driven climb, the look of the pages, publication. After the first milestone.
 
 ## What is settled
@@ -112,7 +109,7 @@ Each is written into the document it shapes. The reason is given here once.
 1. **The progression of work is five landings on the mast.** Frame, Own, Prove, Review and Merge are platforms on a ladder spiralling up the mast, the last stretch of the climb. It sits there because the mast is technique, which is where the foundation notes describe it; because climbing is already how the site is travelled, so a climb inside the climb needs no new idea; and because it gives level 04 a path to follow, where the storyboard's mast had only things to look at. It never leaves the mast: a route that carried one change through the legs, cabins and bench would make the rejected story the frame again.
 2. **Review is the crow's nest, and the plumb line hangs from it.** The standards are what review holds work to, so the measure hangs from where the measuring is done. An operator stands at Frame, where the outcome is theirs to confirm. Merge belongs to whoever holds the stated authority, with an operator beside them when a change calls for acceptance.
 3. **Six wires stay six.** Supply (images from the registry, tools from package lists) is drawn as fixed parts: the registry's line to the crane and the four hoists on the bench. A wire is a way running parts talk; supply happens at build.
-4. **One body for each role.** Xolotl is the figurehead and has no second pod on leg 01. Menagerie on leg 04 is the crane; the workstation's Menagerie is a pod. A service and its command-line client are two parts with two names: the Deck pod and the Deck horn.
+4. **One body for each role.** Leg 01's role runs Xolotl, whose one body is the figurehead, with no second pod on the leg. Leg 04's role runs Menagerie, whose one body is the crane; the workstation's Menagerie is a pod. The body says which service a role runs. Where the body is mounted is a separate matter: the figurehead is on the hull at the prow and the crane's tower is on the overlay deck, and neither is on its leg. A service and its command-line client are two parts with two names: the Deck pod and the Deck horn.
 5. **Every thing has an address, and the page there holds its words.** The readable site and the Rig are one set of pages. This settles the fallback, search, sharing a link to a part, and the screen-reader path with one mechanism.
 6. **The number of legs is the number of hosts,** and repeating parts are placed by rule from one parts list, so the Rig changes when the stack does.
 7. **Callouts are seven a view at most,** and type is no smaller than the interface standard's floor. Signal Moth uses three to five labels a view; the storyboard used up to eleven, some at 10 px.
@@ -832,7 +829,8 @@ The storyboard is the reference for the look and the views. Where it and the des
 | Four flags on the mast: Frame, Own, Prove, Review | Five landings on a spiral ladder, with Merge at the masthead |
 | A crow's nest with two operators | The crow's nest is the Review landing; operators stand at Frame and Merge |
 | Four tool racks | Five racks and four hoists |
-| A Xolotl pod on leg 01 as well as the figurehead; the crane on the deck | Xolotl only as the figurehead; the crane on leg 04's shoulder |
+| A Xolotl pod on leg 01 as well as the figurehead; the crane on the deck | Xolotl only as the figurehead. The crane's tower on the overlay deck, as in the storyboard, with Leg 04 as the role that runs it |
+| Xolotl carried by leg 01, "where it meets the prow" | Leg 01's role runs Xolotl, and the hull holds it at the prow |
 | Up to eleven callouts a view, some in 10 px type | Seven at most, in type no smaller than 14 px |
 | "Harnesses: five coding-agent CLIs" | The five harnesses named |
 | No keys, owner marks, pennants, Kaizen locker or overlay rings | All five, as parts |

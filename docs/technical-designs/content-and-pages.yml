@@ -140,7 +140,7 @@ proposed-design:
     ```
 
     A control's label may be a pattern, with the place of a name marked
-    in braces: `Carried by {name}`, `Climb up: {name}`. The schema lists
+    in braces: `Carried by {name}`, `Run by {name}`, `Climb up: {name}`. A part's page links the part it is `on` as "Carried by", except a landmark that is `on` a leg, which it links as "Run by": the leg is the role that runs it, and it is mounted elsewhere, as `DESIGN.md` says of what carries the subject. The schema lists
     the names each pattern may use and the check fails on any other. The
     two climb links take the `rig_name` of the place they lead to, not
     its two names joined, so the link stays short. The ground is a place

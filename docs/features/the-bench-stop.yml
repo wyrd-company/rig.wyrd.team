@@ -26,6 +26,15 @@ rules:
           - then: the whole bench deck and its rail are inside the frame
           - and: the mast's foot is seen rising from the deck
           - and: the top of the cabin scaffold is seen below the deck, so the bench reads as the level above the cabins
+      the-stop-looks-at-the-racks-and-not-down-on-them:
+        description: At the first milestone the desk's camera stood close to the deck's corner and looked down at 36 degrees, so the nearest rack was seen from above and the far racks were small.
+        steps:
+          - given: the bench stop on the desk
+          - when: the picture is drawn
+          - then: the camera looks down at the deck by no more than 25 degrees from level
+          - and: the farthest rack is at least half as wide in the picture as the nearest
+          - and: the nearest rack's tools are seen from the front and not from above
+          - but: where a lower camera would put a rack behind another over more than a third of its length, the camera rises until it does not, and the angle is recorded
       all-five-racks-are-seen:
         description: Every rack can be found and none hides another.
         steps:
@@ -40,7 +49,82 @@ rules:
           - when: the picture is drawn
           - then: no tower, canopy, boom, hook block or yard of the unfocused Rig lies between the camera and any rack
           - and: no painted landmark covers a rack's tools
-          - but: the tree's trunk rises through the deck and through the workspace-commands rack, as it does in the proof, and is seen doing so
+          - but: the tree's trunk rises through the deck, clear of every rack, and is seen doing so
+  - rule: Every rack shows the visitor its front, and stands clear
+    description: >-
+      The operator asked why the racks' name plates point away, and said of the stop that "the angle is away from" what it is there to show. A rack has a front, the side its tools and their name plates are on. Two racks face the side the stop's camera stands on and three face away, so three show their backs. The workspace-commands rack also stands on Wyrwood's trunk, and its middle rail passes through it: "it doesn't need to and looks weird". An earlier version of this document accepted the trunk passing through that rack. That acceptance is withdrawn. This rule guarantees that every rack faces the visitor and that no rack touches the trunk or the mast. The operator chose on 2026-12-16 that all five face the side the stop's camera stands on, as the design lead recommended. A plan of the deck as it is and as recommended is at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/bench-racks.png.
+    scenarios:
+      all-five-racks-face-the-stops-camera:
+        steps:
+          - given: the bench stop in either set
+          - when: the picture is drawn
+          - then: each of the five racks shows its front, with its tools and their name plates toward the camera
+          - and: no rack shows its back
+      no-rack-touches-the-trunk-or-the-mast:
+        steps:
+          - given: the bench deck with its five racks
+          - when: each rack is measured against Wyrwood's trunk and against the mast
+          - then: no part of a rack is within 0.3 m of the trunk, at the deck or at any height up to the rack's top rail
+          - and: no part of a rack is within 0.3 m of the mast
+          - but: the trunk and the mast stay where they are, and it is the racks that move
+      there-is-a-way-between-the-racks:
+        steps:
+          - given: two racks that stand one behind the other
+          - when: the deck between them is measured
+          - then: the gap between them is at least as wide as a rack is deep, so a person could walk along a rack's front
+      a-turned-rack-keeps-what-hangs-on-it:
+        description: A rack carries its tools, and some carry a landmark's plate and its hardware.
+        steps:
+          - given: a rack that is turned or moved
+          - when: the deck is built
+          - then: its tools still hang on it by rule
+          - and: the Deck horn, the Seek light, Boat and Beholder stand where the scenarios below put them, and not where a turned rack would carry them
+      a-landmarks-hardware-is-carried-by-the-deck:
+        description: Beholder, Boat, the Deck horn and the Seek light are each one part drawn twice, as a cut plate that hangs on a rack and as hardware that stands on the deck. The parts list puts each on the rack that carries its plate. Its own view frames the hardware, and its callout lands there.
+        steps:
+          - given: one of those four parts as the subject of its own view
+          - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
+          - then: what carries it is the bench deck, which the part's body declares as `fixedTo`
+          - and: the deck takes the carrier's step, and the rack is drawn as any unfocused part
+          - and: the plate stays on its rack, and the parts list and the words still put the part on that rack
+      a-rack-that-cannot-face-the-camera-and-clear-a-line:
+        description: What happens where the lantern lines over the deck leave a rack no place.
+        steps:
+          - given: a rack that cannot both face the stop's camera and stand clear of every lantern line and of the trunk
+          - when: the deck is laid out
+          - then: the rack stands where it is clear, facing the camera as nearly as it can
+          - and: it is named in the piece's reply, with the line that would have to move
+  - rule: Beholder stands on a platform of its own
+    description: >-
+      Beholder's stalk rises from the deck's corner and its base passes through the handrail: "it looks slapped together". The ring on the front of its eye is a flat disc. The operator's reference is a light on a real rig, mounted on its own small platform outside the walkway's rail. This rule guarantees that Beholder reads as a fitting someone mounted.
+    scenarios:
+      beholders-base-is-outside-the-rail:
+        steps:
+          - given: the bench deck's corner where Beholder stands
+          - when: the corner is looked at in the bench stop and in Beholder's close view
+          - then: Beholder's base stands on a small platform bracketed to the outside of the deck
+          - and: the deck's rail runs unbroken past it
+          - but: no part of Beholder touches the rail
+      where-the-corner-has-no-room:
+        description: What happens where a platform at that corner would meet a hoist, a lifeboat or a line.
+        steps:
+          - given: a platform at the deck's corner that would touch another part
+          - when: Beholder is placed
+          - then: Beholder and its platform move along the deck's edge to the nearest place that is clear
+          - and: its eye is still turned toward the cabins, and the place is recorded
+      the-platform-is-beholders:
+        steps:
+          - given: the platform under Beholder
+          - when: Beholder is selected
+          - then: the platform is painted with it and is part of it, and no new part is on the list
+      the-eyes-ring-is-made:
+        description: The operator asked for "a bit more clockwork", and said it does not have to be intricate.
+        steps:
+          - given: Beholder's close view
+          - when: the front of its eye is looked at
+          - then: the ring round its iris is a raised bezel, with thickness, held by fixings that are seen
+          - and: it has at least one more made detail of that kind, such as teeth or graduations round it
+          - but: it is not a flat disc
   - rule: The four landmarks and the four hoists are found from here
     description: >-
       The bench has four things with bodies of their own beside the racks that carry their plates, and four hoists at its edge, one for each installer that stocks it. A visitor at this stop should be able to see that they are there. Their detail belongs to their own views.
@@ -49,7 +133,7 @@ rules:
         steps:
           - given: the bench stop on the desk
           - when: the picture is drawn
-          - then: Beholder's eye on its stalk is seen at the deck's corner, turned toward the cabins
+          - then: Beholder's eye on its stalk is seen at the deck's corner, on its own platform, turned toward the cabins
           - and: Boat's three lifeboats are seen on their davits at the deck's side
           - and: the Deck horn and the Seek light are seen on their stands
       the-hoists-are-at-the-edge:
