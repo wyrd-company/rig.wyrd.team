@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BoxGeometry, Group, Mesh, Vector3 } from "three";
+import { BoxGeometry, CylinderGeometry, Group, Mesh, Vector3 } from "three";
 import { assemble } from "../../src/scene/assembly.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import landings from "../../src/scene/levels/rigging/landing.solids.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { byEye, designWaiting, solidInventory } from "./solid-inventory.js";
 import { checkSolids, solidLevels } from "./solid-cases.js";
@@ -110,4 +111,24 @@ test("only the inventory's future joint is excused, and only until built", () =>
   assert.throws(() => run(), /missing piece landing.platform/);
   owner.joints.set("platform", owner.joints.get("floor"));
   assert.equal(run().failures.length, 1);
+});
+
+test("approach boxes start at the centres of the last level tread and the next tread", () => {
+  const mast = new Group(), floor = new Group();
+  floor.add(new Mesh(new CylinderGeometry(2, 2, 0.3)));
+  // The first tread is flush. The second centre is below the floor top
+  // but its paint extends 1 cm above it, as at Merge.
+  for (const [x, y] of [[1, 0.09], [2, 0.10], [3, 0.55]]) {
+    const tread = new Mesh(new BoxGeometry(0.12, 0.12, 0.88));
+    tread.position.set(x, y, 0);
+    mast.add(tread);
+  }
+  mast.updateMatrixWorld();
+  const landing = { frame: floor, body: { fittings: { mount: new Vector3() } } };
+  const cases = landings({ step: 0, instance: slug => slug === "mast" ? { frame: mast } : landing });
+  for (const [way, x] of [["prove on", 1], ["prove off", 2], ["merge on", 1]]) {
+    const { bottom, yaw, depth } = cases.find(rule => rule.id === "L4 " + way).space();
+    const start = bottom.clone().addScaledVector(new Vector3(Math.sin(yaw), 0, Math.cos(yaw)), -depth / 2);
+    assert.ok(start.distanceTo(new Vector3(x, 0.17, 0)) < 1e-7, way + " starts at " + start.toArray());
+  }
 });

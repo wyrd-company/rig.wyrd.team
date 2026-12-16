@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
 
 const ladder = { body: "mast", piece: "ladder", pick: ({ frame }) =>
@@ -22,7 +22,16 @@ export default function landings({ step, instance }) {
 
     const local = p => landing.frame.worldToLocal(p);
     const mount = local(location(landing, "mount"));
-    const top = floor.pick(landing)[0]?.geometry.parameters.height / 2;
+    const inverse = landing.frame.matrixWorld.clone().invert();
+    function bounds(mesh) {
+      const transform = inverse.clone().multiply(mesh.matrixWorld);
+      const { position } = mesh.geometry.attributes;
+      const box = new Box3(), vertex = new Vector3();
+      for (let i = 0; i < position.count; i++)
+        box.expandByPoint(vertex.fromBufferAttribute(position, i).applyMatrix4(transform));
+      return box;
+    }
+    const top = Math.max(...floor.pick(landing).map(mesh => bounds(mesh).max.y));
     const bottom = mount.clone().setY(top + 0.02);
     cases.push({
       id: "L5 " + name, kind: "clear", body,
@@ -31,13 +40,13 @@ export default function landings({ step, instance }) {
     });
 
     const treads = ladder.pick(instance("mast")).filter(n => n.geometry.parameters.width === 0.12)
-      .map(n => local(n.getWorldPosition(new Vector3()))).sort((a, b) => a.y - b.y);
-    const arrival = treads.findLastIndex(p => p.y <= top + 1e-7);
+      .map(bounds).sort((a, b) => a.max.y - b.max.y);
+    const arrival = treads.findLastIndex(tread => tread.max.y <= top + 1e-7);
     for (const way of name === "merge" ? ["on"] : ["on", "off"]) {
       cases.push({
         id: `L4 ${name} ${way}`, kind: "clear", body, allow: [ladder],
         space() {
-          const start = treads[arrival + Number(way === "off")]?.clone().setY(bottom.y);
+          const start = treads[arrival + Number(way === "off")]?.getCenter(new Vector3()).setY(bottom.y);
           if (!start || arrival < 0) throw Error("missing ladder tread");
           const delta = bottom.clone().sub(start);
           const depth = delta.length() - 0.4;
