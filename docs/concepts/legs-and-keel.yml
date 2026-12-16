@@ -71,7 +71,7 @@ features:
     role and the services it carries, the OpenBao vault and Xolotl.
   show-a-leg-close: >-
     Selecting a leg frames it from the side so its pods stand in a row, each
-    called out by name.
+    called out by name. A landmark the leg's role runs, Xolotl for leg 01 and the Menagerie crane for leg 04, is not on the leg. It is mounted elsewhere and stays line drawing in the leg's view.
   show-what-carries-what: >-
     Every plate on the Rig names the leg that carries its part, and selecting
     that name takes the visitor to the leg.
