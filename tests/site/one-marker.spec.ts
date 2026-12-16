@@ -125,21 +125,28 @@ test("a part arrow shows paper and ink on light and dark ground", async ({ page 
 test.describe("without script", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("a part arrow shows paper and ink on light and dark ground", async ({ page }, info) => {
+  test("a part arrow shows paper and ink on light and dark ground", async ({ page, browser }, info) => {
     const set = info.project.name.endsWith("-phone") ? "phone" : "desk";
     await page.goto("/parts/horizon-github/");
-    await checkArrowPaint(page, page.locator(`figure .marks[data-set="${set}"]`));
+    // Firefox stalls on image.decode() with script disabled. Decode only the
+    // screenshot in a blank page, keeping the reading page script-free.
+    const decoder = await browser.newPage({ javaScriptEnabled: true });
+    try {
+      await checkArrowPaint(decoder, page.locator(`figure .marks[data-set="${set}"]`));
+    } finally {
+      await decoder.close();
+    }
   });
 });
 
-async function checkArrowPaint(page: Page, layer: Locator) {
+async function checkArrowPaint(decoder: Page, layer: Locator) {
   const arrow = layer.locator(".edge-marker:not(.step-marker)");
   await expect(arrow).toBeVisible();
   // Keep the real marker at the edge and replace only the picture behind it.
   for (const ground of ["#fff", "#000"]) {
     await layer.evaluate((el, color) => { el.style.background = color; }, ground);
     const png = await arrow.screenshot({ scale: "css" });
-    const paint = await page.evaluate(async url => {
+    const paint = await decoder.evaluate(async url => {
       const image = new Image();
       image.src = url;
       await image.decode();
