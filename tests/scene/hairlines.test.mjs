@@ -79,6 +79,20 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
   const desk = await browser.newPage();
   await desk.route("**/fixture", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
   await desk.goto(page.url());
+  const shadow = await desk.evaluate(async () => {
+    const { sampleShadows } = await import("/tests/scene/hairlines.browser.mjs");
+    return sampleShadows();
+  });
+  await t.test("one shadow takes the strongest caster and eases through the focus change", () => {
+    for (const [i, weight] of [0.25, 0.5, 0.5, 1, 1].entries()) {
+      const sand = shadow.sand[i], full = shadow.full[i];
+      assert.ok(sand[0] - full[0] > 20, "visible shadow " + i);
+      const mix = amount => sand.map((c, j) => c + (full[j] - c) * amount);
+      color(shadow.start[i], full, "start " + i);
+      color(shadow.middle[i], mix((1 + weight) / 2), "300 ms " + i);
+      color(shadow.end[i], mix(weight), "600 ms " + i);
+    }
+  });
   const supports = await desk.evaluate(async parts => {
     const { sampleSupports } = await import("/tests/scene/hairlines.browser.mjs");
     return sampleSupports(parts);

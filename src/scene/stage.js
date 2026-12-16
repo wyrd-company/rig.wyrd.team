@@ -20,6 +20,20 @@ export const standing = {
   stride: 0,
 };
 
+// focus-change in DESIGN.md. Invert the time axis of cubic-bezier(.65,0,.35,1).
+function focusChange(seconds) {
+  if (seconds >= 0.6) return 1;
+  if (seconds <= 0) return 0;
+  let low = 0, high = 1;
+  for (let i = 0; i < 14; i++) {
+    const t = (low + high) / 2, s = 1 - t;
+    const x = 3 * s * t * (0.65 * s + 0.35 * t) + t ** 3;
+    if (x < seconds / 0.6) low = t;
+    else high = t;
+  }
+  return low * low * (3 - 2 * low);
+}
+
 export function createStage(canvas, parts, defs) {
   const model = assemble(parts, defs);
   const batches = makeBatches(model);
@@ -77,7 +91,11 @@ export function createStage(canvas, parts, defs) {
       .filter(([, e]) => e.part.level === (levels[focus.level] ?? focus.level))
       .map(([s]) => s);
   }
-  function drawPose(input) {
+  let changedAt, lastFocus;
+  // An explicit elapsed time is seconds since the focus changed. Otherwise
+  // only live flights from an orbit ease. Named poses (including reduced
+  // motion) and recorded camera paths render directly at their marks.
+  function drawPose(input, elapsedSeconds) {
     const pose = { ...standing, ...input };
     model.pose(pose);
     batches.sync();
@@ -85,7 +103,15 @@ export function createStage(canvas, parts, defs) {
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
     const carriers = pose.ground === "blueprint" ? [] : batches.carriers(pose.focus?.parts?.[0]);
-    look.focusParts(focusParts(pose.focus), carriers);
+    const parts = focusParts(pose.focus);
+    const key = JSON.stringify([parts, carriers, !pose.focus]);
+    const live = typeof pose.camera.from === "object";
+    if (key !== lastFocus) {
+      changedAt = live ? performance.now() : null;
+      lastFocus = key;
+    }
+    const elapsed = elapsedSeconds ?? (live && changedAt !== null ? (performance.now() - changedAt) / 1000 : 0.6);
+    look.focusParts(parts, carriers, focusChange(elapsed));
     plain.pose(pose);
     cables.draw(pose, look.cam, box.height);
     index.invalidate();

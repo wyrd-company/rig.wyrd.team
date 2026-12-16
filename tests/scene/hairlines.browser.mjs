@@ -202,3 +202,38 @@ export function sampleSupports(parts) {
     stage.dispose();
   }
 }
+
+// Three horizontal squares cast at x = -1, 0 and 1, with clear sand
+// between their paint and shadows. Read each alone and both overlaps.
+export function sampleShadows() {
+  const parts = { other: { kind: "structure" }, base: { kind: "structure" }, top: { kind: "structure", on: "base" } };
+  const defs = definitions([api => {
+    api.include(() => true);
+    api.defineView("sand", { desk: {
+      eye: [0, 10, 0.001], target: [0, 0, 0], fov: 53.13, width: 16, focal: [0.5, 0.5],
+    } });
+    for (const [i, name] of Object.keys(parts).entries()) {
+      api.placePart(name, ({ frame }) => frame.position.set(...(name === "top" ? [1, 0, 0] : [3.9 + i, 2, 1.24])));
+      api.defineBody(name, {
+        ...defaultBodies.structure, shadow: undefined,
+        build: () => [new T.Mesh(new T.PlaneGeometry(1.6, 1.6).rotateX(-Math.PI / 2), new T.MeshStandardMaterial())],
+      });
+    }
+  }]);
+  function sample(list) {
+    const canvas = document.createElement("canvas"), stage = createScene(canvas, list, defs);
+    try {
+      stage.resize(wholeBox({ width: 160, height: 100 }));
+      const gl = canvas.getContext("webgl2");
+      function read(focus, elapsed) {
+        stage.drawPose({ camera: "sand", focus }, elapsed);
+        return [66, 75, 80, 85, 94].map(x => Array.from(pixels(gl, x, 50).slice(0, 3)));
+      }
+      const focus = { parts: ["top"] };
+      return { full: read(null), start: read(focus, 0), middle: read(focus, 0.3), end: read(focus, 0.6) };
+    } finally {
+      stage.dispose();
+    }
+  }
+  return { sand: sample({}).full, ...sample(parts) };
+}
