@@ -11,11 +11,15 @@ import lanterns from "./lanterns.scene.js";
 const modules = { "./levels/rigging/mast.scene.js": mast, "./levels/rigging/lanterns.scene.js": lanterns };
 const parts = Object.fromEntries(Object.entries(readSceneParts()).filter(([, p]) => p.level === "04"));
 
-test("the five steps climb from the surveyed foot and the figures stand on every named carrier", () => {
-  const model = assemble(parts, definitions({ ...modules, fixture({ placeUntilCarried }) {
+function surveyedRigging() {
+  return assemble(parts, definitions({ ...modules, fixture({ placeUntilCarried }) {
     placeUntilCarried("mast", surveyed(2.2, 34.6, 0));
     placeUntilCarried("operators-and-agents", surveyed(4.95, 22.66, 5.3));
   } }));
+}
+
+test("the five steps climb from the surveyed foot and the figures stand on every named carrier", () => {
+  const model = surveyedRigging();
   const positions = ["frame", "own", "prove", "review", "merge"].map(step =>
     location(model.instances.get("landing-" + step)[0]).y);
   assert.deepEqual(positions, [37, 42, 47, 53, 61]);
@@ -29,6 +33,44 @@ test("the five steps climb from the surveyed foot and the figures stand on every
   for (const apart of [0, 0.125, 0.5, 1, 0]) {
     model.pose({ apart, cabin: 0 });
     for (const name of Object.keys(lines.body.spans)) assert.equal(lines.joints.get(name).visible, false, name);
+  }
+});
+
+test("one floor, bracket and rail meet the spiral the same way at all five landings", () => {
+  const model = surveyedRigging();
+  const treads = model.instances.get("mast")[0].joints.get("treads").children;
+  const furniture = { frame: "table", own: "board" };
+  let first;
+  for (const name of ["frame", "own", "prove", "review", "merge"]) {
+    const landing = model.instances.get("landing-" + name)[0];
+    const { frame, joints } = landing;
+    // Compare the actual paint in landing coordinates. Omit only the named
+    // furniture and the parts the platform carries (figure and plumb line).
+    const omit = new Set();
+    for (const copies of model.instances.values())
+      for (const copy of copies) if (copy.carrier === landing) omit.add(copy.frame);
+    if (furniture[name]) {
+      assert.ok(joints.get(furniture[name])?.children.length, name);
+      omit.add(joints.get(furniture[name]));
+    }
+    const paint = [];
+    for (const child of frame.children) {
+      if (omit.has(child)) continue;
+      child.traverse(mesh => {
+        if (mesh.isMesh) paint.push([mesh.geometry.type, mesh.geometry.parameters, mesh.material.color, mesh.matrix]);
+      });
+    }
+    assert.ok(paint.length > 2);
+    first ??= paint;
+    assert.deepEqual(paint, first, name);
+    const floor = joints.get("floor");
+    const top = floor.position.y + floor.geometry.parameters.height / 2;
+    const flush = treads.filter(tread => Math.abs(tread.position.y + tread.geometry.parameters.height / 2 - frame.position.y - top) < 1e-7);
+    assert.equal(flush.length, 1, name);
+    const arrival = frame.worldToLocal(flush[0].getWorldPosition(new Vector3()));
+    const gap = -arrival.x - flush[0].geometry.parameters.depth / 2 - floor.geometry.parameters.radiusTop;
+    assert.ok(Math.abs(arrival.z) < 1e-7 && gap >= 0.1 && gap < 0.2, name);
+    assert.equal(flush[0] === treads.at(-1), name === "merge");
   }
 });
 
