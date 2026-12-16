@@ -52,27 +52,40 @@ export function apart(first, second, gap = 0.02) {
 
 // A directed line through the declared joint, from the first piece into
 // the second. Only contact at this seat can satisfy the case.
-export function meets(first, second, { at, direction }) {
+export function meets(first, second, { at, direction, through }) {
   const axis = direction.clone().normalize();
   if (!axis.lengthSq() || !Number.isFinite(at.length())) throw Error("Invalid meeting line");
   const extent = new Box3();
   for (const item of [...first, ...second]) extent.union(item.box);
   const reach = extent.getSize(new Vector3()).length() + at.distanceTo(extent.min);
   const ray = new Ray(at.clone().addScaledVector(axis, -reach), axis);
-  function limits(items) {
-    let near = Infinity, far = -Infinity;
-    const hit = new Vector3();
+  const pointAt = distance => at.clone().addScaledVector(axis, distance);
+  function limits(items, required) {
+    const crossings = [], hit = new Vector3();
+    let found = !required;
     for (const item of items) for (const face of faces(item)) {
       if (!ray.intersectTriangle(...face, false, hit)) continue;
-      const distance = hit.sub(at).dot(axis);
-      near = Math.min(near, distance);
-      far = Math.max(far, distance);
+      if (item.node === required) found = true;
+      crossings.push(hit.sub(at).dot(axis));
     }
-    return { near, far };
+    if (!found) return { failure: { point: at, reason: "misses the required mesh at the joint" } };
+    crossings.sort((a, b) => a - b);
+    // Between consecutive surfaces the line is entirely in material or
+    // entirely in air. Probe the middle, away from the faces at either end.
+    // This keeps a seat against the wall from hiding a gap to the plate.
+    for (let i = 1; i < crossings.length; i++) {
+      const start = crossings[i - 1], gap = crossings[i] - start;
+      if (gap <= contact + epsilon) continue;
+      const left = pointAt(start + gap / 4), right = pointAt(start + 3 * gap / 4);
+      if (!items.some(item => hits(item, left, right, 0)))
+        return { failure: { point: pointAt(start), reason: `gap ${gap.toFixed(4)} m inside joint` } };
+    }
+    return { near: crossings[0], far: crossings.at(-1) };
   }
-  const a = limits(first), b = limits(second);
+  const a = limits(first, through), b = limits(second);
+  if (a.failure || b.failure) return a.failure ?? b.failure;
   if (!Number.isFinite(a.far + b.near)) return { point: at, reason: "misses the joint" };
-  const point = at.clone().addScaledVector(axis, a.far);
+  const point = pointAt(a.far);
   if (a.far > b.far + epsilon || b.near < a.near - epsilon)
     return { point, reason: "through the far side" };
   if (b.near - a.far > contact + epsilon)

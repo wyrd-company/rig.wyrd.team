@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from "three";
+import type { Mesh, Object3D, Vector3 } from "three";
 import type { Kind } from "../rig/kinds.ts";
 import type { Box, Fix, FrameSet } from "../rig/frame-fit.ts";
 
@@ -131,7 +131,7 @@ type Space = { bottom: Vector3; height: number } & (
 );
 export type SolidCase = { id: string } & (
   | { kind: "apart"; a: SolidThing; b: SolidThing; gap?: number }
-  | { kind: "meets"; a: SolidThing; b: SolidThing; joint: () => { at: Vector3; direction: Vector3 } }
+  | { kind: "meets"; a: SolidThing; b: SolidThing; joint: () => { at: Vector3; direction: Vector3; through?: Mesh } }
   | { kind: "bears"; a: SolidThing; b: SolidThing }
   | { kind: "clear"; body: string; space: () => Space; allow: SolidThing[] }
 );

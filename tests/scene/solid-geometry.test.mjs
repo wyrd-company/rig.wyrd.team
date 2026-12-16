@@ -52,3 +52,19 @@ test("Clear space checks box and cylinder interiors and allows only named paint"
     assert.equal(Boolean(rule(box(v(0.9, 1, 0.9)))), kind === "box");
   }
 });
+
+test("a plate needs contact on both sides of its seat", () => {
+  const wall = box(v());
+  const plate = box(v(0.65, 0, 0), 0.04, 1, 1);
+  const joint = { at: v(0.5, 0, 0), direction: v(-1, 0, 0), through: plate[0].node };
+  const seat = (start, end) => box(v((start + end) / 2, 0, 0), end - start, 0.5, 0.5);
+  const check = (start, end) => meets([...plate, ...seat(start, end)], wall, joint);
+  assert.match(check(0.50, 0.51)?.reason, /gap 0.1200 m/);
+  assert.match(check(0.62, 0.63)?.reason, /gap 0.1200 m/);
+  assert.equal(check(0.50, 0.63), undefined);
+  assert.equal(check(0.51, 0.62), undefined);
+  assert.ok(check(0.50, 0.619));
+  const offset = box(v(0.65, 2, 0), 0.04, 1, 1);
+  const missed = meets([...offset, ...seat(0.50, 0.63)], wall, { ...joint, through: offset[0].node });
+  assert.match(missed?.reason, /misses the required mesh/);
+});

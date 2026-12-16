@@ -103,7 +103,7 @@ export default function bench({ step }) {
 Give a whole body by slug. For a piece, register its mesh or group with `joint("base", mesh)` in the body’s builder. Use a joint without an offset so it contains the paint. Until the builder names a piece, supply `pick(instance)` alongside `piece` and return its meshes or groups as an array. Only paint owned by that instance counts. For example, the [landing declarations](./levels/rigging/landing.solids.js) allow the figure carried by that landing in its standing space.
 
 - `apart` checks `a` against `b`. Give `gap` in metres when the inventory calls for more than 0.02 m.
-- `meets` also needs `joint()` returning world vectors `{ at, direction }`. Place `at` at the intended seat, pointing from `a` into `b` through solid material. See the [plug and socket declarations](./levels/cabins/fittings.solids.js).
+- `meets` also needs `joint()` returning world vectors `{ at, direction }`. Place `at` at the intended seat, pointing from `a` into `b` through solid material. For a plate with a seat, include the plate mesh as `through` so the line must hit the plate itself. See the [plug and socket declarations](./levels/cabins/fittings.solids.js).
 - `bears` puts the lowest horizontal face of `a` on the upward face of `b`. Select the foot and the supporting mesh when a body has several such faces.
 - `clear` gives the frame’s `body`, an array of permitted things in `allow`, and `space()`. Return the bottom centre as a body-local `Vector3` and the height in metres. For `kind: "box"`, add width along X, depth along Z and yaw in radians about Y. For `kind: "cylinder"`, add radius.
 

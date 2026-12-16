@@ -8,9 +8,11 @@ export default function fittings({ step, instance }) {
     b: { body: cabin, piece: "wall", pick: ({ frame }) =>
       frame.children[0].children.filter(n => n.geometry?.type === "ExtrudeGeometry" && n.position.length() === 0) },
     joint() {
-      const { frame } = instance(cabin);
-      // Through solid stencil material beside the holes, into the base wall.
-      return { at: frame.localToWorld(new Vector3(1.24, 0, 1.507)),
+      const { frame, joints } = instance(cabin);
+      const stencil = joints.get("die").children[0].children.find(n => n.geometry?.type === "ExtrudeGeometry");
+      if (!stencil) throw Error("missing definition plate");
+      // The seat alone cannot satisfy a line that misses the stencil.
+      return { through: stencil, at: frame.localToWorld(new Vector3(1.24, 0, 1.507)),
         direction: new Vector3(0, 0, -1).transformDirection(frame.matrixWorld) };
     },
   }];
