@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Mesh, Shape, SphereGeometry, Vector2 } from "three";
+import { ExtrudeGeometry, Group, Mesh, Shape, SphereGeometry, Vector2 } from "three";
 import {
   C,
   M,
@@ -34,13 +34,13 @@ const keel = {
     mount: V(0, 0, 0),
     collector: V(0, -2, 5.6),
   },
-  build({ frame }) {
+  build({ frame, joint }) {
     hullCourse(frame, 0, 2, 1, 1, C.bone);
     hullCourse(frame, -0.7, 0.7, 1.035, 1.06, C.oxide);
     box(frame, 15, 4.6, 8.4, C.tealD, 0.5, -4.3, 0);
     for (let x = -6; x <= 7; x += 2.2)
       box(frame, 0.35, 5, 8.8, C.teal, x, -4.3, 0);
-    box(frame, 11, 1.6, 6.4, C.dark, 0.5, -7.2, 0);
+    joint("underside", box(frame, 11, 1.6, 6.4, C.dark, 0.5, -7.2, 0));
     for (const side of [-1, 1]) {
       cyl(frame, 0.35, 0.35, 20, 8, C.slate, -1, -2.7, side * 5.6).rotation.z =
         Math.PI / 2;
@@ -66,15 +66,29 @@ const vault = {
     mount: V(0, 4.7, 0),
     collector: V(-3.3, 0, 0),
   },
-  build({ frame }) {
-    add(frame, new Mesh(new SphereGeometry(3.3, 72, 48), M(C.brass)));
-    cyl(frame, 3.42, 3.42, 0.7, 72, C.dark, 0, 0, 0);
+  build({ frame, joint }) {
+    joint("sphere", add(frame, new Mesh(new SphereGeometry(3.3, 72, 48), M(C.brass))));
+    const ring = add(frame, new Group());
+    joint("ring", ring);
+    cyl(ring, 3.42, 3.42, 0.7, 72, C.dark, 0, 0, 0);
     cyl(frame, 1.2, 1.2, 0.5, 48, C.dark, 0, 0, 3.15).rotation.x = Math.PI / 2;
     cyl(frame, 0.8, 0.8, 0.5, 8, C.mustard, 0, 0, 3.3).rotation.x = Math.PI / 2;
     cyl(frame, 0.5, 0.5, 2.2, 8, C.dark, 0, 3.6, 0);
-    for (const x of [-2.4, 2.4])
-      for (const z of [-2.4, 2.4])
-        beam(frame, V(x, 1.9, z), V(x * 1.3, 4.8, z * 1.2), 0.3, 0.3, C.dark);
+    // The ring projects only 12 cm beyond the brass. Give each foot a
+    // lug flush with its top, wide enough for the whole shoe.
+    let n = 0;
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        const yaw = Math.atan2(x, z);
+        box(ring, 0.94, 0.5, 0.7, C.dark, x * 2.6, 0.1, z * 2.6).rotation.y = yaw;
+        const support = add(frame, new Group());
+        joint("support-" + ++n, support);
+        box(support, 0.76, 0.22, 0.54, C.slate, x * 2.6, 0.46, z * 2.6).rotation.y = yaw;
+        const head = V(x * 3.15, 3.4, z * 2.9);
+        beam(support, V(x * 2.6, 0.51, z * 2.6), head, 0.42, 0.36, C.dark);
+        joint("seat-" + n, support, head);
+      }
+    }
   },
 };
 

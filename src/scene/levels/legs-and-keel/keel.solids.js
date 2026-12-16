@@ -5,24 +5,20 @@ export default function keel({ step, instance }) {
   if (step) return [];
   const cases = [];
   const vault = "openbao-vault";
-  const ring = { body: vault, piece: "ring", pick: ({ frame }) =>
-    frame.children.filter(n => n.geometry?.parameters.radiusTop === 3.42) };
-  const sphere = { body: vault, piece: "sphere", pick: ({ frame }) =>
-    frame.children.filter(n => n.geometry?.type === "SphereGeometry") };
-  const supports = instance(vault).frame.children.filter(n => n.geometry?.type === "BoxGeometry");
-  supports.forEach((node, i) => {
-    const piece = "support-" + (i + 1);
-    const a = { body: vault, piece, pick: () => [node] };
-    cases.push({ id: "K1 " + piece, kind: "bears", a, b: ring });
+  for (let n = 1; n <= 4; n++) {
+    const piece = "support-" + n;
+    const a = { body: vault, piece };
+    cases.push({ id: "K1 " + piece, kind: "bears", a, b: { body: vault, piece: "ring" } });
     cases.push({
       id: "K2 " + piece, kind: "meets", a,
-      b: { body: "keel", piece: "underside", pick: ({ frame }) =>
-        frame.children.filter(n => n.geometry?.parameters.width === 11) },
-      joint: () => ({ at: node.localToWorld(new Vector3(0, 0, node.geometry.parameters.depth / 2)),
-        direction: new Vector3(0, 0, 1).transformDirection(node.matrixWorld) }),
+      b: { body: "keel", piece: "underside" },
+      joint: () => ({
+        at: instance(vault).joints.get("seat-" + n).getWorldPosition(new Vector3()),
+        direction: new Vector3(0, 1, 0),
+      }),
     });
-    cases.push({ id: "K3 " + piece, kind: "apart", a, b: sphere });
-  });
+    cases.push({ id: "K3 " + piece, kind: "apart", a, b: { body: vault, piece: "sphere" } });
+  }
   const body = "nats-trunk";
   const legs = ["infra", "worker", "postgres", "menagerie", "workstation"];
   for (let n = 0; n <= legs.length; n++) {
@@ -37,6 +33,5 @@ export default function keel({ step, instance }) {
 }
 
 export const waiting = [
-  ...[1, 2, 3, 4].map(n => `K1 support-${n} closed`),
   ...["infra", "worker", "postgres", "menagerie", "workstation"].map(name => `K5 trunk ${name} closed`),
 ];
