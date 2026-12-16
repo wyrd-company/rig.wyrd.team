@@ -187,7 +187,8 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear") {
   const stage = { resize() {}, drawPose(pose) { camera = pose.camera; } };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
-    choose(key) {
+    choose(key, afterMs = 0) {
+      now += afterMs;
       view.value = key;
       view.dispatchEvent(new Event("change"));
     },
@@ -279,6 +280,7 @@ test("a sustained drop from 60 to 3 fps counts real time after four slow frames"
 
 test("a new flight starts with the median of the available frame intervals", async t => {
   const clock = await inspectionClock(t);
+  clock.tick(0); // Establish the preceding draw for the four measured intervals.
   clock.choose("legs");
   for (const ms of [15, 25, 35, 45]) clock.tick(ms);
   clock.choose("cabins");
@@ -293,4 +295,37 @@ test("a stall must strictly exceed both 100 ms and four median steps", async t =
   for (let i = 0; i < 8; i++) clock.tick(30);
   assert.ok(Math.abs(clock.tick(120).t - 620 / 2000) < 1e-6);
   assert.ok(Math.abs(clock.tick(121).t - 650 / 2000) < 1e-6);
+});
+
+test("a redirect between 333 ms draws keeps the full frame in the cadence history", async t => {
+  const clock = await inspectionClock(t);
+  clock.tick(20); // The first draw after wake has no predecessor.
+  clock.choose("legs");
+  clock.tick(333);
+  clock.choose("cabins", 313);
+  assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
+  // A second choice reads the history that includes the redirect draw.
+  clock.choose("bench", 313);
+  assert.ok(Math.abs(clock.tick(20).t - 333 / 800) < 1e-6);
+  assert.ok(Math.abs(clock.tick(333).t - 666 / 800) < 1e-6);
+  assert.equal(clock.tick(333), "bench");
+});
+
+test("six choices on consecutive draws at 3 fps keep the final flight within one frame", async t => {
+  const clock = await inspectionClock(t);
+  const frame = 1000 / 3;
+  clock.tick(20);
+  clock.tick(frame);
+  let camera;
+  for (const key of ["legs", "cabins", "bench", "mast", "legs", "cabins"]) {
+    clock.choose(key, frame - 20);
+    camera = clock.tick(20);
+  }
+  let frames = 1;
+  while (camera !== "cabins" && frames < 12) {
+    camera = clock.tick(frame);
+    frames++;
+  }
+  assert.equal(camera, "cabins");
+  assert.ok(Math.abs(frames * frame - 800) <= frame, `flight took ${frames} draws`);
 });

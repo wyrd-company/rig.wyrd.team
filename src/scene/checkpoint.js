@@ -67,11 +67,15 @@ function benchmarkCamera(from, goal, elapsed) {
 // the new cadence. The first draw after a choice may be a partial frame.
 function flightClock() {
   const recent = [];
-  return (ms, first) => {
+  return (interval, first, sinceInput) => {
     const sorted = recent.toSorted((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
-    const median = !sorted.length ? ms : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    if (ms > 0) recent.push(ms);
+    const ms = interval ?? sinceInput;
+    // Before a complete interval exists, start with the available step.
+    // A stall on the very next draw still needs a recovery step.
+    const median = !sorted.length ? (first ? ms : 100)
+      : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    if (interval > 0) recent.push(interval);
     if (recent.length > 8) recent.shift();
     return first || (ms > 100 && ms > 4 * median) ? median : ms;
   };
@@ -180,11 +184,16 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     requestAnimationFrame(tick);
   }
   const flightStep = flightClock();
+  // Only a tick requesting its successor starts a draw-to-draw interval.
+  // Input resets last for the scene, but cannot shorten that interval.
+  let lastDraw = null;
   function tick(now) {
     const ms = Math.max(0, now - last);
-    const cameraMs = flightStep(ms, flight?.elapsed === 0);
+    const interval = lastDraw === null ? null : now - lastDraw;
+    const cameraMs = flightStep(interval, flight?.elapsed === 0, ms);
     draw(goal, ms / 1000, undefined, cameraMs / 1000);
     last = now;
+    lastDraw = moving ? now : null;
     if (moving) requestAnimationFrame(tick);
     else scheduled = false;
   }
