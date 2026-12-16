@@ -8,6 +8,9 @@ world-schema:
   lit: array
   told-apart-by: array
   callouts: array
+  ways-onto-the-floor: array
+  rail-opens-at: array
+  clear-space: string
 background:
   description: >-
     The last five of the climb's ten stops are the five landings on the mast, in order from its foot to the masthead: Frame, Own, Prove, Review and Merge. `docs/concepts/rigging.yml` says what each landing is. This document says what a visitor has to be able to see at each stop, on the desk and on a phone, so that a camera can be set for it and judged. A landing's subject is four things together: the landing with its rail, the figure who acts there, what that figure leaves behind, and the lanterns of the skills behind it. The numbers here are floors to judge a picture against, and a camera that cannot meet one says so and why.
@@ -40,8 +43,80 @@ rules:
           - given: a landing stop in either set
           - when: the picture is looked at
           - then: sky or open ground is behind the landing, its figure and what the figure leaves behind
-          - and: the mast and the ladder are seen passing through the landing, since the landing stands on them
+          - and: the mast and the ladder are seen where they pass the landing, since the landing stands on them
+          - and: they are drawn one step stronger than the rest of the unfocused Rig, as `DESIGN.md` says of what carries a focused thing, so the landing does not hang in the air over sand
           - but: no yard, line, tree, crane or deck of the unfocused Rig stands between the camera and the landing
+  - rule: A landing is a place a person could stand
+    description: >-
+      The operator climbed the five landings and found them "slapped together": at Own the ladder passes through the floor and the board blocks the way from both ladders; the rail's posts pass through the floor's edge and all face one way; at Prove, Review and Merge the rail has its gap "exactly where a person wouldn't want one"; and at Review a yard passes through the space a person would stand in, so that "nobody would design that platform there". The mast's ladder is a spiral of treads round the mast, and each landing is a round floor beside it. This rule guarantees that a person could climb onto each landing, stand on it and be kept from falling. The five are made to one rule, so they differ only in what the rule below this one says tells them apart. The operator's reference for a rail is a round industrial platform whose posts stand at its edge and follow it round. Which of these a check holds and which the design lead judges by eye is in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
+    scenarios:
+      the-ladder-reaches-the-floor-and-does-not-pass-through-it:
+        description: A tread through a floor is the plainest sign nobody built this.
+        steps:
+          - given: any of the five landings
+          - when: the ladder is followed up to it and on past it
+          - then: no tread or rail of the ladder passes through the landing's floor
+          - and: the ladder passes the floor through an opening cut for it, or beside the floor's inner edge, with a hand's breadth between ladder and floor
+          - and: a tread stands level with the floor where a person steps off
+      there-is-a-way-on-from-below-and-a-way-off-upward:
+        description: The operator's "both ladders" are the ladder coming up and the ladder going on. The way on runs from the ladder's last tread at or below the floor to where the figure stands, and the way off from where the figure stands to the next tread up.
+        steps:
+          - given: any of the five landings
+          - when: a person's way is followed from the ladder below onto the floor, and from the floor onto the ladder above
+          - then: each way is clear, 0.6 m wide and 1.9 m high, in a straight line between the tread and where the figure stands
+          - and: no table, board, post or rail stands in either way
+          - but: Merge, at the masthead, has only the way on from below
+      the-rail-follows-the-edge:
+        steps:
+          - given: any of the five landings
+          - when: its rail is looked at from above
+          - then: the rail runs round the outer edge of the floor
+          - and: each post bears on the floor, with its whole foot on the floor's top face at the edge, and no part of the foot hanging over the side
+          - and: each post is turned to face the edge it stands on, so the posts follow the rail round
+          - but: no post passes through the floor's edge or hangs below it
+      the-rail-opens-only-at-the-ladder:
+        steps:
+          - given: any of the five landings
+          - when: its rail is followed all the way round
+          - then: the rail is whole on the side away from the mast
+          - and: it opens only where a way from the ladder meets the floor
+      there-is-room-to-stand:
+        description: The space a person stands in is kept clear of everything.
+        steps:
+          - given: any of the five landings
+          - when: the space above its floor is looked at
+          - then: a space 0.8 m across and 2 m high above the floor, where the figure stands, holds nothing but the figure
+          - and: no yard, stay, lantern line or other part of the Rig enters that space or either way
+      review-is-clear-of-the-yard:
+        description: What happens where a yard and a landing want the same place.
+        steps:
+          - given: the Review landing at 53 m and the yard that crosses the mast beside it
+          - when: the two are built
+          - then: the landing keeps its height, which the concept gives
+          - and: the yard is moved up or down the mast until it is clear of the landing's standing space, its ways and its rail
+      what-stands-on-a-landing-stands-clear:
+        steps:
+          - given: the chart table at Frame or the board at Own
+          - when: the landing is looked at from above
+          - then: the table or the board stands on the floor, clear of both ways and of the standing space
+          - and: the board at Own still faces the camera at the Own stop
+      the-floor-is-carried:
+        steps:
+          - given: any of the five landings
+          - when: it is looked at from below
+          - then: a bracket ties the floor to the mast
+      where-a-landing-cannot-be-cleared-from-its-own-level:
+        description: What happens where a scenario above needs a part of another level to move.
+        steps:
+          - given: a landing that cannot meet a scenario of this rule unless a part outside the Rigging level moves
+          - when: the landings are built
+          - then: the other four landings are still brought to the rule
+          - and: the case is left on the check's waiting list, named, with the part that would have to move
+      a-lantern-does-not-stand-before-the-rail:
+        steps:
+          - given: the Prove stop in either set
+          - when: the picture is drawn
+          - then: no lantern stands between the camera and the landing's rail
   - rule: A landing shows who acts there, what they leave behind and the skills behind it
     description: >-
       This is the concept's own sentence for a landing, made checkable. The figure is one part, `operators-and-agents`, which stands on all five landings and in the cabin; at a landing stop it is the copy on that landing that is painted and called out, and no other copy. The lanterns are parts of their own. What the figure leaves behind is part of the landing's body in this milestone and has no address of its own.
@@ -154,3 +229,42 @@ rules:
           - given: the Merge stop
           - when: its callouts are laid out
           - then: they name the figure, the instruction pennants and the skills repository at the masthead
+      a-phones-tags-stand-beside-the-landing:
+        description: At the first milestone Own's tags stood on the landing they name, one over the figure and one over half the rail.
+        steps:
+          - given: a landing stop or the mast stop on a phone, with script or without
+          - when: its tags are laid out
+          - then: no tag covers the part it names
+          - and: each tag stands beside its part and is joined to it
+          - but: a tag may stand over the stays or the unfocused Rig where the frame has no open ground, as two do at the mast stop
+      a-tag-with-no-place-beside-its-part-is-listed:
+        description: What happens where a frame cannot hold a tag beside its part. A tag is never left on the part it names.
+        steps:
+          - given: a tag that has no place beside its part in a stop's frame, at the width the page is shown at
+          - when: the tags are laid out
+          - then: that callout is not shown as a tag, and is listed with the others behind the control that says how many more parts the view holds
+          - and: its part is still seen in the picture, with nothing of the page over it
+          - and: no search is made for a place beyond the layout's own fixed ones
+      a-stop-whose-tags-are-mostly-listed-is-reported:
+        description: A camera is the landings' piece's to set, and not the tags' piece's.
+        steps:
+          - given: a stop at which this rule lists a callout that the stop declares as a tag, at the phone's own width of 390 pixels
+          - when: the tags' piece is handed over
+          - then: the stop and the callout are named in its reply, with what the stop's camera would need to give the tag a place
+          - but: no camera is changed to make room once the landings' piece has merged
+  - rule: The mast stop shows the whole climb
+    description: >-
+      The mast stop is the fifth of the ten, before the five landings. The operator found that going up the rigging the camera "ends a bit too close". The stop is the level's view of the Rigging, and it is where a visitor sees all five landings at once before visiting each.
+    scenarios:
+      the-mast-is-seen-from-deck-to-masthead:
+        steps:
+          - given: the mast stop in either set
+          - when: the picture is drawn
+          - then: the mast is seen from the bench deck to the masthead light, with all five landings
+          - and: sky is above the masthead and the bench deck is seen at the mast's foot
+          - and: the mast spans no more than four fifths of the frame's height
+      the-flight-to-it-ends-where-the-stop-is:
+        steps:
+          - given: a flight from the bench stop to the mast stop in the live scene
+          - when: the camera comes to rest
+          - then: it rests at the stop's authored view, and the picture is the stop's still

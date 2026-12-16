@@ -363,6 +363,78 @@ proposed-design:
     that route: a point on the ground the scene registers by name. The
     stage can say where it is and a frame can record it, and it has no
     plate and no address.
+  bodies-apart-and-joints-that-meet: |
+    The cable check holds a cable or a span clear of every body. Nothing held one body clear of another, or a support against what it holds, and the assembled Rig had both faults: a ladder through a floor, supports that stop short of a ring. A level's installer may declare cases of four kinds, and one check runs them all. `docs/features/` says what each case is for; this section says what a case is.
+
+    **What a case names.** A case names two things, or a space and what may be in it. Each thing is a body, by its part's slug, or a piece of a body. The two may be pieces of one body or of different bodies: a landing's post against the same landing's floor, the mast's ladder against a landing's floor, Beholder against the bench deck's rail.
+
+    | Kind | What a case names | It holds when |
+    |---|---|---|
+    | Apart | Two things | No point of one is within the margin of the other |
+    | Meets | Two things, and the place they meet | At that place the gap between them is 1 cm or less, and neither comes out of the far side of the other |
+    | Bears on | A thing that stands, and the face it stands on | The standing thing's lowest face is within 1 cm of that face, and the whole outline of its lowest face lies inside the outline of the face it stands on. A foot that touches at a corner and hangs over the side does not bear |
+    | Clear space | A space in a body's frame, and the things that may be in it | No point of any body is in the space, except the things named |
+
+    The margin is 2 cm, the cable check's own. A case may name a wider gap, and then that gap is the margin for it.
+
+    **A clear space** is a box or an upright cylinder, given by where it starts, how big it is and which way it points, in the frame of the body it belongs to. What may be in it is named as things are named anywhere else, so a space can allow one piece of a body and not another: a landing's floor and not the board that stands on it.
+
+    **A piece of a body.** A piece is named by the body that builds it, as a body names its joints. For a body that has not been rebuilt yet, the declaration picks the piece out of the body's meshes itself, and the level's piece replaces that with a name when it rebuilds the body.
+
+    **The poses.** There are six, and they are discrete: the assembled Rig at rest, which is the geometry every one of the ten stops draws, and the cabin at each of its five steps. A case holds at all six unless it names the poses it is for. The check fails if a pose is skipped. It does not sweep a motion: the walk, the cabin between its steps and the levels as they part are the cable check's.
+
+    **The inventory.** The table below is the list of cases the check must hold. It is kept in the scene's tests as a list of its own, apart from the declarations, as the cable check keeps its inventory of spans. Every checked case on it has a declaration, and a checked case with none fails the check. A case is added or removed by changing this table, and not by changing a declaration.
+
+    **How a case starts.** Each checked case is in one of three states at the start, and the table says which. The check treats them differently, so that a case nobody declared, a selector that picks nothing by accident and a piece nobody has built yet are never mistaken for each other.
+
+    | A case that | Starts as | What the check does with it |
+    |---|---|---|
+    | Fails on the geometry as it stands | Waiting | It is run, and shown to fail with a witness, the point where the rule is broken. It is then listed as waiting, with the piece of work that will close it, so the branch passes. If it later passes while still listed, the check fails, so the list cannot go stale |
+    | Holds on the geometry as it stands | A guard | It is run from the start and must pass at every commit. It is never listed as waiting. It is there so that the repair beside it does not break it |
+    | Names a piece that is not built yet | To be built | A row that holds many like things, every post or every saddle or both roots, is one case for each of them. The inventory names the one thing in the case that is not built yet, and the declaration names it by the name its body will give it. The check first finds every other thing the case names, and fails if any of them is missing. Only then, if the scene has no piece of the future name, it reports the case as not built and passes. Once a piece of that name exists the case is run like any other |
+
+    A thing that a case names and the scene does not have fails the check. The one exception is the thing the inventory names as not built yet, in a case it marks as to be built: nothing else in that case is excused, so the deck's outer face has to be found even while Beholder's platform is not there. A case marked as to be built whose piece does exist is run. One row can be in a fourth state, which is not a state of a case: its design is waiting. Such a row names a point of the critique that the documents have not yet said how to answer. No case is declared for it and the check does not count it. It is replaced by rows of checked cases when its design is recorded. Nothing is waiting, nothing is to be built and no row's design is waiting when the work is finished, and the last checkpoint fails if any of the three is not so.
+
+    Where this table says a case fails today and the check finds that it holds, the case is not listed as waiting. It stands as a guard, and the finding goes to the design lead, since either the case or the critique is then not what this table says.
+
+    **What the check does not do.** It does not look for bodies that touch: a part stands on its carrier by design, and only a declared case is run. Some points of the operator's critique are not a matter of two solids at all, and the design lead judges those by eye, from the picture the table names.
+
+    **The spaces on a landing.** Three spaces are declared on each landing, in the landing's frame. The highest tread of the ladder whose top is at or below the floor's top face is the arrival tread, and the next tread above it is the departure tread.
+
+    - The standing space is an upright cylinder 0.8 m across. Its axis stands on the landing's `mount`, where the figure stands. It runs from 2 cm above the floor's top face to 2 m above it. Only the figure on that landing may be in it.
+    - The way on is a box 0.6 m wide and 1.9 m high. It starts at the middle of the arrival tread and points straight at the standing space's axis, and it ends where it reaches the standing space. Its underside is 2 cm above the floor's top face. Only the mast's ladder may be in it.
+    - The way off is the same box from the middle of the departure tread. Merge, at the masthead, has no way off.
+
+    | # | The point | Kind | What is held | Poses | Starts as | Piece |
+    |---|---|---|---|---|---|---|
+    | L1 | A landing's posts pass through its floor's edge | Bears on | Each post against the top face of its landing's floor, on all five landings | Rest | Waiting | 03 |
+    | L2 | The posts all face one way | none | Each post is turned to the edge it stands on | Rest | By eye, from a picture of each landing from above | 03 |
+    | L3 | The ladder passes through a landing's floor | Apart | The mast's ladder against each landing's floor | Rest | Waiting | 03 |
+    | L4 | At Own the board blocks the way from both ladders | Clear space | The way on and the way off, on each landing | Rest | Waiting at Own. The other four as the check finds them | 03 |
+    | L5 | At Review a yard passes through where a person stands | Clear space | The standing space, on each landing | Rest | Waiting at Review. The other four as the check finds them | 03 |
+    | L6 | The rail's gap is where a person would not want one | none | The rail is whole on the side away from the mast and opens only at a way | Rest | By eye, from the same pictures from above and the stops' pictures | 03 |
+    | L7 | A lantern stands before the rail at Prove | none | No lantern between the camera and the rail | Rest | By eye, from the Prove stop | 03 |
+    | B1 | A rack's rail passes through Wyrwood's trunk | Apart | Each of the five racks against the tree, with a gap of 0.3 m | Rest | Waiting for the workspace-commands rack. Guards for the other four | 04 |
+    | B2 | The same racks and the mast | Apart | Each of the five racks against the mast, with a gap of 0.3 m | Rest | Guards: each clears it by 2 m today | 04 |
+    | B3 | Beholder's base passes through the handrail | Apart | Beholder against the bench deck's rail | Rest | Waiting | 04 |
+    | B4 | Beholder reads as slapped together | Bears on | Beholder's base bearing on its platform | Rest | To be built: the thing not built yet is the platform. Beholder's base is there today | 04 |
+    | B5 | The platform is carried by the deck | Meets | The platform's bracket against the deck's outer face | Rest | To be built: the thing not built yet is the bracket. The deck's outer face is there today | 04 |
+    | B6 | The eye's ring is flat; the name plates point away; the stop looks away from the racks | none | As `docs/features/the-bench-stop.yml` says | Rest | By eye, from the bench stop and Beholder's close view | 04 |
+    | K1 | The vault's supports do not reach its ring | Bears on | Each of the four supports' feet on the ring | Rest | Waiting | 05a |
+    | K2 | The same supports, at the hull | Meets | Each support's upper end against the keel's hull | Rest | As the check finds it | 05a |
+    | K3 | The same supports and the sphere | Apart | Each support against the vault's sphere | Rest | Guards: each clears it by 0.3 m today | 05a |
+    | K4 | The pipe does not meet the leg's joint | Bears on | The foot of every saddle the trunk has on the keel's hull. There are five at least, one beside each leg, and two more at any bend the loop makes round a joint | Rest | To be built: the thing not built yet is the saddles. The hull is there today | 05a |
+    | K5 | The trunk and its saddles stand clear of the legs | Apart | The trunk, and every saddle it has, against every part of each of the five legs, with a gap of 0.2 m | Rest | The trunk as the check finds it. The saddles are to be built. Through a stride, by eye at the ground | 05a |
+    | C1 | The cabin's plate floats | Meets | The definition plate against the cabin's wall | All six | Waiting at the closed pose. Guards at the five steps | 05b |
+    | C2 | Two plugs hang in the air | Bears on, or Meets | Each Wyrwood root's plug bearing on its cradle where it is drawn back, and meeting its socket where it is in | All six | To be built at the closed pose and the first step: the thing not built yet is the cradles, and the plugs are there today. Guards from the second step on. That each lead hangs, by eye at the cabins stop | 05b |
+    | C3 | The dish passes through the cabin's shell | Apart | The Trowel dish and its post against the cabin's shell as it is today, which is its roof and its front shutter | All six | Waiting at the closed pose: the dish's rim is in the shell. The five steps as the check finds them | 05b |
+    | C4 | The dish and the gear | Apart | The Trowel dish and its post against the Dagu gear | All six | Guards: they stand 0.27 m apart at the closed pose | 05b |
+    | C5 | The cabin's end is to be closed | none yet | What closes the end, against the base, the roof, the dish and its post, the gear, the workflows machine, the bench machine and the events cable | Not yet named | Design waiting: `docs/features/joints-and-fittings.yml` has the operator's choice and no design. No case is declared for this row, and it becomes rows of checked cases when the design is recorded there | The piece that closes the end, after 05b and 06, before the last checkpoint |
+    | W1 | The Credentials wire's turn by the crane | none | As `docs/features/a-traced-wire.yml`, "The Credentials wire goes round the crane by the crane" | Rest | By eye, by the design lead, from the Credentials wire's desk view and its phone view | 06 |
+    | W2 | The wires look like lines drawn over the picture | none | As the other rules of `docs/features/a-traced-wire.yml` | Rest | By eye, by the design lead, from each of the six wires' desk view and phone view | 06 |
+
+    A cable against a body is not in this table. It is the cable check's, which `docs/features/a-traced-wire.yml` says how to hold for a cable with a thickness.
+
   focus: >-
     Each part has an index from its position in the scene's registry; index
     0 is everything that is not a part. Geometry carries its part's index
@@ -372,13 +444,16 @@ proposed-design:
     at least 256, and the check fails above 4,096 parts. A change of state
     writes the weights: every part of the level in focus on the climb; in
     a part's view the part and whatever stands on it, and nothing else; a
-    route's parts and its cable in a wire's view. The shaders read a
+    route's parts and its cable in a wire's view. In a part's view, at a
+    landing stop and in the opened cabin's steps, the part the subject is
+    on, by `on` in the relations data, takes a weight between the two, as
+    `DESIGN.md` says of what carries the subject. The shaders read a
     fragment's weight from the texture to mix paint with the line drawing
     or the blueprint, and the contour line reads it for its strength.
     Easing the weights over `focus-change` in `DESIGN.md` gives the
     cross-fade.
   unfocused-line: >-
-    The assembled scene draws an unfocused contour or eligible crease 0.75 CSS pixels wide and a focused one 1.5 CSS pixels wide, scaled to the drawing buffer. In dusk and night views, each visible unfocused face takes 92% of the colour already behind it and 8% of `focus.line-drawing`. Paint the focused bodies first, mark the visible unfocused surfaces in stencil while writing their depth, then tint the marked samples once. Crossing rings and slings share that single tint, even where they pass over a painted rack. Where the canvas has no stencil attachment, use the existing opaque line-drawing fill and retain the hairline contours. Unfocused ink blends at 32% strength over the result. Wire views keep the navy blueprint fill, dim windows and 78% blueprint line strength with the same hairline width. Focused ink retains its full strength, and both widths keep the contour's existing distance fade.
+    The assembled scene draws an unfocused contour or eligible crease 0.75 CSS pixels wide and a focused one 1.5 CSS pixels wide, scaled to the drawing buffer. In dusk and night views, each visible unfocused face takes 92% of the colour already behind it and 8% of `focus.line-drawing`. Paint the focused bodies first, mark the visible unfocused surfaces in stencil while writing their depth, then tint the marked samples once. Crossing rings and slings share that single tint, even where they pass over a painted rack. Where the canvas has no stencil attachment, use the existing opaque line-drawing fill and retain the hairline contours. Unfocused ink blends at 32% strength over the result. Wire views keep the navy blueprint fill, dim windows and 78% blueprint line strength with the same hairline width. Focused ink retains its full strength, and both widths keep the contour's existing distance fade. What carries the subject is drawn between the two: a contour 1.125 CSS pixels wide at 60% strength, and faces that take 20% of `focus.line-drawing`, except where it stands in front of the subject, where it is drawn as any unfocused part. The shadow pass draws each body's shadow at the strength of its focus: whole for a focused body, a half for the carrier and a quarter for an unfocused one. Where shadows overlap the ground takes the strongest and not the sum, and a body's strength follows its focus weight as that weight eases.
   the-look: >-
     The look is the proof's, moved into one module that owns it: three flat
     tones from the angle to the sun, one cast shadow, haze, unlit lights,
@@ -440,7 +515,7 @@ proposed-design:
     | Transferred before the frame paints | 150 kB | 133 kB in the proof | Held |
     | Transferred before the scene is interactive | 1 MB, of which script 450 kB | 312 kB and 184 kB, with four parts finished | Held; grows with each body |
     | Source triangles, whole Rig | 350,000 | About 133,000 drawn at arrival; the cabin is 60,552. The benchmark's copies took the paint pass to 424,554 and to 570,422 on the Radeon 610M | Working limit: the readings give no reason to cut it. Verified when finished bodies are read |
-    | Submitted for one frame | 1,000,000 triangles without the part index, 1,450,000 with it, and 250 draw calls | 334,266 and 137 at arrival | A planning figure, not what decides. The benchmark reads the peak separately for frames that draw the part index and frames that do not |
+    | Submitted for one frame | 1,000,000 triangles without the part index and 1,450,000 with it. Draw calls have no limit of their own | On the scene assembled from the parts list, at build `00565a5dddbc`, the peaks of the arrival and the climb, each measured on its own and not on one frame: 468,402 triangles in a frame that draws the part index, 329,472 in a frame that does not, and 992 draw calls as the most any frame of the phase submitted | A planning figure, not what decides. An earlier figure of 250 draw calls was a guess made before the scene was built, and the reading on the Radeon 610M replaced it: nothing in that reading shows the count costing a frame. The benchmark prints one peak of draw calls for each phase, and the 992 is the arrival's and the climb's. It prints the peak of triangles twice, for frames that draw the part index and for frames that do not |
     | Frame time in each phase of the fixed run, as the benchmark prints it, with the buffer at its cap, on the Radeon 610M at sixty frames a second | 20 ms mean and 33.4 ms at the 95th percentile. Frames that draw the part index are read apart and held to the same two | On the benchmark's copies at 6 megapixels, with the index, at four times the proof's triangles: means of 16.8 to 19.4 ms and a 95th percentile of 33.3 ms or less | Working limit. Verified on the finished scene |
     | Drawing buffer | 6 megapixels, and a device pixel ratio of 2 | Uncapped in the proof; the benchmark caps it by a switch | Working limit |
     | A desk frame | 120 kB | 73 kB in the proof | Held. Frames encode at Q76. A frame over its byte limit steps down one quality point at a time to a floor of Q74. |
@@ -467,6 +542,8 @@ proposed-design:
     assembled, mostly from default bodies, which gives a baseline; and
     as the bodies and views that drive the cost are finished, which is
     the reading that verifies.
+
+    The first of the two has been made, on the scene assembled from the parts list at build `00565a5dddbc`: a matrix of five runs with the part index, two at the window's own 7.3 megapixels and one each capped at 6, 4 and 2. Over all frames every phase's mean was 16.7 to 18.2 ms and its 95th percentile 16.7 to 16.8 ms. Read apart, as these limits are, the frames that drew the index had means of 16.6 to 23.8 ms and 95th percentiles of 16.7 to 17.9 ms, and the other frames means of 16.6 to 18.2 ms. So the 95th percentile held everywhere, and the mean of the index frames was over 20 ms in four phases of thirty, each time by an amount that the phase's worst index interval, of 283 to 417 ms, accounts for. Eight phases had a frame of 100 to 500 ms, at every size of buffer, and the first run took 1.3 seconds to start. What those long frames are is not known. `docs/spikes/frame-time-on-the-laptop.yml` records the reading and holds the report. It is the baseline, and the second reading is still owed.
 
     How the frame-time limits are read. They apply to each of the six
     phases of the fixed run, on the figures the benchmark prints, with

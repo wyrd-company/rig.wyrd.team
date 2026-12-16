@@ -23,7 +23,7 @@ description: >-
   count. It does not raise what the finished Rig will: how much of the frame
   is covered, how deep bodies overlap, how dense the edges are, how much
   moves. So the readings say the triangle allowance need not be cut. They do
-  not say the finished look holds, which is what this risk is about.
+  not say the finished look holds, which is what this risk is about. The scene itself has since been read once on the Radeon 610M, assembled from the parts list with default bodies, in a matrix of five runs with the part index, from the window's own 7.3 megapixels down to 2. Over all frames every phase's mean was 16.7 to 18.2 ms and its 95th percentile 16.7 to 16.8 ms. The most a phase submitted was 992 draw calls, in the arrival and the climb. Read apart, the frames that drew the index were over the 20 ms mean in four phases of thirty, each time by an amount that the phase's worst index interval, of 283 to 417 ms, accounts for. Eight phases had a frame of 100 to 500 ms, at every size of buffer. Their cause is not known: this machine has a stall every thirty seconds that is not the scene's, and the report cannot say whether these are it. That reading covers what the copies could not, the real layout, and it leaves out what they covered, the finished bodies' triangles and edges. Neither reading has both.
 categories:
   - technical
 likelihood: 2
@@ -38,7 +38,7 @@ response: >-
   scene itself is read on the Radeon 610M: once when the first milestone has
   assembled it from default bodies, which is a baseline, and again as the
   bodies and views that drive the cost are finished, which is what verifies
-  the look. If the look falls short, the drawing
+  the look. The baseline has been read, and the likelihood was rated again and stays at 2. It cannot go down on a baseline of default bodies. Whether it should go up turns on the long frames: if they are the machine's stall the reading holds everywhere, and if they are the scene's, four phases miss the mean for index frames. Piece 11 of the epic `design/epics/the-rig-holds-together/` has the benchmark report when each long frame fell, and reads the machine again, and the likelihood is rated again from that. If the look falls short, the drawing
   buffer is capped by pixel count and the line's edges are thinned by
   distance before the look is changed. The site always paints a still first,
   so a browser that cannot hold the scene still shows the Rig.

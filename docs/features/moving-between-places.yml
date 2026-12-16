@@ -1,0 +1,201 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  from: string
+  to: string
+  move-in-metres: number
+  zoom-in-metres: number
+  turn-in-degrees: number
+  seconds: number
+  turned-by-degrees: number
+  arc-each-way-in-degrees: number
+background:
+  description: >-
+    A visitor to the live Rig goes from one place to another: up the climb, to a part, to a wire. The camera flies there. The operator climbed the assembled Rig on its inspection page and found two moves too fast, from the workbench to the rigging and from the legs to the cabins, and found that interrupting a move "seems to tween very fast sometimes". Every move on that page takes 0.75 seconds, whatever the distance. The operator also asked how a visitor looks round a stop whose angle hides something, and chose a bounded turn by dragging. This document says how long a flight takes, what happens when a move is interrupted, and how a drag turns the view, so that the two pieces that build them can be judged. It covers flights between places a visitor chooses. The climb in the site's pages follows the scroll and has no duration of its own, as `DESIGN.md` says. Until the live scene is mounted in those pages, all of this is seen on the inspection page.
+  steps:
+    - given: the live scene, with an authored view for every place
+    - and: each authored view has a subject it looks at and a width it frames there
+    - and: the visitor has not asked for reduced motion
+rules:
+  - rule: A flight's time follows how far the picture travels
+    description: >-
+      One time for every move makes a long move a lurch and a short one a wait. This rule guarantees that a longer move takes longer, between two limits. How far a picture travels has three parts, added together as metres. The move is the distance between the two views' subjects. The zoom is the difference between the widths the two views frame at their subjects. The turn is the angle between the two lines of sight, counted as 1 metre for every 3 degrees, since a camera that swings round the mast travels far even when its subject barely moves. The starting limits are a shortest time of 0.9 seconds, at 5 metres or less, and a longest of 1.8 seconds, at 45 metres or more. They are starting values: the operator sets the pace with the controls on the inspection page, and the design lead then writes the chosen values here, into `DESIGN.md` and into the scene's file of pace values.
+    scenarios:
+      a-long-move-takes-the-longest-time:
+        description: The two moves the operator found too fast.
+        steps:
+          - given: a flight from the legs stop to the cabins stop, or from the bench stop to the mast stop, on the desk
+          - when: the flight is timed
+          - then: it takes more than 1.6 seconds at the starting values
+      a-short-move-takes-the-shortest-time:
+        steps:
+          - given: a flight between two views whose subjects, widths and lines of sight are nearly the same
+          - when: the flight is timed
+          - then: it takes 0.9 seconds at the starting values, and no less
+      a-move-in-between-is-timed-in-proportion:
+        steps:
+          - given: a flight whose picture travels between 5 and 45 metres
+          - when: the flight is timed
+          - then: its time lies between the two limits, in proportion to how far the picture travels
+      the-easing-is-the-paces:
+        steps:
+          - given: any flight
+          - when: the camera moves
+          - then: it moves on the curve the pace names
+          - and: unless a control has chosen another, that is the curve `DESIGN.md` gives for `flight`, which starts slowly, runs and settles
+      a-place-with-no-subject-takes-the-longest-time:
+        description: What happens where the measure cannot be taken.
+        steps:
+          - given: a flight to or from a view that has no one subject, such as the manifest
+          - when: the flight is timed
+          - then: it takes the longest time
+  - rule: The pace is three values, and the inspection page can set them
+    description: >-
+      The pace is the shortest time, the longest time and the curve. The scene keeps them in one file of values. The inspection page has a control for each, so that the operator can find the pace by trying it. This rule guarantees that every setting of the controls is a pace the camera can fly, and that a setting can be handed on as one line.
+    scenarios:
+      the-controls-take-these-values:
+        steps:
+          - given: the inspection page's controls for the pace
+          - when: they are set
+          - then: the shortest time and the longest time each take a value from 0.4 to 3.0 seconds, in steps of 0.05
+          - and: the curve is one of four, by name, which are `flight`, `plate-enter` and `plate-exit` as `DESIGN.md` gives them, and `linear`
+      a-setting-that-makes-no-sense-is-made-to:
+        description: What happens where the two times are the wrong way round, or a value is not one of those above.
+        steps:
+          - given: a shortest time set above the longest, or a value outside its range, or a curve that is not one of the four
+          - when: the setting is taken
+          - then: a time outside its range is brought to the nearest end of the range
+          - and: a longest time below the shortest is raised to the shortest, so every flight then takes that one time
+          - and: a curve that is not one of the four is taken as `flight`
+          - and: the controls show the values as taken, not as typed
+      a-setting-applies-from-the-next-flight:
+        steps:
+          - given: a flight under way
+          - when: a control is changed
+          - then: that flight finishes at the pace it began with
+          - and: the next flight, a redirect included, takes the new pace
+      a-setting-is-one-line:
+        steps:
+          - given: the controls at any setting
+          - when: the page shows its line of values
+          - then: the line holds the two times and the curve's name
+          - and: the page opened with that line in its address has the controls at that setting
+          - but: a line that cannot be read leaves the controls at the values in the scene's file
+  - rule: An interrupted move never snaps
+    description: >-
+      A visitor changes their mind in the middle of a flight. This rule guarantees that the camera answers at once and that the camera never finishes a move faster than the eye can follow. It is a rule for the camera. The Rig's own parts, the cabin as it opens and the levels as they part, keep the three conditions the first epic set for them and are not changed here: a response starts at once, only the latest choice is pursued, and a retrace is quicker than the move it undoes. Those conditions make a short retrace of a part shorter still, so a floor on the parts would contradict them. The operator's "very fast sometimes" may be the camera or the parts. If it is still seen once the camera keeps this rule, it is the parts, and that is a change to their conditions for the design lead to make.
+    scenarios:
+      a-new-choice-sets-off-from-where-the-camera-is:
+        steps:
+          - given: a flight under way
+          - when: the visitor chooses a third place
+          - then: the camera sets off at once from where it is, without finishing the first flight and without a jump
+          - and: the new flight is timed by how far the picture has to travel from there, between the same two limits
+      going-back-takes-as-long-as-the-way-out:
+        steps:
+          - given: a flight under way
+          - when: the visitor chooses the place the camera came from
+          - then: the camera returns the way it came
+          - and: the return takes as long as the part of the flight already flown
+          - but: where that is less than 0.4 seconds, the return takes 0.4 seconds
+      no-animated-camera-move-finishes-in-under-four-tenths-of-a-second:
+        description: The floor is for moves the scene animates. Where it and another timing of such a move disagree, the floor governs.
+        steps:
+          - given: a move of the camera that the scene animates, which is a flight, a redirect, a retrace or the return from a turn
+          - when: the move is timed from its start to its rest
+          - then: it takes at least 0.4 seconds
+      what-the-visitor-moves-directly-has-no-floor:
+        description: A drag is the visitor's own hand, and a cut is not a move.
+        steps:
+          - given: a turn made by dragging, a turn made by an arrow key, or a cut between places under reduced motion
+          - when: it is timed
+          - then: a drag turns the view with the pointer, with no easing and no least time, and stops when the pointer does
+          - and: a key press turns the view 5 degrees over 120 milliseconds, on `control`'s curve, or at once under reduced motion
+          - and: a cut under reduced motion cross-fades as `DESIGN.md` says, and the floor does not apply to it
+      the-rigs-own-parts-keep-their-conditions:
+        steps:
+          - given: the cabin opening or the levels parting
+          - when: the move is interrupted or retraced
+          - then: it behaves as it did at the first milestone
+  - rule: Reduced motion and the benchmark are left as they are
+    scenarios:
+      reduced-motion-still-cuts:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: a place is chosen
+          - then: the camera cuts to it with a cross-fade, as `DESIGN.md` says
+      the-benchmark-keeps-its-pace:
+        steps:
+          - given: the inspection page opened as the benchmark
+          - when: its fixed run plays
+          - then: each move takes the time it took before this document, so a new reading compares with those recorded
+  - rule: On the desk a drag turns the view round its subject
+    description: >-
+      The design is a guided one: every place has one authored view, which is also the phone's still and the address's picture. A turn lets a visitor look round what that view hides without giving that up. This rule guarantees that the subject stays the subject, that the turn has an end, and that one action brings the authored view back. The arc is one number, the most a view may be turned to either side of its authored line of sight. The operator chose 40 degrees each way on 2026-12-16, as the design lead recommended. The scenarios below say "the arc", so that a later change of the number changes nothing else.
+    scenarios:
+      a-drag-turns-the-camera-round-the-subject:
+        steps:
+          - given: an authored view on the desk, at rest
+          - when: the visitor drags sideways on the scene, or presses the left or right arrow key
+          - then: the camera turns round the upright line through the view's subject
+          - and: a drag across the whole width of the scene turns the view through the whole arc, and each press of an arrow key turns it 5 degrees
+          - and: its distance from the subject, its height and the width it frames do not change
+          - but: there is no tilt, no zoom and no pan
+      the-turn-stops-at-its-arc:
+        steps:
+          - given: a view turned by the arc to one side of its authored line of sight
+          - when: the visitor drags further that way, or presses the arrow key for that way
+          - then: the view does not turn further
+          - and: a key press that would pass the arc turns the view to the arc and no further
+          - and: it does not spring back while the drag is held
+      the-view-stays-where-it-is-left:
+        steps:
+          - given: a view turned part of the way
+          - when: the visitor lets go
+          - then: the view stays turned
+      one-action-brings-the-authored-view-back:
+        steps:
+          - given: a view that has been turned
+          - when: the visitor presses Escape, or chooses the place they are already at
+          - then: the camera turns back to the authored view, taking 0.4 seconds
+      choosing-another-place-leaves-the-turn-behind:
+        steps:
+          - given: a view that has been turned
+          - when: the visitor chooses another place
+          - then: the camera flies from where it is to the other place's authored view
+          - and: the other place is not turned when the camera arrives
+      marks-follow-their-parts:
+        steps:
+          - given: a turned view with callouts or markers
+          - when: the view turns
+          - then: each mark stays on its part
+          - and: a part the turn takes out of the picture or behind another is marked as the scene's design already says, at the edge or not at all
+      a-view-may-have-a-narrower-arc:
+        description: What happens where the arc would turn the subject out of sight. A view's own limit is authored with the view, one number for each side, and is never wider than the arc.
+        steps:
+          - given: a view in which a part of the unfocused Rig would stand in front of the subject somewhere within the arc
+          - when: the view is authored
+          - then: the view gives its own limit for that side, in degrees, the furthest turn at which the subject is still seen whole
+          - and: the turn stops at that limit on that side and at the arc on the other
+          - but: a view that gives no limit of its own turns through the arc on both sides
+      a-view-with-no-subject-does-not-turn:
+        steps:
+          - given: a view that has no one subject, such as the manifest
+          - when: the visitor drags
+          - then: the view does not turn
+  - rule: A turn changes nothing but the live view
+    scenarios:
+      a-phone-does-not-turn:
+        steps:
+          - given: the Rig at a phone's size
+          - when: the visitor drags on the picture
+          - then: the page scrolls as it did, and the view does not turn
+      a-turned-view-is-not-an-address:
+        steps:
+          - given: a view that has been turned
+          - when: the page's address is read, or a frame is rendered for that place
+          - then: the address is the place's own, and the frame is the authored view
+      a-turn-under-reduced-motion:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they drag or press an arrow key
+          - then: the view turns with the drag, and by 5 degrees at once for each key press, since the motion is the visitor's own
