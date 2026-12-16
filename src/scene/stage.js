@@ -84,7 +84,8 @@ export function createStage(canvas, parts, defs) {
     focal = placeCamera(look.cam, defs.views, pose, box);
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
-    look.focusParts(focusParts(pose.focus));
+    const carriers = pose.ground === "blueprint" ? [] : batches.carriers(pose.focus?.parts?.[0]);
+    look.focusParts(focusParts(pose.focus), carriers);
     plain.pose(pose);
     cables.draw(pose, look.cam, box.height);
     index.invalidate();

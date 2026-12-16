@@ -142,8 +142,24 @@ export function makeBatches(model) {
     );
     geometry.computeBoundingSphere();
     const mesh = attach(geometry, root, objects);
-    if (lines.start.length)
-      attach(makeStrokeGeometry(lines, geometry.boundingSphere), root, strokes);
+    // A fitted rope has no ink rim. When it carries the subject, print one
+    // stroke down its centre, following the same moving span as its paint.
+    const instance = owners[id];
+    const rope = root.userData.plate && Object.keys(instance.body.spans ?? {})
+      .some(name => instance.joints.get(name) === root);
+    if (rope) {
+      lines.start.push(0, 0, -0.5);
+      lines.end.push(0, 0, 0.5);
+      lines.left.push(0, 0, 0);
+      lines.right.push(0, 0, 0);
+      lines.part.push(1, 0, 2 * id);
+      lines.runs.push(-1);
+    }
+    if (lines.start.length) {
+      const stroke = attach(makeStrokeGeometry(lines, geometry.boundingSphere), root, strokes);
+      stroke.userData.owner = id;
+      stroke.userData.rope = rope;
+    }
     if (model.shadows.has(model.motion.get(root).frame))
       shadowSelection.push({ mesh, root, shadowOnly: false });
   }
@@ -167,6 +183,13 @@ export function makeBatches(model) {
     objects,
     strokes,
     texture: art.texture,
+    // shotPose puts the subject first, followed by any related equipment.
+    // Repeated subjects light all copies. Follow each copy just one hop.
+    carriers(subject) {
+      return (model.instances.get(subject) ?? [])
+        .filter(instance => instance.carrier)
+        .map(instance => paintIds.get(instance.carrier));
+    },
     focusCopies(slugs) {
       const ids = [];
       for (const [id, instance] of owners.entries()) {

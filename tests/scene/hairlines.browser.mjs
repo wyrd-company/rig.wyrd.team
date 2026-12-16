@@ -1,4 +1,6 @@
 import * as T from "three";
+import { heights } from "../../src/proof/finish.js";
+import { placeCamera } from "../../src/scene/camera.js";
 import { rgb, makeRenderer } from "../../src/proof/render.js";
 import { assemble } from "../../src/scene/assembly.js";
 import { makeBatches } from "../../src/scene/batches.js";
@@ -47,9 +49,9 @@ export function sampleFaces(stencil) {
     look.resize(128, 96, false);
     const dpr = canvas.width / 128;
     const empty = new T.Scene();
-    function draw(focus) {
+    function draw(focus, carriers) {
       look.weights[0] = Number(focus === null);
-      look.focusParts(focus);
+      look.focusParts(focus, carriers);
       look.draw(0, 0, empty, false);
       const at = (x, y = 48) => Array.from(pixels(gl, x * dpr, y * dpr).slice(0, 3));
       return { sky: at(5, 84), paper: at(36), far: at(56), overlap: at(64) };
@@ -57,20 +59,29 @@ export function sampleFaces(stencil) {
     // Compare the same straight edge with ink on and off. At DPR 4 even
     // the hairline has a fully covered pixel. Integrating coverage measures
     // width independently of ink strength and subpixel alignment.
-    function profile(focus) {
+    function profile(focus, carriers) {
       const strip = () => pixels(gl, 48 * dpr, 48 * dpr, 8 * dpr);
       for (const stroke of batches.strokes) stroke.visible = false;
-      draw(focus);
+      draw(focus, carriers);
       const bare = strip();
       for (const stroke of batches.strokes) stroke.visible = true;
-      draw(focus);
+      draw(focus, carriers);
       const inked = strip(), coverage = [], inkRed = rgb("primary").r * 255;
       for (let i = 0; i < bare.length; i += 4)
         coverage.push((bare[i] - inked[i]) / (bare[i] - inkRed));
       const strength = Math.max(...coverage);
       return { strength, width: coverage.reduce((a, b) => a + b, 0) / (strength * dpr) };
     }
+    const far = [batches.index.names.indexOf("far")];
+    const near = [batches.index.names.indexOf("near")];
+    batches.objects[0].visible = batches.strokes[0].visible = false;
+    const carrier = draw([], far), carrierStroke = profile([], far);
+    batches.objects[1].visible = batches.strokes[1].visible = false;
+    const backdrop = draw([]);
+    batches.objects[0].visible = batches.objects[1].visible = true;
     return {
+      carrier, carrierStroke, backdrop,
+      crossing: draw(["paper", "far"], near), crossingStroke: profile(["paper"], far),
       bits: gl.getParameter(gl.STENCIL_BITS),
       painted: draw(null), nearFocused: draw(["paper", "near"]), context: draw(["paper"]),
       focusedStroke: profile(null), contextStroke: profile(["paper"]),
@@ -102,4 +113,92 @@ export function samplePhoneBench(parts) {
     }
   }
   return { boom: patch(parts), sky: patch({}) };
+}
+
+// Compare each held view with the same paint and camera but no carrier.
+// A missing first subject leaves focusCopies unchanged. Project the actual
+// fittings so a dark patch elsewhere cannot stand in for a missing sling.
+export function sampleSupports(parts) {
+  const canvas = document.createElement("canvas"), stage = createScene(canvas, parts);
+  const model = assemble(parts, scene), cam = new T.PerspectiveCamera(32, 1, 0.5, 2400);
+  const box = wholeBox({ width: 960, height: 600 });
+  const body = slug => model.instances.get(slug)[0];
+  const gl = canvas.getContext("webgl2");
+  const results = {};
+  try {
+    stage.resize(box);
+    const { width, height } = canvas;
+    const render = pose => {
+      stage.drawPose(pose);
+      return pixels(gl, 0, 0, width, height);
+    };
+    function compare(key) {
+      const pose = { yaw: 0, ...shotPose(key, key, "desk", null, scene, parts) };
+      model.pose(pose);
+      placeCamera(cam, scene.views, pose, box);
+      const before = render({ ...pose, focus: { parts: ["", ...pose.focus.parts] } });
+      const after = render(pose);
+      // Count separate points along a line with a darker pixel within
+      // two pixels of its axis. Ignore points off screen or behind us.
+      return (a, b, feed = false) => {
+        let visible = 0, hits = 0;
+        for (let step = 1; step < 200; step++) {
+          const p = a.clone().lerp(b, step / 200).project(cam);
+          const x = Math.floor((1 + p.x) * width / 2), y = Math.floor((1 + p.y) * height / 2);
+          if (Math.abs(p.z) > 1 || x < 2 || x >= width - 2 || y < 2 || y >= height - 2) continue;
+          visible++;
+          let found = false;
+          for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) {
+            const k = 4 * (j * width + i);
+            if (feed ? after[k] < 115 && after[k] === before[k] : before[k] - after[k] > 25) found = true;
+          }
+          if (found) hits++;
+        }
+        return { visible, hits };
+      };
+    }
+    for (const [i, key] of ["Frame", "Own", "Prove", "Review", "Merge"].entries()) {
+      const sample = compare(key);
+      const mast = body("mast").frame;
+      const at = (y, r, angle) => mast.localToWorld(new T.Vector3(r * Math.cos(angle), y - 34.6, r * Math.sin(angle)));
+      const y = heights[i], radius = 0.75 - 0.47 * (y - 34.6) / 30.04;
+      const post = Array.from({ length: 6 }, (_, n) => {
+        const angle = Math.PI * n / 3 + Math.PI / 2;
+        return sample(at(y - 3, radius, angle), at(y + 3, radius, angle));
+      });
+      const ladder = [];
+      for (let rung = 35; rung < 64.8; rung += 0.45) {
+        if (Math.abs(rung - y) > 3) continue;
+        const angle = (rung - heights[0]) * 0.49;
+        ladder.push(sample(at(rung, 1.22, angle), at(rung, 2.1, angle)));
+      }
+      results[key] = { post: Math.max(...post.map(s => s.hits)), ladder: Math.max(...ladder.map(s => s.hits)) };
+    }
+    for (let i = 1; i <= 5; i++) {
+      const key = "cabin-step-" + i, sample = compare(key);
+      const span = (slug, name, feed) => {
+        const joint = body(slug).joints.get(name);
+        return sample(joint.localToWorld(new T.Vector3(0, 0, -0.5)), joint.localToWorld(new T.Vector3(0, 0, 0.5)), feed);
+      };
+      results[key] = {
+        slings: [0, 1, 2, 3].map(n => span("menagerie-crane", "sling" + n)),
+        feed: span("registry-line", "drop", true),
+      };
+    }
+    // The Xolotl camera crops out its declared carrier on a phone. Keep
+    // Xolotl focused but inspect the carrier with the leg's desk camera.
+    const pose = shotPose("part-xolotl", "leg01", "desk", "xolotl", scene, parts);
+    const before = render({ ...pose, focus: { parts: ["", "xolotl"] } });
+    const after = render(pose);
+    stage.fixAll();
+    results.leg = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const k = 4 * (y * width + x);
+      if (before[k] - after[k] > 25 && stage.partAt(x, height - y - 1) === "leg-01-infra")
+        results.leg++;
+    }
+    return results;
+  } finally {
+    stage.dispose();
+  }
 }
