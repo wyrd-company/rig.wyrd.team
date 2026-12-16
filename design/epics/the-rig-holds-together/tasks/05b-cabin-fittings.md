@@ -30,7 +30,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Cab
 - The opened cabin is at the finish bar. Its five steps' pictures change only where the critique asks: the plate, the plugs, and the dish and gear moved apart.
 - No new part: a socket or a bracket belongs to the part it is on.
 - The cabin's contents are drawn once, in the opened cabin.
-- Only this level's folder and the one named camera entry are written. A change another level or the contract needs is reported, not made.
+- Only this level's folder, the one named camera entry and, in `tests/scene/solid-inventory.js`, the crane's rows C6 to C10 and C11 as Coordination says are written. A change another level or the contract needs is reported, not made.
 - The look in `DESIGN.md` and what the Rig is in `docs/concepts/` are not changed. Where the work shows a design document wrong, make the smallest change that works, build on it, and report it as a proposed change.
 - The proof at `/proof/` keeps working: its interaction suite passes under the contour line and `/proof/?bench=1` gives its thirty-second headline.
 - A local development server may be running. Do not restart it.
@@ -38,7 +38,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Cab
 
 ## Artifact Impact
 
-None beyond the level's folder, its declarations and the one camera entry. The accepted pictures in `design/proof/accepted/` are not replaced by this piece: the operator accepts the closed cabin's change at piece 14.
+None beyond the level's folder, its declarations, the one camera entry and the crane's rows C6 to C11 of `tests/scene/solid-inventory.js`. The accepted pictures in `design/proof/accepted/` are not replaced by this piece: the operator accepts the closed cabin's change at piece 14.
 
 ## Context
 

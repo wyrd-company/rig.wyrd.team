@@ -27,7 +27,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Leg
 - Xolotl is at the finish bar and is not changed.
 - No new part: a flange or a bracket belongs to the part it is on.
 - The walk still plants its feet: a leg's joints move as they did.
-- Only this level's folder and the one named camera entry are written. A change another level or the contract needs is reported, not made.
+- Only this level's folder, the one named camera entry and, in `tests/scene/solid-inventory.js`, the row for C11 as Coordination says are written. A change another level or the contract needs is reported, not made.
 - The look in `DESIGN.md` and what the Rig is in `docs/concepts/` are not changed. Where the work shows a design document wrong, make the smallest change that works, build on it, and report it as a proposed change.
 - The proof at `/proof/` keeps working: its interaction suite passes under the contour line and `/proof/?bench=1` gives its thirty-second headline.
 - A local development server may be running. Do not restart it.
@@ -35,7 +35,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Leg
 
 ## Artifact Impact
 
-None beyond the level's folder, its declarations and the one camera entry.
+None beyond the level's folder, its declarations, the one camera entry and the C11 row of `tests/scene/solid-inventory.js` if this piece declares it.
 
 ## Context
 
