@@ -340,7 +340,7 @@ proposed-design:
     the step's `at`; every fitting exists on its part's body; and a wire
     has a `gap` exactly when one of its cables ends open.
 
-    Clearance is measured in world space. A traced cable is held to the feature document `docs/features/a-traced-wire.yml`, under its rule "A cable keeps clear of every part by its own thickness". That rule gives the margin, which is 0.08 metres from the cable's centreline to every other body, sheets included, and it gives every allowance from that margin, at a fitting, on a carrier and at a horizon light's core. This section adds none and takes none away. The first epic checked a cable along its centreline with a 0.02 metre margin, and let a segment touching its fitting leave one casting's margin neighbourhood once, continuously from the socket. That check stands only until the wires piece replaces it, and a traced cable is not judged by it. The 0.02 metre margin still governs a spanning mesh, which is the segment a body declares as a span between two fittings, such as the crane's slings, and is not a traced cable. A spanning mesh keeps that margin around its rendered cross-section.
+    Clearance is measured in world space. A traced cable is held to the feature document `docs/features/a-traced-wire.yml`, under its rule "A cable keeps clear of every part by its own thickness", and to nothing in this section. That rule gives a traced cable's margin and every allowance from it. A spanning mesh is the segment a body declares as a span between two fittings, such as the crane's slings, and is not a traced cable. A spanning mesh keeps a margin of 0.02 metres around its rendered cross-section from other bodies, sheets included.
 
     Steps, cables and waypoints are all counted from one, as the words count a wire's steps. A waypoint at a fitting may carry an offset in that fitting's own axes, so a bend beside a fitting moves with it; a `through` point is a place in the world and does not move. An open end is a named point, or a part with a fitting where the loose end has a body of its own. `where("events/2")` answers for a step while its wire is the focus, since a route is lit only then.
 
@@ -375,7 +375,7 @@ proposed-design:
     | Bears on | A thing that stands, and the face it stands on | The standing thing's lowest face is within 1 cm of that face, and the whole outline of its lowest face lies inside the outline of the face it stands on. A foot that touches at a corner and hangs over the side does not bear |
     | Clear space | A space in a body's frame, and the things that may be in it | No point of any body is in the space, except the things named |
 
-    The margin is 2 cm, the cable check's own. A case may name a wider gap, and then that gap is the margin for it.
+    The margin of a case is 2 cm unless the case names a wider gap, and then that gap is the margin for it. It is the same 2 cm a spanning mesh keeps. A traced cable's margin is not set here. It is the feature document's, 0.08 m from the cable's centreline.
 
     **A clear space** is a box or an upright cylinder, given by where it starts, how big it is and which way it points, in the frame of the body it belongs to. What may be in it is named as things are named anywhere else, so a space can allow one piece of a body and not another: a landing's floor and not the board that stands on it.
 
