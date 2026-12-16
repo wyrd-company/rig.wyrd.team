@@ -363,6 +363,19 @@ findings:
       - design/proof/benchmark/radeon-610m-load2-index.txt
       - design/proof/benchmark/radeon-610m-load3-cap4-index.txt
       - design/proof/benchmark/radeon-610m-original-ink.txt
+  radeon-610m-the-built-scene:
+    what-was-read: >-
+      The scene assembled from the parts list, at the first milestone, on the Radeon 610M: `/proof/assembled/` as the benchmark's matrix with the part index, five runs, one at each cap on the drawing buffer, at the window's own size of 3781 by 1931 pixels. The benchmark reported no disturbance. This is the first reading of the scene itself. Every earlier reading on this machine was of the proof with copies of three bodies added as load.
+    frame-times: >-
+      In every phase of every run the mean was 16.7 to 18.2 ms and the 95th percentile 16.7 to 16.8 ms, against limits of 20 ms and 33.4 ms. The frame is bound by the display's sixty frames a second, so these figures say the scene holds and do not say by how much.
+    what-it-submits: >-
+      At its peak, in the arrival and the climb, a frame is 738 draw calls without the part index and 992 with it. The technical design had carried 250 draw calls as a planning figure, set before the scene was built. Nothing in this reading shows the count costing a frame, and the figure is withdrawn.
+    long-frames: >-
+      Each run had single frames of 100 to 500 ms, in a different phase each run, and the first run took 1.3 seconds to start. They are too short for the benchmark's rule for a gap, which starts at 750 ms, so they are inside the means above. What causes them is not known. A pause as the Rig first appears was seen on both machines in the first readings.
+    what-it-settles: >-
+      The baseline the technical design asked for. The scene's real layout, how much of the frame it covers, how its bodies overlap and how much moves at once, holds on the weaker machine with default bodies. It does not verify the finished look, since most bodies are not finished. That is the second reading, made as they are.
+    what-is-not-here: >-
+      The benchmark's printed report is not committed. The figures above are as they were reported to the design lead when the operator made the run, and the report itself was not seen by the design lead.
 conclusion: >-
   On the frozen production build under the contour line, the Apple M3 held
   every load at the display's interval, with the part index, in a window of
@@ -391,6 +404,8 @@ conclusion: >-
   found that it overstated what had passed; the design map records its six
   findings and what was changed.
 next-steps:
+  - >-
+    From the built scene's reading. Move the scene's first-use work ahead of the arrival, so the Rig does not pause as it first appears. Have the benchmark report every frame over 50 ms with its phase, the time to the first frame, and the time spent submitting a frame in each phase, so that a reading locked to the display's rate still says how much room a frame has. Then read the Radeon 610M again on two builds that both report those figures. This is piece 11 of the epic in `design/epics/the-rig-holds-together/`, whose task states the run step by step.
   - >-
     No further run is wanted on the frozen copy. All seven of the sitting
     were taken on the Radeon 610M and two on the Apple M3.

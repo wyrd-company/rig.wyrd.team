@@ -1,0 +1,133 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  wire: string
+  set: string
+  span: string
+  in-open-air: boolean
+  sag-share-of-length: number
+  width-in-pixels: number
+  behind: array
+  bends-held-by: array
+background:
+  description: >-
+    A visitor traces one of the six wires, and its route lights up across the Rig with a numbered marker at each step. The operator said of the Credentials wire that its turn by the crane "looks awkward", and of the wires in general that they look "like lines drawn over the image, not like it is something physically connecting things". That is what they are today: a traced wire is drawn 6 pixels wide whatever its distance, over everything in the picture, in straight runs between its points. This document says what makes a traced wire read as a cable, so that the wires piece can be built and judged. `docs/concepts/wires.yml` says what each wire is and `docs/technical-designs/the-scene.yml`, `wires`, how a wire is made of cables, steps and fittings. Nothing here changes a wire's steps, their order or their fittings. A picture of each wire as it is today is in the first milestone's evidence, for example the Credentials wire on the desk at https://assets.wyrd.foo/rig.wyrd.team/milestone-2810f24/desk-markers/desk-wires-credentials.webp. A sketch of what is wanted beside what is not is at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/traced-wire.png.
+  steps:
+    - given: the scene is assembled and its six wires are routed between fittings
+    - and: a wire is traced, so the rest of the Rig is drawn as the blueprint
+    - and: each wire has a desk view and a phone view
+rules:
+  - rule: A cable is a thing in the scene, with a thickness
+    description: >-
+      A line of one width at every distance sits on the picture's surface. This rule guarantees that a traced cable looks nearer where it is nearer.
+    scenarios:
+      a-near-span-is-wider-than-a-far-one:
+        steps:
+          - given: a traced wire whose route has a span near the camera and a span far from it
+          - when: the picture is drawn
+          - then: the cable is drawn as a round cable 0.12 m thick, so the near span is wider on the picture than the far one
+      a-far-span-does-not-vanish:
+        description: What happens where the cable would be too thin to follow.
+        steps:
+          - given: a span so far from the camera that 0.12 m is less than 2 pixels
+          - when: the picture is drawn
+          - then: the cable is drawn 2 pixels wide there, and no thinner
+          - and: nowhere in the picture is it wider than 10 pixels
+  - rule: A cable passes behind what stands in front of it
+    description: >-
+      Today a traced wire is drawn over every part, in front of it or behind. This rule guarantees that a body between the camera and the cable hides the cable, and that the route can still be followed.
+    scenarios:
+      a-body-in-front-hides-the-cable:
+        steps:
+          - given: a traced wire and a part that stands between the camera and one of its spans
+          - when: the picture is drawn
+          - then: the cable is not drawn at full strength across that part's face
+      a-hidden-length-is-still-followed:
+        description: A route that vanishes behind the crane and comes out somewhere else is a puzzle.
+        steps:
+          - given: a length of cable hidden behind a part
+          - when: the picture is drawn
+          - then: that length is drawn at a third of the cable's strength, with no halo, so it reads as behind
+          - and: the cable is at full strength again where it comes out
+      a-step-is-never-hidden:
+        description: What happens where a fitting itself is behind something.
+        steps:
+          - given: a step whose fitting is hidden by another part in the wire's view
+          - when: the view is set
+          - then: the camera is moved until the fitting is seen
+          - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
+  - rule: A cable in open air hangs
+    description: >-
+      A cable pulled dead straight between two points in the air is a drawn line. This rule guarantees that a span with nothing under it sags, and that a sag never puts the cable through a part.
+    scenarios:
+      an-open-span-sags:
+        steps:
+          - given: a span between two fittings, longer than 2 m, with open air beneath it
+          - when: the cable is drawn
+          - then: it hangs in one smooth curve, lowest near its middle, below the straight line between its ends by 4% of the span's length
+      a-steep-span-hangs-straight:
+        steps:
+          - given: a span that climbs more steeply than 60 degrees from level
+          - when: the cable is drawn
+          - then: it runs straight, as a cable under its own weight would
+      a-span-on-structure-follows-it:
+        steps:
+          - given: a span that runs along a leg, a stay, a rail or a deck's edge
+          - when: the cable is drawn
+          - then: it lies on that structure for the span's whole length, with no sag
+      a-sag-gives-way-to-a-part:
+        description: What happens where the curve would touch something.
+        steps:
+          - given: an open span whose 4% sag would come within the clearance margin of a part
+          - when: the cable is drawn
+          - then: the sag is reduced until the span clears by the margin
+          - but: where no sag clears, the span runs straight and is named in the piece's reply
+  - rule: A cable turns only where something holds it
+    description: >-
+      A bend in mid-air has no cause. The first epic allowed up to four bends between fittings and held each turn to an opening of at least 30 degrees. Those limits stand. This rule adds that a bend is at something.
+    scenarios:
+      every-bend-is-at-a-fitting-or-a-fairlead:
+        steps:
+          - given: a place where a traced cable changes direction
+          - when: that place is looked at
+          - then: the cable is held there by a fitting on a part, or by a fairlead or a clamp on structure
+          - and: the fairlead or clamp is drawn, and belongs to the part it is on
+          - but: no cable changes direction in open air
+      a-cable-enters-its-fitting-square:
+        steps:
+          - given: a cable's end at a step
+          - when: the fitting is looked at in the wire's view
+          - then: the cable's last 0.3 m runs straight into the fitting's mouth
+          - and: the fitting is a socket, a clamp or an insulator that is seen on the part
+  - rule: The Credentials wire goes round the crane by the crane
+    description: >-
+      The Credentials wire runs from the OpenBao vault under the keel to Wyrwood on leg 01, to the Menagerie crane, to the cabin's Wyrwood roots and to the identity keys. In today's desk view its run up to the crane's cab and back down makes a narrow V through the air beside the tree, and one of its cables ends on the far side of a leg, where its end is not seen. This rule is judged by eye, by the design lead, from the wire's two views.
+    scenarios:
+      it-climbs-the-crane-on-the-crane:
+        steps:
+          - given: the Credentials wire traced in its desk view
+          - when: its run to and from the Menagerie crane is looked at
+          - then: the cable reaches the crane's cab along the crane's own tower or jib
+          - and: it leaves the cab without running back beside the length it came in on
+      every-end-is-seen:
+        steps:
+          - given: the Credentials wire traced in its desk view and in its phone view
+          - when: each of its cables is followed to its end
+          - then: the end is seen in the picture, at its fitting
+          - but: no cable ends on the far side of a leg or of any other part
+  - rule: A wire is no harder to follow than it was
+    description: >-
+      Each change above can cost legibility. This rule guarantees that the six routes stay readable, and says what gives way.
+    scenarios:
+      the-route-reads-from-first-step-to-last:
+        steps:
+          - given: any of the six wires traced, in either set
+          - when: the route is followed by eye from its first marker to its last
+          - then: the cable can be followed the whole way without guessing where it goes
+          - and: the pulse still travels it at a constant speed
+      legibility-comes-before-sag:
+        description: What gives way where the rules pull against each other.
+        steps:
+          - given: a span where hanging the cable makes the route harder to follow than it was at the first milestone
+          - when: the design lead judges the wire's view
+          - then: that span keeps the straighter run
+          - and: passing behind what is in front, and turning only where held, are not given up

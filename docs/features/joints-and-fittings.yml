@@ -1,0 +1,134 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  pose: string
+  piece: string
+  holds: string
+  rests-on: string
+  gap-in-metres: number
+  judged-from: string
+background:
+  description: >-
+    The operator climbed the assembled Rig and found places where it could not have been built as drawn: supports that stop short of what they hold, a pipe that does not meet a joint, a plate and two plugs that float beside the cabin, and a dish that passes through a gear. This document says what must be true of the keel's joints and of the closed cabin's fittings, so that the pieces that put them right can be built and judged. It does not say how to model anything. The numbers are floors and limits to judge against, and each rule says what happens where it cannot be met. `docs/concepts/legs-and-keel.yml` and `docs/concepts/cabins.yml` say what these parts are. The cases a check holds, and their tolerances, are listed in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
+  steps:
+    - given: the scene is assembled from the parts list
+    - and: the cabin has a closed pose and five opening steps
+    - and: no part is added, so a foot, a collar, a lug or a cradle belongs to the part it is on
+rules:
+  - rule: What holds a thing reaches it
+    description: >-
+      A support that ends in the air reads as a mistake, and a visitor stops believing the machine. Today the vault's four supports start 0.7 m outside the brass sphere and 1.5 m above the ring round its middle, touching neither. The NATS trunk reaches each leg's joint and stops at a small bracket. This rule guarantees that every support and pipe named here ends on the thing it holds or is held by.
+    scenarios:
+      the-vaults-supports-stand-on-its-ring:
+        description: The OpenBao vault hangs under the keel by four supports and a centre post.
+        steps:
+          - given: the vault under the keel, at the legs stop and in any leg's close view
+          - when: a support is followed from the hull downward
+          - then: its upper end meets the underside of the hull
+          - and: its lower end stands on the ring round the vault's middle, with a foot on the ring
+          - but: no support passes into the brass sphere
+      a-support-that-cannot-reach-gets-a-lug:
+        description: What happens where the ring is not where a support comes down.
+        steps:
+          - given: a support that cannot reach the ring without crossing the sphere
+          - when: the vault is built
+          - then: the ring carries a lug that reaches out to the support's foot
+          - and: the lug is part of the vault, and the case is recorded in the piece's reply
+      the-trunk-meets-each-leg-at-a-collar:
+        description: The NATS trunk is a pipe along the keel between the legs' joints.
+        steps:
+          - given: an end of the trunk at a leg's joint
+          - when: the joint is looked at in that leg's close view
+          - then: a collar wider than the pipe sits against the joint's housing
+          - and: the pipe's end is inside the collar, with no gap between collar and housing
+          - but: the pipe does not come out of the far side of the housing
+      a-walking-leg-keeps-its-joint:
+        description: The legs walk, and the trunk does not move with them.
+        steps:
+          - given: the Rig walking at the ground
+          - when: a leg swings through its stride
+          - then: the collar stays against the housing through the whole stride
+          - and: where the housing turns under the collar, it turns inside it, as a bearing would
+  - rule: Nothing about the closed cabin floats
+    description: >-
+      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.4 m off its wall in the air and slides to the wall during the first step. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
+    scenarios:
+      the-plate-is-on-the-cabin-at-every-pose:
+        description: The definition plate does not move.
+        steps:
+          - given: the cabin at its closed pose or at any of its five steps
+          - when: the picture is drawn
+          - then: the plate is on the cabin's wall, where the accepted picture of the first step shows it
+          - and: the first step keeps its name and its caption, with no motion of the plate
+      an-unplugged-root-rests-in-a-cradle:
+        description: A root that is not yet in its socket is still held by the cabin.
+        steps:
+          - given: the cabin closed, or at its first step
+          - when: a Wyrwood root is looked at
+          - then: its plug rests in a cradle fixed to the cabin's wall, in line with its socket and drawn back from it by no more than the plug's own length
+          - and: its lead hangs down from the plug under its own weight
+          - but: no part of the plug or its lead is held level in the air
+      a-root-goes-in-once:
+        description: The second step is where a cabin is bound, and the roots show it.
+        steps:
+          - given: the cabin moving from its first step to its second
+          - when: the roots move
+          - then: each plug moves once, along its socket's line, from its cradle into its socket
+          - and: from the second step on each plug is in its socket, as the accepted pictures show
+      the-credentials-wire-ends-on-the-plug:
+        description: The cabin's fitting for the credentials wire is on the first root.
+        steps:
+          - given: the credentials wire traced to its fourth step, Wyrwood roots
+          - when: the cabin is at any pose
+          - then: the wire's end and its marker are on the root's plug, wherever the plug is
+      where-a-cradle-will-not-fit:
+        description: What happens where the wall has no room for a cradle.
+        steps:
+          - given: a cradle that would cover something the accepted pictures of the five steps show
+          - when: the cabin is built
+          - then: both plugs stay in their sockets at every pose and do not move
+          - and: the case is recorded, with a picture of the wall, for the design lead
+  - rule: The dish and the gear stand apart
+    description: >-
+      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. At the cabins stop the dish and the gear pass through each other. This rule guarantees a gap between them at every pose, and keeps the dish where the events wire needs it.
+    scenarios:
+      there-is-air-between-the-dish-and-the-gear:
+        steps:
+          - given: the cabin closed, or at any of its five steps
+          - when: the dish, its post and the gear are measured
+          - then: no part of the dish or its post is within 2 cm of the gear or of the cabin's wall
+          - and: the events wire's fitting on the cabin is still on the dish
+      the-smallest-move-that-clears:
+        description: What happens where clearing them changes an accepted picture.
+        steps:
+          - given: a move of the dish or the gear that shows in an accepted picture of the five steps
+          - when: the piece is handed over
+          - then: the move is the smallest that gives the gap
+          - and: the picture before and the picture after are put side by side for the design lead
+  - rule: The cabin's open wall reads as an opening
+    description: >-
+      The hanging cabin's end wall is open, and its machines are seen through it. The operator doubted that it helps, since the cabin is opened later anyway. The choice is the operator's. This document is written to the design lead's recommendation, which is to keep the wall open: it is the only thing at the cabins stop that says this cabin holds something and opens. THE OPERATOR'S CHOICE: waiting. Piece 05b does not start until the answer is recorded here.
+    scenarios:
+      an-open-wall-has-an-edge:
+        description: Kept open, the wall is a made opening and not a missing face.
+        steps:
+          - given: the closed cabin at the cabins stop, with its end wall open
+          - when: the opening is looked at
+          - then: the opening has a lip round it, so the shell's cut edge reads as a frame
+          - and: nothing inside the cabin passes through the plane of the opening
+      a-closed-wall-is-a-wall:
+        description: If the operator chooses to close it.
+        steps:
+          - given: the operator has chosen a closed end wall
+          - when: the closed cabin is drawn
+          - then: the end wall is whole, in the shell's paint, with the shell's seams
+          - and: each of the five opened steps is no worse than its accepted picture
+  - rule: The Toha template's lettering reads or is absent
+    description: >-
+      `DESIGN.md` says painted lettering is readable or absent. In the template's close view its lettering is soft.
+    scenarios:
+      the-templates-name-reads-in-its-own-view:
+        steps:
+          - given: the Toha template's close view, in either set
+          - when: the picture is looked at at its own size
+          - then: the template's lettering is sharp enough to read at a glance
+          - but: where it cannot be made sharp at that size, the lettering is left off and the callout names the part
