@@ -38,6 +38,8 @@ export type BuildContext = {
 };
 export type FittingRef = { at: string; fitting: string };
 export type Body = {
+  /** Body this one is fixed to in the scene. Overrides the parts list's `on` for support styling and shadows. */
+  fixedTo?: string;
   // A body-local point, or the origin of a joint registered during build.
   anchor: Vector3 | string;
   fittings: Record<string, Vector3 | string | FittingRef>;
