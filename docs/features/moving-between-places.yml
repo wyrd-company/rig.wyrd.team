@@ -122,7 +122,7 @@ rules:
           - then: each move takes the time it took before this document, so a new reading compares with those recorded
   - rule: On the desk a drag turns the view round its subject
     description: >-
-      The design is a guided one: every place has one authored view, which is also the phone's still and the address's picture. A turn lets a visitor look round what that view hides without giving that up. This rule guarantees that the subject stays the subject, that the turn has an end, and that one action brings the authored view back. THE OPERATOR'S CHOICE: the arc, waiting. The arc is one number, the most a view may be turned to either side of its authored line of sight. The design lead's recommendation is 40 degrees, and the operator may choose 25 or 60. The scenarios below say "the arc" and hold for whichever is chosen. Piece 09 does not start until the answer is recorded here.
+      The design is a guided one: every place has one authored view, which is also the phone's still and the address's picture. A turn lets a visitor look round what that view hides without giving that up. This rule guarantees that the subject stays the subject, that the turn has an end, and that one action brings the authored view back. The arc is one number, the most a view may be turned to either side of its authored line of sight. The operator chose 40 degrees each way on 2026-12-16, as the design lead recommended. The scenarios below say "the arc", so that a later change of the number changes nothing else.
     scenarios:
       a-drag-turns-the-camera-round-the-subject:
         steps:

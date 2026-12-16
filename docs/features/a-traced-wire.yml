@@ -55,6 +55,14 @@ rules:
           - when: the view is set
           - then: the camera is moved until the fitting is seen
           - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
+      the-events-wire-ends-inside-the-closed-cabin:
+        description: The cabin's end wall is closed, by the operator's choice, and the events wire's last two steps, the Trowel dish and Dagu, are behind it. No camera can show them while the cabin is closed.
+        steps:
+          - given: the events wire traced, with the cabin closed
+          - when: its fourth and fifth steps are looked at
+          - then: each marker stands at its fitting, with its numeral at full strength
+          - and: the length of cable inside the cabin is drawn as a hidden length, at a third of its strength
+          - and: the case is recorded in the wires piece's reply, with the wire's two pictures
   - rule: A route is spans between points that hold the cable
     description: >-
       These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.

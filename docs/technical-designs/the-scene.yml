@@ -425,9 +425,11 @@ proposed-design:
     | K4 | The pipe does not meet the leg's joint | Bears on, and Apart | Each of the five saddles' feet on the keel's hull; and the trunk against every part of each leg, with a gap of 0.2 m | Rest | The saddles are to be built. The gap as the check finds it. Through a stride, by eye at the ground | 05a |
     | C1 | The cabin's plate floats | Meets | The definition plate against the cabin's wall | All six | Waiting at the closed pose. Guards at the five steps | 05b |
     | C2 | Two plugs hang in the air | Bears on, or Meets | Each Wyrwood root's plug bearing on its cradle where it is drawn back, and meeting its socket where it is in | All six | The cradles are to be built, at the closed pose and the first step. Guards from the second step on. That each lead hangs, by eye at the cabins stop | 05b |
-    | C3 | The dish passes through the cabin's shell | Apart | The Trowel dish and its post against the cabin's shell | All six | Waiting at the closed pose: the dish's rim is in the shell. The five steps as the check finds them | 05b |
+    | C3 | The dish passes through the cabin's shell | Apart | The Trowel dish and its post against the cabin's shell, its end wall included | All six | Waiting at the closed pose: the dish's rim is in the shell. The five steps as the check finds them | 05b |
     | C4 | The dish and the gear | Apart | The Trowel dish and its post against the Dagu gear | All six | Guards: they stand 0.27 m apart at the closed pose | 05b |
-    | C5 | The cabin's open wall | none | As the operator chooses, in `docs/features/joints-and-fittings.yml` | Closed | By eye, at the cabins stop | 05b |
+    | C5 | The cabin's end wall is closed | Meets | The end wall against the base and against the roof, closing the end the cabins stop faces | Closed, and the first two steps | To be built: the wall is new | 05b |
+    | C6 | The end wall and what moves | Apart | The end wall against the dish, the gear and every machine in the cabin | All six | To be built | 05b |
+    | C7 | The end wall in the steps' pictures | none | The first two steps unchanged; the last three changed only under the roof's far end | The five steps | By eye, each step beside its accepted picture, in each set | 05b |
     | W1 | The Credentials wire's turn by the crane | none | As `docs/features/a-traced-wire.yml`, "The Credentials wire goes round the crane by the crane" | Rest | By eye, by the design lead, from the Credentials wire's desk view and its phone view | 06 |
     | W2 | The wires look like lines drawn over the picture | none | As the other rules of `docs/features/a-traced-wire.yml` | Rest | By eye, by the design lead, from each of the six wires' desk view and phone view | 06 |
 
