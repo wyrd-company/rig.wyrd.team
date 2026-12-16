@@ -162,7 +162,7 @@ motion:
     delay: 0ms
     timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
   flight:
-    duration: 1200ms
+    duration: 1350ms
     delay: 0ms
     timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
 components:
@@ -286,7 +286,7 @@ In the scene, depth is drawn five ways.
 
 - **Three flat tones.** A surface is lit, half-lit or shaded according to its angle to the sun, at 100%, 70% and 41% of its paint, with no gradient within a tone. The hemisphere light tints the shaded tone toward the sky's violet.
 - **Ink outline.** A line in ink is drawn wherever depth or surface direction changes sharply: silhouettes, creases and the joins between parts. Its weight is 1.5 CSS pixels at any distance and at every device pixel ratio, it is antialiased, and it fades out toward the horizon. The silhouette of a painted part against sky, ground or a line-drawn part always carries it. A crease inside a part carries it only where the crease is at least 12 CSS pixels long in the view, so detail that is small or far away does not clog into black. Lettering, windows and engraving are paint and carry no outline of their own. Cables, lights and the sky carry no outline.
-- **One cast shadow.** The low sun throws one long, flat shadow of the whole Rig across the plain. A shadow is as strong as what casts it: where a view puts part of the Rig out of focus, that part's shadow is drawn at a quarter of its strength, and the shadow of what carries the subject at a half, so no dark shape lies on the sand without a body to cast it.
+- **One cast shadow.** The low sun throws one long, flat shadow of the whole Rig across the plain. A shadow is as strong as what casts it: where a view puts part of the Rig out of focus, that part's shadow is drawn at a quarter of its strength, and the shadow of what carries the subject at a half, so no dark shape lies on the sand without a body to cast it. It is still one flat shadow: where shadows of different strengths fall on the same ground, the ground takes the strongest of them and never their sum, so no place is darker than the whole Rig's shadow was. When the focus changes, each body's shadow eases to its new strength with `focus-change`, as its paint does.
 - **Haze.** Distant ground, mesas and the horizon lights fade into the horizon colour.
 - **Light.** Windows, lanterns, Xolotl's eyes and mouth, Beholder's iris, Wyrwood's fruit and the wires are unlit pure colour with a soft halo. At night they are the picture.
 
@@ -310,7 +310,7 @@ A part is finished when, at the nearest view any part of the site gives of it:
 The Rig moves the way a machine and a camera move. The page furniture barely moves at all.
 
 - **The climb** has no duration of its own. The camera's place on its path is a function of the scroll position, eased toward it, so the page scrolls with the browser's own physics.
-- **Flights** between places the visitor chooses (a part, a wire, the manifest, a level picked on the altimeter) move on `flight`'s curve. A flight's time follows how far the picture travels, between a shortest and a longest time, and `flight`'s duration is that of a flight of middling length. A new choice made mid-flight redirects it from where the camera is, and nothing finishes a move in under 0.4 seconds. `docs/features/moving-between-places.yml` gives the measure, the two times and what happens when a move is interrupted.
+- **Flights** between places the visitor chooses (a part, a wire, the manifest, a level picked on the altimeter) move on `flight`'s curve. A flight's time follows how far the picture travels, between a shortest and a longest time, and `flight`'s duration is the time halfway between the two: 1350ms while they are 0.9 and 1.8 seconds. A new choice made mid-flight redirects it from where the camera is, and the camera never finishes a move in under 0.4 seconds. `docs/features/moving-between-places.yml` gives the measure, the two times and what happens when a move is interrupted.
 - **A turn.** On the desk a drag turns the live view round its subject, through a set arc each way and no further, and one action brings the authored view back. It is the only freedom the camera gives: there is no tilt, zoom or pan, and every place keeps its one authored view. The same feature document gives the arc.
 - **Focus changes** (paint to line drawing, dusk to blueprint) cross-fade with `focus-change`.
 - **The walk** is a five-legged gait with planted feet: a foot on the ground does not slide. Arriving, the Rig takes its last steps and each foot settles in turn. Left alone at the ground it walks on into the night with no caption, and a visible control stands it still.

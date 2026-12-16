@@ -87,12 +87,22 @@ rules:
           - then: the rack stands where it is clear, facing the camera as nearly as it can
           - and: it is named in the piece's reply, with the line that would have to move
       if-the-operator-keeps-the-racks-as-they-face:
-        description: What this rule becomes on the other answer.
+        description: What this rule becomes on the other answer. It replaces the first scenario of this rule and nothing else. The bench piece's own line, that every rack shows its front at the stop, is then read as this scenario.
         steps:
           - given: the operator has chosen to leave the racks facing as they do
-          - when: the deck is built
-          - then: only the workspace-commands rack moves, to stand clear of the trunk by 0.3 m
-          - and: the first scenario of this rule does not apply
+          - when: the bench stop is drawn, in either set
+          - then: the two racks that face the stop's camera, plan-build-release and workspace-commands, show their fronts, with their tools and name plates toward the camera
+          - and: the other three, agents-search-comms, evidence-publishing and shell-data-infra, show their backs, and that is accepted by the operator's choice
+          - and: only the workspace-commands rack moves, and it still faces the camera where it stands
+      what-still-holds-on-that-answer:
+        description: The clearances and the close views are held either way.
+        steps:
+          - given: the operator has chosen to leave the racks facing as they do
+          - when: the deck is built and its views are set
+          - then: no rack is within 0.3 m of the trunk or of the mast
+          - and: each of the five racks' own close views shows that rack's front, with every tool and name plate toward its camera
+          - and: the desk's camera still looks down by no more than 25 degrees, with the farthest rack at least half as wide as the nearest
+          - and: the nearest rack to the camera is one of the two that face it, so its tools are seen from the front
   - rule: Beholder stands on a platform of its own
     description: >-
       Beholder's stalk rises from the deck's corner and its base passes through the handrail: "it looks slapped together". The ring on the front of its eye is a flat disc. The operator's reference is a light on a real rig, mounted on its own small platform outside the walkway's rail. This rule guarantees that Beholder reads as a fitting someone mounted.

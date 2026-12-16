@@ -55,46 +55,73 @@ rules:
           - when: the view is set
           - then: the camera is moved until the fitting is seen
           - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
+  - rule: A route is spans between points that hold the cable
+    description: >-
+      These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.
+    scenarios:
+      a-span-is-one-of-four-kinds:
+        description: Each span is drawn in exactly one way, taken in this order.
+        steps:
+          - given: a span of a traced cable
+          - when: the way it is drawn is chosen
+          - then: a span that runs along a leg, a stay, a rail or a deck's edge lies on that structure for its whole length
+          - and: any other span that climbs more steeply than 60 degrees from level runs straight
+          - and: any other span longer than 2 m, with open air beneath it, hangs
+          - and: every span left runs straight
   - rule: A cable in open air hangs
     description: >-
       A cable pulled dead straight between two points in the air is a drawn line. This rule guarantees that a span with nothing under it sags, and that a sag never puts the cable through a part.
     scenarios:
-      an-open-span-sags:
+      a-hanging-span-sags:
         steps:
-          - given: a span between two fittings, longer than 2 m, with open air beneath it
+          - given: a span that hangs, by the order above
           - when: the cable is drawn
           - then: it hangs in one smooth curve, lowest near its middle, below the straight line between its ends by 4% of the span's length
-      a-steep-span-hangs-straight:
+      a-hanging-span-still-enters-its-fitting-square:
         steps:
-          - given: a span that climbs more steeply than 60 degrees from level
+          - given: a hanging span one of whose ends is a fitting at a step
           - when: the cable is drawn
-          - then: it runs straight, as a cable under its own weight would
-      a-span-on-structure-follows-it:
-        steps:
-          - given: a span that runs along a leg, a stay, a rail or a deck's edge
-          - when: the cable is drawn
-          - then: it lies on that structure for the span's whole length, with no sag
+          - then: the cable's last 0.3 m at that end runs straight along the fitting's own line
+          - and: the hanging curve joins that straight length smoothly, with no kink where they meet
       a-sag-gives-way-to-a-part:
-        description: What happens where the curve would touch something.
+        description: What happens where the curve would touch something. The order is fixed, and it ends in a failure that is seen and never in a cable drawn through a part.
         steps:
-          - given: an open span whose 4% sag would come within the clearance margin of a part
-          - when: the cable is drawn
-          - then: the sag is reduced until the span clears by the margin
-          - but: where no sag clears, the span runs straight and is named in the piece's reply
+          - given: a hanging span whose 4% sag would not clear a part
+          - when: the cable is routed
+          - then: the sag is reduced until the span clears
+          - and: where no sag clears and the straight line does, the span runs straight
+          - and: where the straight line does not clear either, the route gains one fairlead on structure that takes the span round the part, within the limit on bends
+          - but: where no such route clears, the span fails the cable check, and is listed by wire and span for the design lead
+  - rule: A cable keeps clear of every part by its own thickness
+    description: >-
+      The first epic's check tests a cable along its centreline, with a margin of 2 cm, as if the cable had no thickness. A cable 0.12 m thick whose centreline clears a part by 2 cm has 4 cm of itself inside that part. This rule guarantees that the cable's surface, and not its centreline, keeps the margin.
+    scenarios:
+      the-margin-is-outside-the-cables-surface:
+        steps:
+          - given: a traced cable and a part that is not one of its own fittings
+          - when: the cable check runs
+          - then: the cable's centreline is at least 0.08 m from the part, which is the cable's 0.06 m radius and the 2 cm margin
+          - but: within 0.3 m of a fitting the cable may touch that fitting, since it enters it
+      the-drawn-width-does-not-change-the-clearance:
+        description: On a far span the cable is drawn 2 pixels wide, which is wider than 0.12 m would be there.
+        steps:
+          - given: a span drawn at the 2 pixel floor or the 10 pixel ceiling
+          - when: the cable check runs
+          - then: it tests the cable as 0.12 m thick, whatever width it is drawn at
   - rule: A cable turns only where something holds it
     description: >-
-      A bend in mid-air has no cause. The first epic allowed up to four bends between fittings and held each turn to an opening of at least 30 degrees. Those limits stand. This rule adds that a bend is at something.
+      A bend in mid-air has no cause. This rule adds to the first epic's limits that a bend is at something.
     scenarios:
       every-bend-is-at-a-fitting-or-a-fairlead:
         steps:
-          - given: a place where a traced cable changes direction
+          - given: a bend in a traced cable's route
           - when: that place is looked at
           - then: the cable is held there by a fitting on a part, or by a fairlead or a clamp on structure
           - and: the fairlead or clamp is drawn, and belongs to the part it is on
-          - but: no cable changes direction in open air
+          - but: no routing point stands in open air, held by nothing
       a-cable-enters-its-fitting-square:
         steps:
-          - given: a cable's end at a step
+          - given: a cable's end at a step, on a span of any kind
           - when: the fitting is looked at in the wire's view
           - then: the cable's last 0.3 m runs straight into the fitting's mouth
           - and: the fitting is a socket, a clamp or an insulator that is seen on the part

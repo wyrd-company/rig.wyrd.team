@@ -59,11 +59,11 @@ rules:
           - and: the ladder passes the floor through an opening cut for it, or beside the floor's inner edge, with a hand's breadth between ladder and floor
           - and: a tread stands level with the floor where a person steps off
       there-is-a-way-on-from-below-and-a-way-off-upward:
-        description: The operator's "both ladders" are the ladder coming up and the ladder going on.
+        description: The operator's "both ladders" are the ladder coming up and the ladder going on. The way on runs from the ladder's last tread at or below the floor to where the figure stands, and the way off from where the figure stands to the next tread up.
         steps:
           - given: any of the five landings
           - when: a person's way is followed from the ladder below onto the floor, and from the floor onto the ladder above
-          - then: each way is clear, 0.6 m wide and as tall as the figure
+          - then: each way is clear, 0.6 m wide and 1.9 m high, in a straight line between the tread and where the figure stands
           - and: no table, board, post or rail stands in either way
           - but: Merge, at the masthead, has only the way on from below
       the-rail-follows-the-edge:
@@ -71,7 +71,7 @@ rules:
           - given: any of the five landings
           - when: its rail is looked at from above
           - then: the rail runs round the outer edge of the floor
-          - and: each post stands wholly on the floor, at its edge, with its foot on the floor's top face
+          - and: each post bears on the floor, with its whole foot on the floor's top face at the edge, and no part of the foot hanging over the side
           - and: each post is turned to face the edge it stands on, so the posts follow the rail round
           - but: no post passes through the floor's edge or hangs below it
       the-rail-opens-only-at-the-ladder:
@@ -237,13 +237,21 @@ rules:
           - then: no tag covers the part it names
           - and: each tag stands beside its part and is joined to it
           - but: a tag may stand over the stays or the unfocused Rig where the frame has no open ground, as two do at the mast stop
-      a-tag-with-no-room-stays-and-is-reported:
-        description: What happens where a frame cannot hold a tag beside its part.
+      a-tag-with-no-place-beside-its-part-is-listed:
+        description: What happens where a frame cannot hold a tag beside its part. A tag is never left on the part it names.
         steps:
-          - given: a tag that has no place beside its part in a stop's frame
+          - given: a tag that has no place beside its part in a stop's frame, at the width the page is shown at
           - when: the tags are laid out
-          - then: the tag is left where it is, and no search is made for a place
-          - and: the stop is named in the piece's reply, with what its camera would need
+          - then: that callout is not shown as a tag, and is listed with the others behind the control that says how many more parts the view holds
+          - and: its part is still seen in the picture, with nothing of the page over it
+          - and: no search is made for a place beyond the layout's own fixed ones
+      a-stop-whose-tags-are-mostly-listed-is-reported:
+        description: A camera is the landings' piece's to set, and not the tags' piece's.
+        steps:
+          - given: a stop at which this rule lists a callout that the stop declares as a tag, at the phone's own width of 390 pixels
+          - when: the tags' piece is handed over
+          - then: the stop and the callout are named in its reply, with what the stop's camera would need to give the tag a place
+          - but: no camera is changed to make room once the landings' piece has merged
   - rule: The mast stop shows the whole climb
     description: >-
       The mast stop is the fifth of the ten, before the five landings. The operator found that going up the rigging the camera "ends a bit too close". The stop is the level's view of the Rigging, and it is where a visitor sees all five landings at once before visiting each.

@@ -12,11 +12,11 @@ background:
   steps:
     - given: the scene is assembled from the parts list
     - and: the cabin has a closed pose and five opening steps
-    - and: no part is added, so a foot, a collar, a lug or a cradle belongs to the part it is on
+    - and: no part is added, so a foot, a saddle, a lug or a cradle belongs to the part it is on
 rules:
   - rule: What holds a thing reaches it
     description: >-
-      A support that ends in the air reads as a mistake, and a visitor stops believing the machine. Today the vault's four supports start 0.7 m outside the brass sphere and 1.5 m above the ring round its middle, touching neither. The NATS trunk reaches each leg's joint and stops at a small bracket. This rule guarantees that every support and pipe named here ends on the thing it holds or is held by.
+      A support that ends in the air reads as a mistake, and a visitor stops believing the machine. Today the vault's four supports start 0.7 m outside the brass sphere and 1.5 m above the ring round its middle, touching neither. The NATS trunk is one closed loop of pipe round the keel, with collars along it and no ends. Where it passes a leg it runs up against the leg's joint with nothing between them, so it reads as a pipe that stops at a joint: "mechanically this doesn't look viable". This rule guarantees that every support named here stands on what it holds, and that the trunk is carried by the hull and stands clear of the legs.
     scenarios:
       the-vaults-supports-stand-on-its-ring:
         description: The OpenBao vault hangs under the keel by four supports and a centre post.
@@ -33,21 +33,28 @@ rules:
           - when: the vault is built
           - then: the ring carries a lug that reaches out to the support's foot
           - and: the lug is part of the vault, and the case is recorded in the piece's reply
-      the-trunk-meets-each-leg-at-a-collar:
-        description: The NATS trunk is a pipe along the keel between the legs' joints.
+      the-trunk-stays-one-loop-and-is-carried-by-the-hull:
+        description: The trunk is a ring main. It is not cut, and no branch is added to a leg.
         steps:
-          - given: an end of the trunk at a leg's joint
-          - when: the joint is looked at in that leg's close view
-          - then: a collar wider than the pipe sits against the joint's housing
-          - and: the pipe's end is inside the collar, with no gap between collar and housing
-          - but: the pipe does not come out of the far side of the housing
-      a-walking-leg-keeps-its-joint:
+          - given: the NATS trunk round the keel
+          - when: it is followed all the way round
+          - then: it is one closed loop, as it is today
+          - and: beside each of the five legs a saddle carries it, a bracket that wraps the pipe and stands on the keel's hull
+          - and: each saddle's foot bears wholly on the hull, on a face that does not move when the leg walks
+      the-trunk-stands-clear-of-every-leg:
         description: The legs walk, and the trunk does not move with them.
         steps:
-          - given: the Rig walking at the ground
-          - when: a leg swings through its stride
-          - then: the collar stays against the housing through the whole stride
-          - and: where the housing turns under the collar, it turns inside it, as a bearing would
+          - given: the Rig at rest
+          - when: the trunk is measured against each leg and its joint
+          - then: no part of the trunk or of a saddle is within 0.2 m of any part of a leg
+          - and: through a whole stride, seen at the ground, no part of a leg comes to touch the trunk or a saddle
+      where-the-loop-cannot-clear-a-joint:
+        description: What happens where the keel's line runs through a leg's joint.
+        steps:
+          - given: a leg whose joint the loop cannot clear by 0.2 m on its present line
+          - when: the trunk is built
+          - then: the loop bends round that joint, with a saddle on each side of the bend
+          - and: the events and credentials wires' fittings on the trunk stay on the trunk
   - rule: Nothing about the closed cabin floats
     description: >-
       The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.4 m off its wall in the air and slides to the wall during the first step. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
@@ -87,22 +94,34 @@ rules:
           - when: the cabin is built
           - then: both plugs stay in their sockets at every pose and do not move
           - and: the case is recorded, with a picture of the wall, for the design lead
-  - rule: The dish and the gear stand apart
+  - rule: The dish stands clear of the shell and of the gear
     description: >-
-      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. At the cabins stop the dish and the gear pass through each other. This rule guarantees a gap between them at every pose, and keeps the dish where the events wire needs it.
+      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. This rule guarantees both at every pose, and keeps the dish where the events wire needs it.
     scenarios:
-      there-is-air-between-the-dish-and-the-gear:
+      the-dish-is-clear-of-the-shell:
+        steps:
+          - given: the cabin closed, or at any of its five steps
+          - when: the dish and its post are measured against the cabin's shell
+          - then: no part of the dish or its post is within 2 cm of the shell
+      the-dish-stays-clear-of-the-gear:
+        description: A guard, since the two are apart today.
         steps:
           - given: the cabin closed, or at any of its five steps
           - when: the dish, its post and the gear are measured
-          - then: no part of the dish or its post is within 2 cm of the gear or of the cabin's wall
+          - then: no part of the dish or its post is within 2 cm of the gear
           - and: the events wire's fitting on the cabin is still on the dish
+      the-dish-and-the-gear-read-as-two-things:
+        description: Judged by eye, since two things that are apart can still read as one.
+        steps:
+          - given: the closed cabin at the cabins stop, in either set
+          - when: the picture is looked at
+          - then: the dish reads as standing on the roof, in front of or beside the gear, and not as passing through it
       the-smallest-move-that-clears:
         description: What happens where clearing them changes an accepted picture.
         steps:
-          - given: a move of the dish or the gear that shows in an accepted picture of the five steps
+          - given: a move of the dish that shows in an accepted picture of the five steps
           - when: the piece is handed over
-          - then: the move is the smallest that gives the gap
+          - then: the move is the smallest that clears the shell
           - and: the picture before and the picture after are put side by side for the design lead
   - rule: The cabin's open wall reads as an opening
     description: >-
@@ -115,13 +134,20 @@ rules:
           - when: the opening is looked at
           - then: the opening has a lip round it, so the shell's cut edge reads as a frame
           - and: nothing inside the cabin passes through the plane of the opening
-      a-closed-wall-is-a-wall:
-        description: If the operator chooses to close it.
+      a-closed-wall-is-part-of-the-shell:
+        description: If the operator chooses to close it. The end wall is then one piece with the shell and has no movement of its own.
         steps:
           - given: the operator has chosen a closed end wall
-          - when: the closed cabin is drawn
-          - then: the end wall is whole, in the shell's paint, with the shell's seams
-          - and: each of the five opened steps is no worse than its accepted picture
+          - when: the cabin is drawn closed and at each of its five steps
+          - then: at the closed pose the end wall is whole, in the shell's paint, with the shell's seams
+          - and: at every step the end wall is where the shell is, and it clears the cabin's end only as the shell lifts clear of it
+          - but: it does not slide, swing or lift at a step of its own
+      a-closed-wall-leaves-the-accepted-steps-alone:
+        steps:
+          - given: the operator has chosen a closed end wall
+          - when: each of the five steps is set beside its accepted picture, in each set
+          - then: the step is no worse than accepted
+          - and: where the end wall shows in a step's picture and did not before, that picture goes to the design lead beside the accepted one
   - rule: The Toha template's lettering reads or is absent
     description: >-
       `DESIGN.md` says painted lettering is readable or absent. In the template's close view its lettering is soft.
