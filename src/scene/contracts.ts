@@ -109,7 +109,8 @@ export interface SceneStage {
   readonly kind: "live";
   readonly focal: [number, number] | undefined;
   readonly gpu: string;
-  drawPose(pose: Pose): FrameStats;
+  /** Pass seconds since the focus changed to sample the shadow transition at a specific time. */
+  drawPose(pose: Pose, elapsedSeconds?: number): FrameStats;
   where(partOrStep: string): Fix | null;
   fixAll(): Record<string, Fix>;
   partAt(x: number, y: number): string | null;

@@ -6,6 +6,8 @@ The drawing buffer checks measure the three contour widths and strengths, a sing
 
 Three squares cast overlapping shadows on sand. Only the second copy of the subject is in view. At 0, 300 and 600 ms the check reads the shadow of each square and both overlaps against bare sand and full shade. The strongest caster wins. To sample the transition directly, pass seconds since the focus changed as the optional second argument to `stage.drawPose(pose, elapsedSeconds)`. Without it, live flights from an orbit use elapsed time and named views settle immediately.
 
+To check both TypeScript call forms on the stage returned by `createScene`, run `pnpm --package=typescript@5.9.3 dlx tsc --noEmit --allowJs --strict --skipLibCheck --target es2022 --module preserve --allowImportingTsExtensions tests/scene/hairlines.types.ts`.
+
 ## Cable and span clearance
 
 Run `node --test tests/scene/clearance.test.mjs` or `pnpm test:scene`. The diagnostic lists registered levels, parts, drawable wires, fitted spans and omissions. When every listed part is registered, an omitted written route, an unresolved span or a missing entry from the independent acceptance inventory in `span-inventory.js` fails. The inventory names the four crane slings, eight crate ties, two registry spans and 27 lantern spans. New declarations also participate automatically. Set `SCENE_CLEARANCE_STRICT=1` to require complete coverage in any checkout.
