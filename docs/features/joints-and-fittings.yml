@@ -57,15 +57,24 @@ rules:
           - and: the events and credentials wires' fittings on the trunk stay on the trunk
   - rule: Nothing about the closed cabin floats
     description: >-
-      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.4 m off its wall in the air and slides to the wall during the first step. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
+      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.54 m off its front wall in the air. During the first step it slides toward the wall and stops 0.13 m short of it, where it hangs in the air through all five steps, with nothing between it and the wall. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
     scenarios:
       the-plate-is-on-the-cabin-at-every-pose:
-        description: The definition plate does not move.
+        description: The definition plate does not move, and it is held. In the accepted pictures it looks as if it is on the wall, and it is 0.13 m off it.
         steps:
           - given: the cabin at its closed pose or at any of its five steps
           - when: the picture is drawn
-          - then: the plate is on the cabin's wall, where the accepted picture of the first step shows it
+          - then: the plate stands where the accepted picture of the first step shows it
+          - and: a seat of its own holds it to the cabin's front wall, so that plate, seat and wall meet with no gap between them
+          - and: the seat is part of the plate, and no new part is on the list
           - and: the first step keeps its name and its caption, with no motion of the plate
+      the-plates-seat-leaves-the-accepted-steps-alone:
+        description: What happens where a seat shows in a step's picture.
+        steps:
+          - given: each of the five steps set beside its accepted picture, in each set
+          - when: the two are compared
+          - then: the plate is where it was, and the seat is behind it or at its edge
+          - but: where no seat can hold the plate there without showing as more than its edge, the plate moves the 0.13 m to the wall, and the picture before and the picture after go to the design lead
       an-unplugged-root-rests-in-a-cradle:
         description: A root that is not yet in its socket is still held by the cabin.
         steps:
