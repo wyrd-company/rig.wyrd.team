@@ -105,6 +105,9 @@ test("a recessed outlet's connected departure stays within its own limit", () =>
   }
   assert.equal(departure(0.64, false), 1);
   assert.equal(departure(0.64, true), 0);
+  // The pin is centred, so the first full gap is half the width plus 8 cm.
+  assert.equal(departure(0.69, true), 0); // 0.425 m
+  assert.equal(departure(0.71, true), 1); // 0.435 m
   assert.equal(departure(0.72, true), 1);
 
   // Both contacts end before 43 cm, but the second follows open air.
