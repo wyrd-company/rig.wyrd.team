@@ -16,7 +16,7 @@ background:
     The last five of the climb's ten stops are the five landings on the mast, in order from its foot to the masthead: Frame, Own, Prove, Review and Merge. `docs/concepts/rigging.yml` says what each landing is. This document says what a visitor has to be able to see at each stop, on the desk and on a phone, so that a camera can be set for it and judged. A landing's subject is four things together: the landing with its rail, the figure who acts there, what that figure leaves behind, and the lanterns of the skills behind it. The numbers here are floors to judge a picture against, and a camera that cannot meet one says so and why.
   steps:
     - given: the scene is assembled from the parts list and the climb has ten stops
-    - and: a landing stop focuses its landing and what stands on it
+    - and: a landing stop focuses its landing and what stands on it, and at Prove the lifeboats below it as well
     - and: each stop is drawn for the desk frame set and for the phone frame set
 rules:
   - rule: The landing is the subject, and it is large enough to read
@@ -157,12 +157,15 @@ rules:
           - then: the board is seen on the landing, facing the camera, with an agent, visored, at it
           - and: the four lanterns behind it are lit, for task authoring, task ownership, epic planning and epic orchestration
       prove-looks-down-on-the-lifeboats:
-        description: Prove, at 47 m, where the result is exercised.
+        description: Prove, at 47 m, where the result is exercised. The lifeboats are how Prove is told from the other four landings, so being in the frame is not enough. Left unfocused they are lost among the lines of the bench, and at the first build of the landings none could be picked out below the landing on the desk or on a phone. They are painted with the landing, as the lanterns behind it are. Prove's camera is settled together with them, once the bench stop has put the lifeboats on their davits at the deck's side, as `docs/features/the-bench-stop.yml` says.
         steps:
-          - given: the Prove stop
-          - when: the picture is drawn
+          - given: the Prove stop, with Boat's lifeboats on their davits at the bench deck's side
+          - when: the picture is drawn, for the desk set and for the phone set
           - then: an agent stands at the rail
-          - and: Boat's lifeboats on their davits are seen below the landing, at the bench deck's side
+          - and: Boat's lifeboats on their davits are painted with the landing, and the rest of the bench stays unfocused
+          - and: they are in the frame below the landing and are not behind the landing, the mast or the ladder, so they are told as lifeboats without their name
+          - and: Prove's camera is placed for that, and still keeps what every landing stop keeps, which is the landing's size and place in the frame and its turn of the climb
+          - but: where no camera that keeps those shows the lifeboats, the nearest one is recorded with its picture, and the design lead decides between them
           - and: the four lanterns behind it are lit, for executing, boat, public assets and reporting
       review-is-the-crows-nest-with-the-plumb-line:
         description: Review, at 53 m, where an independent reviewer checks the change.
@@ -218,7 +221,7 @@ rules:
           - given: the Prove stop
           - when: its callouts are laid out
           - then: they name the figure and the executing, boat, public assets and reporting lanterns
-          - but: Boat's lifeboats are seen and not called out here, since they are called out at the bench
+          - but: Boat's lifeboats are painted and not called out here, since they are called out at the bench
       review-names-four:
         steps:
           - given: the Review stop
