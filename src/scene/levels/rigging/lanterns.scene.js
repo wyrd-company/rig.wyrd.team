@@ -12,8 +12,8 @@ const bays = [
   // Roof, outboard side, yard lane and (where floors stack) a separate
   // descent lane. A lower fall passes beside the upper roof's approach.
   ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.85, -3.1],
-  ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, -4.4], ["roof-6", 1, 5.2],
-  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 0],
+  ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, 0, -4.4], ["roof-6", 1, 5.2],
+  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 1, 0],
   ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
   ["roof-13", -1, 6],
 ];
@@ -99,7 +99,7 @@ function rings(y) {
 // between steps. A new skill gets an unassigned spot between the landings.
 const stations = {
   designing: [0, 37.7],
-  "task-authoring": [3, 42.4], "task-ownership": [4, 42.8],
+  "task-authoring": [3, 42.4], "task-ownership": [4, 43.7],
   "epic-planning": [5, 42.6], "epic-orchestration": [6, 42.5],
   executing: [0, 49], boat: [2, 48.7], "public-assets": [7, 45.95], reporting: [8, 47.5],
   review: [9, 53.4], standards: [12, 53.1],

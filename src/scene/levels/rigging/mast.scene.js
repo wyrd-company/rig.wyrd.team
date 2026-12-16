@@ -15,8 +15,11 @@ const rise = 0.25;
 const outer = 2.1;
 const radius = 1.75;
 const reach = outer + 0.15 + radius;
-// Ease the turn above Review so the last flight clears the upper yard.
-const angle = y => 0.5 + (y - heights[0]) * 0.51 - Math.max(0, y - elevations.get("landing-review")) * 0.14;
+// Delay the turn midway between Frame and Own to leave the bench tools
+// in sight. Ease the last flight past the upper yard.
+const angle = y => 0.5 + (y - heights[0]) * 0.51
+  - Math.max(0, 2.5 - Math.abs(y - 39.5)) * 0.1
+  - Math.max(0, y - elevations.get("landing-review")) * 0.14;
 function spiral(y, r) {
   return V(r * Math.cos(angle(y)), y - deck, r * Math.sin(angle(y)));
 }
