@@ -160,3 +160,65 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
   assert.deepEqual(samples, Array(mode === "1" ? 1 : 5).fill([0.15625, 0.5, 0.84375]).flat());
   assert.equal(root.dataset.benchmark, "complete");
 });
+
+// Drive the inspection page's own handlers and clock. Observe the camera
+// passed to the renderer, including its progress between named views.
+async function inspectionClock(t) {
+  let now = 0, frame, camera;
+  t.mock.method(performance, "now", () => now);
+  const globals = {
+    document: { fonts: { load() {} } },
+    window: { addEventListener() {} },
+    location: { search: "?pace=0.8,0.8,linear" },
+    requestAnimationFrame: callback => { frame = callback; },
+    matchMedia: () => ({ matches: false }),
+    Option: class {},
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
+  const view = Object.assign(new EventTarget(), { replaceChildren() {} });
+  const elements = {
+    canvas: Object.assign(new EventTarget(), { clientWidth: 960, clientHeight: 600 }),
+    "[data-view]": view, "[name=curve]": { add() {} },
+    "[name=shortest]": {}, "[name=longest]": {}, "[data-line]": {},
+    "[data-next]": {}, "[data-prev]": {},
+  };
+  const root = { querySelector: selector => elements[selector], dataset: {} };
+  const stage = { resize() {}, drawPose(pose) { camera = pose.camera; } };
+  await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
+  return {
+    choose(key) {
+      view.value = key;
+      view.dispatchEvent(new Event("change"));
+    },
+    change(name, value) {
+      const input = elements[`[name=${name}]`];
+      input.value = value;
+      input.onchange();
+    },
+    tick(ms) {
+      const draw = frame;
+      frame = null;
+      draw(now += ms);
+      return camera;
+    },
+  };
+}
+
+test("changing the controls mid-flight applies the new duration and curve only to the next flight", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  assert.equal(clock.tick(100).t, 0.125);
+  clock.change("shortest", "0.50");
+  clock.change("longest", "0.50");
+  clock.change("curve", "plate-enter");
+  for (let i = 2; i <= 7; i++) assert.ok(Math.abs(clock.tick(100).t - i / 8) < 1e-6);
+  assert.ok(clock.tick(99).t < 1);
+  assert.equal(clock.tick(2), "legs");
+  clock.choose("cabins");
+  // At 20% of its duration plate-enter has covered half the path.
+  assert.ok(Math.abs(clock.tick(100).t - 0.5) < 1e-6);
+  for (let i = 0; i < 3; i++) clock.tick(100);
+  assert.ok(clock.tick(99).t < 1);
+  assert.equal(clock.tick(2), "cabins");
+});
