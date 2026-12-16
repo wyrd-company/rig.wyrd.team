@@ -6,7 +6,7 @@
 | Complexity | normal |
 | Risk | normal |
 | Depends on | 01, 02 |
-| May write | `src/scene/levels/legs-and-keel/**`; in `src/scene/views/cameras.scene.js`, the entry for the legs stop only |
+| May write | `src/scene/levels/legs-and-keel/**`; in `src/scene/views/cameras.scene.js`, the entry for the legs stop only; in `tests/scene/solid-inventory.js`, the row for C11, as Coordination says |
 
 ## Goal
 
@@ -15,7 +15,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Leg
 ## Definition of Done
 
 - The keel meets every scenario of `docs/features/joints-and-fittings.yml` that is about the legs and keel, as piece 01 leaves it.
-- The check from piece 02 passes with no case of this level waiting, and the inventory unchanged: the four supports meet the ring round the sphere, and the pipe meets the leg's joint.
+- The check from piece 02 passes with no case of this level waiting, and the inventory unchanged apart from the row for C11 if this piece declares it: the four supports meet the ring round the sphere, and the pipe meets the leg's joint.
 - At the legs stop the Rig fills more of the frame than it does on the base, in each set, with every callout still seen.
 - Xolotl is no worse than accepted. Shown by a side-by-side of Xolotl's view, now and as in `design/proof/accepted/`, for each frame set.
 - The strict build passes: every destination resolves in each set, and every callout of the legs stop is seen in its shot.

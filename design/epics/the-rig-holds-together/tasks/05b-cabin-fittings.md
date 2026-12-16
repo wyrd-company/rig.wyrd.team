@@ -6,7 +6,7 @@
 | Complexity | normal |
 | Risk | high |
 | Depends on | 01, 02 |
-| May write | `src/scene/levels/cabins/**`; in `src/scene/views/cameras.scene.js`, the entry for the cabins stop only |
+| May write | `src/scene/levels/cabins/**`; in `src/scene/views/cameras.scene.js`, the entry for the cabins stop only; in `tests/scene/solid-inventory.js`, the rows for the crane's cases C6 to C10, and C11 as Coordination says |
 
 ## Goal
 
@@ -15,7 +15,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Cab
 ## Definition of Done
 
 - The cabin meets every scenario of `docs/features/joints-and-fittings.yml` that is about the cabin, as piece 01 leaves it: where the plate is before the cabin opens, where the plugs are and what holds them, and how the dish and the gear stand apart.
-- The check from piece 02 passes with no case of this level waiting, and the inventory unchanged: the dish and the side wall's gear do not touch at the closed pose or at any of the cabin's five steps.
+- The check from piece 02 passes with no case of this level waiting, and the inventory unchanged apart from the crane's rows this piece adds: the dish and the side wall's gear do not touch at the closed pose or at any of the cabin's five steps.
 - The cabin's five steps still open in start order, each piece moving once along one axis, and the cabin's six wire fittings are where `cabinPorts` in `src/scene/routes.js` names them at every step.
 - The cabin's open wall is as the operator chose.
 - The Toha template's lettering reads in the template's close view, or is absent.
