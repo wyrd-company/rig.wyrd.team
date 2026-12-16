@@ -3,7 +3,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-test("the jacket scales with depth and shows through a body once at one third strength", async t => {
+test("stills and live jackets use their own pixel limits and blend once with or without stencil", async t => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -25,34 +25,51 @@ test("the jacket scales with depth and shows through a body once at one third st
   const samples = await page.evaluate(async () => {
     const T = await import("three");
     const { makeTrace } = await import("/src/scene/wires/trace.js");
-    const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(90, 2, 0.1, 100);
-    const renderer = new T.WebGLRenderer({ stencil: true });
-    renderer.setSize(1024, 512);
-    const gl = renderer.getContext();
-    const wall = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0 }));
-    wall.position.set(-0.5, 0, -0.5);
-    scene.add(wall);
-    const draw = makeTrace(scene, new T.Color(0xffffff), { cables: [[{}, {}]] });
-    // At four samples per CSS pixel the unclamped diameter is 7.68 / depth.
-    return [8, 2, 1, 0.6].map(depth => {
-      const points = [-1.8, -0.5, 1.8].map(x => new T.Vector3(x * depth, 0, -depth));
-      draw(true, [{ points, pins: [0, 2], waypoints: [{}, {}] }], null, 128);
-      renderer.render(scene, camera);
-      function column(x) {
-        const pixels = new Uint8Array(64 * 4);
-        gl.readPixels(x, 224, 1, 64, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-        return pixels.filter((_, i) => i % 4 === 0);
+    const samples = [];
+    for (const stencil of [true, false]) {
+      const renderer = new T.WebGLRenderer({ stencil });
+      const gl = renderer.getContext();
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(90, 2, 0.1, 100);
+      const wall = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x303030 }));
+      wall.position.set(-0.5, 0, -0.5);
+      scene.add(wall);
+      const draw = makeTrace(scene, new T.Color(0xffffff), { cables: [[{}, {}]] });
+      for (const dpr of [1, 2, 4]) {
+        renderer.setDrawingBufferSize(256, 128, dpr);
+        function column(x) {
+          const pixels = new Uint8Array(64 * 4);
+          gl.readPixels(x * dpr, 64 * dpr - 32, 1, 64, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+          return pixels.filter((_, i) => i % 4 === 0);
+        }
+        for (const still of [false, true]) for (const depth of [8, 2, 1, 0.6]) {
+          // Average four subpixel positions so the odd five-pixel floor
+          // can be measured even on a single-sample drawing buffer.
+          let width = 0;
+          for (const offset of [-0.375, -0.125, 0.125, 0.375]) {
+            const y = offset * depth / (64 * dpr);
+            const points = [-1.8, -0.5, 1.8].map(x => new T.Vector3(x * depth, y, -depth));
+            draw(true, [{ points, pins: [0, 2], waypoints: [{}, {}] }], null, 128, still || undefined);
+            renderer.render(scene, camera);
+            width += column(160).filter(Boolean).length / 4;
+          }
+          const full = column(160)[32], behind = column(80)[32], overlap = column(96)[32];
+          samples.push({ stencil: gl.getContextAttributes().stencil, dpr, still, depth, width, full, behind, overlap });
+        }
       }
-      const visible = column(640), hidden = column(320), joint = column(384);
-      return { depth, width: visible.filter(Boolean).length / 4, full: visible[32], behind: hidden[32], overlap: joint[32] };
-    });
+      renderer.dispose();
+    }
+    return samples;
   });
-  for (const { depth, width, full, behind, overlap } of samples) {
-    const expected = Math.min(10, Math.max(2, 7.68 / depth));
-    assert.ok(Math.abs(width - expected) <= 0.3, JSON.stringify({ depth, width, expected }));
-    // The curved cap at the joint has different lighting from the shaft.
-    assert.ok(Math.abs(overlap - behind) <= 8, JSON.stringify({ depth, overlap, behind }));
-    assert.ok(full > 230 && Math.abs(3 * behind - full) <= 4, JSON.stringify({ depth, full, behind }));
+  assert.deepEqual([...new Set(samples.map(s => s.stencil))], [true, false]);
+  for (const sample of samples) {
+    const { still, dpr, depth, width, full, behind, overlap } = sample;
+    // At 128 CSS pixels high the unclamped diameter is 7.68 / depth.
+    const unit = still ? 1 : dpr;
+    const expected = Math.min(10 * unit, Math.max(still ? 5 : 2 * unit, 7.68 * dpr / depth));
+    assert.ok(Math.abs(width - expected) <= 0.35, JSON.stringify({ ...sample, expected }));
+    assert.ok(full > 230 && Math.abs(2 * behind - 48 - full) <= 4, JSON.stringify(sample));
+    // The rounded cap at the joint has slightly different lighting.
+    assert.ok(Math.abs(overlap - behind) <= 8, JSON.stringify(sample));
   }
 });

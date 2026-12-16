@@ -6,28 +6,37 @@ const up = new T.Vector3(0, 1, 0);
 
 // A unit capsule per chord. The instance matrix stretches the axis between
 // the sampled points. Keep the round caps round and limit the projected
-// diameter in CSS pixels at each end, independently of the drawing buffer.
-function jacket(color, hidden) {
+// diameter at each end in frame pixels for stills and CSS pixels for live views.
+function jacket(color, hidden, height, minimum) {
   return new T.ShaderMaterial({
-    uniforms: { color: { value: color }, height: { value: 0 }, radius: { value: radius } },
+    uniforms: {
+      color: { value: color }, height, minimum, radius: { value: radius },
+      backdrop: { value: null }, useBackdrop: { value: false },
+    },
     vertexShader: `
-      uniform float height, radius;
+      uniform float height, minimum, radius;
       varying float light;
       void main() {
         mat4 frame = modelViewMatrix * instanceMatrix;
         vec4 centre = frame * vec4(0., sign(position.y) * .5, 0., 1.);
         vec3 n = mat3(frame[0].xyz, normalize(frame[1].xyz), frame[2].xyz) * normal;
         float metres = max(.000001, -centre.z / (height * projectionMatrix[1][1]));
-        float r = clamp(radius, 2. * metres, 10. * metres);
+        float r = clamp(radius, minimum * metres, 10. * metres);
         gl_Position = projectionMatrix * (centre + vec4(r * n, 0.));
         light = .85 + .15 * dot(n, normalize(vec3(-.3, .7, .8)));
       }`,
     fragmentShader: `
       uniform vec3 color;
+      uniform bool useBackdrop;
+      uniform sampler2D backdrop;
       varying float light;
       void main() {
-        gl_FragColor = vec4(color * light, ${hidden ? "1. / 3." : "1."});
+        gl_FragColor = vec4(color * light, ${hidden ? "0.5" : "1."});
         #include <colorspace_fragment>
+        if (useBackdrop) {
+          vec3 base = texelFetch(backdrop, ivec2(gl_FragCoord.xy), 0).rgb;
+          gl_FragColor = vec4(mix(base, gl_FragColor.rgb, gl_FragColor.a), 1.);
+        }
       }`,
     transparent: true,
     depthWrite: !hidden,
@@ -50,9 +59,28 @@ export function makeTrace(scene, color, route) {
     return mesh;
   }
   const shape = new T.CapsuleGeometry(1, 1, 3, 12);
-  const visible = batch(shape, jacket(color, false), size * (divisions + 2), 0);
-  const buried = batch(shape, jacket(color, true), visible.count, -1);
+  let framePixels = false;
+  const scaleHeight = { value: 0 }, minimum = { value: 2 };
+  const visible = batch(shape, jacket(color, false, scaleHeight, minimum), size * (divisions + 2), 0);
+  const buried = batch(shape, jacket(color, true, scaleHeight, minimum), visible.count, -1);
   buried.instanceMatrix = visible.instanceMatrix;
+  // Without stencil, blend each fragment with the same pre-cable colour.
+  // A second cap overwrites the first blend instead of adding another one.
+  const { backdrop, useBackdrop } = buried.material.uniforms;
+  buried.onBeforeRender = renderer => {
+    const gl = renderer.getContext();
+    if (framePixels) scaleHeight.value = gl.drawingBufferHeight;
+    useBackdrop.value = !gl.getContextAttributes().stencil;
+    if (!useBackdrop.value) return;
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    const image = backdrop.value?.image;
+    if (!image || image.width !== width || image.height !== height) {
+      backdrop.value?.dispose();
+      backdrop.value = new T.FramebufferTexture(width, height);
+    }
+    renderer.copyFramebufferToTexture(backdrop.value);
+  };
+  buried.material.addEventListener("dispose", () => backdrop.value?.dispose());
   const sleeve = new T.CylinderGeometry(1, 1, 1, 12);
   const collars = batch(sleeve, new T.MeshBasicMaterial({ color: colors["rig-bone"] }), 2 * size, 0);
   const hardware = batch(sleeve, new T.MeshBasicMaterial({ color: colors["rig-brass"] }), 3 * size, 0);
@@ -69,7 +97,7 @@ export function makeTrace(scene, color, route) {
     mesh.setMatrixAt(mesh.count++, pose.matrix);
   }
 
-  return function draw(active, cables, resolve, height) {
+  return function draw(active, cables, resolve, height, still = false) {
     for (const mesh of [visible, buried, collars, hardware]) {
       mesh.visible = active;
       mesh.count = 0;
@@ -90,7 +118,9 @@ export function makeTrace(scene, color, route) {
       }
     }
     buried.count = visible.count;
-    for (const mesh of [buried, visible]) mesh.material.uniforms.height.value = height;
+    framePixels = still;
+    minimum.value = still ? 5 : 2;
+    scaleHeight.value = height;
     for (const mesh of [visible, collars, hardware]) mesh.instanceMatrix.needsUpdate = true;
   };
 }

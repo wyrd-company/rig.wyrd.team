@@ -124,7 +124,7 @@ export function makeCables(model, defs) {
     runs.push({ cables, ends, name, pulse, trace });
   }
 
-  function draw(pose, camera, height) {
+  function draw(pose, camera, height, still = false) {
     for (const { cables, ends, name, pulse, trace } of runs) {
       const active = pose.focus?.wire === name;
       let length = 0;
@@ -152,7 +152,7 @@ export function makeCables(model, defs) {
         instanceStart.data.needsUpdate = true;
         line.geometry.instanceCount = points.length - 1;
       }
-      trace(active, cables, resolve, height);
+      trace(active, cables, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active;
         end.marker.position.copy(resolve(end.wp));
