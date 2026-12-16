@@ -130,7 +130,7 @@ export function sampleSupports(parts) {
     const { width, height } = canvas;
     const render = pose => {
       stage.drawPose(pose);
-      return pixels(gl, 0, 0, width, height);
+      return pixels(gl, 0, 0, canvas.width, canvas.height);
     };
     function compare(key) {
       const pose = { yaw: 0, ...shotPose(key, key, "desk", null, scene, parts) };
@@ -185,17 +185,29 @@ export function sampleSupports(parts) {
         feed: span("registry-line", "drop", true),
       };
     }
-    // The Xolotl camera crops out its declared carrier on a phone. Keep
-    // Xolotl focused but inspect the carrier with the leg's desk camera.
-    const pose = shotPose("part-xolotl", "leg01", "desk", "xolotl", scene, parts);
-    const before = render({ ...pose, focus: { parts: ["", "xolotl"] } });
-    const after = render(pose);
-    stage.fixAll();
-    results.leg = 0;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const k = 4 * (y * width + x);
-      if (before[k] - after[k] > 25 && stage.partAt(x, height - y - 1) === "leg-01-infra")
-        results.leg++;
+    // Project the seat of the neck, then use picking to count stronger
+    // pixels on the hull itself within two metres of that point on screen.
+    for (const set of ["desk", "phone"]) {
+      const area = wholeBox(set === "desk" ? box : { width: 390, height: 844 });
+      stage.resize(area);
+      const pose = { yaw: 0, ...shotPose("part-xolotl", "part-xolotl", set, "xolotl", scene, parts) };
+      model.pose(pose);
+      placeCamera(cam, scene.views, pose, area);
+      const before = render({ ...pose, focus: { parts: ["", "xolotl"] } });
+      const after = render(pose);
+      stage.fixAll();
+      const neck = body("xolotl").frame.localToWorld(new T.Vector3(-1, -0.6, 0));
+      const p = neck.clone().project(cam);
+      neck.y += 2;
+      const radius = (neck.project(cam).y - p.y) * area.height / 2;
+      const cx = (1 + p.x) * area.width / 2, cy = (1 + p.y) * area.height / 2;
+      let prow = 0;
+      for (let y = 0; y < area.height; y++) for (let x = 0; x < area.width; x++) {
+        const k = 4 * (y * area.width + x);
+        if (before[k] - after[k] <= 25 || Math.hypot(x - cx, y - cy) > radius) continue;
+        if (stage.partAt(x, area.height - y - 1) === "keel") prow++;
+      }
+      results[set] = prow;
     }
     return results;
   } finally {

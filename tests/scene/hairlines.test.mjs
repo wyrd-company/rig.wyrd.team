@@ -111,7 +111,9 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
       assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed");
     });
   }
-  await t.test("Xolotl strengthens its declared leg in the isolated leg view", () => {
-    assert.ok(supports.leg > 100, "darkened pixels on Leg 01: " + supports.leg);
-  });
+  for (const set of ["desk", "phone"]) {
+    await t.test("Xolotl strengthens the prow at the neck on " + set, () => {
+      assert.ok(supports[set] > 20, "darkened pixels on the prow: " + supports[set]);
+    });
+  }
 });

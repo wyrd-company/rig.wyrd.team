@@ -189,7 +189,8 @@ export function makeBatches(model) {
       const copies = model.instances.get(subject);
       if (!copies) return [];
       const copy = copies.length === 1 ? copies[0] : copies.find(seen);
-      return copy?.carrier ? [paintIds.get(copy.carrier)] : [];
+      const support = copy?.body.fixedTo ? copy.primary(copy.body.fixedTo) : copy?.carrier;
+      return support ? [paintIds.get(support)] : [];
     },
     focusCopies(slugs) {
       const ids = [];
