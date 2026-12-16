@@ -6,7 +6,6 @@ import { shotPose } from "./shot-pose.js";
 import { motionPlayer, motionPaths, pathPose } from "./motion-paths.js";
 import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
 import { wholeBox } from "../rig/frame-fit.ts";
-import { isFrameGap } from "../proof/benchmark.js";
 import { runBenchmark } from "./checkpoint-benchmark.js";
 
 export function readPace(line) {
@@ -64,6 +63,20 @@ function benchmarkCamera(from, goal, elapsed) {
   return !from || t >= 1 ? goal : { from, to: goal, t: t * t * (3 - 2 * t) };
 }
 
+// Keep raw intervals so a sustained change in rendering speed can become
+// the new cadence. The first draw after a choice may be a partial frame.
+function flightClock() {
+  const recent = [];
+  return (ms, first) => {
+    const sorted = recent.toSorted((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const median = !sorted.length ? ms : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    if (ms > 0) recent.push(ms);
+    if (recent.length > 8) recent.shift();
+    return first || (ms > 100 && ms > 4 * median) ? median : ms;
+  };
+}
+
 export async function inspectScene(root, parts, { createScene, scene }) {
   const canvas = root.querySelector("canvas"), select = root.querySelector("[data-view]");
   await Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(font => document.fonts.load(font)));
@@ -117,9 +130,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     elapsed = yaw = 0;
     advance = motionPlayer();
   }
-  function draw(key, cameraSeconds, track) {
+  function draw(key, seconds, track, cameraSeconds = seconds) {
     go(key);
-    const dt = bench ? cameraSeconds : Math.min(0.1, cameraSeconds);
+    const dt = bench ? seconds : Math.min(0.1, seconds);
     elapsed += dt;
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
     else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
@@ -166,13 +179,11 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     last = performance.now();
     requestAnimationFrame(tick);
   }
-  // Compare raw frame intervals so a sustained slow cadence counts in full.
-  // Only the first draw after a gap gets the shorter recovery step.
-  let previousMs = 100;
+  const flightStep = flightClock();
   function tick(now) {
     const ms = Math.max(0, now - last);
-    draw(goal, isFrameGap(ms, [previousMs]) ? 0.1 : ms / 1000);
-    if (ms > 0) previousMs = ms;
+    const cameraMs = flightStep(ms, flight?.elapsed === 0);
+    draw(goal, ms / 1000, undefined, cameraMs / 1000);
     last = now;
     if (moving) requestAnimationFrame(tick);
     else scheduled = false;

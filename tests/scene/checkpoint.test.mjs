@@ -250,3 +250,47 @@ test("steady three-frame-per-second rendering keeps short and long flights withi
       `short took ${short} ms, long took ${long} ms`);
   }
 });
+
+test("a 700 ms pause after nine 60 fps draws costs one step of an 800 ms flight", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  const frame = 1000 / 60;
+  for (let i = 1; i <= 9; i++) assert.ok(Math.abs(clock.tick(frame).t - i / 48) < 1e-6);
+  assert.ok(Math.abs(clock.tick(700).t - 10 / 48) < 1e-6);
+  let elapsed = 9 * frame + 700;
+  while (elapsed < 1600) {
+    elapsed += frame;
+    if (clock.tick(frame) === "legs") break;
+  }
+  assert.ok(Math.abs(elapsed - (800 + 700 - frame)) <= frame + 1e-6);
+});
+
+test("a sustained drop from 60 to 3 fps counts real time after four slow frames", async t => {
+  const clock = await inspectionClock(t, "?pace=2,2,linear");
+  clock.choose("legs");
+  const fast = 1000 / 60, slow = 1000 / 3;
+  for (let i = 0; i < 9; i++) clock.tick(fast);
+  for (let i = 1; i <= 4; i++)
+    assert.ok(Math.abs(clock.tick(slow).t - (9 + i) * fast / 2000) < 1e-6);
+  for (let i = 1; i <= 5; i++)
+    assert.ok(Math.abs(clock.tick(slow).t - (13 * fast + i * slow) / 2000) < 1e-6);
+  assert.equal(clock.tick(slow), "legs");
+});
+
+test("a new flight starts with the median of the available frame intervals", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("legs");
+  for (const ms of [15, 25, 35, 45]) clock.tick(ms);
+  clock.choose("cabins");
+  assert.ok(Math.abs(clock.tick(5).t - 30 / 800) < 1e-6);
+});
+
+test("a stall must strictly exceed both 100 ms and four median steps", async t => {
+  const clock = await inspectionClock(t, "?pace=2,2,linear");
+  clock.choose("legs");
+  for (let i = 0; i < 8; i++) clock.tick(20);
+  assert.ok(Math.abs(clock.tick(100).t - 260 / 2000) < 1e-6);
+  for (let i = 0; i < 8; i++) clock.tick(30);
+  assert.ok(Math.abs(clock.tick(120).t - 620 / 2000) < 1e-6);
+  assert.ok(Math.abs(clock.tick(121).t - 650 / 2000) < 1e-6);
+});
