@@ -19,7 +19,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Wha
 - What carries a focused thing is drawn as `DESIGN.md` says after piece 01: one step stronger than the rest of the unfocused Rig, and weaker than the thing itself.
 - At each of the five landing stops the mast and the ladder through the landing read as a body, on sand and on sky.
 - In the opened cabin's five steps the four slings are seen, and the registry's line reads as a feed beside them and not as what the cabin hangs from.
-- In Xolotl's view the leg under the neck is seen where the neck meets it.
+- In Xolotl's view the hull's prow under the neck is seen where the neck meets it.
 - A body drawn unfocused casts a shadow of the unfocused strength, as `DESIGN.md` says after piece 01.
 - The rendered checks in `tests/scene/hairlines.test.mjs` hold each of these, and each fails when its change is reverted. Shown.
 - The count of draw calls for each of the 70 views is reported beside its count on the base.

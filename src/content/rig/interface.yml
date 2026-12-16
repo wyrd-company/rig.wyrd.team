@@ -84,6 +84,9 @@ site:
     carried_by:
       label: Carried by {name}
       source: docs/technical-designs/content-and-pages.yml#pages
+    run_by:
+      label: Run by {name}
+      source: docs/technical-designs/content-and-pages.yml#pages; DESIGN.md#what-carries-the-subject
     climb_up:
       label: 'Climb up: {name}'
       source: docs/technical-designs/content-and-pages.yml#pages
