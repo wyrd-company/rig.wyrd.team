@@ -18,7 +18,7 @@ background:
 rules:
   - rule: A cable is a thing in the scene, with a thickness
     description: >-
-      A line of one width at every distance sits on the picture's surface. This rule guarantees that a traced cable looks nearer where it is nearer, and that it is never too thin to follow on the page. A width is counted in the pixels the page shows, not in the pixels a still was rendered at. A still is rendered once and shown smaller. A desk frame is 1920 pixels wide, and a wire's page shows it about 770 wide on a 1280 window with its panel open. A phone frame is 780 wide and is shown about 390 wide. So a width in the frame's pixels is 0.4 of that on the desk's page and half of that on a phone's. The first build drew the far cable 2 pixels of the frame wide, the page showed it at under one, and the Credentials wire could not be followed. A render of that build with 5 pixels of the desk frame could be followed from first step to last. The phone's 4 pixels come from the same arithmetic and were not rendered; 5 was, on the phone frame.
+      A line of one width at every distance sits on the picture's surface. This rule guarantees that a traced cable looks nearer where it is nearer, and that it is never too thin to follow on the page. A still is rendered once and the page shows it smaller, so a width has to say which pixels it is counted in. Each frame set is made for one window. The desk set is made for a 1280 by 800 window, where a wire's page with its panel open shows the 1920 pixel frame 768 CSS pixels wide. The phone set is made for a 390 by 844 window, where the page shows the 780 pixel frame 356 CSS pixels wide. The least width is 2 CSS pixels at those two windows. That is 5 pixels of a desk frame, which the page shows as 2.00, and 5 pixels of a phone frame, which it shows as 2.28. Four pixels of a phone frame would show as 1.83, which is under the least. A still is one picture, so in a desk window narrower than 1280 the page shows the whole still smaller and the cable with it: 1.33 CSS pixels in a 1024 window, and less below that. The cable stays in proportion to the Rig it is drawn on. No third size of frame is made for narrow desk windows, since it would add a set of pictures to the site to keep one stroke's width. The first build drew the far cable 2 pixels of the frame wide, the page showed it at under one, and the Credentials wire could not be followed. Renders of that build at 5 pixels, of the desk frame and of the phone frame, could be followed from first step to last.
     scenarios:
       a-near-span-is-wider-than-a-far-one:
         steps:
@@ -28,12 +28,14 @@ rules:
       a-far-span-does-not-vanish:
         description: What happens where the cable would be too thin to follow.
         steps:
-          - given: a span so far from the camera that 0.12 m is less than 2 pixels as the page shows the picture
+          - given: a span so far from the camera that 0.12 m would be drawn thinner than the least width
           - when: the picture is drawn
-          - then: the cable is drawn 2 pixels wide there as the page shows it, and no thinner
-          - and: in a still that is 5 pixels of a desk frame and 4 pixels of a phone frame
-          - and: in the live scene, which is drawn at the size it is shown, it is 2 pixels of the canvas
-          - and: nowhere is it wider than 10 pixels of the frame, or of the live canvas, which the page shows as 4 pixels on the desk and 5 on a phone
+          - then: in a still the cable is drawn 5 pixels of the frame wide there, in the desk set and in the phone set, and no thinner
+          - and: at the window each set is made for, the page shows that as 2 CSS pixels or a little more
+          - and: in the live scene the cable is drawn 2 CSS pixels wide there, at any device pixel ratio, and no thinner
+          - and: in a still it is nowhere wider than 10 pixels of the frame, which the page shows as 4.0 CSS pixels at the desk's window and 4.6 at the phone's
+          - and: in the live scene it is nowhere wider than 10 CSS pixels, at any device pixel ratio
+          - but: in a desk window narrower than the one its set is made for, the page shows the whole still smaller, and the cable with it
   - rule: A cable passes behind what stands in front of it
     description: >-
       Today a traced wire is drawn over every part, in front of it or behind. This rule guarantees that a body between the camera and the cable hides the cable, and that the route can still be followed.
