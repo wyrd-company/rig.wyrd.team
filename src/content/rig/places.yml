@@ -36,7 +36,7 @@ legs-and-keel:
     - part: leg-04-menagerie
       label: Leg 04 · Workspace provisioning
       label_short: Leg 04
-      line: Hosts Menagerie crane, Arcane agent and Docker socket proxy
+      line: Runs Menagerie, with an Arcane agent and Docker socket proxy
       source: docs/foundation/homelab.md#hosts-and-workloads
     - part: leg-05-workstation
       label: Leg 05 · Workstation

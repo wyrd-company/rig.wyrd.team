@@ -405,7 +405,7 @@ xolotl:
     body: |-
       Xolotl is the dog-headed figurehead at the Rig's prow. It is Wyrd's proxy, providing model gateway and tool gateway access for workspace clients configured to use it.
 
-      Leg 01, the core services role, carries Xolotl alongside the Swarm manager, Caddy gate, Pocket ID, the Wyrwood controller and the Actions runner. Before a workspace's first start, the Menagerie crane issues its Xolotl client key; harness helpers such as Claude Code's and Codex's retrieve the value through the cabin's Vault socket.
+      Leg 01, the core services role, runs Xolotl alongside the Swarm manager, Caddy gate, Pocket ID, the Wyrwood controller and the Actions runner. The figurehead itself is mounted on the hull. Before a workspace's first start, the Menagerie crane issues its Xolotl client key; harness helpers such as Claude Code's and Codex's retrieve the value through the cabin's Vault socket.
 
       Xolotl connects configured cabin harnesses to external models and tools, while exporting each exchange onto the NATS trunk for ClickHouse to load into xolotl.exchanges.
 

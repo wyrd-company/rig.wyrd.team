@@ -48,7 +48,7 @@ levels:
       leg-04-menagerie:
         name: "Leg 04 · Workspace provisioning"
         name_short: "Leg 04"
-        line: "Hosts Menagerie crane, Arcane agent and Docker socket proxy"
+        line: "Runs Menagerie, with an Arcane agent and Docker socket proxy"
         source: "docs/foundation/homelab.md#hosts-and-workloads"
       leg-05-workstation:
         name: "Leg 05 · Workstation"
@@ -426,7 +426,7 @@ wires:
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials"
       - part: "xolotl"
         title: "Xolotl"
-        line: "The figurehead on leg 01 acts as model and tool gateway."
+        line: "The figurehead at the prow acts as model and tool gateway."
         source: "docs/foundation/development.md (intro); docs/foundation/homelab.md#hosts-and-workloads"
       - part: "horizon-models"
         title: "Models light"
@@ -2947,7 +2947,7 @@ reading_pages:
     body: |-
       Xolotl is the dog-headed figurehead at the Rig's prow. It is Wyrd's proxy, providing model gateway and tool gateway access for workspace clients configured to use it.
 
-      Leg 01, the core services role, carries Xolotl alongside the Swarm manager, Caddy gate, Pocket ID, the Wyrwood controller and the Actions runner. Before a workspace's first start, the Menagerie crane issues its Xolotl client key; harness helpers such as Claude Code's and Codex's retrieve the value through the cabin's Vault socket.
+      Leg 01, the core services role, runs Xolotl alongside the Swarm manager, Caddy gate, Pocket ID, the Wyrwood controller and the Actions runner. The figurehead itself is mounted on the hull. Before a workspace's first start, the Menagerie crane issues its Xolotl client key; harness helpers such as Claude Code's and Codex's retrieve the value through the cabin's Vault socket.
 
       Xolotl connects configured cabin harnesses to external models and tools, while exporting each exchange onto the NATS trunk for ClickHouse to load into xolotl.exchanges.
 

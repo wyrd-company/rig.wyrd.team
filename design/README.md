@@ -829,7 +829,8 @@ The storyboard is the reference for the look and the views. Where it and the des
 | Four flags on the mast: Frame, Own, Prove, Review | Five landings on a spiral ladder, with Merge at the masthead |
 | A crow's nest with two operators | The crow's nest is the Review landing; operators stand at Frame and Merge |
 | Four tool racks | Five racks and four hoists |
-| A Xolotl pod on leg 01 as well as the figurehead; the crane on the deck | Xolotl only as the figurehead; the crane on leg 04's shoulder |
+| A Xolotl pod on leg 01 as well as the figurehead; the crane on the deck | Xolotl only as the figurehead. The crane's tower on the overlay deck, as the storyboard has it and as the scene was built, with Leg 04 as the role that runs it. This row said "the crane on leg 04's shoulder" until 2026-12-16; the accepted pictures have the tower on the deck |
+| Xolotl carried by leg 01, "where it meets the prow" | Leg 01's role runs Xolotl, and the hull holds it at the prow |
 | Up to eleven callouts a view, some in 10 px type | Seven at most, in type no smaller than 14 px |
 | "Harnesses: five coding-agent CLIs" | The five harnesses named |
 | No keys, owner marks, pennants, Kaizen locker or overlay rings | All five, as parts |
