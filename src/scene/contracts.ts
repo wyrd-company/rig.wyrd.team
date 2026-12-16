@@ -116,3 +116,26 @@ export interface SceneStage {
   sampleIndex(points: { x: number; y: number }[], frame: FrameStats): Promise<number[]>;
   dispose(): void;
 }
+
+// Test-only declarations in levels/*/*.solids.js. A named piece resolves
+// through a body joint. A selector locates existing, unlabelled paint.
+export type SolidThing = {
+  body: string;
+  on?: string;
+  piece?: string;
+  pick?: (instance: Instance) => Object3D[];
+};
+type Space = { bottom: Vector3; height: number } & (
+  | { kind: "box"; width: number; depth: number; yaw: number }
+  | { kind: "cylinder"; radius: number }
+);
+export type SolidCase = { id: string } & (
+  | { kind: "apart"; a: SolidThing; b: SolidThing; gap?: number }
+  | { kind: "meets"; a: SolidThing; b: SolidThing; joint: () => { at: Vector3; direction: Vector3 } }
+  | { kind: "bears"; a: SolidThing; b: SolidThing }
+  | { kind: "clear"; body: string; space: () => Space; allow: SolidThing[] }
+);
+export type SolidInstaller = (context: {
+  step: number;
+  instance: (slug: string, on?: string) => Instance;
+}) => SolidCase[];

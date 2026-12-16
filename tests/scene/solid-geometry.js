@@ -118,7 +118,8 @@ export function bears(foot, support) {
     uncovered = uncovered.flatMap(poly => subtract(poly, face));
     if (!uncovered.length) return;
   }
-  return { point: uncovered[0][0], reason: "foot outside bearing face or over 1 cm from it" };
+  const point = uncovered[0].reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(uncovered[0].length);
+  return { point, reason: "foot outside bearing face or over 1 cm from it" };
 }
 
 function inSpace(face, space) {
