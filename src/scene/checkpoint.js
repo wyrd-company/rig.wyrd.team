@@ -100,8 +100,13 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     elapsed = 0;
     if (!bench) {
       last = performance.now();
-      if (reduced && document.startViewTransition) document.startViewTransition(() => draw(goal, 0));
-      else wake();
+      if (reduced && document.startViewTransition) {
+        // A newer cut can supersede a fade before its first frame.
+        const transition = document.startViewTransition(() => draw(goal, 0));
+        transition.ready.catch(error => {
+          if (error.name !== "AbortError") throw error;
+        });
+      } else wake();
     }
   }
   function reset() {

@@ -13,7 +13,7 @@ function run(cwd, ...args) {
 }
 
 test("the strict site gates the separate inspection build", async t => {
-  const dir = mkdtempSync(resolve("node_modules/.inspection-"));
+  const dir = resolve("node_modules/.rigbuild/inspection-test");
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const strict = join(dir, "strict"), proof = join(dir, "inspection");
   const args = ["scripts/build.mjs", "--out", strict, "--inspect", proof];
@@ -82,9 +82,15 @@ async function exercisePage(proof, revision) {
       await page.waitForSelector(`[data-place="${key}"]`);
     }
     await page.setViewportSize({ width: 390, height: 720 });
-    await page.waitForFunction(() => document.querySelector("[data-view]").options.length === 30);
+    await page.waitForFunction(count => document.querySelector("[data-view]").options.length === count, shotKeys("phone").length);
     assert.deepEqual(await choices(), shotKeys("phone").sort());
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(address + "?pace=0.8,0.8,linear");
+    await page.waitForSelector('[data-place="ground"]');
+    const started = await page.evaluate(() => performance.now());
+    await view.selectOption("legs");
+    await page.waitForSelector('[data-place="legs"]');
+    assert.ok(await page.evaluate(() => performance.now()) - started >= 780);
     await page.goto(address + "?bench=1");
     await page.waitForSelector('[data-benchmark="complete"]', { timeout: 180_000 });
     const result = await page.evaluate(() => window.rigBenchmark.runs[0]);
