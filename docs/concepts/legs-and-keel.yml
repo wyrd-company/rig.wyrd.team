@@ -70,4 +70,4 @@ features:
   show-a-leg-close: >-
     Selecting a leg frames it from the side so its pods stand in a row, each called out by name. A landmark the leg's role runs, Xolotl for leg 01 and the Menagerie crane for leg 04, is not on the leg. It is mounted elsewhere and stays line drawing in the leg's view.
   show-what-carries-what: >-
-    Every plate on the Rig says what carries its part, and the part's page links to it. For a pod that is its leg, and the link reads "Carried by". A landmark that a leg's role runs is mounted on another body: its plate names the role and the mount separately, and its page links to the leg as "Run by".
+    A pod's plate says what carries it, its leg, and the pod's page links to the leg as "Carried by". A leg has no such link. A landmark that a leg's role runs is mounted on another body: its plate names the role and the mount separately, and its page links to the leg as "Run by".

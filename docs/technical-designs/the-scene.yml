@@ -43,7 +43,7 @@ background:
     - A phone and a browser without WebGL share nothing with the live scene but a still.
 design-challenges:
   any-part-in-focus: >-
-    Selecting any part turns the parts outside that view's focus to line drawing, and a wire's view keeps only the parts its steps name in paint. Which parts a view holds in focus is said under `focus` in this document. The set in focus is data that changes with the state, for any subset of the parts.
+    Selecting any part turns the parts outside that view's focus to line drawing, except what carries the subject, which is drawn between paint and line drawing as `unfocused-line` says, and a wire's view keeps only the parts its steps name in paint. Which parts a view holds in focus is said under `focus` in this document. The set in focus is data that changes with the state, for any subset of the parts.
   a-stack-change-is-a-line-of-data: >-
     A new pod, tool, cabin or skill appears on the Rig, in its place and on
     its wires, when it is added to the parts list, before anyone models it.

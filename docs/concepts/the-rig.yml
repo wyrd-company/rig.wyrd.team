@@ -150,7 +150,7 @@ features:
     Arriving at a level drains the colour from the other three and names the
     level's parts with callouts.
   select-a-part: >-
-    Choosing a part, by pointer, touch or keyboard, frames it, turns what is outside its view's focus to line drawing and opens its plate. A part's view keeps the part and what stands on it in paint, as `docs/technical-designs/the-scene.yml` says under `focus`. Closing the plate returns the visitor to where they were.
+    Choosing a part, by pointer, touch or keyboard, frames it, turns what is outside its view's focus to line drawing, except what carries it, which keeps part of its paint, and opens its plate. A part's view keeps the part and what stands on it in paint, as `docs/technical-designs/the-scene.yml` says under `focus`. Closing the plate returns the visitor to where they were.
   open-a-cabin: >-
     The cabin on the crane's hook lifts off its shell and sets out its modules
     and crates in the order a workspace starts.
