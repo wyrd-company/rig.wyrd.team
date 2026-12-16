@@ -96,15 +96,37 @@ rules:
           - and: the case is recorded, with a picture of the wall, for the design lead
   - rule: The crane's tower stands on the deck
     description: >-
-      The Menagerie crane's tower is a square lattice on four feet, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands on the deck, with Leg 04's shoulder beside its base. The two inboard feet are on the deck, and the two outboard feet end past the cut corner with nothing flush under them. This rule guarantees that all four feet stand on something and that the tower stays where the accepted pictures have it, since the opened cabin hangs from its jib and every cabin picture follows it.
+      The Menagerie crane's tower is a square lattice on four posts, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands at the deck's corner, with Leg 04's shoulder beside its base. None of its four feet is seated. Every post's bottom is at 22.00 m and the deck's top face is at 22.12 m. The two inboard posts run 12 cm into the deck. The two outboard posts miss the deck and end in the air past the cut corner, beside the hull's side. This rule guarantees that each foot stands on a face that is seen, and that the tower, its jib and its hook stay where the accepted pictures have them, since the opened cabin hangs from the jib and every cabin picture follows it. The plinth is new geometry in two accepted pictures, the cabins stop and the crane's own view. It is a small shelf at the deck's corner under the tower's base, where today two posts end beside the hull.
     scenarios:
-      every-foot-of-the-tower-is-seated:
+      every-foot-ends-on-a-face-at-the-decks-height:
         steps:
-          - given: the crane's tower at rest
-          - when: its four feet are looked at from the cabins stop and in the crane's own view
-          - then: each foot bears on the overlay deck, or on a plinth bracketed to the deck's corner that carries the feet the deck does not reach
-          - and: the plinth is painted with the crane and is part of it, and no new part is on the list
-          - but: the tower, its jib and the hook do not move
+          - given: the crane's tower at rest, with its tower, jib and hook where they are today
+          - when: its four feet are checked, and looked at from the cabins stop and in the crane's own view
+          - then: each of the two inboard posts ends on the overlay deck's top face, within 1 cm of it, with the whole outline of its foot on that face
+          - and: each of the two outboard posts ends on the top face of the plinth, within 1 cm of it, with the whole outline of its foot on that face
+          - and: all four posts end at the deck's height, so each loses the 12 cm it has below it today, which is inside the deck or in the air
+          - but: no post moves sideways, and nothing of the tower above the deck's top changes
+      the-plinth-continues-the-deck-past-its-corner:
+        steps:
+          - given: the plinth under the two outboard feet
+          - when: the deck's corner is built
+          - then: the plinth's top face is level with the deck's top face and carries on from it past the cut corner
+          - and: it reaches at least 0.1 m beyond each outboard foot on every side that is not the deck's, and is at least 0.1 m thick
+          - and: a bracket under it meets the deck's outer face at the cut corner, with a gap of 1 cm or less, so the plinth is carried by the deck and not by the posts
+          - and: the plinth and its bracket are painted with the crane and are part of it, and no new part is on the list
+      the-plinth-stands-clear-of-the-trunk:
+        description: The NATS trunk passes round the hull under this corner, and the keel joints piece gives it saddles.
+        steps:
+          - given: the plinth and its bracket, and the trunk and its saddles beneath them
+          - when: the solids check runs
+          - then: no point of the plinth or its bracket is within the margin of the trunk or of a saddle
+          - but: where no plinth at that corner can clear them, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
+      the-rail-does-not-pass-through-the-tower:
+        steps:
+          - given: the overlay deck's rail, whose corner is inside the tower's base
+          - when: the solids check runs
+          - then: the rail touches no post or brace of the tower
+          - and: where it would, the rail ends at a stanchion short of the tower on each side, and the tower is not moved
       the-deck-is-what-carries-the-crane:
         steps:
           - given: the crane as the subject of its own view
