@@ -145,3 +145,20 @@ test("a part arrow shows paper and ink on light and dark ground", async ({ page 
     expect(paint.ink, ground).toBeGreaterThan(12);
   }
 });
+
+test("a part arrow needs a leader only when pushed aside, independently of its neighbour", async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith("-phone"));
+  for (const [part, height, atEdge, withLeader] of [
+    ["horizon-discord", 440, "horizon-discord", "deck-pod"],
+    ["horizon-models", 501, "xolotl", "horizon-models"],
+  ] as const) {
+    await page.setViewportSize({ width: 320, height });
+    const path = `/parts/${part}/`;
+    await page.goto(path);
+    await ready(page);
+    await settledOn(page, await shotOf(page, path));
+    await expect(page.locator(`#marker-${atEdge}.edge-marker`)).toBeVisible();
+    await expect(page.locator(`#leader-marker-${atEdge}`)).toBeHidden();
+    await expect(page.locator(`#leader-marker-${withLeader}`)).toBeVisible();
+  }
+});

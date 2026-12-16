@@ -145,9 +145,10 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .edge-marker[data-direction="bottom"]::after { transform: rotate(180deg); }
 .edge-marker[data-direction="left"]::after { transform: rotate(-90deg); }
 
-/* The arrow already ends at the edge. A leader would put a dot on its tip. */
-.marks .picture-leader:has(+ .edge-marker:not(.step-marker)),
-.callouts:has(> .edge-marker:not(.step-marker)) > [id^="leader-marker-"] { display: none; }
+/* Only a collision offset calls for a leader. Otherwise its dot covers the arrow tip. */
+.marks .picture-leader:has(+ .edge-marker:not(.step-marker)) {
+  opacity: sign(hypot(var(--dx), var(--dy)));
+}
 .edge-marker > .marker-head {
   display: block; position: absolute; inset: var(--rim, 0); margin: auto;
   width: 0; height: 0; border: 0 solid transparent;

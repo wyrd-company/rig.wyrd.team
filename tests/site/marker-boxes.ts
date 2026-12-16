@@ -114,13 +114,14 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     const target = { x: bounds.left + (fix.edge?.[0] ?? fix.x), y: bounds.top + (fix.edge?.[1] ?? fix.y) };
     const edge = fix.seen === "off";
     const step = name.split("/")[1];
-    if (edge && !step) {
+    // A part arrow at the nearest legal centre already reaches the edge.
+    // A collision can move it aside, in which case it needs its own leader.
+    const clamped = {
+      x: Math.max(bounds.left + pin.width / 2, Math.min(bounds.right - pin.width / 2, target.x)),
+      y: Math.max(bounds.top + pin.height / 2, Math.min(bounds.bottom - pin.height / 2, target.y)),
+    };
+    if (edge && !step && distance(centre, clamped) < 1) {
       if (leader) problems.push(name + " paints a leader at its arrow tip");
-      const expected = {
-        x: Math.max(bounds.left + pin.width / 2, Math.min(bounds.right - pin.width / 2, target.x)),
-        y: Math.max(bounds.top + pin.height / 2, Math.min(bounds.bottom - pin.height / 2, target.y)),
-      };
-      if (distance(centre, expected) > 1) problems.push(name + " edge marker misses the fitting");
     } else if (distance(centre, target) > 1 || (leader && distance(leader.start, leader.end) > 1)) {
       if (!leader?.painted || !leader.dotPainted) problems.push(name + " missing painted leader or fitting dot");
       if (leader && distance(leader.start, target) > 1) problems.push(name + " leader misses the fitting");
