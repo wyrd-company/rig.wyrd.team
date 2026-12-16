@@ -4,6 +4,9 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { chromium } from "@playwright/test";
+import { pace } from "../src/scene/pace.js";
+import { shotKeys } from "../src/rig/shots.ts";
 
 function run(cwd, ...args) {
   return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
@@ -27,6 +30,8 @@ test("the strict site gates the separate inspection build", async t => {
     assert.match(check.stderr, /dist holds \d+ files under \/proof\//);
   }
 
+  await t.test("built views, pace and benchmark", () => exercisePage(proof, revision));
+
   await t.test("a broken site link fails before the proof build", () => {
     const copy = mkdtempSync(join(tmpdir(), "broken-"));
     t.after(() => rmSync(copy, { recursive: true, force: true }));
@@ -43,3 +48,50 @@ test("the strict site gates the separate inspection build", async t => {
     assert.doesNotMatch(broken.stdout, /\(with proof\)/);
   });
 });
+
+async function exercisePage(proof, revision) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--enable-unsafe-swiftshader"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: "reduce" });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("http://localhost/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({ path: join(proof, path, path.endsWith("/") ? "index.html" : "") });
+    });
+    const address = "http://localhost/proof/assembled/";
+    const view = page.locator("[data-view]");
+    const line = page.locator("[data-line]");
+    const choices = () => view.locator("option").evaluateAll(options => options.map(o => o.value).sort());
+    await page.goto(address);
+    await page.waitForSelector('[data-place="ground"]');
+    assert.deepEqual(await choices(), shotKeys("desk").sort());
+    assert.equal(await page.locator("small").innerText(), "Build " + revision);
+    await page.locator("summary").click();
+    assert.equal(await line.inputValue(), `?pace=${pace.shortest.toFixed(2)},${pace.longest.toFixed(2)},${pace.curve}`);
+    await page.fill("[name=shortest]", "1.25");
+    await page.fill("[name=longest]", "2.15");
+    await page.selectOption("[name=curve]", "plate-exit");
+    const query = await line.inputValue();
+    assert.equal(query, "?pace=1.25,2.15,plate-exit");
+    await page.goto(address + query);
+    await page.waitForSelector('[data-place="ground"]');
+    assert.equal(await line.inputValue(), query);
+    for (const key of await choices()) {
+      await view.selectOption(key);
+      await page.waitForSelector(`[data-place="${key}"]`);
+    }
+    await page.setViewportSize({ width: 390, height: 720 });
+    await page.waitForFunction(() => document.querySelector("[data-view]").options.length === 30);
+    assert.deepEqual(await choices(), shotKeys("phone").sort());
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(address + "?bench=1");
+    await page.waitForSelector('[data-benchmark="complete"]', { timeout: 180_000 });
+    const result = await page.evaluate(() => window.rigBenchmark.runs[0]);
+    assert.equal(result.revision, revision);
+    assert.match(result.headline, /Fixed run, 30 s/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}

@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
+import { pace } from "../../src/scene/pace.js";
+import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
+import { shotKeys } from "../../src/rig/shots.ts";
+import { readSceneParts } from "../../src/scene/parts.node.js";
 
 test("an interrupted climb retraces just one path and pursues the latest destination", () => {
   const advance = motionPlayer();
@@ -59,10 +65,6 @@ test("the matrix exports each drawn buffer and asks to repeat only resized runs"
   assert.match(screen, /960 × 600 pixels.*\(run 1, 2, 3, 4, 5\)/);
 });
 
-import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
-import { pace } from "../../src/scene/pace.js";
-
 const scene = await sceneDefinitions();
 const fly = (from, to, setting = pace, previous) => startFlight(scene.views, "desk", from, to, setting, previous);
 const orbit = camera => cameraOrbit(scene.views, "desk", camera);
@@ -110,4 +112,51 @@ test("retraces replay the flown slice in reverse, with a 400 ms floor", () => {
     assert.deepEqual(advanceFlight(back, back.duration / 2), halfway);
     assert.equal(advanceFlight(back, back.duration / 2), "bench");
   }
+});
+
+test("the menu covers each frame set and picks up new cameras", () => {
+  for (const set of ["desk", "phone"]) {
+    const views = inspectionViews(scene, set);
+    assert.deepEqual([...views.keys()].sort(), shotKeys(set).sort());
+    assert.equal(views.get("part-treeTop"), "wyrwood");
+    const extended = new Map(scene.views).set("new-view", { [set]: {} });
+    assert.ok(inspectionViews({ ...scene, views: extended }, set).has("new-view"));
+  }
+});
+
+test("an unreadable line uses the pace file, a readable one respects the control limits", () => {
+  assert.equal(readPace(null), pace);
+  assert.equal(readPace("bad,2,linear"), pace);
+  assert.equal(readPace("1,,linear"), pace);
+  assert.deepEqual(readPace("-1,5,missing"), { shortest: 0.4, longest: 3, curve: "flight" });
+  assert.deepEqual(readPace("1.43,1,linear"), { shortest: 1.45, longest: 1.45, curve: "linear" });
+});
+
+for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoothstep despite a pace override`, async t => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time);
+  const globals = {
+    document: { fonts: { load() {} }, hasFocus: () => true },
+    window: { addEventListener() {} },
+    location: { search: "?bench=" + mode + "&pace=3,3,linear" },
+    requestAnimationFrame: callback => callback(time += 187.5),
+    matchMedia: () => ({ matches: false }),
+    Option: class {},
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
+  const element = { clientWidth: 900, clientHeight: 600, replaceChildren() {} };
+  const root = { querySelector: () => element, dataset: {} };
+  const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
+  const samples = [];
+  const stage = {
+    resize() {},
+    drawPose({ camera }) {
+      if (camera.to === "part-xolotl") samples.push(camera.t);
+      return { buffer: { width: 900, height: 600 }, triangles: 4, calls: 4, passes };
+    },
+  };
+  await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
+  assert.deepEqual(samples, Array(mode === "1" ? 1 : 5).fill([0.15625, 0.5, 0.84375]).flat());
+  assert.equal(root.dataset.benchmark, "complete");
 });
