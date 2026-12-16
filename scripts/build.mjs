@@ -15,6 +15,14 @@
 //
 //   node scripts/build.mjs [--out dist] [--with proof,spike] [--deploy] [--links file] [--frames directory]
 //
+//   node scripts/build.mjs --inspect node_modules/.rigbuild/inspection
+//
+// After the strict build passes, write a separate, non-deployable copy
+// with the proof routes. Only the strict output goes to check-dist.
+// Give both outputs as direct paths without symlinks in either path.
+// The inspection page reads its starting pace from src/scene/pace.js.
+// Run node --test tests/inspection-build.test.mjs with frames installed.
+//
 // `--with` builds the proof's or the spike's routes as well, as the
 // development address does; check-dist then fails, as it would a deployment.
 // `--deploy` refuses a build from a tree with uncommitted changes.
@@ -27,9 +35,9 @@
 
 import { cpSync, mkdirSync, rmSync, symlinkSync, readdirSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { dirname, join, resolve, relative } from "node:path";
+import { dirname, join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -37,6 +45,30 @@ const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) +
 const out = resolve(arg("--out", join(root, "dist")));
 const withRoutes = new Set((arg("--with", "") || "").split(",").filter(Boolean));
 const deploy = args.includes("--deploy");
+const inspect = args.includes("--inspect") ? arg("--inspect") : null;
+
+// Either build replaces its output tree. A link followed during preflight
+// can disappear with that tree, changing where the other path leads.
+// Check every existing component before either build can remove anything.
+function hasSymlink(path) {
+  for (let current = path; current !== dirname(current); current = dirname(current)) {
+    if (lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) return true;
+  }
+  return false;
+}
+
+function overlap(a, b) {
+  const left = join(a, sep), right = join(b, sep);
+  return left.startsWith(right) || right.startsWith(left);
+}
+
+if (inspect !== null) {
+  if (!inspect || inspect.startsWith("-") || deploy || withRoutes.size)
+    throw Error("Use --inspect <directory> without --deploy or --with");
+  const dest = resolve(inspect);
+  if (overlap(out, dest) || hasSymlink(out) || hasSymlink(dest))
+    throw Error("The strict and inspection outputs must be separate directories with no symlinks in either path");
+}
 const linksArg = arg("--links", null);
 const linksFile = linksArg ? resolve(linksArg) : null;
 if (linksFile && deploy) {
@@ -71,6 +103,16 @@ try {
     ...framesFlag, "--report", shotsReport,
   ]));
 
+  astroBuild(out, withRoutes);
+  step("check-dist", () => node("check-dist.mjs", [out, ...(deploy ? ["--deploy"] : []), ...linksFlag]));
+  if (inspect) astroBuild(resolve(inspect), new Set(["proof"]));
+  console.log(`\nbuilt ${build} into ${out}`);
+} catch (e) {
+  console.error(`\nbuild failed${e?.message && !e.status ? `: ${e.message}` : ""}`);
+  process.exit(1);
+}
+
+function astroBuild(out, withRoutes) {
   step(`astro build → ${relative(root, out) || "."}${withRoutes.size ? ` (with ${[...withRoutes].join(", ")})` : ""}`, () => {
     rmSync(copy, { recursive: true, force: true });
     mkdirSync(copy, { recursive: true });
@@ -109,11 +151,4 @@ try {
       env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", RIG_BUILD: build, RIG_FRAMES: framesDir },
     });
   });
-
-  step("check-dist", () => node("check-dist.mjs", [out, ...(deploy ? ["--deploy"] : []), ...linksFlag]));
-  console.log(`\nbuilt ${build} into ${out}`);
-} catch (e) {
-  console.error(`\nbuild failed${e?.message && !e.status ? `: ${e.message}` : ""}`);
-  process.exit(1);
 }
-
