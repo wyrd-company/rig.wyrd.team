@@ -113,3 +113,35 @@ test("fixFrom is the only code that reads a record's entry", () => {
   }
   expect(offenders).toEqual([]);
 });
+
+test("a part arrow shows paper and ink on light and dark ground", async ({ page }) => {
+  const path = "/parts/horizon-github/";
+  await page.goto(path);
+  await ready(page);
+  await settledOn(page, await shotOf(page, path));
+  const arrow = page.locator(".callouts .edge-marker:not(.step-marker)");
+  await expect(arrow).toBeVisible();
+  // Keep the real marker at the edge and replace only the picture behind it.
+  for (const ground of ["#fff", "#000"]) {
+    await page.locator(".callouts").evaluate((el, color) => { el.style.background = color; }, ground);
+    const png = await arrow.screenshot({ scale: "css" });
+    const paint = await page.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const count = (r: number, g: number, b: number) => {
+        let n = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) n++;
+        return n;
+      };
+      return { paper: count(246, 236, 212), ink: count(28, 26, 48) };
+    }, "data:image/png;base64," + png.toString("base64"));
+    expect(paint.paper, ground).toBeGreaterThan(3);
+    expect(paint.ink, ground).toBeGreaterThan(12);
+  }
+});
