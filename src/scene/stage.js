@@ -102,7 +102,12 @@ export function createStage(canvas, parts, defs) {
     focal = placeCamera(look.cam, defs.views, pose, box);
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
-    const carriers = pose.ground === "blueprint" ? [] : batches.carriers(pose.focus?.parts?.[0]);
+    plain.pose(pose);
+    cables.draw(pose, look.cam, box.height);
+    index.invalidate();
+    const carriers = pose.ground === "blueprint" ? [] : batches.carriers(
+      pose.focus?.parts?.[0], instance => locate(instance)?.seen === "seen",
+    );
     const parts = focusParts(pose.focus);
     const key = JSON.stringify([parts, carriers, !pose.focus]);
     const live = typeof pose.camera.from === "object";
@@ -112,9 +117,6 @@ export function createStage(canvas, parts, defs) {
     }
     const elapsed = elapsedSeconds ?? (live && changedAt !== null ? (performance.now() - changedAt) / 1000 : 0.6);
     look.focusParts(parts, carriers, focusChange(elapsed));
-    plain.pose(pose);
-    cables.draw(pose, look.cam, box.height);
-    index.invalidate();
     current = pose;
     return look.draw(
       Number(pose.ground === "blueprint"),
@@ -133,6 +135,11 @@ export function createStage(canvas, parts, defs) {
     if (result.seen !== "off" && covers(index.at(u, v))) result.seen = "seen";
     if (route?.length) result.route = route;
     return result;
+  }
+  function locate(instance) {
+    const joint = instance.joints.get(instance.body.anchor);
+    if (joint && !joint.visible) return null;
+    return fix(location(instance), (id) => batches.covers(instance, id));
   }
   function where(name) {
     if (!current) return null;
@@ -156,9 +163,7 @@ export function createStage(canvas, parts, defs) {
     let first = null;
     for (const instance of model.instances.get(name) ?? []) {
       if (landing && instance.carrier?.part.slug !== landing) continue;
-      const joint = instance.joints.get(instance.body.anchor);
-      if (joint && !joint.visible) continue;
-      const reading = fix(location(instance), (id) => batches.covers(instance, id));
+      const reading = locate(instance);
       if (reading?.seen === "seen") return reading;
       first ??= reading;
     }

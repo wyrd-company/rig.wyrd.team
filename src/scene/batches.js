@@ -184,11 +184,12 @@ export function makeBatches(model) {
     strokes,
     texture: art.texture,
     // shotPose puts the subject first, followed by any related equipment.
-    // Repeated subjects light all copies. Follow each copy just one hop.
-    carriers(subject) {
-      return (model.instances.get(subject) ?? [])
-        .filter(instance => instance.carrier)
-        .map(instance => paintIds.get(instance.carrier));
+    // For repeated subjects follow the copy the frame record will name.
+    carriers(subject, seen) {
+      const copies = model.instances.get(subject);
+      if (!copies) return [];
+      const copy = copies.length === 1 ? copies[0] : copies.find(seen);
+      return copy?.carrier ? [paintIds.get(copy.carrier)] : [];
     },
     focusCopies(slugs) {
       const ids = [];
