@@ -111,6 +111,7 @@ rules:
           - when: the cable check runs
           - then: the cable's centreline is at least 0.08 m from the part, which is the cable's 0.06 m radius and the 2 cm margin
           - but: within 0.3 m of a fitting the cable may touch that fitting, since it enters it
+          - and: within the same 0.3 m it may touch the part that fitting is mounted on, where the route names that part for that fitting, since a fitting set into a casting cannot be entered without passing near the casting; for the events wire these are the Trowel dish's bowl and post at its inlet and the casting beside the Dagu fitting, and each such named part is recorded in the wires piece's reply
           - and: a span that lies on structure may touch the one part it lies on, as the next scenario says
       a-span-on-structure-rests-on-one-named-part:
         description: A span that follows structure touches what it follows, and nothing else. The route names, for each such span, the one part it lies on, which is that span's carrier.
