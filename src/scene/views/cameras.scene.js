@@ -126,18 +126,24 @@ export default function install({ defineView }) {
     phone: camera([6.6, 31.9, -25.4], [2, 28.8, -8.9], 124, 2, [0.51, 0.47]),
   };
   const wires = {
-    ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 71),
+    ingress: {
+      desk: camera([54, 42, -48], [13, 18, 6], 24, 56.23, [0.513, 0.596]),
+      phone: camera([36, 41, -22], [13, 18, 6], 44, 57.21, [0.454, 0.539]),
+    },
     credentials: {
       desk: camera([8, 9, -60], [-7, 25, 1], 40, 81, [0.458, 0.52]),
       phone: camera([8, 9, -60], [-7, 25, 1], 48, 55.6, [0.439, 0.509]),
     },
-    events,
+    events: {
+      desk: camera([36, 36, -81], [-5, 24, -2], 16, 45.55, [0.686, 0.741]),
+      phone: camera([6.6, 25.9, -30.4], [2, 28.8, -8.9], 92, 25.73, [0.595, 0.469]),
+    },
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
       desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
       phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
     },
-    telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
+    telemetry: close([4, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 25),
   };
   for (const [name, view] of Object.entries(wires)) defineView("wire-" + name, view);
