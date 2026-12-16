@@ -93,6 +93,12 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
       color(shadow.end[i], mix(weight), "600 ms " + i);
     }
   });
+  await t.test("a body's fixedTo takes precedence over its parts-list parent", () => {
+    for (const [i, weight] of [0.5, 0.5, 0.25, 1, 1].entries()) {
+      const expected = shadow.sand[i].map((c, j) => c + (shadow.full[i][j] - c) * weight);
+      color(shadow.override[i], expected, "physical support " + i);
+    }
+  });
   const supports = await desk.evaluate(async parts => {
     const { sampleSupports } = await import("/tests/scene/hairlines.browser.mjs");
     return sampleSupports(parts);

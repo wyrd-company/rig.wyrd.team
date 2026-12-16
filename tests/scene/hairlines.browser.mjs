@@ -256,5 +256,10 @@ export function sampleShadows() {
       stage.dispose();
     }
   }
-  return { sand: sample({}).full, ...sample(parts) };
+  const result = { sand: sample({}).full, ...sample(parts) };
+  // Keep the same visible square mounted on base, but name a different
+  // physical support. Only the named body's shadow should rise to half.
+  defs.bodies.get("top").fixedTo = "other";
+  result.override = sample({ ...parts, top: { kind: "structure", on: "base" } }).end;
+  return result;
 }
