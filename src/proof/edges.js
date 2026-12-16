@@ -209,7 +209,10 @@ void main() {
   vec2 tangent=delta/segmentLength;
   float focus=max(weights[0],max(weights[int(part.x)],max(weights[int(part.y)],mod(part.z,2.)*weights[9])));
   focus=max(focus,texelFetch(selectedBodies,ivec2(int(part.z)/2,0),0).r);
-  #ifdef HAIRLINE_CONTEXT
+  #ifdef CARRIER
+  halfWidth=.5625*density;
+  float strength=.60;
+  #elif defined(HAIRLINE_CONTEXT)
   halfWidth=mix(.375,.75,focus)*density;
   float strength=mix(.32,.78,blueprint);
   #else
@@ -221,11 +224,16 @@ void main() {
   // A tangent surface approaches the camera faster than a depth bias can
   // follow. Print the contour outside that surface, with its inner edge on it.
   float rimOffset=rim ? (front>0. ? -halfWidth : halfWidth) : 0.;
+  // A fitted rope uses one centred line in place of two silhouette edges.
+  bool rope=dot(left,left)==0. && dot(right,right)==0.;
+  if(rope) rimOffset=0.;
   vec2 shift=tangent*(position.x*2.-1.)*extent + vec2(-tangent.y,tangent.x)*(position.y*extent+rimOffset);
   gl_Position=mix(p,q,position.x);
   gl_Position.xy+=2.*shift/viewport*gl_Position.w;
   // Half of a centred stroke lies on the approaching face at a crease.
   gl_Position.z-=.00006 + .000008*gl_Position.w;
+  // Bring the centre line to the visible side of the rope's section.
+  if(rope) gl_Position.z-=.01/gl_Position.w;
   coord=vec2(along,position.y*extent)*gl_Position.w;
   opacity=mix(strength,1.,focus)*(1.-smoothstep(260.,900.,-a.z));
 }`;

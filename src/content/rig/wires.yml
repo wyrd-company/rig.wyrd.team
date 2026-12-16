@@ -108,7 +108,7 @@ model-exchanges:
       source: docs/foundation/homelab.md#how-a-workspace-gets-credentials
     - at: xolotl
       title: Xolotl
-      line: The figurehead on leg 01 acts as model and tool gateway.
+      line: The figurehead at the prow acts as model and tool gateway.
       source: docs/foundation/development.md (intro); docs/foundation/homelab.md#hosts-and-workloads
     - at: horizon-models
       title: Models light

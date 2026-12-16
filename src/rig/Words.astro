@@ -60,7 +60,9 @@ const add = (href: string, text: string, key: string) => {
 if (part && partSlug) {
   const level = rig.levelByNumber[part.level];
   if (level && type === "part") add(addressOf({ level }), fill(site.controls.on_level.label, places[level]), `level-${level}`);
-  if (part.on) add(rig.partAddress(part.on), fill(site.controls.carried_by.label, { name: parts[part.on].name }), `on-${part.on}`);
+  // A landmark listed on a leg is run by that leg's role and mounted elsewhere: Xolotl on the hull, the crane on the deck.
+  const onLabel = part.on && part.kind === "landmark" && parts[part.on].kind === "leg" ? site.controls.run_by.label : site.controls.carried_by.label;
+  if (part.on) add(rig.partAddress(part.on), fill(onLabel, { name: parts[part.on].name }), `on-${part.on}`);
   for (const s of part.speaks_to ?? []) add(rig.thingAddress(s), rig.thingName(s), s);
   for (const n of part.page?.neighbours ?? []) add(rig.thingAddress(n.slug), n.label, `page-${n.slug}`);
 }

@@ -21,7 +21,7 @@ properties:
     box with lit windows. It carries its workspace's real name where the parts
     list gives one, and is unmarked otherwise.
   menagerie-crane: >-
-    Menagerie: the crane whose tower stands on leg 04's shoulder and whose jib
+    Menagerie: the crane whose tower stands on the overlay deck beside leg 04's shoulder and whose jib
     reaches over the cabin rack. It creates and manages the workspace containers.
     Before a cabin's first start it selects the Wyrwood policies, binds the
     container and issues its Xolotl client key.

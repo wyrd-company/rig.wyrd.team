@@ -103,6 +103,7 @@ const ownerMarks = {
 };
 
 const xolotl = {
+  fixedTo: "keel",
   anchor: "muzzle",
   fittings: { in: "cheek", out: "mouth", mount: V(0, 0, 0) },
   build({ frame, joint }) {

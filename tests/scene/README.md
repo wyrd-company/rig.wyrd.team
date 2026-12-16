@@ -2,6 +2,12 @@
 
 `pnpm test:scene` includes a Chromium pixel check for contour width, ink strength, overlapping faces and the phone bench boom. It also exercises a WebGL buffer with zero stencil bits. Install the browser with `pnpm exec playwright install chromium`, or set `CHROME` to an installed Chromium executable. Run just these checks with `node --test tests/scene/hairlines.test.mjs`.
 
+The drawing buffer checks measure the three contour widths and strengths, a single tint at each overlap and the return to a hairline where a carrier crosses the subject. On the desk they compare the mast and ladder at all five landings and the four slings at each cabin step with the same paint and camera but no carrier emphasis. The registry feed keeps its paint. On desk and phone, the check picks out the hull at the base of Xolotl’s neck and measures the stronger ink there. The scene body’s `fixedTo` names the physical support when the parts list’s `on` names a different role.
+
+Three squares cast overlapping shadows on sand. Only the second copy of the subject is in view. At 0, 300 and 600 ms the check reads the shadow of each square and both overlaps against bare sand and full shade. The strongest caster wins. To sample the transition directly, pass seconds since the focus changed as the optional second argument to `stage.drawPose(pose, elapsedSeconds)`. Without it, live flights from an orbit use elapsed time and named views settle immediately.
+
+To check both TypeScript call forms on the stage returned by `createScene`, run `pnpm --package=typescript@5.9.3 dlx tsc --noEmit --allowJs --strict --skipLibCheck --target es2022 --module preserve --allowImportingTsExtensions tests/scene/hairlines.types.ts`.
+
 ## Cable and span clearance
 
 Run `node --test tests/scene/clearance.test.mjs` or `pnpm test:scene`. The diagnostic lists registered levels, parts, drawable wires, fitted spans and omissions. When every listed part is registered, an omitted written route, an unresolved span or a missing entry from the independent acceptance inventory in `span-inventory.js` fails. The inventory names the four crane slings, eight crate ties, two registry spans and 27 lantern spans. New declarations also participate automatically. Set `SCENE_CLEARANCE_STRICT=1` to require complete coverage in any checkout.
