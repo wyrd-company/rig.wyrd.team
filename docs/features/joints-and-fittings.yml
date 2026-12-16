@@ -147,6 +147,14 @@ rules:
           - and: it says where the closure is at every moment of the cabin's opening, so that the bench machine never meets it
           - and: it says whether the dish is seen at the cabins stop
           - and: it says which of the five accepted pictures of the steps change, and where
+      the-end-is-closed-by-a-piece-of-its-own:
+        description: The cabin's piece and the wires piece can both be finished while the design waits, so neither of them owns the closure.
+        steps:
+          - given: a design of the closed end recorded in this document
+          - when: the closure is built
+          - then: it is built by a piece of its own, after the cabin's piece and the wires piece have merged
+          - and: that piece builds what closes the end, brings the events cable to the design with both fittings kept, and runs the clearance sweep at every pose
+          - and: it merges before the epic's last checkpoint, which fails while the end's design or its closure is waiting
   - rule: The Toha template's lettering reads or is absent
     description: >-
       `DESIGN.md` says painted lettering is readable or absent. In the template's close view its lettering is soft.

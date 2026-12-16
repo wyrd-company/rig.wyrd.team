@@ -60,9 +60,10 @@ rules:
         steps:
           - given: no design of the cabin's closed end is recorded
           - when: the events wire is routed as a cable
-          - then: its run to the dish's inlet and on to Dagu stays where it is, and both fittings are kept
+          - then: both fittings, the dish's inlet and Dagu, are kept where they are
+          - and: the spans between them may be moved so that they meet this document's clearance and hanging rules against the cabin as it stands, with its end open
           - and: nothing is routed round, through or past a wall that is not designed
-          - but: once the design is recorded, the events wire is brought to it by the wires piece, on top of the cabin's piece
+          - but: once the design is recorded, the events wire is brought to it by the piece that closes the end, not by the wires piece
   - rule: A route is spans between points that hold the cable
     description: >-
       These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.
