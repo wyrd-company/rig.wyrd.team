@@ -18,7 +18,7 @@ background:
 rules:
   - rule: A cable is a thing in the scene, with a thickness
     description: >-
-      A line of one width at every distance sits on the picture's surface. This rule guarantees that a traced cable looks nearer where it is nearer.
+      A line of one width at every distance sits on the picture's surface. This rule guarantees that a traced cable looks nearer where it is nearer, and that it is never too thin to follow on the page. A width is counted in the pixels the page shows, not in the pixels a still was rendered at. A still is rendered once and shown smaller. A desk frame is 1920 pixels wide, and a wire's page shows it about 770 wide on a 1280 window with its panel open. A phone frame is 780 wide and is shown about 390 wide. So a width in the frame's pixels is 0.4 of that on the desk's page and half of that on a phone's. The first build drew the far cable 2 pixels of the frame wide, the page showed it at under one, and the Credentials wire could not be followed. A render of that build with 5 pixels of the desk frame could be followed from first step to last. The phone's 4 pixels come from the same arithmetic and were not rendered; 5 was, on the phone frame.
     scenarios:
       a-near-span-is-wider-than-a-far-one:
         steps:
@@ -28,10 +28,12 @@ rules:
       a-far-span-does-not-vanish:
         description: What happens where the cable would be too thin to follow.
         steps:
-          - given: a span so far from the camera that 0.12 m is less than 2 pixels
+          - given: a span so far from the camera that 0.12 m is less than 2 pixels as the page shows the picture
           - when: the picture is drawn
-          - then: the cable is drawn 2 pixels wide there, and no thinner
-          - and: nowhere in the picture is it wider than 10 pixels
+          - then: the cable is drawn 2 pixels wide there as the page shows it, and no thinner
+          - and: in a still that is 5 pixels of a desk frame and 4 pixels of a phone frame
+          - and: in the live scene, which is drawn at the size it is shown, it is 2 pixels of the canvas
+          - and: nowhere is it wider than 10 pixels of the frame, or of the live canvas, which the page shows as 4 pixels on the desk and 5 on a phone
   - rule: A cable passes behind what stands in front of it
     description: >-
       Today a traced wire is drawn over every part, in front of it or behind. This rule guarantees that a body between the camera and the cable hides the cable, and that the route can still be followed.
@@ -46,7 +48,8 @@ rules:
         steps:
           - given: a length of cable hidden behind a part
           - when: the picture is drawn
-          - then: that length is drawn at a third of the cable's strength, with no halo, so it reads as behind
+          - then: that length is drawn at a half of the cable's strength, with no halo, so it reads as behind
+          - and: it can still be seen on the blueprint at the cable's least width, which a third could not
           - and: the cable is at full strength again where it comes out
       a-step-is-never-hidden:
         description: What happens where a fitting itself is behind something.
@@ -188,9 +191,9 @@ rules:
           - when: the cable check runs
           - then: the span is held to the full margin against every part, and fails where it touches one
       the-drawn-width-does-not-change-the-clearance:
-        description: On a far span the cable is drawn 2 pixels wide, which is wider than 0.12 m would be there.
+        description: On a far span the cable is drawn at its least width, which is wider than 0.12 m would be there.
         steps:
-          - given: a span drawn at the 2 pixel floor or the 10 pixel ceiling
+          - given: a span drawn at its least width or at the 10 pixel ceiling
           - when: the cable check runs
           - then: it tests the cable as 0.12 m thick, whatever width it is drawn at
   - rule: A cable turns only where something holds it
@@ -237,6 +240,14 @@ rules:
           - when: the route is followed by eye from its first marker to its last
           - then: the cable can be followed the whole way without guessing where it goes
           - and: the pulse still travels it at a constant speed
+      only-the-parts-its-steps-name-are-painted:
+        description: A cable is held by fairleads and clamps that stand on parts its steps do not name, such as a leg, the cabin rack, the mast or the bench deck. Painting those parts makes the picture busier than the one accepted, and a painted deck the colour of the cable hides the cable.
+        steps:
+          - given: a wire's view
+          - when: the picture is drawn
+          - then: the parts the wire's steps name are painted, and so is its cable
+          - and: a fairlead, a clamp and its bracket are drawn as hardware on the cable
+          - but: a part that only carries a fairlead, a clamp or a length of the cable stays in the blueprint
       legibility-comes-before-sag:
         description: What gives way where the rules pull against each other.
         steps:
