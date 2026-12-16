@@ -126,19 +126,28 @@ export default function install({ defineView }) {
     phone: camera([6.6, 31.9, -25.4], [2, 28.8, -8.9], 124, 2, [0.51, 0.47]),
   };
   const wires = {
-    ingress: close([67, 35, -26], [13, 18, 6], 48, 59, 52),
-    credentials: {
-      desk: camera([20.5, 13, -67], [0, 24.8, -1.5], 41, 49, [0.5, 0.48]),
-      phone: camera([7.56, 3.21, -58.65], [1, 23.7, -10.7], 48, 41, [0.5, 0.48]),
+    ingress: {
+      desk: camera([54, 42, -48], [13, 18, 6], 24, 56.23, [0.513, 0.596]),
+      phone: camera([36, 41, -22], [13, 18, 6], 44, 57.21, [0.454, 0.539]),
     },
-    events,
+    credentials: {
+      desk: camera([8, 9, -60], [-7, 25, 1], 40, 81, [0.458, 0.52]),
+      phone: camera([14, 6, -36], [-7, 23.85, 1], 48, 92.64, [0.503, 0.5]),
+    },
+    events: {
+      desk: camera([36, 36, -81], [-5, 24, -2], 16, 45.55, [0.686, 0.741]),
+      phone: camera([7.6, 26.9, -29.4], [2, 27.05, -8.9], 92, 28.72, [0.586, 0.5]),
+    },
     // Face the cheek port and keep the near trunk ring clear of the hip.
     "model-exchanges": {
       desk: camera([31, 30, -18], [26.86, 28.2, 0], 47.5, 2, [0.025, 0.376]),
-      phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
+      phone: camera([41, 42, -52], [26.65, 24.45, 0], 35, 17.5, [0.02, 0.5]),
     },
-    telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
-    skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
+    telemetry: close([4, 35, -45], [8, 25, -10], 33, 28, 26),
+    skills: {
+      desk: camera([27, 51, -48], [-1, 45, -3], 47, 34, [0.47, 0.48]),
+      phone: camera([29, 51, -47], [-1, 36.56, -3], 47, 24.09, [0.278, 0.76]),
+    },
   };
   for (const [name, view] of Object.entries(wires)) defineView("wire-" + name, view);
   defineView("events", events); // The contract slice also draws this named camera directly.

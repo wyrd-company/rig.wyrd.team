@@ -81,10 +81,7 @@ export function createStage(canvas, parts, defs) {
       if (!defs.routes.has(focus.wire)) throw Error("Unknown wire " + focus.wire);
       const route = cables.ready.get(focus.wire);
       if (!route) return [];
-      return route.cables
-        .flat()
-        .map((p) => p.at)
-        .filter(Boolean);
+      return route.steps.map((_, i) => cables.steps.get(focus.wire + "/" + (i + 1)).slug);
     }
     if (focus.parts) return batches.focusCopies(focus.parts);
     return [...model.entries]
@@ -103,7 +100,7 @@ export function createStage(canvas, parts, defs) {
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
     plain.pose(pose);
-    cables.draw(pose, look.cam, box.height);
+    cables.draw(pose, look.cam, box.height, pose.still);
     index.invalidate();
     const carriers = pose.ground === "blueprint" ? [] : batches.carriers(
       pose.focus?.parts?.[0], instance => locate(instance)?.seen === "seen",

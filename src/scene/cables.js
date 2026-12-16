@@ -5,6 +5,9 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { colors } from "../proof/tokens.js";
 import { inspectRoutes, stepWaypoint } from "./routes.js";
 import { location } from "./assembly.js";
+import { defaultBodies } from "./defaults.js";
+import { centreline, divisions } from "./wires/span.js";
+import { makeTrace } from "./wires/trace.js";
 
 export function makeCables(model, defs) {
   const scene = new T.Scene(),
@@ -32,18 +35,29 @@ export function makeCables(model, defs) {
       color,
       toneMapped: false,
       depthWrite: false,
+      transparent: true,
+      opacity: 0.32,
     });
+    const trace = makeTrace(scene, color, route);
     const cables = route.cables.map((waypoints) => {
+      // Placeholder housings only have straight preview links.
+      const preview = waypoints.some(wp => {
+        const entry = model.entries.get(wp.at ?? wp.open);
+        return entry && entry.body === defaultBodies[entry.part.kind];
+      });
       const geometry = new LineGeometry();
-      geometry.setPositions(new Float32Array(waypoints.length * 3));
+      const capacity = (waypoints.length - 1) * (divisions + 2);
+      geometry.setPositions(new Float32Array((capacity + 1) * 3));
       const line = new Line2(geometry, material);
+      line.frustumCulled = false;
       scene.add(line);
-      return { line, waypoints };
+      return { line, waypoints, preview };
     });
     const pulse = new T.Mesh(
       bead,
       new T.MeshBasicMaterial({
         color: colors["rig-window"],
+        transparent: true,
         depthTest: false,
       }),
     );
@@ -55,6 +69,7 @@ export function makeCables(model, defs) {
       if (!id)
         throw Error("A wire step must stand at a named point or part: " + name);
       const paint = new T.MeshBasicMaterial({
+        transparent: true,
         color,
         depthTest: false,
         toneMapped: false,
@@ -83,13 +98,14 @@ export function makeCables(model, defs) {
       scene.add(marker);
       pins.add(index);
       const [run, point] = route.steps[n];
-      const path = route.cables[run - 1];
-      const toward = point === path.length ? path.slice(0, -1).reverse() : path.slice(point);
+      const cable = cables[run - 1];
       const step = {
         projectRoute(camera) {
           const projected = [];
-          for (const waypoint of toward) {
-            const p = resolve(waypoint).project(camera);
+          const pin = cable.pins[point - 1];
+          const delta = point === cable.pins.length ? -1 : 1;
+          for (let i = pin + delta; cable.points[i]; i += delta) {
+            const p = cable.points[i].clone().project(camera);
             if (p.z < -1 || p.z > 1) break;
             projected.push([(1 + p.x) / 2, (1 - p.y) / 2]);
           }
@@ -105,33 +121,38 @@ export function makeCables(model, defs) {
       steps.set(name + "/" + (n + 1), step);
       return step;
     });
-    runs.push({ cables, ends, name, pulse });
+    runs.push({ cables, ends, name, pulse, trace });
   }
 
-  function draw(pose, camera, height) {
-    for (const { cables, ends, name, pulse } of runs) {
+  function draw(pose, camera, height, still = false) {
+    for (const { cables, ends, name, pulse, trace } of runs) {
       const active = pose.focus?.wire === name;
-      const paths = [];
-      for (const { line, waypoints } of cables) {
-        const points = waypoints.map(resolve);
+      let length = 0;
+      for (const cable of cables) {
+        const { line, waypoints, preview } = cable;
+        const knots = waypoints.map(resolve);
+        const points = [knots[0]], pins = [0];
+        for (let i = 1; i < knots.length; ++i) {
+          if (preview) points.push(knots[i]);
+          else points.push(...centreline(knots[i - 1], knots[i], waypoints[i - 1], waypoints[i]).slice(1));
+          pins.push(points.length - 1);
+        }
+        Object.assign(cable, { points, pins });
+        line.visible = !active;
+        if (active) {
+          for (let i = 1; i < points.length; ++i) length += points[i - 1].distanceTo(points[i]);
+          continue;
+        }
         const { instanceStart, instanceEnd } = line.geometry.attributes;
         for (let i = 1; i < points.length; i++) {
-          const a = points[i - 1],
-            b = points[i];
+          const a = points[i - 1], b = points[i];
           instanceStart.setXYZ(i - 1, a.x, a.y, a.z);
           instanceEnd.setXYZ(i - 1, b.x, b.y, b.z);
         }
         instanceStart.data.needsUpdate = true;
-        line.geometry.computeBoundingBox();
-        line.geometry.computeBoundingSphere();
-        line.material.linewidth = active ? 6 : 1;
-        line.material.depthTest = !active;
-        line.material.transparent = !active;
-        line.material.opacity = active ? 1 : 0.32;
-        paths.push(new T.CurvePath());
-        for (let i = 1; i < points.length; i++)
-          paths.at(-1).add(new T.LineCurve3(points[i - 1], points[i]));
+        line.geometry.instanceCount = points.length - 1;
       }
+      trace(active, cables, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active;
         end.marker.position.copy(resolve(end.wp));
@@ -152,17 +173,17 @@ export function makeCables(model, defs) {
       }
       pulse.visible = active && pose.pulse != null;
       if (pulse.visible) {
-        let distance =
-          T.MathUtils.clamp(pose.pulse, 0, 1) *
-          paths.reduce((n, path) => n + path.getLength(), 0);
-        for (const path of paths) {
-          if (distance <= path.getLength() || path === paths.at(-1)) {
-            pulse.position.copy(
-              path.getPoint(Math.min(1, distance / path.getLength())),
-            );
-            break;
+        let distance = T.MathUtils.clamp(pose.pulse, 0, 1) * length;
+        pulse.position.copy(cables.at(-1).points.at(-1));
+        follow: for (const { points } of cables) {
+          for (let i = 1; i < points.length; ++i) {
+            const a = points[i - 1], b = points[i], span = a.distanceTo(b);
+            if (span && distance <= span) {
+              pulse.position.copy(a).lerp(b, distance / span);
+              break follow;
+            }
+            distance -= span;
           }
-          distance -= path.getLength();
         }
         pulse.scale.setScalar(0.4);
       }
@@ -179,6 +200,7 @@ export function makeCables(model, defs) {
       for (const s of [scene, pins])
         s.traverse((o) => {
           if (o.material) materials.add(o.material);
+          if (o.isInstancedMesh) o.dispose();
           if (o.geometry && o.geometry !== bead) o.geometry.dispose();
         });
       for (const m of materials) m.dispose();
