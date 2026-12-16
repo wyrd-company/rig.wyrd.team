@@ -111,40 +111,65 @@ rules:
           - when: the cable check runs
           - then: the cable's centreline is at least 0.08 m from the part, which is the cable's 0.06 m radius and the 2 cm margin
           - but: within 0.3 m of a fitting the cable may touch that fitting, since it enters it
-          - and: within the same 0.3 m it may come nearer than 0.08 m to the parts its route names at that fitting, as the scenario after next says
-          - and: a span that lies on structure may touch the one part it lies on, as the next scenario says
+          - and: within the same 0.3 m it may come nearer than 0.08 m to the parts its route names at that fitting, as the scenario `a-fitting-set-among-castings-names-what-the-cable-may-come-near` says
+          - and: a span that lies on structure may touch the one part it lies on, as the scenario `a-span-on-structure-rests-on-one-named-part` says
+      an-allowance-covers-one-part-in-one-place-and-allowances-add:
+        description: This rule has six allowances, and each is for one part in one place. They are a cable's own fitting, a part named at a fitting, the deck at the agent sessions outlet, a horizon light's core, a span's carrier, and the carrier and holder where a span comes off its carrier. Each has a scenario under this rule. Where two meet, as at a fitting that stands on a span's carrier among castings, they add. None takes another away, and none reaches further than its own scenario says.
+        steps:
+          - given: a point on a traced cable, a part near that point, and a pose the check runs at
+          - when: the cable check runs
+          - then: the cable may be nearer than 0.08 m to that part at that point if any one allowance of this rule covers that part there, at that pose
+          - and: it is held to the full 0.08 m against that part wherever no allowance covers it
+          - and: an allowance for one part excuses no other part
+          - and: a casting named at a fitting is excused within 0.3 m of that fitting whether the span there lies on structure or not
+          - and: a carrier is excused along its span, and through the length where a span comes off it, whether or not the route names it at the fitting
+          - but: a carrier keeps its band, so a span on structure is between 0.05 m and 0.07 m from its carrier however else that carrier is named, except beside a fitting's pin as the scenario `a-span-on-structure-rests-on-one-named-part` says
       a-fitting-set-among-castings-names-what-the-cable-may-come-near:
-        description: Some fittings sit closer to solid parts than a cable's margin, so no cable could enter them and keep 0.08 m from everything. They are accepted parts and do not move. The route names, at each such fitting, the parts the cable may come near. A part can be named for one of two reasons only. It is the part the fitting is mounted on. Or it is a neighbouring casting that itself sits within 0.08 m of the fitting. As measured on the assembled scene, the events wire's inlet on the Trowel dish is 0.032 m from the dish's post and its Dagu fitting 0.065 m from a casting beside it; the agent sessions outlet is 0.047 m from a casting on its own stand and 0.051 m from one of the next module's; and the identity keys' inlet is 0.026 m from the ring of a key on the rail.
+        description: Some fittings sit closer to solid parts than a cable's margin, so no cable could enter them and keep 0.08 m from everything. They are accepted parts and are not moved for the cable. The route names, at each such fitting, the parts the cable may come near there. A route is fixed, so it names a part once, for every pose. A part can be named for one of two reasons only. It is the part the fitting is mounted on. Or it is a neighbouring casting that sits within 0.08 m of the fitting at one or more of the poses the check runs at, which are every pose of its sweep through the walk, the cabin's opening and the levels' parting. Some of these castings move against the fitting. The agent sessions outlet is 0.051 m from a casting of the module beside it while the cabin is closed, and 0.34 m from it at the cabin's third step. So the name says which part may be excused, and the pose says whether it is. As measured on the assembled scene at rest, the events wire's inlet on the Trowel dish is 0.032 m from the dish's post and 0.049 m from its bowl, and its Dagu fitting is 0.065 m from a casting beside it; the agent sessions outlet is 0.048 m from a casting on its own stand and 0.051 m from the one of the module beside it; and the identity keys' inlet is 0.026 m from the ring of a key on the rail.
         steps:
-          - given: a fitting, and the parts the route names at it
+          - given: a fitting, the parts the route names at it, and a pose the check runs at
           - when: the cable check runs on the cable that enters that fitting
-          - then: within 0.3 m of the fitting the cable may come nearer than 0.08 m to each named part, and may touch it
-          - and: beyond 0.3 m from the fitting the full 0.08 m holds against those parts too
-          - and: within the 0.3 m and beyond it, the full 0.08 m holds against every part the route does not name at that fitting
-          - and: each named part is listed in the wires piece's reply, with the fitting it is named at and its distance from that fitting
+          - then: a named part is excused at that pose if it is the part the fitting is mounted on, or if at that pose it is within 0.08 m of the fitting
+          - and: within 0.3 m of the fitting the cable may come nearer than 0.08 m to each part excused at that pose, and may touch it
+          - and: at a pose where a named casting is 0.08 m or more from the fitting, it is not excused, and the full 0.08 m holds against it all along the cable
+          - and: beyond 0.3 m from the fitting the full 0.08 m holds against the named parts too, unless another allowance of this rule covers them there
+          - and: a part the route does not name at that fitting gets nothing from this scenario, and keeps whatever another allowance of this rule gives it
+          - and: each named part is listed in the wires piece's reply, with the fitting it is named at, its distance from that fitting at rest, and the poses at which it is excused
       a-part-named-for-no-reason-is-not-excused:
-        description: What happens where a route names a part that is neither the fitting's mount nor within the margin of the fitting.
+        description: What happens where a route names a part that is neither the fitting's mount nor ever within the margin of the fitting.
         steps:
-          - given: a part named at a fitting that the fitting is not mounted on, and that is 0.08 m or more from the fitting
+          - given: a part named at a fitting that the fitting is not mounted on, and that is 0.08 m or more from the fitting at every pose the check runs at
           - when: the cable check runs
           - then: the naming fails the check, and the cable is held to the full margin against that part
-      a-horizon-lights-core-is-its-own-cables-fitting:
-        description: This is a separate case from the one above, since here the pin is inside a body. A horizon light is an opaque core, a sphere about 3.59 m in radius, and its cable's pin is inside it, 1.6 m above its centre and so about 2 m under its surface. No route from that pin can be clear of the core within 0.3 m. For the cable that ends on a light, and for no other, the light's core is the fitting itself.
+          - but: a casting that is within 0.08 m of the fitting at some poses and not at others is rightly named, and the naming does not fail at the poses where it has moved away
+      the-agent-sessions-outlet-keeps-its-cable-in-its-own-deck-for-longer:
+        description: One fitting needs more than 0.3 m, and this scenario is for it alone. The agent sessions outlet is set into the deck casting of its own stand, which is numbered 2 among that body's castings. The cable as first routed is inside that casting until 0.418 m from the fitting. Of 5,000 directions of departure tested between 0.30 m and 0.31 m from the fitting, three were clear of the deck at rest, and none with the cabin at 0.44 of its opening. So no route leaves that deck within 0.3 m at every pose.
         steps:
-          - given: a horizon light, and the one cable whose route ends on that light's pin
+          - given: the model exchanges wire's cable at the agent sessions outlet, and the deck casting of that outlet's own stand
           - when: the cable check runs
-          - then: that cable may lie inside that light's core, from its pin to where it comes out
+          - then: the cable may be nearer than 0.08 m to that deck casting, and inside it, up to 0.43 m from the fitting
+          - and: it is so along one connected length that starts at the fitting
+          - and: beyond that length, and everywhere beyond 0.43 m from the fitting, the full 0.08 m holds against that casting
+          - but: every other part named at that outlet keeps 0.3 m, and so does every part named at any other fitting
+      a-horizon-lights-core-is-its-own-cables-fitting:
+        description: This is a separate case from a fitting among castings, since here the pin is inside a body. A horizon light is an opaque core, a sphere about 3.59 m in radius, and a cable's pin on it is inside it, 1.6 m above its centre and so about 2 m under its surface. No route from that pin can be clear of the core within 0.3 m. For a cable with an end on a light, and for no other cable, that light's core is the fitting itself. A route may start at a light or finish at one. The events wire's starts at the GitHub light, and a cable of the model exchanges wire finishes at the Models light.
+        steps:
+          - given: a horizon light, and a cable whose route has that light's pin as its first waypoint or as its last
+          - when: the cable check runs
+          - then: that cable may lie inside that light's core, from the pin to where it comes out
           - and: it leaves the core once, by one connected length, and does not enter it again
           - and: once outside, it keeps the full 0.08 m from the core, beyond 0.3 m from where it came out
-          - and: it keeps the full 0.08 m from every other body throughout
-          - but: any other cable keeps the full 0.08 m from that light's core, as from any part
+          - and: this allowance is for that light's core alone, so against every other part the cable is held as any cable is, with what this rule allows at its other fitting and on its carriers
+          - but: a cable with no end on that light keeps the full 0.08 m from its core, as from any part
       a-span-on-structure-rests-on-one-named-part:
         description: A span that follows structure touches what it follows, and nothing else. The route names, for each such span, the one part it lies on, which is that span's carrier.
         steps:
           - given: a span that lies on structure, and the carrier its route names for it
           - when: the cable check runs
           - then: along the whole span the cable's centreline is between 0.05 m and 0.07 m from the carrier's surface, so the cable rests on it and neither stands off it nor sinks into it by more than 1 cm
-          - and: the cable's centreline keeps the full 0.08 m from every other part, and from every other piece of the carrier's own body that the span does not lie on
+          - and: the cable's centreline keeps the full 0.08 m from every other part, and from every other piece of the carrier's own body that the span does not lie on, except where another allowance of this rule covers that part or piece
+          - and: where the span ends at a fitting among castings, the parts named at that fitting are excused within 0.3 m of it as on any span, and the carrier keeps its band there
+          - but: where that fitting's pin is itself outside the band, the cable may be outside the band within 0.3 m of the fitting, on its way to the pin, and nowhere else
           - and: the cable is held to the carrier at each end of the span, by the fitting, fairlead or clamp at that routing point
       a-free-span-comes-off-its-carrier-over-a-short-length:
         description: Where a span that lies on structure meets a span that does not, the cable has to get from resting on the carrier to clear of it. It does so over a set length, beside whatever holds it there, which may be a numbered fitting such as a socket, or a fairlead, or a clamp.
@@ -153,7 +178,8 @@ rules:
           - when: the cable check runs on the span that does not lie on structure
           - then: within 0.3 m of that routing point the cable may be nearer than 0.08 m to the named carrier and to that fitting, fairlead or clamp, down to resting on them, with its centreline never less than 0.05 m from the carrier's surface
           - and: beyond 0.3 m from the routing point the full 0.08 m holds against the carrier too
-          - and: along the whole span, the transition included, the full 0.08 m holds against every part that is not the named carrier or what holds the cable at that point
+          - and: where what holds the cable is a numbered fitting whose pin is nearer the carrier than 0.05 m, the cable may be as near as the pin within that 0.3 m
+          - and: along the whole span, the transition included, the full 0.08 m holds against every part that is not the named carrier or what holds the cable at that point, except a part that another allowance of this rule covers there, such as a casting named at that fitting, within 0.3 m of it
       a-span-with-no-named-carrier-touches-nothing:
         description: What happens where a route lays a span on something it has not named.
         steps:
