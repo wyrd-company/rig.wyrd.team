@@ -6,6 +6,7 @@ import { shotPose } from "./shot-pose.js";
 import { motionPlayer, motionPaths, pathPose } from "./motion-paths.js";
 import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
 import { wholeBox } from "../rig/frame-fit.ts";
+import { isFrameGap } from "../proof/benchmark.js";
 import { runBenchmark } from "./checkpoint-benchmark.js";
 
 export function readPace(line) {
@@ -116,11 +117,12 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     elapsed = yaw = 0;
     advance = motionPlayer();
   }
-  function draw(key, dt, track) {
+  function draw(key, cameraSeconds, track) {
     go(key);
+    const dt = bench ? cameraSeconds : Math.min(0.1, cameraSeconds);
     elapsed += dt;
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
-    else camera = flight ? advanceFlight(flight, dt) : goal;
+    else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
     if (camera === goal) flight = null;
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3)) : pose;
@@ -164,8 +166,13 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     last = performance.now();
     requestAnimationFrame(tick);
   }
+  // Compare raw frame intervals so a sustained slow cadence counts in full.
+  // Only the first draw after a gap gets the shorter recovery step.
+  let previousMs = 100;
   function tick(now) {
-    draw(goal, Math.max(0, Math.min(0.1, (now - last) / 1000)));
+    const ms = Math.max(0, now - last);
+    draw(goal, isFrameGap(ms, [previousMs]) ? 0.1 : ms / 1000);
+    if (ms > 0) previousMs = ms;
     last = now;
     if (moving) requestAnimationFrame(tick);
     else scheduled = false;

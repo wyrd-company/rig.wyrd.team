@@ -163,13 +163,13 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
 
 // Drive the inspection page's own handlers and clock. Observe the camera
 // passed to the renderer, including its progress between named views.
-async function inspectionClock(t) {
+async function inspectionClock(t, search = "?pace=0.8,0.8,linear") {
   let now = 0, frame, camera;
   t.mock.method(performance, "now", () => now);
   const globals = {
     document: { fonts: { load() {} } },
     window: { addEventListener() {} },
-    location: { search: "?pace=0.8,0.8,linear" },
+    location: { search },
     requestAnimationFrame: callback => { frame = callback; },
     matchMedia: () => ({ matches: false }),
     Option: class {},
@@ -229,4 +229,24 @@ test("a long frame stall advances the interactive camera by at most 100 ms", asy
   assert.equal(clock.tick(100).t, 0.125);
   assert.equal(clock.tick(2299).t, 0.25);
   assert.ok(Math.abs(clock.tick(100).t - 0.375) < 1e-6);
+});
+
+test("steady three-frame-per-second rendering keeps short and long flights within one frame", async t => {
+  const clock = await inspectionClock(t, "");
+  const frame = 1000 / 3;
+  function travel(key) {
+    clock.choose(key);
+    for (let i = 1; i <= 30; i++) {
+      if (clock.tick(frame) === key) return i * frame;
+    }
+    assert.fail("did not reach " + key);
+  }
+  travel("cabin-step-1");
+  const short = travel("cabin-step-2");
+  travel("legs");
+  const long = travel("cabins");
+  for (const [elapsed, duration] of [[short, pace.shortest], [long, pace.longest]]) {
+    assert.ok(elapsed >= duration * 1000 && elapsed <= duration * 1000 + frame,
+      `short took ${short} ms, long took ${long} ms`);
+  }
 });
