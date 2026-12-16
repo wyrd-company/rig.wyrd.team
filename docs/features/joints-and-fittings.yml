@@ -96,13 +96,13 @@ rules:
           - and: the case is recorded, with a picture of the wall, for the design lead
   - rule: The dish stands clear of the shell and of the gear
     description: >-
-      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. With the end wall closed, the shell the dish must clear includes that wall. This rule guarantees both at every pose, and keeps the dish where the events wire needs it.
+      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. With the end closed, the shell the dish must clear includes the gable and the end wall. This rule guarantees both at every pose, and keeps the dish where the events wire needs it.
     scenarios:
       the-dish-is-clear-of-the-shell:
         steps:
           - given: the cabin closed, or at any of its five steps
           - when: the dish and its post are measured against the cabin's shell
-          - then: no part of the dish or its post is within 2 cm of the shell, its end wall included
+          - then: no part of the dish or its post is within 2 cm of the shell, its gable and its end wall included
       the-dish-stays-clear-of-the-gear:
         description: A guard, since the two are apart today.
         steps:
@@ -110,12 +110,13 @@ rules:
           - when: the dish, its post and the gear are measured
           - then: no part of the dish or its post is within 2 cm of the gear
           - and: the events wire's fitting on the cabin is still on the dish
-      the-dish-is-inside-the-closed-cabin:
-        description: With the end wall closed the dish is not seen at the cabins stop. It is seen from the third step on, as in the accepted pictures.
+      the-dish-looks-out-through-the-gable:
+        description: With the end closed, the dish is what the cabins stop sees of the cabin's machines. It stays where the accepted pictures have it.
         steps:
           - given: the cabin closed, or at its first or second step
-          - when: the dish is looked for
-          - then: it stands under the roof, inside the end wall, clear of both
+          - when: the dish is looked at
+          - then: it stands in the gable's notch, clear of the gable and of the end wall by the margin
+          - and: it has not moved from where the accepted pictures of the steps show it
       the-smallest-move-that-clears:
         description: What happens where clearing them changes an accepted picture.
         steps:
@@ -123,47 +124,70 @@ rules:
           - when: the piece is handed over
           - then: the move is the smallest that clears the shell
           - and: the picture before and the picture after are put side by side for the design lead
-  - rule: The cabin's end wall is closed
+  - rule: The cabin's end is closed, and the dish looks out of it
     description: >-
-      The cabin is built as a cutaway: a base, a roof that lifts, a front shutter that slides to the back, and no end walls. Hanging closed at the cabins stop, it shows that stop its open end, with the Dagu gear and the Trowel dish inside. The operator chose on 2026-12-16 to close that end, "for aesthetic reasons and those already given": the cabin is opened later anyway, and at that size the gear inside reads as clutter. The design lead had recommended keeping it open. This rule guarantees that the closed cabin shows the cabins stop a wall, and that the wall is out of the way of everything that moves when the cabin opens. It is the end the cabins stop faces that is closed. The other end is seen in the accepted pictures of the cabin's steps and stays as it is.
+      The cabin is built as a cutaway: a base, a roof that lifts, a front shutter that slides to the back, and no end walls. Hanging closed at the cabins stop, it shows that stop its open end, with the Dagu gear and the machines inside. The operator chose on 2026-12-16 to close that end, "for aesthetic reasons and those already given": the cabin is opened later anyway, and at that size the gear inside reads as clutter. The design lead had recommended keeping it open. It is the end the cabins stop faces that is closed. The other end is seen in the accepted pictures of the cabin's steps and stays as it is. Three things at that end decide how it can be closed, and all three are in the accepted pictures and stay. The Trowel dish stands in the roof's end, in the arch above the roof's skirt, and reaches about 0.15 m out beyond it. The events wire ends on the dish's inlet there and goes on to Dagu. And the bench machine slides out of that end when the cabin opens. So the end is closed by two pieces, each of which moves away from the dish. The gable is the arch of the roof's end, closed, and it is fixed to the roof. The end wall is the panel below the roof's skirt, and it belongs to the shell. This rule guarantees that the closed cabin shows the cabins stop a closed end with a dish looking out of it, and that nothing which moves when the cabin opens meets the gable or the wall.
     scenarios:
-      the-closed-cabin-shows-the-cabins-stop-a-wall:
+      the-closed-cabin-shows-the-cabins-stop-a-closed-end:
         steps:
           - given: the cabin closed, hanging at the cabins stop, in either set
           - when: the picture is drawn
-          - then: the end of the cabin toward the camera is a whole wall, in the shell's paint, with the shell's seams
-          - and: no machine, gear or dish is seen through it
-      the-end-wall-belongs-to-the-shell-and-opens-with-it:
-        description: The cabin's shell is its roof and its front shutter, which move in the third step. A wall fixed to the base would stand in the way of the bench machine, which slides out of that end, and a wall left hanging from the lifted roof would hang beside the dish once both have risen. So the wall moves, once, with the shell.
+          - then: the end of the cabin toward the camera is closed, by the gable above the roof's skirt and the end wall below it, in the shell's paint with the shell's seams
+          - and: the Trowel dish looks out through a notch in the gable
+          - but: no gear and no machine is seen
+      the-notch-fits-the-dish:
+        description: The notch is open at its lower edge, so the roof can lift straight up off the dish.
+        steps:
+          - given: the gable's notch, with the cabin closed
+          - when: it is measured
+          - then: it clears the dish, the dish's post and the events cable, each by its margin
+          - and: it is no more than 0.1 m wider than they need, on any side
+          - and: where the dish reaches below the roof's skirt, the top edge of the end wall dips to clear it by the same margin
+      the-gable-lifts-with-the-roof:
+        steps:
+          - given: the cabin moving from its second step to its third
+          - when: the roof lifts
+          - then: the gable lifts with it, as one piece with it, and its notch rises clear of the dish and the cable
+          - and: the gable has no movement of its own
+      the-end-wall-drops-below-the-base:
+        description: A wall fixed in place would stand in the way of the bench machine, and a wall carried up with the roof would meet the dish. So the end wall goes down, away from both.
         steps:
           - given: the cabin moving from its second step to its third
           - when: the roof lifts and the front shutter slides back
-          - then: the end wall swings up about the roof's end, once, about one axis, in the same step
-          - and: when the shutter has come to rest the end wall lies flat against the underside of the roof's end, inside the roof's skirt
+          - then: the end wall slides straight down in guides, once, along one axis, in the same step
+          - and: when the shutter has come to rest the end wall hangs below the base's end, wholly below the level the bench machine slides out at
           - and: it stays there through the fourth and fifth steps
           - but: it has no step of its own, and no caption
-      the-end-wall-is-closed-until-the-shell-moves:
+      the-end-is-closed-until-the-shell-moves:
         steps:
           - given: the cabin closed, or at its first or second step
-          - when: the end wall is looked at
-          - then: it closes the end, meeting the base and the roof with no gap
-      the-end-wall-clears-what-moves:
+          - when: the end is looked at
+          - then: the end wall meets the base at its foot and the roof's skirt at its head, with no gap but the dip for the dish
+      the-gable-and-the-wall-clear-what-moves:
         steps:
           - given: the cabin at any of its six poses
-          - when: the end wall is measured against the dish, the gear and every machine
-          - then: no part of it is within 2 cm of any of them
-      the-accepted-steps-change-only-under-the-roofs-end:
-        description: The steps' camera stands before the cabin's front and a little toward its other end, so it does not see the outside of the closed end. From the third step on the roof is above the camera and its underside is seen, the stowed wall with it.
+          - when: the gable and the end wall are measured against the dish, its post, the gear, every machine and the stores slung under the base
+          - then: no part of either is within 2 cm of any of them
+      the-events-cable-enters-by-the-notch:
+        description: The events wire's route is not changed to close the end. The notch is cut where the route already is.
+        steps:
+          - given: the events wire's cable, which ends on the dish's inlet outside the gable and goes on to Dagu inside
+          - when: the cabin is closed, and as it opens through its third step
+          - then: the cable passes the gable through the notch, behind the dish
+          - and: the cable check holds it clear of the gable and of the end wall at rest and through the whole of the cabin's opening
+          - and: the dish's fitting and Dagu's fitting are where they were
+      the-accepted-steps-change-in-two-places:
+        description: The steps' camera stands before the cabin's front and a little toward its other end, so it does not see the outside of the closed end.
         steps:
           - given: each of the five steps set beside its accepted picture, in each set
           - when: the two are compared
-          - then: the first and second steps show no change from the end wall
-          - and: the third, fourth and fifth steps change only at the underside of the roof's far end, where the stowed wall lies
+          - then: the first and second steps show no change from the gable or the end wall
+          - and: the third, fourth and fifth steps change in two places and no others, which are the far end of the lifted roof, now closed by the gable, and below the far end of the base, where the end wall hangs
           - and: those three go to the design lead beside the accepted pictures, and to the operator at the epic's acceptance
-      where-the-wall-cannot-stow:
-        description: What happens where the wall cannot be stowed clear, or changes a step's picture anywhere else.
+      where-the-end-cannot-be-closed-so:
+        description: What happens where the wall has nowhere to hang, or a picture changes anywhere else.
         steps:
-          - given: an end wall that cannot lie under the roof's end without touching the dish, the gear or a machine, or that shows in a step's picture anywhere but there
+          - given: an end wall that cannot hang below the base without touching the stores or the crane's lines, or a gable or wall that shows in a step's picture anywhere but those two places
           - when: the cabin is built
           - then: the piece stops at that point and comes back to the design lead, with a picture of the clash
           - but: the end is not left open without the operator being asked again
