@@ -143,7 +143,7 @@ One question `the-climb` must settle: a flight takes its time from the distance 
 
 | File | Pieces | Rule |
 |---|---|---|
-| `src/scene/checkpoint.js`, `checkpoint-steps.js`, `picture-fade.js`, `pace.js` | 02a | 02a alone. After it, the inspection page holds only its list of views, its pace controls and the benchmark. Stage 3's piece 08 changes one value, the buffer's cap, wherever 02a has put it |
+| `src/scene/checkpoint.js`, `checkpoint-steps.js`, `picture-fade.js`, `pace.js` | 02a | 02a alone. After it, the inspection page holds only its list of views, its pace controls and the benchmark. The buffer's cap is not among these: it has a file of its own, `src/scene/buffer-cap.js`, which is made before either epic starts. The live stage reads it, and only stage 3's piece 08 writes it |
 | The live stage's modules, `src/scene/live/` | 02a, then one each | 05 writes flights, 06 the turn, 07 the container and the pulse, 08 a new one for the walk |
 | `src/rig/tour.ts` and `src/rig/views/` | 03a, then one view each | As the "May write" column says |
 | `src/rig/the-rig.ts`, `state.ts`, `stage.ts` | 02b | 02b alone. A view that finds it needs an event or a hook that is not there reports it, and the orchestrator has 02b's executor add it as a change of its own |
@@ -170,7 +170,7 @@ The feature documents, 02a and 03a can start without it. Asked of checkpoint 14 
 | Needed | For | If it differs from what is expected |
 |---|---|---|
 | The suites' results on the inspection page at the fixed head | Piece 02a, whose proof is that the same tests pass before and after | A test that fails there is fixed in the old epic, and not carried into the move |
-| The Radeon 610M's reading | The room left for the page's own work over the scene | If the container's step 11 is over, the buffer's cap is lowered first, and the live stage takes the lower cap |
+| The Radeon 610M's reading | The cap the live stage draws at | It came on 2026-12-24. The container's step 11 is over the mean by 0.3 ms at 6 megapixels, on frames that do not draw the index. Stage 3's piece 08 sets a lower cap. Until it has, the live stage reads 6 from `src/scene/buffer-cap.js`, as the inspection page does, and nothing here waits. When it has, the orchestrator brings that one file across to this epic's branch. The reading at piece 10 is made at the cap that ships, so 10 waits for piece 08's figure |
 | What the operator says of the motion at acceptance | Pieces 02a and 05 | A changed pace is one line of values, and is taken in whenever it comes |
 
 It does not need the phone check, which gates stage 5.
@@ -219,8 +219,8 @@ The first climb can share a sitting with stage 3's five samples, if the two epic
 
 ## What the orchestrator runs
 
-The benchmark on the Radeon 610M, through an agent on that machine, by the steps in the last epic's piece 14. Once at 10, on two pages of the same commit: the inspection page's benchmark, and the site's front page climbed from the ground to the masthead by a script. The design lead records both in `docs/spikes/frame-time-on-the-laptop.yml`. It is run again at 11 only if something has changed that it would show.
+The benchmark on the Radeon 610M, through an agent on that machine, by the steps in the last epic's piece 14. Once at 10, at the cap that ships, on two pages of the same commit: the inspection page's benchmark, and the site's front page climbed from the ground to the masthead by a script. The design lead records both in `docs/spikes/frame-time-on-the-laptop.yml`. It is run again at 11 only if something has changed that it would show.
 
 ## Before work starts
 
-Nothing for the feature documents, 02a and 03a. The rest starts when the Rig holds together is accepted and on the default branch.
+One small change, on the default branch, before this epic's branch is cut: the buffer's cap gets a file of its own, as `design/epics/the-parts-finished/epic.md` says under the same heading. The feature documents, 02a and 03a do not wait for it: 02a merges it in. The rest starts when the Rig holds together is accepted and on the default branch.
