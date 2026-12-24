@@ -266,19 +266,34 @@ rules:
           - when: the tags' piece is handed over
           - then: the stop and the callout are named in its reply, with what the stop's camera would need to give the tag a place
           - but: no camera is changed to make room once the landings' piece has merged
-  - rule: The mast stop shows the whole climb
+  - rule: In the site a landing is a stop and a plate at one address
     description: >-
-      The mast stop is the fifth of the ten, before the five landings. The operator found that going up the rigging the camera "ends a bit too close". The stop is the level's view of the Rigging, and it is where a visitor sees all five landings at once before visiting each.
+      A landing is a place on the climb and one of the parts. In the site both are at one address, so this says what a visitor meets first. `docs/features/the-climb.yml` has what stands round every stop, and `docs/features/the-mast-stop.yml` the stop before these.
     scenarios:
-      the-mast-is-seen-from-deck-to-masthead:
+      the-stop-comes-first:
         steps:
-          - given: the mast stop in either set
-          - when: the picture is drawn
-          - then: the mast is seen from the bench deck to the masthead light, with all five landings
-          - and: sky is above the masthead and the bench deck is seen at the mast's foot
-          - and: the mast spans no more than four fifths of the frame's height
-      the-flight-to-it-ends-where-the-stop-is:
+          - given: a landing reached by scrolling, by a link or from its address
+          - when: the picture is shown
+          - then: the landing's name and its sentence stand at the bottom left, with its callouts, as at any stop
+          - and: who acts there, what is left behind and the landing's own plate are behind `Open plate`
+      the-altimeter-says-rigging:
         steps:
-          - given: a flight from the bench stop to the mast stop in the live scene
-          - when: the camera comes to rest
-          - then: it rests at the stop's authored view, and the picture is the stop's still
+          - given: any of the five landings on the desk
+          - when: the altimeter is drawn
+          - then: Rigging is marked as current
+      the-camera-goes-round-the-mast:
+        steps:
+          - given: the live stage at a landing
+          - when: the visitor scrolls to the next
+          - then: the camera takes the way a flight between the two takes, and does not pass through the mast, a landing or a figure
+      own-has-all-five-on-the-desk:
+        description: Two of Own's lanterns are outside the phone's frame.
+        steps:
+          - given: the Own stop on the desk, live or from frames
+          - when: its callouts are laid out
+          - then: all five are shown, as the scenario for Own above says
+      merge-is-the-end:
+        steps:
+          - given: the Merge stop on the desk
+          - when: the visitor scrolls on
+          - then: nothing moves, and the plate has a link down the climb and none up

@@ -1,0 +1,102 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  set: string
+  seen: array
+  told-apart-by: array
+  callouts: array
+  opens: string
+background:
+  description: >-
+    The cabins stop is the third of the climb's ten stops: level 02, the Cabins, which are the workspaces. `docs/concepts/cabins.yml` says what stands on it. This document says what a visitor sees and can choose there, on the desk and on a phone. Its cameras are accepted and are not changed. How the visitor gets there, and what stands round every stop, is in `docs/features/the-climb.yml`. The container's twelve steps are in `docs/features/the-workspace-opens.yml`, and none of them is played here.
+  steps:
+    - given: the scene is assembled from the parts list and the climb has ten stops
+    - and: the cabins stop focuses level 02, which is the overlay deck, the rack with its cabins, Wyrwood, the crane and the container on its hook
+    - and: the stop is drawn for the desk frame set, for the phone frame set, and by the live stage on the desk
+rules:
+  - rule: One workspace is in front, and it is one of many
+    description: >-
+      The container on the crane's hook is the largest thing in the picture and carries its name. Behind it the rack holds the workspaces that are running already. A visitor should take both from one look: this is a workspace, and there are a lot of them.
+    scenarios:
+      the-container-is-closed-and-running:
+        steps:
+          - given: the cabins stop in either set
+          - when: the picture is drawn
+          - then: the container hangs whole in the frame, on its four slings, closed, with its six windows lit
+          - and: the words `Workspace` on its side and `menagerie` on the lifting bar can be read
+          - and: this is the picture of step 12, whatever step the visitor last looked at
+      the-connection-strip-is-seen:
+        steps:
+          - given: the cabins stop in either set
+          - when: the picture is drawn
+          - then: the strip is seen at the container's near end, with the two roots going into its head
+          - and: its five names can be read on the desk
+          - but: on a phone its names are not expected to read, and its tag names it
+      the-rack-is-behind:
+        steps:
+          - given: the cabins stop in either set
+          - when: the picture is drawn
+          - then: at least four cabins of the rack are seen under the container, with their windows lit and in more than one paint
+          - and: the overlay deck and its rail are seen under them
+          - but: the container covers most of the rack's upper two floors, which `docs/concepts/cabins.yml` accepts
+      the-tree-and-the-crane-frame-it:
+        steps:
+          - given: the cabins stop in either set
+          - when: the picture is drawn
+          - then: Wyrwood's trunk is seen going down through the deck and up behind the container into its crown
+          - and: the crane's tower is seen beside the rack, from the overlay deck up
+          - and: on a phone the crane's jib is seen above the container it holds
+          - but: on the desk the jib is above the frame, and the crane's own view shows it
+  - rule: The stop names six parts, and five on a phone
+    description: >-
+      The copy gives this stop the Menagerie crane, the New cabin, the Connection strip, the Cabin, Wyrwood and the Identity keypad. The keypad is on the strip and is the smallest, so it is the one a phone lists.
+    scenarios:
+      the-desk-names-six:
+        steps:
+          - given: the cabins stop on the desk, live or from frames
+          - when: its callouts are laid out
+          - then: they name those six, and each one's part is seen where its leader ends
+          - and: no callout covers the container's name, the strip or another callout
+          - and: the strip's leader and the keypad's do not cross, though the two parts are side by side
+      the-phone-names-five:
+        steps:
+          - given: the cabins stop on a phone
+          - when: its tags are laid out
+          - then: they name the crane, the new cabin, the cabin, the strip and Wyrwood
+          - and: the keypad is listed behind the control that says how many more parts the view holds
+      one-callout-for-all-the-cabins:
+        steps:
+          - given: the thirteen cabins on the rack
+          - when: the callouts are laid out
+          - then: one cabin is called out, for all of them, and it is one that is seen
+          - and: pressing any cabin on the rack opens the same part
+  - rule: What can be chosen here
+    scenarios:
+      the-container-opens-in-its-own-view:
+        steps:
+          - given: the cabins stop, live or from frames
+          - when: the visitor chooses the container, in the picture or by its callout
+          - then: its own view opens, closed and running, with its steps beside it
+          - and: it does not open its side at this stop, and nothing plays until the visitor asks for it there
+      a-socket-is-not-chosen-from-here:
+        description: The sockets are links to their wires in the container's own view. From here they are too small to press.
+        steps:
+          - given: the cabins stop on the live stage
+          - when: the visitor presses anywhere on the connection strip but the keypad
+          - then: the strip opens as a part, and no wire is traced
+      leaving-an-opened-container:
+        description: What happens when the visitor climbs away while the container is still open.
+        steps:
+          - given: the container's own view with its side down
+          - when: the visitor goes back to the cabins stop
+          - then: the side closes as `the-scene` says of a visitor who leaves, while the camera flies
+          - and: the callouts are shown once the camera is at rest and the container is closed
+  - rule: The words keep off the deck
+    scenarios:
+      the-names-stand-under-the-deck:
+        steps:
+          - given: the cabins stop at 1280 by 800, live or from frames
+          - when: the names, the sentence, the plate's control and the wire legend are laid out
+          - then: they stand at the bottom left, below the overlay deck's rail, over sand and the pale line of the legs
+          - and: none covers the deck or Wyrwood's trunk
+          - and: they keep the paper halo `DESIGN.md` asks for, since line drawing is behind them here

@@ -1,0 +1,95 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  set: string
+  seen: array
+  told-apart-by: array
+  callouts: array
+  opens: string
+background:
+  description: >-
+    The legs stop is the second of the climb's ten stops: level 01, Legs and keel, which is the host roles. `docs/concepts/legs-and-keel.yml` says what stands on it. This document says what a visitor sees and can choose there, on the desk and on a phone. Its cameras are accepted and are not changed. How the visitor gets there, and what stands round every stop, is in `docs/features/the-climb.yml`. A leg's own view is in `docs/features/a-leg-or-a-rack.yml`.
+  steps:
+    - given: the scene is assembled from the parts list and the climb has ten stops
+    - and: the legs stop focuses level 01, which is the five legs with their pods, the keel with what hangs on it, and Xolotl
+    - and: the stop is drawn for the desk frame set, for the phone frame set, and by the live stage on the desk
+rules:
+  - rule: Five legs carry everything, and each is a host
+    description: >-
+      This is the first thing the climb explains: there are five kinds of host, and the rest of the stack stands on them. So the stop shows all five legs whole, with what they carry above them only as line.
+    scenarios:
+      the-five-legs-are-seen:
+        steps:
+          - given: the legs stop in either set, at the window its set is made for
+          - when: the picture is drawn
+          - then: each of the five legs is seen, with its foot on the ground
+          - and: the keel joins them, and the OpenBao vault hangs under it clear of every leg
+          - and: Xolotl is seen at the prow
+          - but: a leg may pass in front of another, since the camera stands to one side of the Rig
+      the-rest-is-line:
+        steps:
+          - given: the legs stop in either set
+          - when: the picture is drawn
+          - then: the cabins, the bench and the mast are drawn as the unfocused line drawing, and their place above the keel can be seen
+      some-names-are-painted-on:
+        steps:
+          - given: the legs stop on the desk
+          - when: the picture is drawn at its own size
+          - then: the name `WYRD` on the keel, and the number and the role on the shins of legs 02 and 03, can be read
+          - but: the phone looks from higher and further, and no painted name is expected to read there
+  - rule: The stop names its legs first
+    description: >-
+      The copy gives this stop seven callouts: the five legs, the vault and Xolotl. The level's sentence is about hosts by role, so where there is room for five they are the legs.
+    scenarios:
+      the-desk-names-seven:
+        steps:
+          - given: the legs stop on the desk, live or from frames
+          - when: its callouts are laid out
+          - then: they name the five legs, each with its number and its role, and the OpenBao vault and Xolotl
+          - and: each stands on open ground or sky beside its part, on the part's side of the picture
+          - and: no callout stands over a foot or a pod
+      the-phone-names-the-five-legs:
+        steps:
+          - given: the legs stop on a phone
+          - when: its tags are laid out
+          - then: they name the five legs, `Leg 01` to `Leg 05`
+          - and: the vault and Xolotl are listed behind the control that says how many more parts the view holds
+      a-pod-is-not-named-here:
+        steps:
+          - given: the legs stop
+          - when: the visitor looks for a pod's name
+          - then: no pod is called out, since a pod is too small to name at this size
+          - and: choosing its leg shows its pods named in a row
+  - rule: What can be chosen here
+    scenarios:
+      a-leg-or-its-callout:
+        steps:
+          - given: the legs stop on the live stage
+          - when: the visitor chooses a leg in the picture or by its callout, with a pointer or a key
+          - then: the leg's own view opens, from the side
+          - and: over the frames stage the callout does the same, and the picture itself cannot be pressed
+      a-pod-in-the-picture:
+        steps:
+          - given: the legs stop on the live stage
+          - when: the visitor presses a pod, the vault or Xolotl in the picture
+          - then: that part opens, and not the leg or the keel it is on
+      nothing-opens-by-itself:
+        steps:
+          - given: the legs stop
+          - when: the visitor does nothing
+          - then: nothing moves, and no light in the picture changes
+  - rule: The words keep off the feet
+    description: >-
+      Leg 02's foot begins three tenths of the way across the desk's picture, low down. The level's names and sentence stand at the bottom left, so this is the stop where they are closest to the Rig.
+    scenarios:
+      the-names-stand-left-of-leg-02:
+        steps:
+          - given: the legs stop at 1280 by 800, live or from frames
+          - when: the names, the sentence, the plate's control and the wire legend are laid out
+          - then: they stand over sand, and none covers a foot
+          - and: the level's name takes two lines where one would reach the foot
+      in-a-narrower-window:
+        steps:
+          - given: the legs stop in a window from 1024 pixels wide
+          - when: the picture is fitted to it
+          - then: the names still cover no foot, and where the picture's edge cuts a leg off, that leg's callout is not shown and the leg is in the plate's list
