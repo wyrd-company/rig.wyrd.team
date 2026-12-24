@@ -276,7 +276,15 @@ rules:
           - given: any of the six wires traced, in either set
           - when: the route is followed by eye from its first marker to its last
           - then: the cable can be followed the whole way without guessing where it goes
-          - and: the pulse still travels it at a constant speed
+          - and: the pulse still travels each run of it at a constant speed across the picture
+      the-pulse-can-be-followed-on-every-run:
+        description: The runs differ from 1 metre to 390 metres. One speed in metres made the telemetry wire's pulse a blink, and left the model exchanges view empty for six seconds while its pulse was outside the picture.
+        steps:
+          - given: any of the six wires traced in the live scene, with its camera at rest
+          - when: the pulse travels the route
+          - then: it takes at least 0.6 seconds on each run that is in the picture, however short the run is
+          - and: it is never out of the picture for more than a tenth of a second between its start and its end
+          - and: at the telemetry wire's loose plug it comes to rest and stays
       only-the-parts-its-steps-name-are-painted:
         description: A cable is held by fairleads and clamps that stand on parts its steps do not name, such as a leg, the cabin rack, the mast or the bench deck. Painting those parts makes the picture busier than the one accepted, and a painted deck the colour of the cable hides the cable.
         steps:
