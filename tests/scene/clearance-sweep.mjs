@@ -11,6 +11,7 @@ import { spanProfile } from "./clearance-distance.js";
 import { pathGeometry } from "./path-geometry.js";
 import { cuts as containerCuts } from "../../src/scene/levels/cabins/sequence.js";
 import { movers } from "../../src/scene/levels/cabins/motion.js";
+import { sideSwing } from "./side-swing.js";
 
 const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
@@ -146,9 +147,24 @@ function sweep(name, path) {
   console.log(name, samples, "joint evaluations,", exact, "narrow-phase tests,", ((performance.now() - start) / 1000).toFixed(2), "s");
 }
 
+// The sweep above follows cables and spans. The container's side is a body.
+function swing(name) {
+  const start = performance.now(), { failures: found, checked, byGap } = sideSwing(scene.model);
+  for (const { name: against, value, state } of found) {
+    const key = "the container's side " + (state === "hit" ? "is too near " : "is uncertified ") + against;
+    if (failures.has(key)) continue;
+    failures.set(key, { path: name, value });
+    console.log(key, name, value);
+  }
+  console.log("the container's side against", checked.length, "parts,", byGap.length, "by a gap along its hinge,", ((performance.now() - start) / 1000).toFixed(2), "s");
+}
+
 const chosen = process.argv.slice(2);
 for (const name of chosen) if (!Object.hasOwn(motionPaths, name)) throw Error("Unknown path " + name);
-for (const [name, path] of Object.entries(motionPaths)) if (!chosen.length || chosen.includes(name)) sweep(name, path);
+for (const [name, path] of Object.entries(motionPaths)) if (!chosen.length || chosen.includes(name)) {
+  sweep(name, path);
+  if (path === motionPaths.container) swing(name);
+}
 for (const pair of stalePairs(scene.ready, observed)) throw Error("Remove stale pending pair: " + pair.label);
 console.log(failures.size, "unexpected pairs in", ((performance.now() - started) / 1000).toFixed(2), "s");
 process.exitCode = Number(failures.size > 0);
