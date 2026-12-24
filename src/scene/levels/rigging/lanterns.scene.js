@@ -110,7 +110,7 @@ export default function install({ defineBody, placePart, defineDefault, definePl
       banks.set(frame, carrier.primary("cabin"));
     }],
     "workspace-overlay": rings(40.5, "roof-9"),
-    "project-overlays": rings(36.7),
+    "project-overlays": rings(36.7, "roof-2"),
   };
   for (const [slug, [body, rule]] of Object.entries(structures)) {
     defineBody(slug, body);
