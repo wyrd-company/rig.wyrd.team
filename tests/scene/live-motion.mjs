@@ -193,10 +193,9 @@ const flown = view => ({ draws }) => {
     fastest: round(Math.max(...steps.map(([a, b]) => distance(a.eye, b.eye) / (b.at - a.at) * 1000))),
   };
 };
-const turned = ({ draws }) => ({
-  from: round(draws[0].yaw), to: round(draws.at(-1).yaw),
-  seconds: round((draws.find(draw => draw.yaw === draws.at(-1).yaw)).at / 1000),
-});
+// A drag lasts as long as the hand does, so only a turn the page makes is timed.
+const dragged = ({ draws }) => ({ from: round(draws[0].yaw), to: round(draws.at(-1).yaw) });
+const turned = ({ draws }) => ({ ...dragged({ draws }), seconds: round((draws.find(draw => draw.yaw === draws.at(-1).yaw)).at / 1000) });
 // Each has a page of its own, so it measures the same with or without the rest.
 const parts = {};
 parts.flights = async () => {
@@ -217,13 +216,16 @@ parts.flights = async () => {
 parts.turn = async () => {
   await visitor.go("legs");
   await run();
-  await measure("a drag of half the width", async () => { await visitor.drag(0.5); await run(); }, turned);
-  await measure("a drag past the arc", async () => { await visitor.drag(0.9); await run(); }, turned);
+  await measure("a drag of half the width", async () => { await visitor.drag(0.5); await run(); }, dragged);
+  await measure("a drag past the arc", async () => { await visitor.drag(0.9); await run(); }, dragged);
   await measure("an arrow key", async () => { await visitor.key("ArrowLeft"); await run(); }, turned);
   await measure("Escape", async () => { await visitor.key("Escape"); await run(); }, turned);
   await measure("a drag, then a flight to cabins", async () => {
     await visitor.drag(0.25); await run(FRAME / 1000); await visitor.go("cabins"); await run();
-  }, trace => ({ ...turned(trace), ...flown("cabins")(trace) }));
+  }, ({ draws }) => {
+    const flight = draws.slice(draws.findIndex(draw => !draw.view) - 1);
+    return { ...dragged({ draws }), ...flown("cabins")({ draws: flight.map(draw => ({ ...draw, at: draw.at - flight[0].at })) }) };
+  });
 };
 parts.container = async () => {
   // The sequence counts a tenth of a second at most for one frame, so on a
