@@ -115,10 +115,18 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   const near = step => step === "working" ? (set === "desk" ? viewOrbit(working, set) : "container-step-" + INSIDE) : "container-step-" + step;
   const seenFrom = at => typeof at === "object" ? { from: near(at.from), to: near(at.to), t: ease("flight", at.t) } : near(at);
   function changed() {
-    // It plays from where its camera stands, and not from where a visitor turned it.
-    if (yaw && player.mode === "playing") turnTo(0, true);
+    if (player.mode === "playing") straighten();
     hush();
     wake();
+  }
+  // It plays from where its camera stands, and not from where a visitor turned
+  // it. A picture that fades in is at its own angle. One that plays on turns
+  // back to it first, and the sequence waits for that.
+  function straighten() {
+    if (player.fades === faded) return turnTo(0, true);
+    drag = turn = null;
+    yaw = 0;
+    showTurn();
   }
   function hush() {
     if (player.mode === "paused") fade?.pause();
@@ -182,13 +190,11 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const step = !bench && stepOf(key), before = !bench && stepOf(goal);
     if (goal === key && !picked) return;
     if (step && before) {
-      const { fades } = player;
       if (picked) player.pick(step);
       else { keep(); player.hold(step); }
       goal = select.value = key;
       flight = null;
-      // A picture that fades in stands at its own angle. One that plays on turns back to it.
-      if (picked && player.fades === fades) turnTo(0, true);
+      if (picked) straighten();
       else { drag = turn = null; yaw = 0; }
       showTurn();
       wake();
@@ -261,7 +267,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       beside = over;
       stage.frame(box());
     }
-    if (step && !arriving) player.advance(dt);
+    const straightening = turn?.returning && player?.mode === "playing";
+    if (step && !arriving && !straightening) player.advance(dt);
     if (step && goal !== "container-step-" + player.step) goal = select.value = "container-step-" + player.step;
     if (!bench) showTurn();
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
@@ -276,7 +283,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       if (!short && !flight) arriving = false;
       // While the side comes down the racks behind it are as step 11 has them.
       geometry.container = { ...picture.container, ...(arriving && step >= INSIDE && { step: geometry.container.step }) };
-      if (!arriving) camera = seenFrom(picture.camera);
+      // A camera on its way between two views cannot be turned. Until the turn
+      // is back it stands at the one it leaves.
+      if (!arriving) camera = seenFrom(straightening ? picture.camera.from ?? picture.camera : picture.camera);
     }
     focusSeconds += seconds;
     moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);

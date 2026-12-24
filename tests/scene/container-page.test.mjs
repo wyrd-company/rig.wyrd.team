@@ -5,6 +5,14 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { dev } from "astro";
+import { PerspectiveCamera } from "three";
+import { assemble, location } from "../../src/scene/assembly.js";
+import { placeCamera } from "../../src/scene/camera.js";
+import { besideList } from "../../src/scene/checkpoint-steps.js";
+import { sceneDefinitions } from "../../src/scene/discover.node.js";
+import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
+import { readSceneParts } from "../../src/scene/parts.node.js";
+import { withoutPixels } from "./paintless.js";
 
 
 test("the container on the inspection page", async t => {
@@ -161,17 +169,22 @@ test("the container on the inspection page", async t => {
     }
   });
 
-  await t.test("the last rack is seen beside the list of steps, and the list gives its place back", async () => {
+  await t.test("the last rack is seen beside the list of steps, and the list gives its place back", async t => {
+    withoutPixels(t);
+    const defs = await sceneDefinitions(), model = assemble(readSceneParts(), defs);
     for (const [width, height] of [[1280, 800], [1920, 1080]]) {
       const { page, goTo, until, errors } = await open("#step-11", { viewport: { width, height } });
       const root = page.locator("[data-checkpoint]"), list = await page.locator("[data-steps]").boundingBox();
-      // Press down the picture just left of the list until a unit of the last rack answers.
-      const found = new Set();
-      for (let x = list.x - 20; x > list.x - width * 0.16; x -= 25) for (let y = height * 0.3; y < height * 0.65; y += 25) {
+      // Where the four units of the last rack are, with the list where it is.
+      const pose = pathPose(motionPaths.container, 11), camera = new PerspectiveCamera();
+      model.pose(pose);
+      placeCamera(camera, defs.views, { ...pose, set: "desk", camera: "container-step-11", yaw: 0 }, besideList({ width, height }, width - list.x));
+      for (const part of ["clones", "worktrees", "state", "backup"]) {
+        const at = location(model.instances.get(part)[0]).project(camera), x = (1 + at.x) / 2 * width, y = (1 - at.y) / 2 * height;
+        assert.ok(x < list.x, part + " is beside the list");
         await page.mouse.click(x, y);
-        found.add(await root.getAttribute("data-part"));
+        assert.equal(await root.getAttribute("data-part"), part, `at ${width} by ${height}`);
       }
-      for (const part of ["clones", "worktrees", "state", "backup"]) assert.ok(found.has(part), `${part} at ${width} by ${height}, found ${[...found]}`);
       await goTo("cabins");
       await until(() => document.querySelector("[data-checkpoint]").dataset.place === "cabins", "it leaves");
       assert.ok(await page.locator("[data-steps]").isHidden());

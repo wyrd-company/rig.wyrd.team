@@ -181,7 +181,7 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
 // Drive the inspection page's own handlers and clock. Observe the camera
 // passed to the renderer, including its progress between named views.
 async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = false) {
-  let now = 0, frame, camera, yaw, focusSeconds;
+  let now = 0, frame, camera, yaw, focusSeconds, container;
   t.mock.method(performance, "now", () => now);
   const globals = {
     document: { fonts: { load() {} } },
@@ -206,11 +206,13 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: selector => elements[selector], dataset: {} };
-  const stage = { resize() {}, frame() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; } };
+  const stage = { resize() {}, frame() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; container = pose.container; } };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
     get yaw() { return yaw; },
+    get camera() { return camera; },
     get focusSeconds() { return focusSeconds; },
+    get container() { return container; },
     get scheduled() { return !!frame; },
     canvas: elements.canvas,
     press(key) {
@@ -613,4 +615,34 @@ test("the whole container stands beside the list of steps at a desk's sizes", as
     }
   }
   assert.deepEqual(besideList({ width: 1280, height: 800 }, 304, 0), wholeBox({ width: 1280, height: 800 }));
+});
+
+test("a step waits for a turned view to come back before it plays on", async t => {
+  for (const ms of [16, 33, 100]) {
+    const clock = await inspectionClock(t);
+    clock.choose("container-step-6");
+    for (let i = 0; i < 80 && clock.camera !== "container-step-6"; i++) clock.tick(100);
+    for (let i = 0; i < 8; i++) clock.press("ArrowRight");
+    clock.tick(120);
+    assert.equal(degrees(clock.yaw), 40);
+    clock.choose("container-step-7");
+    // What is drawn turns back a little at a time, on a picture that stands still.
+    let before = 40, back = 0;
+    for (; before > 0 && back < 60; back++) {
+      clock.tick(ms);
+      const now = degrees(clock.yaw);
+      // The curve's steepest slope is 2.86 times its mean.
+      assert.ok(now < before && before - now <= 40 * 2.9 * ms / 400, `from ${before} to ${now} in ${ms} ms`);
+      if (now > 0) {
+        assert.equal(clock.container.step, 6);
+        // A view that has no name of its own is drawn without its turn.
+        assert.equal(clock.camera, "container-step-6");
+      }
+      before = now;
+    }
+    assert.ok(back * ms >= 400);
+    for (let i = 0; i < 100 && clock.container.step < 7; i++) clock.tick(ms);
+    assert.equal(clock.container.step, 7);
+    assert.equal(clock.yaw, 0);
+  }
 });
