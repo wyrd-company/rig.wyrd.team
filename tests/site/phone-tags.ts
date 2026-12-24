@@ -165,6 +165,17 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
               expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
                 tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
           }
+          if (bench && set === "phone") {
+            // A wide tag can straddle its pin, sending a vertical line down
+            // the end post. Both front leaders must leave the rack outwards.
+            for (const [rack, side] of [["rack-plan-build-release", -1], ["rack-agents-search-comms", 1]] as const) {
+              const dx = await page.locator("#leader-callout-" + rack).evaluate(el => {
+                const style = getComputedStyle(el);
+                return new DOMMatrix(style.transform).a * parseFloat(style.width);
+              });
+              expect.soft(dx * side, rack).toBeGreaterThan(placed.w * 0.1);
+            }
+          }
           // An overhead tag can cover the row behind even if the tags are far apart.
           if (bench) for (const [part, entry] of Object.entries(record.parts)) {
             if (!part.startsWith("rack-") && !part.startsWith("hoist-")) continue;

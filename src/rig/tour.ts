@@ -348,7 +348,13 @@ export class Tour {
           }
           occupied.push(box);
           a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
-          this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
+          // On a narrow bench the labels span the rack ends. Fan the
+          // outer leaders past the hoists and eye.
+          const outside = phone && slug === "workbench" && (fix.y < box.top || fix.y > box.bottom);
+          const toX = outside && c.part === "rack-plan-build-release" ? box.left + 8
+            : outside && c.part === "rack-agents-search-comms" ? box.right - 8
+            : clamp(fix.x, box.left, box.right);
+          this.leader(tag, a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
         } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
       if (phone && slug && landingTagSpots[slug]) {
