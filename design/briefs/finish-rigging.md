@@ -40,7 +40,7 @@ You are finishing level 04: the mast and its ladder, the five landings, the peop
 
 Piece 05 builds the landing at Own with its board and its lanterns, and every kind of figure. Piece 11 builds the rest.
 
-One drawing goes with this: [the four kinds of figure, a landing, the board, the chart table, the locker, a lantern, the pennants and the masthead light](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-rigging-r2.png). It fixes the forms, and not the finished detail.
+One drawing goes with this: [the four kinds of figure, a landing, the board, the chart table, the locker, a lantern, the pennants and the masthead light](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-rigging-r3.png). It fixes the forms, and not the finished detail.
 
 ## What the level is for
 
@@ -115,7 +115,7 @@ Metres, with heights above the feet:
 | Its mark | | Band from 1.39 to 1.53, 2 cm proud of the head | Ring 0.20 in radius, bar 0.025, its middle at 1.50, 0.25 ahead of the head's middle and 0.08 to its right | Brim 0.36 in radius, from 1.56 to 1.63. Crown 0.22, to 1.75, with a band 0.04 high |
 | Front pieces | Opening 0.13 wide at the top and 0.30 at the hem | Panel 0.20 by 0.22 at 0.86 | Sheet 0.36 by 0.75, its foot at 0.35 | Sash 0.12 wide. Key 0.30 long at 0.55 |
 
-All have a head of 0.225 m in radius with its middle at 1.47, in 24 sides, and an iron disc 5 cm high under the hem. Bodies are turned in 28 sides. The lens's ring has 28 sides and 8 across. They stand 1.70 m to the top of the head, as now, and the cap adds 5 cm.
+Rings and bands are given by their middles. All have a head of 0.225 m in radius with its middle at 1.47, in 24 sides, and **a neck** in the head's own paint, 0.12 m in radius from 1.15 to 1.30, in 16 sides: without it a head hangs clear of its body. All stand on an iron disc 5 cm high and as wide as the hem. Bodies are turned in 28 sides. The lens's ring has 28 sides and 8 across, and its bar is 0.025 m thick, so that it ends 0.39 m from the middle. Its stem is 0.03 m thick, from the collar's ring to the foot of the lens. The operator's buttons are 0.03 m in radius, one above another at 0.65, 0.82 and 0.99, and the pocket flaps 0.14 by 0.05 m at 0.62. All of these stand 1.5 cm out. They stand 1.70 m to the top of the head, as now, and the cap adds 5 cm.
 
 Nothing of a figure is outside 0.40 m from its middle, because that is the space the landings keep clear for it.
 
@@ -140,13 +140,13 @@ The same landing five times, since it is the same kind of place:
 | Item | Body | Figures |
 |---|---|---|
 | Floor and rim | The floor as now with a rolled rim, and boards drawn on it as eight flat seams that run out from the mast | 1.75 m in radius, 56 sides, its top at 0. The rim is two bands: straight down 0.10 m, then in to 1.69 at -0.14 |
-| Tub | Under the floor, in two steps, with ten ribs and an iron hoop, like the underside of a crow's nest | 44 sides. The upper step from 1.69 m in radius at -0.14 to 1.40 at -0.32. The lower, in iron, from 1.40 at -0.32 to 1.10 at -0.50. Ribs 0.06 m wide and 0.04 proud, on the upper step. The hoop is one flat band 0.06 m high where the steps meet |
+| Tub | Under the floor, in two steps, with ten ribs and an iron hoop, like the underside of a crow's nest | 44 sides. The upper step from 1.69 m in radius at -0.14 to 1.40 at -0.32. The lower, in iron, from 1.40 at -0.32 to 1.10 at -0.50. Ribs 0.06 m wide and 0.04 proud, on the upper step. The hoop is one flat band 0.06 m high where the steps meet, 0.03 m proud |
 | Rail | One round bar that follows the circle, a thinner bar at half height, and slim posts with a foot plate and a cap. It opens where it opens now | The bar 0.05 m in radius on a circle of 1.64, at 1 m, six sides and 48 lengths. The bar at half height is square on purpose, 0.03 m, in 48 lengths. Posts 0.09 m square, at the eleven places they stand now. Foot plates 0.17 m square and 0.03 high, whole on the floor. Caps 0.12 m square |
 | Bracket | A beam that is deeper at the mast than at the floor, and an iron clamp round the mast with two bolts. The clamp belongs to the landing, so that at the stop the landing is seen to be held by something | The beam 0.2 m wide, 0.42 deep at the mast and 0.20 at the floor. Clamp 0.5 m high, 0.08 thick and 24 sides, round the mast at the bracket's foot |
 
 What differs is what stands on them:
 
-- **Own: the board.** *Bare today:* a block on a post, 0.65 m thick. It becomes a board on two legs, each 0.07 m square and splayed back 0.2 m at the foot, 0.84 m apart: a frame 1.1 by 0.93 m and 6 cm thick with its lower edge at 0.38 m, a bone face in three columns, each with a strip across its head, and six cards in four paints, three in the first column, two in the second and one in the third. Each card is 0.24 by 0.16 m, laid on flat, with two short ruled lines. There is a brass clip, 0.42 by 0.13 m, on the top edge. **No word and no letter is on it.** Its middle and its turn stay as they are, so it still faces the camera.
+- **Own: the board.** *Bare today:* a block on a post, 0.65 m thick. It becomes a board on two legs, each 0.07 m square and splayed back 0.2 m at the foot, 0.84 m apart: a frame 1.1 by 0.93 m and 6 cm thick with its lower edge at 0.38 m, a bone face in three columns, each with a strip across its head, and six cards in four paints, three in the first column, two in the second and one in the third. Each card is 0.24 by 0.16 m, laid on flat, with two short ruled lines. There is a brass clip, 0.42 by 0.13 m, on the top edge. **No word and no letter is on it.** Its place on the floor and its turn stay as they are, so it still faces the camera. Its middle rises by 17.5 cm, to 0.845 m.
 - **Frame: the chart table.** *Bare today:* a slab on a post. It becomes a table on two crossed trestles with a top tilted by 8 degrees toward the operator. On it lies one sheet that curls at one end, with the outline of a plan in teal and one point marked in oxide. Two iron weights hold the sheet, and a pair of brass dividers stands on it. It keeps the slab's place, 1.1 by 0.65 m, and is 0.75 m high at its front edge.
 - **Prove, Review and Merge** carry nothing. Prove has the lifeboats below it, Review its plumb line, Merge the pennants. Do not furnish them.
 
@@ -155,7 +155,7 @@ What differs is what stands on them:
 | Part | Bare today | The body it gets |
 |---|---|---|
 | **Kaizen locker** | A box, 1.2 by 1.7 by 1 m | A cabinet of the same size on an iron plinth, with an iron lid that slopes to the front. Two doors with louvres and a brass knob each. Above them a bone flap with a slot, and a folded note half in it: observations are left here. On one side hang the lamp trimmer's shears, in brass: it trims the lanterns. The doors are on the side the Frame stop sees |
-| **Lanterns**, all thirteen | A lit cup | The shape of the lantern on the container's Skills unit: six lit panes between iron ribs, wider at the bottom, an iron base, a sloped cap and a ring. It hangs from its line by the ring. All alike: they are one kind of thing, and their places tell them apart. 0.62 m from the ring's top to the base's foot. Ring 0.06 m in radius, bar 0.015, 12 sides and 5 across. Cap six-sided, 0.07 m in radius at the top and 0.23 at the foot, 0.13 high. Glass 0.19 m at the top, 0.25 at the foot and 0.36 high. Ribs 0.03 m. Base 0.28 m in radius and 0.05 high |
+| **Lanterns**, all thirteen | A lit cup | The shape of the lantern on the container's Skills unit: six lit panes between iron ribs, wider at the bottom, an iron base, a sloped cap and a ring. It hangs from its line by the ring. All alike: they are one kind of thing, and their places tell them apart. 0.62 m from the ring's top to the base's foot. Ring 0.06 m in radius, bar 0.015 thick, 12 sides and 5 across, its lower 5.5 cm let into the cap. Cap six-sided, 0.07 m in radius at the top and 0.23 at the foot, 0.13 high. Glass 0.19 m at the top, 0.25 at the foot and 0.36 high. Ribs 0.03 m. Base 0.28 m in radius and 0.05 high |
 | **Lantern lines** | Square ropes, brass cubes | The ropes stay as they are. The thirteen brass blocks at the turn become pulley blocks: two cheeks and a wheel. A small iron saddle where each rope crosses the long yard |
 | **Workspace overlay** | Thirteen rings of twelve sides | The same rings in brass on the same places, 22 sides round. They are made of square bar on purpose, 0.10 m, with a flat side up |
 | **Project overlays** | The same rings, lower down | Told from the others by shape: each is of thinner square bar, 0.06 m, 24 sides round, and a small square tag 0.18 m wide hangs from it on a short bar. A project has a name, and the shared ones above do not |
@@ -185,7 +185,7 @@ Besides what `finish-rules.md` keeps for every part. Points are in the part's ow
 
 **What stays clear.** `src/scene/levels/rigging/landing.solids.js` holds the space for a person to stand in, 0.8 m across and 2 m high, and the two ways between the ladder and that space. The board and the table do not come nearer to them than they are. The deeper tub is clear of the ladder, since no tread passes under a landing, but it comes within 0.3 m of three things, and each is a case to declare: a project ring at Frame, 0.27 m, a lantern line at Prove, 0.25, and the plumb line at Review, 0.09.
 
-**New cases to declare:** the clamp meets the mast; the board and the table bear on the floor.
+**New cases to declare:** the clamp meets the mast; the board and the table bear on the floor; `lantern-designing`, which is longer now, comes within 0.19 m of a project ring.
 
 ## What piece 05 builds, in order
 
