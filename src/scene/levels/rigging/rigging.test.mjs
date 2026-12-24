@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Box3, Raycaster, Vector3 } from "three";
+import { Raycaster, Vector3 } from "three";
 import cameras from "../../views/cameras.scene.js";
 import { assemble, location } from "../../assembly.js";
 import { readSceneParts } from "../../parts.node.js";
@@ -84,8 +84,6 @@ test("the lantern falls and yards leave Own’s figure and Merge’s bracket in 
   const falls = lines.children.filter(node => node.isMesh && node.visible);
   const obstacles = [yards.get("long-yard"), yards.get("upper-yard"), ...falls];
   const figure = model.instances.get("operators-and-agents").find(copy => copy.carrier === first("landing-own"));
-  const bounds = new Box3().setFromObject(figure.frame, true);
-  const centre = bounds.getCenter(new Vector3());
   const bracket = first("landing-merge").joints.get("bracket");
 
   // An anchor can stay visible while a rope crosses the rest of the coat.
@@ -101,7 +99,16 @@ test("the lantern falls and yards leave Own’s figure and Merge’s bracket in 
       }
     }
   }
-  check("Own", centre.clone().setY(bounds.min.y), centre.clone().setY(bounds.max.y));
+  // The phone sightline can clip the edge while the centre stays clear.
+  const coat = location(figure);
+  figure.frame.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const vertices = mesh.geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const point = mesh.localToWorld(new Vector3().fromBufferAttribute(vertices, i));
+      check("Own", coat, point);
+    }
+  });
   // Follow the strut from beyond its buried mast end to under the floor.
   const half = bracket.geometry.parameters.depth / 2;
   check("Merge", bracket.localToWorld(new Vector3(0, 0, -half + 0.5)), bracket.localToWorld(new Vector3(0, 0, half)));
