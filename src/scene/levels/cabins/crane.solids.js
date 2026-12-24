@@ -22,7 +22,7 @@ export default function crane({ step, instance }) {
   });
   cases.push({
     id: "C9", kind: "apart", a: { body, piece: "plinth" },
-    b: { body: "nats-trunk", piece: "trunk", pick: ({ frame }) => frame.children.filter(node => node.geometry?.type === "TubeGeometry") },
+    b: { body: "nats-trunk", piece: "trunk" },
   });
   cases.push({
     id: "C10", kind: "apart", a: { body, piece: "tower" }, b: { body: "overlay-deck", piece: "rail" },
