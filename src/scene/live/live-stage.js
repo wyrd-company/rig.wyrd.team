@@ -38,7 +38,7 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
 export function createLiveStage(canvas, parts, {
   createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers = () => 0,
 }) {
-  const drawing = /** @type {import("./contracts.ts").Drawing} */ (createScene(canvas, parts));
+  const drawing = createScene(canvas, parts);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
   const flights = cameraFlights(scene.views), container = containerView(), pulse = wirePulse();
   const turn = viewTurn({ bound: yaw => boundYaw(scene.views, set, goal, yaw), reduced: () => reduced });

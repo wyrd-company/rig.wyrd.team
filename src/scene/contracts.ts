@@ -124,12 +124,16 @@ export interface SceneStage {
   readonly kind: "live";
   readonly focal: [number, number] | undefined;
   readonly gpu: string;
-  /** Pass seconds since the focus changed to sample the shadow transition at a specific time. */
-  drawPose(pose: Pose, elapsedSeconds?: number): FrameStats;
+  /** Pass seconds since the focus changed to sample the shadow transition at a specific time.
+   * `measurePulse` is handed the pulse's clock for the picture being drawn, and gives the pulse's place in it. */
+  drawPose(pose: Pose, elapsedSeconds?: number, measurePulse?: (clock: (seconds: number) => number) => number): FrameStats;
   where(partOrStep: string): Fix | null;
   fixAll(): Record<string, Fix>;
   partAt(x: number, y: number): string | null;
-  resize(box: Box, cap?: number | null): { width: number; height: number; deviceDpr: number; capped: boolean };
+  /** Where the next picture stands in a canvas of the same size. */
+  frame(box: Box): void;
+  /** `cap` is the most the drawing buffer holds, in megapixels. `redraw` false leaves the new buffer for the next picture. */
+  resize(box: Box, cap?: number | null, redraw?: boolean): { width: number; height: number; deviceDpr: number; capped: boolean };
   readonly samples: number;
   sampleIndex(points: { x: number; y: number }[], frame: FrameStats): Promise<number[]>;
   dispose(): void;

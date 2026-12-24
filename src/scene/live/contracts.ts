@@ -6,16 +6,6 @@ import type { FrameStats, PartsList, Pose, Route, SceneStage, View } from "../co
 /** How fast the camera flies, in seconds, and its curve, a key of `curves`. */
 export type Pace = { shortest: number; longest: number; curve: string };
 
-/** What the live stage asks of src/scene/stage.js beyond `SceneStage`. */
-export type Drawing = SceneStage & {
-  /** Where the next picture stands in a canvas of the same size. */
-  frame(box: Box): void;
-  /** `redraw` false leaves the new buffer for the next picture. */
-  resize(box: Box, cap: number, redraw: boolean): void;
-  /** `measure` is handed the pulse's clock for the picture being drawn. */
-  drawPose(pose: Pose, elapsedSeconds?: number, measure?: (clock: (seconds: number) => number) => number): FrameStats;
-};
-
 export type LiveOptions = {
   /** `createScene` and `scene` of src/scene/index.js. */
   createScene(canvas: HTMLCanvasElement, parts: PartsList): SceneStage;
