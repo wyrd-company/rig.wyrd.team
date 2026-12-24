@@ -1,5 +1,7 @@
 # Brief: seven more plates and five corrections
 
+> This brief is done. The six plates it asked for, one for each machine in a cabin, no longer hold: the workspace container has a connection strip and six racks, whose plates are in `design/copy/workspace-container.yml`.
+
 You are making a small set of additions and corrections to the words of a website, to a voice and a pattern that are already set. The result comes back to the design lead. Do the work yourself; do not hand parts of it to other agents.
 
 ## The goal

@@ -5,7 +5,7 @@
 | Executor | GPT-6.2 Astra, `xhigh` |
 | Complexity | high |
 | Risk | high |
-| Depends on | 03, 03a, 04, 05a, 05b, 06, 07, 08, 09, 10, 11 |
+| Depends on | 03, 03a, 04, 05a, 05b, 06, 07, 08, 09, 10, 11, the workspace container |
 | May write | `src/scene/**`, `src/rig/**`, `tests/**`, `scripts/**`, the committed lists the strict build reads |
 
 ## Goal
@@ -21,7 +21,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Don
 - The check from piece 02 passes with no case waiting in any level and the inventory as piece 01's document has it. `pnpm test:scene:clearance` passes.
 - The site suite passes in Chromium here.
 - What the pieces broke between them is put right here, each fix named with the two pieces it lay between.
-- A gallery, on the public assets address, of every one of the 70 views as rendered at that same commit, repairs included, beside its picture from the first milestone, marking which changed. The first milestone's pictures are those rendered at the accepted commit `3b452c5`, rendered again from it if they are not to hand and checked against the hashes its evidence recorded.
+- A gallery, on the public assets address, of every one of the 84 views as rendered at that same commit, repairs included, beside its picture from the first milestone, marking which changed. The 24 views of the workspace container's steps stand beside its approved drawings instead, which `design/briefs/cabin.md` links, or alone where a phone's step was not drawn. The first milestone's pictures are those rendered at the accepted commit `3b452c5`, rendered again from it if they are not to hand and checked against the hashes its evidence recorded.
 - The inspection build of that commit is served for the design lead's look before this piece is accepted. After it merges, the inspection build of the merged epic head is served for the operator, and the reply gives each address to the orchestrator. If a repair is made after the gallery or the builds, they are made again from the new commit.
 - Judged by the design lead, from the gallery: each changed view is better or no worse; the faint band on the phone's bench and the step 5 leader on the credentials wire, both left for this checkpoint, are named as gone or as still there.
 
