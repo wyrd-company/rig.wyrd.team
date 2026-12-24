@@ -33,13 +33,9 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 | Painted lettering is readable or absent | Its capitals are at least 10 pixels tall in some painted view, and it is not cut by an edge or bent over one. Otherwise it is not there. A part's name is the callout's job. The container is the exception, and its own rule stands |
 | Edges are clean | No two faces lie within 2 cm of each other unless one is laid on as paint. Nothing modelled is thinner than 1.5 pixels in the nearest painted view. No two parallel lines are nearer than 4 pixels |
 
-**Edges are sharp unless there is a reason.** The renderer draws a line along a square edge from every side, whether the edge is inside the shape or on its outline. So a plain box passes, and it is 12 triangles. The container is mostly made of them.
+**Edges are sharp.** The renderer draws a line along a square edge from every side, whether the edge is inside the shape or on its outline. So a plain box passes, and it is 12 triangles. The container is mostly made of them.
 
-**A bevel is for a lit strip beside the edge**, on a large part that would look like card without one. It is a drawn feature, at least 6 pixels wide in the nearest painted view, and it is cut unevenly:
-
-- The renderer draws an inside edge only where the two faces turn by more than about 46 degrees. An even bevel turns by 45 twice and loses its line. Cut it 10 to 6, more from one face than from the other. One of its edges then turns by about 60 degrees and carries the line, on the face that gave up less. The other turns by about 30 and does not.
-- **The line goes to the face turned further from the nearest view.** The face most square to the camera gives up more. The other way round, the outline is drawn twice wherever that face is just out of sight, since the bevel can still be seen.
-- At 6 pixels a second line, where some other view does draw one, reads as the edge of the bevel and not as a doubled outline.
+**No edge is bevelled.** An even bevel turns by 45 degrees twice, and the renderer draws an inside edge only where two faces turn by more than about 46, so it loses its line. An uneven one, cut 10 to 6, keeps its line and was tried in [the pull request for the shared shapes](https://github.com/wyrd-company/rig.wyrd.team/pull/86). On the one part that was to have it, the legs' shin, [the strip is as dark as the face beside it in leg 03's own view](https://assets.wyrd.foo/rig.wyrd.team/pr-86/shin.png), so what it adds is a line in dark paint and not a lit edge. The sharp shin beside it reads better. A part that would look like card gets seams, ribs and fixings.
 
 ## A part that is always small
 
@@ -81,13 +77,12 @@ These are missing, and more than one level needs them. **They are built first**,
 
 | Shape | What it is | Triangles |
 |---|---|---|
-| `block(parent, w, h, d, paint, x, y, z, { cut, line })` | A box with the uneven bevel on the edges named. `line` says which faces carry it, `"top"`, `"front"` or `"side"` | 44 with all twelve |
 | `bolts(parent, points, size, paint, normal)` | Hex heads at the given points, in one mesh, with no hidden back. Under 8 pixels they are flat hexagons laid on | 16 each, flat 4 |
 | `louvre(parent, w, h, count, paint, x, y, z)` | A frame with slats that slope down and out | 12 and 8 a slat |
 | `hatch(parent, w, h, paint, x, y, z)` | A door, proud by 5 cm, with two hinges and a latch | 48 |
 | `handwheel(parent, r, spokes, paint, x, y, z)` | A round rim of 20 sides, three to five spokes and a hub | About 310 |
 
-Each has a test of its triangle count. `block` has two more, on the renderer's own line selection: its inside edges are twelve long runs, and in views from square-on to 45 degrees round, and from 15 degrees below to 30 above, none of its outline is drawn twice. The pull request also shows, rendered at the scale of leg 03's own view, a sharp box, an even bevel and the uneven one side by side, square-on and turned, in paint and in line. **If the uneven bevel does not look right there, it is not used.** Only the corners of the legs' shins depend on it, and they then become sharp and the shin four-sided. A level that needs another shape keeps it in its own folder.
+Each has a test of its triangle count. A level that needs another shape keeps it in its own folder.
 
 ## Triangles
 
