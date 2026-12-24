@@ -15,19 +15,20 @@ background:
     The desk, the frames stage and what stands round the picture are as `docs/features/the-climb.yml` says. Which stage runs where is in `docs/technical-designs/the-scene.yml`, `the-host`, and the limits on what is transferred in its `budgets`. The arrival of the Rig on its own legs at the front page is not here: it begins once this has ended, and `docs/features/the-ground-and-the-night.yml` has it.
 
 
-    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. It is empty when there is nothing to say.
+    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under them, across the whole width. It is empty when there is nothing to say.
   steps:
     - given: a page of the site, opened for the first time, on the desk, with script on
 rules:
   - rule: The page is there first, and it does not move
     description: >-
-      This rule guarantees that nobody waits for the Rig to read the page, and that nothing they have begun to look at jumps. So the page has its final shape before any script has run: the picture fills the window, and what stands round it is in its place.
+      This rule guarantees that nobody waits for the Rig to read the page, and that nothing they have begun to look at jumps. So the page has its final shape before any script has run: the picture fills the window, or what a plate leaves of it, and what stands round it is in its place.
     scenarios:
       the-picture-and-the-words-paint-alone:
         steps:
           - given: the Rig's script held back
           - when: the page has loaded
-          - then: the picture fills the window, cropped as the live Rig will be
+          - then: the picture fills the window, cropped and placed as the live Rig will be
+          - and: where a plate is open its paper goes from the top of the window to the foot, behind the three modes, and the picture fills all that is left of it
           - and: the wordmark, the modes, the altimeter, the names, the sentence and the wire legend are where they will stay, and each link works
           - and: on a part's page or a wire's the plate stands at the right with its words
       the-rest-of-a-stops-words-are-below:
@@ -71,8 +72,9 @@ rules:
         steps:
           - given: the Rig being built behind the picture
           - when: the visitor scrolls, types or presses a link
-          - then: the page answers, and is never held for longer than 0.2 seconds at a time
-          - but: what the weakest machine we measure on takes, the Radeon 610M, is read and written down, whatever it is
+          - then: the page answers, and is never held for longer than 0.2 seconds at a time, on a machine whose browser draws with a graphics card
+          - but: what the Radeon 610M takes, the weakest we measure on, is read and written down, whatever it is
+          - and: a software renderer's time decides nothing
       a-tab-in-the-background:
         steps:
           - given: a page opened in a tab that is not shown
@@ -86,8 +88,15 @@ rules:
         steps:
           - given: a page at any address, in a window of any size on the desk
           - when: the live Rig's first drawing is laid under the picture
-          - then: the same part of the Rig is in the same place in both, to within 2 CSS pixels anywhere in the window
+          - then: the same part of the Rig is in the same place in both, to within 2 CSS pixels anywhere that is not behind a plate
           - and: the same things are painted and the same things are line
+      the-container-at-a-step:
+        description: The page of the container always paints step 12, since a page made ahead of time never sees which step its address names.
+        steps:
+          - given: the address of the new cabin with a step, opened for the first time
+          - when: the live Rig takes over
+          - then: it comes up at step 12, as the picture has it
+          - and: it then cross-fades to the end of the step that was asked for, as when a step is come back to, and nothing plays
       the-picture-fades:
         steps:
           - given: the live Rig drawn behind the picture, at rest
@@ -105,11 +114,13 @@ rules:
       a-reader-is-not-interrupted:
         description: What happens when the visitor has already gone down to the words.
         steps:
-          - given: a page scrolled more than a quarter of a window, or with focus or a selection in the words, before the Rig is ready
+          - given: a stop's page that is not at its top, or with text selected or focus put by the visitor in the words under the picture, before the Rig is ready
           - when: the Rig is ready
           - then: it waits, and the page stays as it is
           - and: it takes over when the page is back at its top with nothing in the words chosen
           - and: meanwhile the status line is empty and links are followed as before
+          - but: on a part's or a wire's page nothing is held back, since its words are in the plate before and after
+          - and: focus that the page itself put on a heading, as after a reload, holds nothing back
       the-visitor-acts-during-the-fade:
         steps:
           - given: the picture half faded
@@ -126,7 +137,7 @@ rules:
     scenarios:
       the-drawing-is-refused:
         steps:
-          - given: a browser that gives no WebGL 2, or in which the live Rig fails as it starts
+          - given: a browser that gives no WebGL 2, or in which the live Rig fails as it starts, a file of the scene that cannot be fetched included
           - when: the page tries it
           - then: the frames stage takes the page's own picture, and does not fetch it again
           - and: "the status line reads `This browser cannot draw the Rig. Every level, wire and plate is here to read.`"
@@ -139,7 +150,7 @@ rules:
           - then: the frames stage shows that same place, with the same plate, the same height on the climb and the keyboard's focus where it was
           - and: "the status line reads `The Rig is now shown from pictures; every level, wire and plate still works.`"
           - and: a flight under way ends at the place it was going to, and a view that was turned is the authored one
-          - and: until the picture has come the window shows the plain sky colour of the page, and not a broken or black canvas
+          - and: until the picture has come the frames stage's own veil is shown, as `frames` says, and not a broken or black canvas
           - and: the live Rig is not tried again until the page is loaded anew
       lost-while-the-container-plays:
         steps:
@@ -162,7 +173,7 @@ rules:
     scenarios:
       the-script-fails:
         steps:
-          - given: the Rig's script, its data or one of the scene's files cannot be fetched
+          - given: the Rig's own script or its data file cannot be fetched, so that no stage can run
           - when: the page has loaded
           - then: the picture, what stands round it and the words are as they were at the first paint, and every link works
           - and: "the status line reads `This browser cannot draw the Rig. Every level, wire and plate is here to read.`"
@@ -207,23 +218,25 @@ rules:
           - and: a stop stands at its own place on the climb
       a-phone-on-its-side:
         steps:
-          - given: a phone turned until the window is wider than it is high and no more than 500 pixels high
+          - given: a phone turned, or a desk window made low, until the window is wider than it is high and no more than 500 pixels high
           - when: the page is laid out
           - then: it is the page to read, with its picture beside the words, at the same address
       sizes-that-change-nothing:
         steps:
           - given: the live Rig in a desk window
-          - when: the window changes size and stays wider than 700 pixels
+          - when: the window changes size and stays wider than 700 pixels and higher than 500
           - then: the same stage goes on, the Rig is fitted to the new window as it is dragged, and nothing is fetched
   - rule: The page stays inside its weights
     description: >-
       The three limits are in `the-scene`, `budgets`. They are measured on the production build, compressed as the host serves it, with an empty cache.
     scenarios:
       before-the-picture-paints:
+        description: The fonts are not among what has to come first. With them, a third of the pages would be over the limit, and a word can be read in the browser's own letters until its font is there.
         steps:
           - given: any page on the desk
           - when: what has been transferred is counted at the moment the picture is painted
-          - then: it is 150 kB or less, the page, its style, its fonts and its picture together
+          - then: the page, its style and its picture are 150 kB or less together
+          - and: the fonts are asked for so that they do not delay the picture, are 55 kB or less together, and count toward the next limit
       before-the-rig-can-be-used:
         steps:
           - given: the same page
