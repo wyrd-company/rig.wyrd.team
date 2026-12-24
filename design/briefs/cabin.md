@@ -150,7 +150,7 @@ At the size the drawings show it, a mark is about 43 pixels across in the desk's
 - **Telemetry, amber.** Along the frame's sill from Vector to the post, behind it to the Telemetry socket, and out of that as the loose end, which hangs below the container with a bare plug.
 - **Credentials, green.** The two roots, from the tree to their sockets. The key on the keypad is the same green.
 - **Skills has no lead**, and neither do Caddy, SSH and T3 Code inside the container.
-- **Socket lamps** are in their wire's colour: cyan for Caddy, violet for Xolotl, amber for Telemetry. SSH and T3 Code are in window light, since no traced cable ends at either. What each of the five stands for is in `docs/concepts/cabins.yml`, `connection-strip`. They are dark until step 11.
+- **Socket lamps** are in their wire's colour: cyan for Caddy, violet for Xolotl, amber for Telemetry. SSH and T3 Code are in window light, since no traced cable ends at either. What each of the five stands for is in `docs/concepts/cabins.yml`, `connection-strip`. They are dark until step 11, and until then no wire's cable is drawn into the strip, so the only thing plugged into it is the loose telemetry lead.
 
 ## Cameras
 

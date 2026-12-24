@@ -27,11 +27,14 @@ export function socket(ctx, i) {
     disc(node, 0.056, 0.12, paint, SOCKET_X, y, FRONT - 0.035, 32, !!k);
     return node;
   });
+  // What a cable plugs into. Nothing does before the sockets have power.
+  const plug = group(g);
+  ctx.joint("plug-" + i, plug, socketPin(i));
   write(g, "mono", SOCKETS[i], 0.18, C.dark, SOCKET_X - 0.17, y, FRONT + 0.016, { align: 1 });
   ctx.onPose(({ container }) => {
     const { sockets } = workspace(container);
     dark.visible = !sockets;
-    lit.visible = sockets;
+    lit.visible = plug.visible = sockets;
   });
 }
 

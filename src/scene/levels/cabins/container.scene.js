@@ -109,7 +109,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   const strip = Object.fromEntries(["caddy", "ssh", "t3-code", "xolotl", "telemetry"].map((name, i) => [name, socketPin(i)]));
   defineBody("group-connection-strip", {
     anchor: V(STRIP.x - 0.45, 0.96, STRIP.front + 0.012), fixedTo: "new-cabin", build: buildStrip,
-    fittings: { ...strip, in: strip.xolotl, out: strip.telemetry, mount: V() },
+    fittings: { ...strip, xolotl: "plug-3", in: "plug-3", out: strip.telemetry, mount: V() },
   });
 
   definePlacement("group", seat("mount"));
@@ -120,7 +120,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   definePlacement("module", inRack);
   for (const [slug, i] of [["caddy-socket", 0], ["sshd", 1]]) {
     placePart(slug, seat("mount"));
-    defineBody(slug, { anchor: socketPin(i).add(V(0, 0, 0.012)), fittings: { in: socketPin(i), out: socketPin(i) }, build: ctx => socket(ctx, i) });
+    defineBody(slug, { anchor: socketPin(i).add(V(0, 0, 0.012)), fittings: { in: "plug-" + i, out: "plug-" + i }, build: ctx => socket(ctx, i) });
   }
   // The middle of what a cable or a press finds on a unit's face.
   const card = V(-0.30, -0.31, 0.035), face = {
