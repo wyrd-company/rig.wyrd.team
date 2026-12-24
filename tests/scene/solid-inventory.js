@@ -60,5 +60,12 @@ export function solidInventory(model) {
     add("C3", "apart", { step });
     add("C4", "apart", { step });
   }
+  for (const side of ["left", "right"]) {
+    add("C6 " + side, "bears");
+    add("C7 " + side, "bears");
+  }
+  add("C8", "meets");
+  add("C9", "apart");
+  add("C10", "apart");
   return inventory;
 }
