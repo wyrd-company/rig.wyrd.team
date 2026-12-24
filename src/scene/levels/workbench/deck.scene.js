@@ -1,4 +1,5 @@
-import { V, C, box, beam, cyl } from "../../../proof/primitives.js";
+import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
+import { V, C, M, box, beam, cyl } from "../../../proof/primitives.js";
 import { mountAt } from "../../fittings.js";
 
 export function seat({ frame, carrier, part }, fitting, x = 0, y = 0, z = 0) {
@@ -6,18 +7,39 @@ export function seat({ frame, carrier, part }, fitting, x = 0, y = 0, z = 0) {
   frame.position.add(V(x, y, z));
 }
 
-function deck({ frame }) {
-  box(frame, 19, 0.5, 15, C.bone, -4, -0.25, 0);
-  box(frame, 19.4, 0.3, 15.4, C.oxide, -4, -0.6, 0);
-  const corners = [V(-13.5, 0, -7.5), V(5.5, 0, -7.5), V(5.5, 0, 7.5), V(-13.5, 0, 7.5)];
+// The lower plate projects 20 cm beyond the walking surface, including
+// round the return beside the crane.
+function perimeter(lip) {
+  return [
+    [-11.55 - lip, -7.5 - lip], [5.5 + lip, -7.5 - lip], [5.5 + lip, 7.5 + lip],
+    [-13.5 - lip, 7.5 + lip], [-13.5 - lip, -4.15 - lip], [-11.55 - lip, -4.15 - lip],
+  ];
+}
+
+function deck({ frame, joint }) {
+  function plate(lip, depth, top, paint) {
+    const shape = new Shape(perimeter(lip).map(([x, z]) => new Vector2(x, z)));
+    const skin = new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+    skin.rotateX(Math.PI / 2);
+    const slab = new Mesh(skin, M(paint));
+    slab.position.y = top;
+    frame.add(slab);
+    return slab;
+  }
+  joint("deck", plate(0, 0.5, 0, C.bone));
+  plate(0.2, 0.3, -0.45, C.oxide);
+  const rail = new Group();
+  frame.add(rail);
+  joint("rail", rail);
+  const corners = perimeter(0).map(([x, z]) => V(x, 0, z));
   for (const [i, a] of corners.entries()) {
     const b = corners[(i + 1) % corners.length];
     const posts = Math.round(a.distanceTo(b) / 2.4);
     for (let j = 0; j < posts; j++) {
       const p = a.clone().lerp(b, j / posts);
-      box(frame, 0.1, 1, 0.1, C.dark, p.x, 0.5, p.z);
+      box(rail, 0.1, 1, 0.1, C.dark, p.x, 0.5, p.z);
     }
-    beam(frame, a.clone().setY(1), b.clone().setY(1), 0.09, 0.09, C.dark);
+    beam(rail, a.clone().setY(1), b.clone().setY(1), 0.09, 0.09, C.dark);
   }
 }
 
