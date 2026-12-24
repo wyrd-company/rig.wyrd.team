@@ -228,7 +228,7 @@ rules:
           - then: the same stage goes on, the Rig is fitted to the new window as it is dragged, and nothing is fetched
   - rule: The page stays inside its weights
     description: >-
-      The three limits are in `the-scene`, `budgets`. They are measured on the production build, compressed as the host serves it, with an empty cache.
+      There are four limits: 150 kB for the page, its style and its picture, 55 kB for the fonts, 450 kB for the script, and 1 MB for all of it. `budgets` in `the-scene` holds three of them and counts the fonts in the first, so its row changes with this document. They are measured on the production build, compressed as the host serves it, with an empty cache.
     scenarios:
       before-the-picture-paints:
         description: The fonts are not among what has to come first. With them, a third of the pages would be over the limit, and a word can be read in the browser's own letters until its font is there.
@@ -236,7 +236,16 @@ rules:
           - given: any page on the desk
           - when: what has been transferred is counted at the moment the picture is painted
           - then: the page, its style and its picture are 150 kB or less together
+          - and: of that the page and its style have 8 kB, and the picture the rest
           - and: the fonts are asked for so that they do not delay the picture, are 55 kB or less together, and count toward the next limit
+      the-heaviest-picture-gives-way:
+        description: Step 11 of the container is the one picture that is allowed more than 120 kB. Its own limit is 150 kB today, which leaves nothing for the page it is on, and 45 addresses use it. It is 138 kB now, and the pages with their style are 5.
+        steps:
+          - given: the picture of step 11 of the container, which is still to gain detail
+          - when: it is drawn again
+          - then: it is 142 kB or less, so that every page it is on stays inside 150
+          - and: a picture that would be larger is encoded at a lower quality until it fits, down to the floor `budgets` gives
+          - and: where the floor is not enough the drawing fails and says so, and the page's limit does not move
       before-the-rig-can-be-used:
         steps:
           - given: the same page
