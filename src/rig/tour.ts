@@ -34,6 +34,12 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
     "lantern-designing": [0.13, 0.02],
     "kaizen-locker": [0.03, 0.09],
   },
+  own: {
+    "operators-and-agents": [0.04, -0.15],
+  },
+  merge: {
+    "operators-and-agents": [0.14, -0.14],
+  },
   prove: {
     "operators-and-agents": [-0.13, -0.17],
     "lantern-executing": [-0.13, 0],
