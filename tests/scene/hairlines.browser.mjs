@@ -192,10 +192,14 @@ export function sampleSupports(parts) {
         return sample(at(y - 3, radius, angle), at(y + 3, radius, angle));
       });
       const ladder = [];
-      for (let rung = 35; rung < 64.8; rung += 0.45) {
-        if (Math.abs(rung - y) > 3) continue;
-        const angle = (rung - heights[0]) * 0.49;
-        ladder.push(sample(at(rung, 1.22, angle), at(rung, 2.1, angle)));
+      for (const tread of body("mast").joints.get("treads").children) {
+        tread.geometry.computeBoundingBox();
+        const bounds = tread.geometry.boundingBox;
+        const centre = bounds.getCenter(new T.Vector3());
+        if (Math.abs(tread.localToWorld(centre.clone()).y - y) > 3) continue;
+        const inner = tread.localToWorld(centre.clone().setZ(bounds.min.z));
+        const outer = tread.localToWorld(centre.clone().setZ(bounds.max.z));
+        ladder.push(sample(inner, outer));
       }
       results[key] = { post: Math.max(...post.map(s => s.hits)), ladder: Math.max(...ladder.map(s => s.hits)) };
     }

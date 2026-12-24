@@ -1,20 +1,19 @@
 import { Mesh, TorusGeometry } from "three";
 import { Bm, C, V, beam, box, cyl } from "../../../proof/primitives.js";
 import { mountAt } from "../../fittings.js";
-import { structure } from "./structure.js";
+import { structure, yardHeight } from "./structure.js";
 
 // Each fall belays over the long yard and passes the bench edge on the
 // outboard side of its cabin. The lower line drops beyond the balconies,
 // then turns in just above its own roof. Coordinates are relative to the masthead light's outlet.
 const head = 65.3;
-const yardHeight = 54;
 const hemHeight = 35.6;
 const bays = [
   // Roof, outboard side, yard lane and (where floors stack) a separate
   // descent lane. A lower fall passes beside the upper roof's approach.
-  ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.4, -3.1],
-  ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, -4.4], ["roof-6", 1, 5.2],
-  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 0],
+  ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.85, -3.1],
+  ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, 0, -4.4], ["roof-6", 1, 5.2],
+  ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 1, 1.85],
   ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
   ["roof-13", -1, 6],
 ];
@@ -28,7 +27,7 @@ const falls = bays.map(([name, side, z, descent = z]) => ({
 // the rings on this fall on its way to the agents inside. Approach the
 // cleat from above even when the lid rises to its fully open position.
 const slung = { name: "slung", to: { at: "cabin-shell", fitting: "lantern" },
-  yard: V(0, yardHeight - head, -7.4), hem: V(-3.9, 39.4 - head, -11.0) };
+  yard: V(0, yardHeight - head, -6.87), hem: V(-3.9, 39.4 - head, -11.0) };
 falls.push(slung);
 
 // Use the same fraction of the higher slung line for its two overlay rings.
@@ -100,9 +99,9 @@ function rings(y) {
 // between steps. A new skill gets an unassigned spot between the landings.
 const stations = {
   designing: [0, 37.7],
-  "task-authoring": [3, 42.4], "task-ownership": [4, 42.8],
-  "epic-planning": [5, 41.9], "epic-orchestration": [6, 42.5],
-  executing: [1, 47.8], boat: [2, 47.3], "public-assets": [7, 46.8], reporting: [8, 47.5],
+  "task-authoring": [3, 42.4], "task-ownership": [4, 43.7],
+  "epic-planning": [5, 43.5], "epic-orchestration": [6, 42.5],
+  executing: [0, 49], boat: [2, 48.7], "public-assets": [7, 45.95], reporting: [8, 47.5],
   review: [9, 53.4], standards: [12, 53.1],
   upstream: [10, 44.7], contact: [11, 50.4],
 };
