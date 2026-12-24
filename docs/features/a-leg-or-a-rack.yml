@@ -1,0 +1,121 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  carrier: string
+  carried: array
+  named: array
+  listed: array
+  tags-touching: number
+background:
+  description: >-
+    Two kinds of part are there for what they carry. A leg is a host, and its pods are the services on it. A rack is a kind of work, and its tools are what does it. When either is open its view names what stands on it, so a visitor reads a host or a bench at a glance. This document says what is named, where the names stand, and what choosing one does. Everything else about opening a part is in `docs/features/a-part-up-close.yml`.
+
+
+    The five legs and the five racks have views of their own on the desk only. On a phone a leg or a rack is shown in its level's picture with a marker, as today, and nothing here applies.
+  steps:
+    - given: a leg's or a rack's own view on the desk, live or from frames, with its plate open
+rules:
+  - rule: A leg shows its pods in a row, each with its name
+    description: >-
+      Some pods stand on one leg only and say what that host is for. Others, the Arcane agent, the Docker socket proxy and the Wyrwood agent, stand on several and say how it is looked after. A view names seven things at most, so the pods that are the leg's alone come first.
+    scenarios:
+      the-pods-are-named:
+        steps:
+          - given: the own view of any of the five legs
+          - when: the camera is at rest
+          - then: each pod that stands on that leg alone, and is seen, has a callout with its name
+          - and: then the pods it shares with other legs are named, while there are fewer than seven callouts
+          - and: Leg 02 names its seven service pods, and Leg 04 the Arcane agent and the Docker socket proxy
+      the-rest-are-listed:
+        steps:
+          - given: a leg with something on it that has no callout, because seven are named already or because it is covered
+          - when: the view is shown
+          - then: a control says how many more there are, in the words a stop uses, and lists them as links
+          - and: the feet are on that list and never have a callout
+      what-the-leg-runs-and-does-not-carry:
+        steps:
+          - given: Leg 01, whose role runs Xolotl, and Leg 04, whose role runs the Menagerie crane
+          - when: the leg is open
+          - then: neither has a callout there, since it is not on the leg, and it is drawn in line where it is seen
+      no-callout-hides-a-pod:
+        steps:
+          - given: a leg's callouts
+          - when: they are laid out
+          - then: each stands on open ground or sky, on its pod's side of the leg, and covers no pod and no other callout
+  - rule: A rack shows every tool, with its name under it
+    description: >-
+      The names are what the racks are for. A tool's outline makes it countable, and its name says what it is. So here the limit of seven does not hold, and the names are tags without a leader.
+    scenarios:
+      every-tool-is-tagged:
+        steps:
+          - given: the own view of any of the five racks, in a window of 1280 by 800
+          - when: the camera is at rest
+          - then: each tool on the rack has a tag with its name, set over the painted name under it, so that the name is seen once
+          - and: all the tags show together, with no leader, and no two touch
+          - and: every tag is whole, and left of the plate
+      a-landmarks-plate-is-a-tool-here:
+        description: The Beholder, Boat, the Deck horn and the Seek light each have a cut plate on a rack and a machine on the deck.
+        steps:
+          - given: the planning rack or the agent tools' rack
+          - when: its tags are laid out
+          - then: the landmark's plate has a tag under it, as a tool has
+          - and: the tag is at the plate, and never at the machine on the deck
+      a-window-too-narrow-for-the-rack:
+        description: At 1024 by 768, with the plate open, one of the planning rack's eleven tools is outside the picture, and four of the shell rack's ten.
+        steps:
+          - given: a window in which the plate leaves less than the rack's whole width
+          - when: the tags are laid out
+          - then: a tag that would be cut moves in until it is whole, if it then touches no other
+          - and: a tool that is outside the picture, or whose tag has no such place, is listed behind the control that says how many more there are
+      the-extensions-of-gh:
+        steps:
+          - given: the planning rack, on which `gh` carries five extensions
+          - when: its tags are laid out
+          - then: the tool `gh` is tagged and the five are not, since they are too small to name here
+          - and: they are listed behind the control that says how many more there are, and each opens in this view with a marker
+  - rule: Choosing what is carried keeps the view
+    description: >-
+      A pod and a tool have no view of their own. They are seen best in the one that is already open, so choosing one changes the plate and leaves the picture alone. A visitor can then read along a rack without the camera moving once.
+    scenarios:
+      choosing-a-pod-or-a-tool:
+        steps:
+          - given: a leg or a rack, open
+          - when: the visitor chooses a pod or a tool, by its name or in the picture
+          - then: its plate takes the place of the leg's or the rack's, and the address is the pod's or the tool's
+          - and: the camera does not move
+          - and: the other names stay, and the chosen one's is marked as the current one, to the eye and to a screen reader
+          - and: it has no second marker, since its name is there already
+      along-the-rack-by-keyboard:
+        steps:
+          - given: a rack, open
+          - when: the visitor moves through its tags with Tab
+          - then: they are taken along the upper row from left to right and then along the lower
+          - and: Enter opens a tool's plate with focus at its heading, and closing it returns focus to that tag
+      a-landmark-chosen-from-its-rack:
+        steps:
+          - given: the planning rack
+          - when: the visitor chooses the Beholder's plate or its tag
+          - then: the Beholder opens in its own view, with the machine on the deck, since it has one
+      back-to-the-whole:
+        steps:
+          - given: a pod or a tool opened from its leg or its rack
+          - when: it is closed
+          - then: the leg's or the rack's own plate is there again, and the camera has not moved
+      a-tool-opened-from-its-address:
+        steps:
+          - given: a tool's page opened from another site
+          - when: the Rig is ready
+          - then: its rack's view is shown with all the tags and the tool's own marked
+          - and: its plate has the link to the rack that carries it
+  - rule: The view turns with its names
+    scenarios:
+      a-turned-rack:
+        steps:
+          - given: a rack's view on the live stage, turned
+          - when: two tags would touch, because the tools have come closer together in the picture
+          - then: the tag of the tool further from the camera is hidden until there is room again
+          - and: the painted names are still under the tools
+      a-turned-leg:
+        steps:
+          - given: a leg's view on the live stage, turned
+          - when: a pod goes behind another
+          - then: its callout is hidden where it stands, and the others do not move to fill its place

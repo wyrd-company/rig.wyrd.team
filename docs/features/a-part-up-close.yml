@@ -1,0 +1,211 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  part: string
+  chosen-by: string
+  view: string
+  painted: array
+  plate: string
+  address: string
+  focus-of-the-keyboard: string
+  turned-by-degrees: number
+background:
+  description: >-
+    A visitor chooses one thing on the Rig, and the camera goes to it while its plate opens beside it. This document says what can be chosen and how, which view it is shown in, where the plate stands, and how the visitor gets back. It holds for every part in the parts list but the five landings, whose address is their stop, and the container on the crane's hook, which has more to do and is in `docs/features/the-workspace-opens.yml`. A leg and a rack name what they carry as well, and `docs/features/a-leg-or-a-rack.yml` says how. How the camera moves is in `docs/features/moving-between-places.yml`, and what stands round the picture in `docs/features/the-climb.yml`.
+
+
+    "The desk" is a window more than 700 pixels wide, with the live stage, or with the frames stage where the browser cannot draw the live one. A phone keeps what it has today, which is the sheet that rises over the picture.
+  steps:
+    - given: a page of the site on the desk, with script on and the Rig ready
+    - and: the visitor has not asked for reduced motion
+rules:
+  - rule: Every part can be chosen, and by a keyboard too
+    description: >-
+      Most parts are too small to name in most views. This rule guarantees that there is always a way to each of them that needs neither a pointer nor good aim.
+    scenarios:
+      a-part-pressed-in-the-picture:
+        steps:
+          - given: the live stage at rest at any stop or part
+          - when: the visitor presses a part and lets go without moving the pointer more than 6 pixels
+          - then: that part is chosen, and it is the one nearest the camera at that point
+          - and: a press on something a part carries chooses the thing carried, as a pod and not its leg
+          - and: a part in line can be pressed as well as one in paint
+      a-press-that-just-misses:
+        description: A lantern line and a rail are a few pixels wide.
+        steps:
+          - given: a press on open sky or sand
+          - when: exactly one part is within 6 pixels of it
+          - then: that part is chosen
+          - but: where two or more are that near, or none is, nothing is
+      a-press-on-nothing:
+        steps:
+          - given: a part open, or a stop
+          - when: the visitor presses open sky or sand with no part near
+          - then: nothing opens and nothing closes
+      a-drag-is-not-a-press:
+        steps:
+          - given: the pointer pressed on a part
+          - when: it moves more than 6 pixels before it is let go
+          - then: the view turns, or the page scrolls, and no part is chosen
+      nothing-is-read-until-a-press:
+        description: Finding what is under the pointer costs a drawing of the whole Rig.
+        steps:
+          - given: the live stage
+          - when: the pointer moves over the Rig without being pressed
+          - then: no part is looked up, none lights up and no name appears
+      every-part-has-a-link:
+        steps:
+          - given: the whole parts list
+          - when: each part is looked for without a pointer
+          - then: a link to it is reached from the manifest, and by Tab and Enter alone
+          - and: from any callout or tag that names it, and from the plate of each part that lists it
+      the-frames-stage-has-no-press:
+        steps:
+          - given: the frames stage
+          - when: the visitor presses the picture
+          - then: nothing is chosen, and every part is still reached by its links
+  - rule: The camera goes where the part is seen best
+    description: >-
+      On the desk eighteen parts and the container have a close view of their own. The rest are shown in the view of what carries them. The site already works out which view that is for every part, so that its page can carry a picture, and the live Rig goes to the same one.
+    scenarios:
+      the-live-view-is-the-pages-picture:
+        steps:
+          - given: any part
+          - when: it is opened on the live stage
+          - then: the camera comes to rest at the view that `frames` gives that address on the desk
+          - and: what is painted there is what is painted in that view's picture
+      a-part-in-another-parts-view-is-marked:
+        steps:
+          - given: a part with no view of its own, such as Pocket ID, seen in Leg 01's view
+          - when: it is opened
+          - then: a marker with its name stands on it, by the rule for markers in `DESIGN.md`
+          - and: a part in its own view has no marker, since it is what the view is about
+      the-next-part-in-the-same-view:
+        steps:
+          - given: a part open in a view
+          - when: the visitor chooses another part shown in that same view
+          - then: the camera does not move, or turns back to the authored view if it was turned
+          - and: the marker goes to the new part, and its plate takes the place of the last
+      a-light-on-the-horizon:
+        steps:
+          - given: one of the five lights
+          - when: it is opened
+          - then: the camera goes to the view of the part its line reaches, with a marker on that part and one on the light
+          - and: where the light is outside the picture, its marker is an edge marker that points to it
+      a-part-the-view-does-not-show:
+        description: What happens where nothing shows the part itself. Which addresses these are is a committed list, and on the desk it is empty today.
+        steps:
+          - given: a part whose address is on the list of stand-ins
+          - when: it is opened
+          - then: the camera goes to the view of what carries it, and the marker is on the carrier, with the carrier's name
+      a-part-that-is-behind-something-in-a-turned-view:
+        steps:
+          - given: a part marked in a view
+          - when: the visitor turns the view until the part is covered
+          - then: its marker is hidden while it is covered, and comes back with it
+          - and: the plate does not change
+  - rule: The plate stands beside the part and not over it
+    description: >-
+      The plate is 430 pixels wide at the right. The camera is told how much of the window is left, so the part is centred in that and not in the whole window.
+    scenarios:
+      the-part-is-clear-of-its-plate:
+        steps:
+          - given: any part open on the desk, in a window from 1024 by 640
+          - when: the camera is at rest
+          - then: the plate reaches from under the three modes to the foot of the window
+          - and: the part's marker, or the middle of a part in its own view, is left of it
+          - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level
+          - and: the stop's names and sentence are put away while the plate is open
+      a-narrow-window:
+        steps:
+          - given: a window between 701 and 1023 pixels wide
+          - when: a part is opened
+          - then: the plate takes no more than half the width
+          - and: the part is still seen in what is left
+      what-the-plate-holds:
+        steps:
+          - given: any part
+          - when: its plate opens
+          - then: it holds the words of the part's own page, all of them and in the same order, with their links
+          - and: a plate longer than its room scrolls inside itself
+          - and: opened anew it stands at its top
+      the-words-come-first:
+        steps:
+          - given: a part that has been chosen
+          - when: its page of words has been fetched
+          - then: the plate opens, the address and the title change, and the flight sets off, all in the same moment
+          - and: the keyboard's focus is at the plate's heading
+          - and: markers and tags appear once the camera is at rest
+      the-words-cannot-be-had:
+        steps:
+          - given: no network
+          - when: a part is chosen
+          - then: nothing opens and the camera stays, and the status line says so with a link, as `content-and-pages` says under `navigation`
+      one-plate-at-a-time:
+        steps:
+          - given: a part's plate, open
+          - when: the visitor chooses another part, a wire or a stop
+          - then: what they chose takes its place, with no moment at which two are open or the plate leaves and comes back
+  - rule: There is one way back, and it goes to where the visitor was
+    scenarios:
+      closing:
+        steps:
+          - given: a part opened from a stop, or from another part
+          - when: the visitor presses `Close plate` or Escape
+          - then: they are where they were before it, as the browser's Back would take them, but past any steps taken inside it
+          - and: a stop is at the height it was left at, and focus is on what opened the part
+      after-several-parts:
+        steps:
+          - given: a visitor who opened a leg from the legs stop, then a pod on it, then the pod's neighbour
+          - when: they close one plate after another
+          - then: they pass back through each, and come to the legs stop
+      straight-to-the-climb:
+        steps:
+          - given: any part open, however it was reached
+          - when: the visitor chooses a level on the altimeter
+          - then: the plate closes and the camera flies to that stop
+      closing-a-part-opened-from-its-address:
+        steps:
+          - given: a part's page opened from another site
+          - when: it is closed
+          - then: the camera flies to the stop of the part's level, and the browser's Back still leaves the site
+  - rule: The view turns, and what names it follows
+    description: >-
+      The turn is the one accepted on the inspection page, with its arc of 40 degrees each way and the narrower limits some views have. What this adds is what the page round it does.
+    scenarios:
+      marks-follow-the-turn:
+        steps:
+          - given: a part's view on the live stage, with markers, callouts or tags
+          - when: the visitor turns it
+          - then: each stays on its part while the view turns, and none jumps to another place
+          - and: one whose part is covered or leaves the picture is hidden, once two readings in a row say so
+      the-plate-stays:
+        steps:
+          - given: a part open
+          - when: the visitor drags on the Rig
+          - then: the view turns, and the plate neither moves nor closes
+          - but: a drag that begins in the plate selects its words, as in any page, and turns nothing
+      the-way-back-from-a-turn:
+        steps:
+          - given: a turned view
+          - when: it is not at its authored angle
+          - then: the control `Reset view` stands at the foot of the picture, in the middle of what the plate leaves
+          - and: pressing it brings the authored view back in 0.4 seconds, and the control goes
+  - rule: With reduced motion, over frames and on a phone
+    scenarios:
+      reduced-motion:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they choose or close a part
+          - then: the picture cross-fades to the other view, and the plate appears and goes at once
+          - and: markers are there as soon as the picture is
+      over-the-frames-stage:
+        steps:
+          - given: the frames stage on the desk
+          - when: a part is chosen by a link
+          - then: the part's picture takes the place of the one shown, with the same markers and the same plate
+          - and: the control `Reset view` is never shown
+      on-a-phone:
+        steps:
+          - given: a phone
+          - when: a part is chosen
+          - then: its words rise as a sheet from the foot of the page and its picture is shown above them, as today
