@@ -101,8 +101,14 @@ export function makeBatches(model, joints = focusedJoints) {
     }
   }
   // A joint with an offset stores the pin inside its moving root.
-  const jointSlots = new Map(), roots = new Map();
-  for (const { part, joint } of joints) {
+  const jointSlots = new Map(), roots = new Map(), deckHardware = new Set();
+  // The plate hangs on the rack. The machine stands on the deck, so give
+  // it a slot even when no landing names it separately.
+  const machines = [];
+  for (const [part, copies] of model.instances)
+    if (copies.some(copy => copy.part.kind === "landmark" && copy.carrier?.part.kind === "rack"))
+      machines.push({ part, joint: "hardware" });
+  for (const { part, joint } of [...machines, ...joints]) {
     for (const copy of model.instances.get(part) ?? []) {
       const pin = copy.joints.get(joint);
       if (!pin) throw Error(part + " lacks focus joint " + joint);
@@ -111,6 +117,7 @@ export function makeBatches(model, joints = focusedJoints) {
       const id = names.push(part) - 1;
       owners[id] = copy;
       roots.set(root, id);
+      if (joint === "hardware" && copy.carrier?.part.kind === "rack") deckHardware.add(id);
       if (!jointSlots.has(part)) jointSlots.set(part, new Map());
       const slots = jointSlots.get(part);
       if (!slots.has(joint)) slots.set(joint, []);
@@ -233,8 +240,9 @@ export function makeBatches(model, joints = focusedJoints) {
         if (!ids) throw Error(part + " lacks focus joint " + joint);
         for (const id of ids) selected.add(id);
       }
-      const inFocus = instance => {
+      const inFocus = (instance, id) => {
         for (let at = instance; at; at = at.carrier) {
+          if (at === instance.carrier && deckHardware.has(id)) continue;
           if (slugs.includes(at.part.slug)) return true;
           // A leg's role runs the landmark, but the landmark stands elsewhere.
           if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") return false;
@@ -242,7 +250,7 @@ export function makeBatches(model, joints = focusedJoints) {
         return false;
       };
       return [...owners.keys()].filter(id => selected.has(id) ||
-        (inFocus(owners[id]) && (!partners.has(id) || inFocus(partners.get(id)))));
+        (inFocus(owners[id], id) && (!partners.has(id) || inFocus(partners.get(id)))));
     },
     index: { names, contains: (key, id) => key === id, copyOf: id => paintIds.get(owners[id]) ?? id },
     covers(instance, id) {

@@ -88,6 +88,14 @@ rules:
           - then: what carries it is the bench deck, which the part's body declares as `fixedTo`
           - and: the deck takes the carrier's step, and the rack is drawn as any unfocused part
           - and: the plate stays on its rack, and the parts list and the words still put the part on that rack
+      a-racks-own-view-paints-the-plates-and-not-the-hardware:
+        description: A rack's view is about the rack and the tools on it. A landmark's hardware stands on the deck near it, and painted at full strength it is seen before the rack.
+        steps:
+          - given: the own view of a rack that carries one of those four parts' plates
+          - when: the picture is drawn
+          - then: the rack, its tools and that part's plate are painted
+          - and: that part's hardware, where the frame holds any of it, is drawn as any unfocused part
+          - but: the hardware is painted in the part's own view and at the bench stop
       a-rack-that-cannot-face-the-camera-and-clear-a-line:
         description: What happens where the lantern lines over the deck leave a rack no place.
         steps:
