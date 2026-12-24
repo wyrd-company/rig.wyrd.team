@@ -134,7 +134,7 @@ The first belongs to the live scene's pieces while they run. If it cannot be had
 |---|---|---|
 | All five | The middle of the lamp, and `line` at (0, 1.6, 0) | The callout, and the end of the cable |
 | GitHub, models | The lamp's radius, 3.59 | The cables run straight for 5.5 m from the pin to be clear of it. `src/scene/wires/span.js` has the figure |
-| All five | 0.3 m round the cable, outside the lamp | A cable leaves almost level, toward the Rig. Measured, GitHub's and the registry's pass at least 1.5 m under the cap's edge and 5.7 m over the mark. The models' falls more steeply, at about 0.28 m in each metre, and is further still from the cap |
+| All five | 0.3 m round the cable, outside the lamp | A cable leaves almost level, toward the Rig. Measured, GitHub's and the registry's pass at least 1.5 m under the cap's edge and 5.7 m over the mark. The models' falls more steeply, and passes 2.4 m under the cap and 4.8 over the mark |
 
 The body is named `lamp`, `cap`, `stem` and `mark`. No two lights are near each other or anything else, so there is no new case to declare.
 
