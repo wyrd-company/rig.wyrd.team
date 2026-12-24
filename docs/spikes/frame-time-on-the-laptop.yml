@@ -402,6 +402,24 @@ findings:
       - design/proof/benchmark/radeon-610m-first-appearance-cold-index-after.txt
       - design/proof/benchmark/radeon-610m-first-appearance-before.txt
       - design/proof/benchmark/radeon-610m-first-appearance-after.txt
+  radeon-610m-the-polished-scene:
+    what-was-read: >-
+      The scene at the last checkpoint of the epic in `design/epics/the-rig-holds-together/`, on the Radeon 610M, on 2026-12-24, at build `b23a6c688eb0`, an inspection build. It was read twice, as the first-appearance reading was: cold, with the part index, as the first page of a freshly started Chrome with a new profile, and then warm, without the index. Each was five runs of 42 seconds under the contour line with four samples, in a maximised window of 3840 by 2039 pixels at a device pixel ratio of 1. Chrome was version 159.0.8154.58 on Mesa 26.3.2, on mains power, and it stayed visible and in focus. Runs 1 and 2 used the whole window, 7.8 megapixels, run 3 was capped at 6 megapixels, which is the live page's cap, run 4 at 4 and run 5 at 2. No run reported a disturbance or a gap, and both readings are first attempts.
+    phases-at-the-live-cap: >-
+      At 6 megapixels, in both readings, five phases have a mean of 16.7 to 16.8 ms and a 95th percentile of 16.7 to 16.8. The sixth is the cabin, which shows the workspace container open at step 11. With the index, over all frames, its mean is 19.9997 ms, which prints as 20.0, and its 95th percentile 33.4: at both limits and over neither. Read apart, its 60 index frames are at 18.9 and 33.3 ms, and its 240 other frames at 20.3 and 33.4, which is over the mean limit of 20 by 0.3 ms. Without the index the mean is 19.7 ms and the 95th percentile 33.4. So one frame in five there takes two of the display's intervals.
+    phases-at-other-sizes: >-
+      At 4 and 2 megapixels every phase has a mean of 16.7 ms and a 95th percentile of 16.8 or less, index frames and other frames alike. At the whole window, over the cap, the cabin's mean is 24.4 to 25.1 ms and the climb's 18.9 to 19.5. No reading has been made at 5 megapixels.
+    against-the-first-appearance-reading: >-
+      At build `e525a7fe00ad`, on the same browser and in the same window, the cabin with the index at 6 megapixels read 19.1 ms, and its other frames 19.2. Inside one report, the cabin's two runs at the whole window agree to 0.1 ms with the index and to less without it, so a rise of 0.9 ms is probably the scene's and not the machine's. What caused it is not known. The cabin now submits fewer triangles, 492,429 against 508,321 at the most with the index, and twice as many for the wires, 8,914 against 4,584. No run varied one thing on its own.
+    submitted: >-
+      The most any frame submits is 520,807 triangles with the index and 366,658 without, and 1,756 draw calls, on the climb. Submitting a frame takes 10.7 to 12.1 ms on the climb on average and at most 14.6 at the 95th percentile, against 9.6 to 11.5 before, and 3.8 to 7.8 ms in the other phases. In the cabin it is 4.8 to 6.3 ms and does not fall with the buffer, while the frame time does.
+    long-frames-and-start-up: >-
+      No frame took over 50 ms in 420 seconds of running. The arrival opened with four intervals of 16.6 to 16.7 ms, cold and warm. The opening picture was submitted 620.6 ms after navigation cold and 482.7 warm, and the first steady draw came at 649.4 and 519.2 ms.
+    what-it-settles: >-
+      At the live page's cap the scene is at the end of its room in one view. Taken over all frames the view meets the limits exactly; read apart, as the technical design reads it, its ordinary frames miss the mean by 0.3 ms. The design's remedy for that is a smaller buffer before any change to the look, and at 4 megapixels nothing is missed. The design lead accepts 6 megapixels for the epic this reading closes, for three reasons: the reading is a record and not one of that epic's conditions, the operator found the same build smooth on their own hardware, and the site ships pictures, so no visitor's page runs at this cap yet. The cap is lowered in the next epic, in `design/epics/the-parts-finished/`, before the bodies round the container are finished.
+    evidence:
+      - design/proof/benchmark/radeon-610m-polish-checked-cold-index.txt
+      - design/proof/benchmark/radeon-610m-polish-checked.txt
 conclusion: >-
   On the frozen production build under the contour line, the Apple M3 held
   every load at the display's interval, with the part index, in a window of
@@ -431,7 +449,7 @@ conclusion: >-
   findings and what was changed.
 next-steps:
   - >-
-    From the first-appearance reading. Read the container's step 11 at 6 megapixels first whenever the machine is read again, since it has no room left. If a later body takes it over its limits, cap the buffer lower before the look is changed, as `docs/risks/the-look-does-not-hold-in-real-time.yml` says: at 4 megapixels it held the display's rate. The next reading is the one at the epic's last checkpoint.
+    From the first-appearance reading. Read the container's step 11 at 6 megapixels first whenever the machine is read again, since it has no room left. If a later body takes it over its limits, cap the buffer lower before the look is changed, as `docs/risks/the-look-does-not-hold-in-real-time.yml` says: at 4 megapixels it held the display's rate. That reading has been made, at build `b23a6c688eb0`, and step 11 is at its limits. The next one is at the checkpoint of `design/epics/the-parts-finished/` that puts the samples together. It reads 6, 5 and 4 megapixels, and the cap is lowered from it.
   - >-
     No further run is wanted on the frozen copy. All seven of the sitting
     were taken on the Radeon 610M and two on the Apple M3.
