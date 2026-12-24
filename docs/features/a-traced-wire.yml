@@ -308,3 +308,91 @@ rules:
           - when: the design lead judges the wire's view
           - then: that span keeps the straighter run
           - and: passing behind what is in front, and turning only where held, are not given up
+  - rule: In the site a wire's route is read beside it
+    description: >-
+      The rules above are about the cable and its pulse, and none of them changes here. This one says what stands round them on the site's desk: which control starts a wire, where its steps are, and what the address does. The panel is a plate in the blueprint's colours, and it stands where a part's plate does, as `docs/features/a-part-up-close.yml` says. How the camera gets there and back is in `docs/features/moving-between-places.yml` and `docs/features/the-climb.yml`.
+    scenarios:
+      a-wire-is-chosen:
+        steps:
+          - given: any place on the desk that is not a wire, with the live Rig at rest
+          - when: the visitor chooses a wire in the legend, or by any link to one
+          - then: the Rig changes to the blueprint over the time `DESIGN.md` gives `focus-change`, while the camera flies to the wire's view
+          - and: the wire's panel opens at the right, with its question as the heading, its sentence and its steps in order, and focus is at the heading
+          - and: the address and the title are the wire's, and Wires is marked as the current mode
+          - and: the legend stays where it is with the chosen wire marked, and the stop's names are put away
+      the-pulse-runs-once:
+        steps:
+          - given: a wire that has just been chosen, with no step in its address
+          - when: the camera has come to rest
+          - then: the pulse sets off from step 1, and lights each step in the panel, and fills its marker in the picture, as it gets there
+          - and: at the last step it stays, and nothing starts again by itself
+          - and: neither the address nor the history changes while it runs
+          - but: the panel scrolls to keep the lit step in sight only until the visitor has scrolled it themselves
+      a-step-is-chosen:
+        steps:
+          - given: a wire's view, with the pulse running or at rest
+          - when: the visitor chooses a step, in the panel, by its marker, or by `Previous step` or `Next step` at the head of the steps
+          - then: the pulse goes to that step and rests there, and that step alone is lit
+          - and: the address names the step, and the history has one entry more
+          - and: the camera does not move, and no plate opens
+          - and: the step's line shows a link to its part, and following it opens that part as any link does
+      it-runs-again-when-asked:
+        description: The site's navigator takes a link to the same wire for a new place today, and starts its steps from nothing. For this it has to take the wire's own address, with no step, as one more step inside the wire.
+        steps:
+          - given: a wire whose pulse has come to rest, wherever that is
+          - when: the visitor chooses the same wire in the legend
+          - then: the pulse runs again from step 1, and the address is the wire's with no step
+          - and: where the address named a step, the history has one entry more, which counts as a step within the wire, and otherwise it has as many as before
+          - and: closing the panel still leaves the wire, and does not go back to it
+      opened-with-no-step:
+        steps:
+          - given: the address of a wire with no step
+          - when: it is opened from another site or loaded again, and the Rig is ready
+          - then: the pulse runs once, as when the wire is chosen
+          - but: come to again with Back or Forward, nothing runs, and the pulse rests at the last step, which is lit
+      opened-at-a-step:
+        steps:
+          - given: the address of a wire with a step, opened from another site, reloaded or come back to
+          - when: the Rig is ready
+          - then: the pulse rests at that step, the step is lit, and nothing runs
+      from-one-wire-to-another:
+        steps:
+          - given: one wire open
+          - when: the visitor chooses another in the legend
+          - then: the Rig stays in the blueprint, the camera flies to the other's view, and its steps take the place of the first's
+      a-wire-that-does-not-connect:
+        steps:
+          - given: the telemetry wire
+          - when: its panel is open
+          - then: what is missing is said after its last step, and the callout `Not connected` stands at the loose end in the picture
+      closing-a-wire:
+        steps:
+          - given: a wire opened from anywhere on the Rig, and any number of its steps chosen since
+          - when: the visitor presses `Close panel` or Escape
+          - then: they are where they were before the wire, and the paint comes back while the camera flies
+          - but: Back goes one step at a time through the steps they chose
+      by-keyboard:
+        steps:
+          - given: focus in a wire's panel
+          - when: the visitor moves on with Tab
+          - then: the order is `Close panel`, `Previous step` and `Next step`, and then the steps from the first to the last, each with the link to its part when it is lit
+          - and: at the first step `Previous step` cannot be chosen, nor `Next step` at the last, and focus is not lost there
+          - and: the markers in the picture are not in the order, since they are the same links as the steps
+      a-lit-step-is-announced:
+        steps:
+          - given: a visitor using a screen reader
+          - when: they choose a step
+          - then: its number, its title and its line are read
+          - but: the pulse passing a step by itself announces nothing
+      with-reduced-motion:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they choose a wire
+          - then: its route is lit from end to end, no pulse travels, and no step is lit until they choose one
+          - and: a chosen step's marker is filled at once
+      over-the-frames-stage:
+        steps:
+          - given: the frames stage on the desk
+          - when: a wire is chosen
+          - then: the wire's picture is shown with its route lit and its numbered markers, with the same panel, and no pulse travels
+          - and: a chosen step fills its marker, and the picture does not change
