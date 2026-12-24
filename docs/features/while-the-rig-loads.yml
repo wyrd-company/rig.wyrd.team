@@ -1,0 +1,258 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  window: string
+  shown: string
+  stage: string
+  status-line: string
+  place: string
+  transferred-kilobytes: number
+  seconds: number
+background:
+  description: >-
+    Every page of the site is a picture of the Rig and the words for one place, and it is complete without script. On the desk a browser that can draw the live Rig is then given it, over the picture and at the same place. This document says what a visitor sees and can do before that, how the one becomes the other, and what happens in each case where it cannot.
+
+
+    The desk, the frames stage and what stands round the picture are as `docs/features/the-climb.yml` says. Which stage runs where is in `docs/technical-designs/the-scene.yml`, `the-host`, and the limits on what is transferred in its `budgets`. The arrival of the Rig on its own legs at the front page is not here: it begins once this has ended, and `docs/features/the-ground-and-the-night.yml` has it.
+
+
+    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under them, across the whole width. It is empty when there is nothing to say.
+  steps:
+    - given: a page of the site, opened for the first time, on the desk, with script on
+rules:
+  - rule: The page is there first, and it does not move
+    description: >-
+      This rule guarantees that nobody waits for the Rig to read the page, and that nothing they have begun to look at jumps. So the page has its final shape before any script has run: the picture fills the window, or what a plate leaves of it, and what stands round it is in its place.
+    scenarios:
+      the-picture-and-the-words-paint-alone:
+        steps:
+          - given: the Rig's script held back
+          - when: the page has loaded
+          - then: the picture fills the window, cropped and placed as the live Rig will be
+          - and: where a plate is open its paper goes from the top of the window to the foot, behind the three modes, and the picture fills all that is left of it
+          - and: the wordmark, the modes, the altimeter, the names, the sentence and the wire legend are where they will stay, and each link works
+          - and: on a part's page or a wire's the plate stands at the right with its words
+      the-rest-of-a-stops-words-are-below:
+        description: A stop's plate needs the script to open. Until then its words have to be somewhere.
+        steps:
+          - given: a stop's page before the Rig is ready
+          - when: the visitor scrolls down
+          - then: the stop's other words are under the picture, whole and in their order
+      nothing-shifts:
+        steps:
+          - given: a page loading, from its first paint to the Rig being ready
+          - when: the visitor does nothing
+          - then: nothing that was painted changes its place or its size
+          - and: a late font changes no line's length by more than the browser's own swap does
+      with-script-off:
+        steps:
+          - given: a browser with script turned off
+          - when: any page is opened
+          - then: it is laid out as a page to read, with the picture whole and the words under or beside it, as today
+      a-link-before-the-rig-is-ready:
+        steps:
+          - given: a page whose Rig is not ready
+          - when: the visitor follows a link
+          - then: the browser opens that page in the ordinary way, and nothing is lost by not waiting
+  - rule: The Rig says that it is coming, once, if it takes a while
+    scenarios:
+      a-quick-start-says-nothing:
+        steps:
+          - given: a Rig that is ready within a second of the picture being painted
+          - when: the page loads
+          - then: the status line stays empty
+      a-slower-one-says-so:
+        steps:
+          - given: a second has passed since the picture was painted, and the Rig is not ready
+          - when: the visitor looks at the page
+          - then: "the status line reads `Drawing the Rig. Every plate and route is ready to read below.`"
+          - and: it is announced once to a screen reader, politely
+          - and: it goes when the Rig is ready, and nothing announces that
+          - but: there is no bar, no percentage and no spinning thing
+      the-page-goes-on-answering:
+        steps:
+          - given: the Rig being built behind the picture
+          - when: the visitor scrolls, types or presses a link
+          - then: the page answers, and is never held for longer than 0.2 seconds at a time, on a machine whose browser draws with a graphics card
+          - but: what the Radeon 610M takes, the weakest we measure on, is read and written down, whatever it is
+          - and: a software renderer's time decides nothing
+      a-tab-in-the-background:
+        steps:
+          - given: a page opened in a tab that is not shown
+          - when: the visitor comes to it later
+          - then: the picture is there, and the Rig takes its place from then as on any page
+  - rule: The live Rig comes up through the picture
+    description: >-
+      The picture was drawn by the same code from the same place, so the live Rig can be put behind it and the picture faded away. A visitor should see the lights come on and not see a change of picture.
+    scenarios:
+      the-two-agree:
+        steps:
+          - given: a page at any address, in a window of any size on the desk
+          - when: the live Rig's first drawing is laid under the picture
+          - then: the same part of the Rig is in the same place in both, to within 2 CSS pixels anywhere that is not behind a plate
+          - and: the same things are painted and the same things are line
+      the-container-at-a-step:
+        description: The page of the container always paints step 12, since a page made ahead of time never sees which step its address names.
+        steps:
+          - given: the address of the new cabin with a step, opened for the first time
+          - when: the live Rig takes over
+          - then: it comes up at step 12, as the picture has it
+          - and: it then cross-fades to the end of the step that was asked for, as when a step is come back to, and nothing plays
+      the-picture-fades:
+        steps:
+          - given: the live Rig drawn behind the picture, at rest
+          - when: it takes over
+          - then: the picture fades out over it in the time `DESIGN.md` gives `focus-change`
+          - and: nothing on the Rig moves until the fade has ended
+          - and: callouts, tags and markers that were on the picture stay where they are
+      the-page-becomes-the-climb:
+        description: At a stop the page grows from a picture with words under it to ten windows.
+        steps:
+          - given: a stop's page, with the page at its top
+          - when: the live Rig takes over
+          - then: the page is as long as the ten stops and stands at this one's place, before the next picture is drawn, so nothing is seen to move
+          - and: the words under the picture are in the stop's plate, which is closed
+      a-reader-is-not-interrupted:
+        description: What happens when the visitor has already gone down to the words.
+        steps:
+          - given: a stop's page that is not at its top, or with text selected or focus put by the visitor in the words under the picture, before the Rig is ready
+          - when: the Rig is ready
+          - then: it waits, and the page stays as it is
+          - and: it takes over when the page is back at its top with nothing in the words chosen
+          - and: meanwhile the status line is empty and links are followed as before
+          - but: on a part's or a wire's page nothing is held back, since its words are in the plate before and after
+          - and: focus that the page itself put on a heading, as after a reload, holds nothing back
+      the-visitor-acts-during-the-fade:
+        steps:
+          - given: the picture half faded
+          - when: the visitor scrolls, or chooses something
+          - then: the live Rig does it at once, and the fade ends as it would have
+      with-reduced-motion:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: the live Rig takes over
+          - then: the picture fades in the time `DESIGN.md` gives `control`
+  - rule: A browser that cannot draw the Rig shows it from pictures
+    description: >-
+      The pictures are the same views of the same Rig, and every part in them is still named and can be chosen. This rule guarantees that a visitor is never left with less than the page had when it opened, and is told once what they are looking at.
+    scenarios:
+      the-drawing-is-refused:
+        steps:
+          - given: a browser that gives no WebGL 2, or in which the live Rig fails as it starts, a file of the scene that cannot be fetched included
+          - when: the page tries it
+          - then: the frames stage takes the page's own picture, and does not fetch it again
+          - and: "the status line reads `This browser cannot draw the Rig. Every level, wire and plate is here to read.`"
+          - and: the page climbs, links work and plates open as over the live Rig, but for what `the-climb` and `a-part-up-close` say of frames
+      the-drawing-is-lost-part-way:
+        description: A browser can take the canvas's context away at any moment, as when a laptop changes its graphics chip.
+        steps:
+          - given: the live Rig at any place, with any plate open
+          - when: its context is lost
+          - then: the frames stage shows that same place, with the same plate, the same height on the climb and the keyboard's focus where it was
+          - and: "the status line reads `The Rig is now shown from pictures; every level, wire and plate still works.`"
+          - and: a flight under way ends at the place it was going to, and a view that was turned is the authored one
+          - and: until the picture has come the frames stage's own veil is shown, as `frames` says, and not a broken or black canvas
+          - and: the live Rig is not tried again until the page is loaded anew
+      lost-while-the-container-plays:
+        steps:
+          - given: the container's steps playing on the live Rig
+          - when: the context is lost
+          - then: the picture of the step that was playing is shown, and nothing plays
+          - and: the visitor can play on from there, over pictures
+      a-page-brought-back-by-the-browser:
+        steps:
+          - given: a visitor who left the site and came back with Back, to a page the browser had kept
+          - when: the page is shown
+          - then: the Rig is as they left it
+          - but: where the browser took its context meanwhile, it is as when the drawing is lost
+      the-line-can-be-put-away:
+        steps:
+          - given: the status line saying one of those two things
+          - when: the visitor goes to another place
+          - then: the line goes, and does not come back on the pages that follow in the same visit without a reload
+  - rule: Where the script or its data never comes, the page stays a page
+    scenarios:
+      the-script-fails:
+        steps:
+          - given: the Rig's own script or its data file cannot be fetched, so that no stage can run
+          - when: the page has loaded
+          - then: the picture, what stands round it and the words are as they were at the first paint, and every link works
+          - and: "the status line reads `This browser cannot draw the Rig. Every level, wire and plate is here to read.`"
+          - and: nothing is tried again until a page is loaded anew
+      the-picture-fails:
+        steps:
+          - given: a page whose picture cannot be fetched
+          - when: the live Rig is ready
+          - then: it takes over with a fade from the page's plain sky colour
+          - but: over the frames stage a picture that does not come is as `frames` says
+  - rule: A visitor who has asked for less data is not sent the live Rig
+    description: >-
+      The live Rig is up to 450 kB of script, and the page is whole without it. A browser can say that its visitor wants to use less data. This rule takes them at their word.
+    scenarios:
+      reduced-data:
+        steps:
+          - given: a browser on the desk that asks for reduced data
+          - when: a page is opened
+          - then: the frames stage runs, the live Rig's script is never asked for, and nothing is fetched ahead
+          - and: "the status line reads `The Rig is now shown from pictures; every level, wire and plate still works.`"
+      a-phone-is-never-sent-it:
+        steps:
+          - given: a phone, upright or on its side
+          - when: any page is opened, and the visitor goes from page to page
+          - then: no file of the live Rig is asked for, and what each page transfers is no more than it was before the live Rig was on the site
+  - rule: A window that changes shape keeps its place
+    description: >-
+      A window can be dragged narrower than 700 pixels, a tablet can be turned, and a page can be zoomed. Each can change which stage runs.
+    scenarios:
+      from-the-desk-to-a-phones-width:
+        steps:
+          - given: the live Rig at any place, with any plate open
+          - when: the window becomes 700 pixels wide or less
+          - then: the phone's page is shown at the same address, with the same words, and with the plate as its sheet
+          - and: the keyboard's focus is on the same control, or on the words' heading where that control is not there
+          - and: the live Rig stops drawing
+      and-back:
+        steps:
+          - given: a page that went to a phone's width from the live Rig
+          - when: the window is wide again
+          - then: the live Rig is back at that address, behind the picture until it is ready, and its script is not fetched again
+          - and: a stop stands at its own place on the climb
+      a-phone-on-its-side:
+        steps:
+          - given: a phone turned, or a desk window made low, until the window is wider than it is high and no more than 500 pixels high
+          - when: the page is laid out
+          - then: it is the page to read, with its picture beside the words, at the same address
+      sizes-that-change-nothing:
+        steps:
+          - given: the live Rig in a desk window
+          - when: the window changes size and stays wider than 700 pixels and higher than 500
+          - then: the same stage goes on, the Rig is fitted to the new window as it is dragged, and nothing is fetched
+  - rule: The page stays inside its weights
+    description: >-
+      There are four limits: 150 kB for the page, its style and its picture, 55 kB for the fonts, 450 kB for the script, and 1 MB for all of it. `budgets` in `the-scene` holds three of them and counts the fonts in the first, so its row changes with this document. They are measured on the production build, compressed as the host serves it, with an empty cache.
+    scenarios:
+      before-the-picture-paints:
+        description: The fonts are not among what has to come first. With them, a third of the pages would be over the limit, and a word can be read in the browser's own letters until its font is there.
+        steps:
+          - given: any page on the desk
+          - when: what has been transferred is counted at the moment the picture is painted
+          - then: the page, its style and its picture are 150 kB or less together
+          - and: of that the page and its style have 8 kB, and the picture the rest
+          - and: the fonts are asked for so that they do not delay the picture, are 55 kB or less together, and count toward the next limit
+      the-heaviest-picture-gives-way:
+        description: Step 11 of the container is the one picture that is allowed more than 120 kB. Its own limit is 150 kB today, which leaves nothing for the page it is on, and 45 addresses use it. It is 138 kB now, and the pages with their style are 5.
+        steps:
+          - given: the picture of step 11 of the container, which is still to gain detail
+          - when: it is drawn again
+          - then: it is 142 kB or less, so that every page it is on stays inside 150
+          - and: a picture that would be larger is encoded at a lower quality until it fits, down to the floor `budgets` gives
+          - and: where the floor is not enough the drawing fails and says so, and the page's limit does not move
+      before-the-rig-can-be-used:
+        steps:
+          - given: the same page
+          - when: it is counted at the moment the live Rig has taken over
+          - then: it is 1 MB or less, of which script is 450 kB or less
+      nothing-is-fetched-twice:
+        steps:
+          - given: any page, in Chromium, Firefox or WebKit
+          - when: the requests are counted at the server
+          - then: the page's picture, its data and each file of the script are asked for once
