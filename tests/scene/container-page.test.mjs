@@ -135,25 +135,43 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
-  await t.test("the old picture fades over the stage before a picked step starts to move", async () => {
-    const { page, errors } = await open("#step-12", { deviceScaleFactor: 2 });
+  for (const deviceScaleFactor of [1, 2]) {
+    await t.test(`starting playback fades the old picture over the stage at DPR ${deviceScaleFactor}`, async () => {
+      const { page, errors } = await open("#step-12", { deviceScaleFactor });
+      const { stage, overlay, opacity, step } = await page.evaluate(async () => {
+        document.querySelector("[data-play]").click();
+        await new Promise(requestAnimationFrame);
+        const over = document.querySelector("canvas.fade");
+        return {
+          stage: document.querySelector("canvas:not(.fade)").getBoundingClientRect().toJSON(),
+          overlay: over.getBoundingClientRect().toJSON(),
+          opacity: Number(getComputedStyle(over).opacity),
+          step: Number(document.querySelector("[data-container]").dataset.container),
+        };
+      });
+      assert.equal(step, 1);
+      assert.ok(opacity > 0, "the old picture is still visible");
+      assert.deepEqual(overlay, stage, "the old picture covers the stage in CSS pixels");
+      assert.deepEqual(errors, []);
+      await page.close();
+    });
+  }
+
+  await t.test("a picked step starts to move only when the picture before it has faded in", async () => {
+    const { page, errors } = await open("#step-12");
     await page.waitForTimeout(800);
     // Every frame's pose, with how much of the old picture still lies over it.
-    const { seen, stage, overlay } = await page.evaluate(() => new Promise(resolve => {
+    const seen = await page.evaluate(() => new Promise(resolve => {
       const root = document.querySelector("[data-container]"), seen = [];
-      const stage = root.querySelector("canvas:not(.fade)").getBoundingClientRect().toJSON();
-      let overlay;
       document.querySelector("a[href='#step-5']").click();
       requestAnimationFrame(function look() {
         const over = document.querySelector("canvas.fade");
-        const at = Number(root.dataset.container), opacity = over ? Number(getComputedStyle(over).opacity) : 0;
-        seen.push([at, opacity]);
-        if (at === 4 && opacity > 0.5) overlay = over.getBoundingClientRect().toJSON();
-        if (root.dataset.container === "5.000" || seen.length > 2000) resolve({ seen, stage, overlay });
+        seen.push([Number(root.dataset.container), over ? Number(getComputedStyle(over).opacity) : 0]);
+        if (root.dataset.container === "5.000" || seen.length > 2000) resolve(seen);
         else requestAnimationFrame(look);
       });
     }));
-    assert.deepEqual(overlay, stage, "the old picture covers the stage as the end of step 4 fades in");
+    assert.ok(seen.some(([at, over]) => at === 4 && over > 0.5), "the end of step 4 fades in");
     for (const [at, over] of seen) if (at > 4 && at < 12) assert.ok(over < 0.01, `at ${at} the old picture is still ${over} there`);
     assert.deepEqual(errors, []);
     await page.close();
