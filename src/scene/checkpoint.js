@@ -121,7 +121,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let drawnYaw = 0;
   let drag, turn, turnedOption, turnedOf;
   let focusSeconds = 0.6, drawnFocus;
-  let pulseAt, pulseSeconds;
+  let pulse = null;
   // How far the picture has moved over for the list of steps, from 0 to 1.
   let beside = 0, besideFrom = 0;
   let resizes = 0;
@@ -173,7 +173,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       select.value = camera = goal;
       flight = null;
     }
-    return stage.resize(box(), cap);
+    // A running pulse needs the new camera on the next tick. Redrawing the
+    // old pose here would put the bead back on a possibly hidden stretch.
+    return stage.resize(box(), cap, !pulse);
   }
   function box() {
     const size = { width: canvas.clientWidth, height: canvas.clientHeight };
@@ -242,7 +244,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     yaw = 0;
     showTurn();
     focusSeconds = 0;
-    pulseAt = null;
+    pulse = null;
     goal = select.value = key;
     elapsed = 0;
     if (!bench) {
@@ -262,10 +264,6 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     flight = null;
     elapsed = yaw = 0;
     advance = motionPlayer();
-  }
-  function startPulse(clock) {
-    pulseAt = clock;
-    pulseSeconds = 0;
   }
   function draw(key, seconds, track, cameraSeconds = seconds) {
     go(key);
@@ -315,10 +313,21 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     focusSeconds += seconds;
     moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);
     const next = { ...pose, ...geometry, camera, yaw };
+    let measurePulse;
     if (!bench && !reduced && pose.focus?.wire) {
-      if (pulseAt) pulseSeconds += seconds;
-      next.pulse = pulseAt ? pulseAt(pulseSeconds) : 0;
-      moving ||= next.pulse < 1;
+      next.pulse = pulse?.position ?? 0;
+      if (!flight && !short && next.pulse < 1) {
+        const advancePulse = (clock, time) => {
+          next.pulse = clock(time);
+          pulse = { clock, time, position: next.pulse, yaw, resizes };
+          return next.pulse;
+        };
+        // Launch on the settled picture. A turn or resize spends this
+        // draw's interval at the new pace from the last place shown.
+        if (!pulse || pulse.yaw !== yaw || pulse.resizes !== resizes)
+          measurePulse = clock => advancePulse(clock, pulse ? seconds : 0);
+        else advancePulse(pulse.clock, pulse.time + seconds);
+      }
     }
     // One picture fades over another where the sequence cuts, and where whoever
     // works at step 11 comes or goes.
@@ -329,10 +338,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     drawn = next;
     // What the page shows of the container, for the suite to read.
     if (!bench) root.dataset.container = next.container.step.toFixed(3);
-    // Measure once on the first draw with camera and sockets at rest.
-    const launch = next.pulse === 0 && !pulseAt && !flight && !short;
     drawnFocus = bench || reduced ? undefined : focusSeconds;
-    const stats = stage.drawPose(next, drawnFocus, launch ? startPulse : undefined);
+    const stats = stage.drawPose(next, drawnFocus, measurePulse);
+    moving ||= next.pulse != null && next.pulse < 1;
     drawnYaw = yaw;
     steps?.show(step && !flight ? player.step : step);
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;

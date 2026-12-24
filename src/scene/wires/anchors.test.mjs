@@ -166,7 +166,7 @@ test("the strip takes a traced cable only once its socket is ready, except for t
   }
 });
 
-test("a run behind the eye takes no time and a turn after launch leaves the clock alone", () => {
+test("a run behind the eye takes no time and the clock describes its measured picture", () => {
   const camera = new PerspectiveCamera(90, 1, 0.5, 100);
   const run = (start, z) => ({ start, points: [new Vector3(-1, 0, z), new Vector3(1, 0, z)] });
   const clock = pulseClock([run(0, -4), run(2, 4), run(4, -4)], 6, camera);
@@ -175,6 +175,20 @@ test("a run behind the eye takes no time and a turn after launch leaves the cloc
   assert.ok(Math.abs(clock(0.3) - 1 / 6) < 1e-8);
   assert.ok(Math.abs(clock(0.9) - 5 / 6) < 1e-8);
   assert.equal(clock(1.2), 1);
+});
+
+test("resuming a short run spends only its remaining picture time and skips hidden cable ahead", () => {
+  const camera = new PerspectiveCamera(90, 1, 0.5, 100);
+  const run = (start, z) => ({ start, points: [new Vector3(-1, 0, z), new Vector3(1, 0, z)] });
+  const paths = [run(0, -4), run(2, 4), run(4, -4), run(6, 4)];
+  const resume = position => pulseClock(paths, 8, camera, position);
+  // Halfway along the first 0.6 s run, 0.3 s remain before the third starts.
+  const halfway = resume(1 / 8);
+  assert.equal(halfway(0), 1 / 8);
+  assert.ok(Math.abs(halfway(0.15) - 1.5 / 8) < 1e-8);
+  assert.equal(halfway(0.3), 4 / 8);
+  assert.equal(resume(3 / 8)(0), 4 / 8);
+  assert.equal(resume(7 / 8)(0), 1);
 });
 
 // Build an independent ruler in picture widths from the crossing test's clipped strokes.
@@ -197,30 +211,32 @@ async function inspection(t, width, height, reduced = false) {
 
   // Run the inspection page's own select handler and animation loop. Replace
   // only the clock, controls and WebGL submission, keeping the assembled wires.
-  let now = 0, frame, progress;
+  let now = 0, frame, progress, start, yaw;
   t.mock.method(performance, "now", () => now);
   document.fonts = { load() {} };
   const globals = {
     window: new EventTarget(), location: { search: "" },
-    matchMedia: () => ({ matches: reduced }), Option: class {},
+    matchMedia: () => ({ matches: reduced }), Option: class { remove() {} },
     requestAnimationFrame: callback => { frame = callback; },
   };
   Object.assign(globalThis, globals);
   t.after(() => { for (const name of Object.keys(globals)) delete globalThis[name]; });
-  const view = Object.assign(new EventTarget(), { replaceChildren() {} });
+  const view = Object.assign(new EventTarget(), { replaceChildren() {}, add() {} });
   const controls = {
-    canvas: Object.assign(new EventTarget(), { clientWidth: width, clientHeight: height, style: {} }),
+    canvas: Object.assign(new EventTarget(), { clientWidth: width, clientHeight: height, style: {}, setPointerCapture() {} }),
     "[data-view]": view, "[name=curve]": { add() {} }, "[name=shortest]": {}, "[name=longest]": {},
     "[data-line]": {}, "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: key => controls[key], dataset: {} };
   const stage = {
-    resize() {}, sampleIndex() {},
-    drawPose(pose, seconds, startPulse) {
+    resize(box) { ({ width, height } = box); }, sampleIndex() {},
+    drawPose(pose, seconds, measurePulse) {
       model.pose(pose);
       placeCamera(camera, defs.views, pose, wholeBox({ width, height }));
-      cables.draw(pose, camera, height, false, startPulse);
+      if (measurePulse) start ??= now;
+      cables.draw(pose, camera, height, false, measurePulse);
       progress = pose.pulse;
+      yaw = pose.yaw;
     },
   };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene: defs });
@@ -231,7 +247,19 @@ async function inspection(t, width, height, reduced = false) {
   }
   const at = pin => endpoint(model, defs, pin).position;
   const picture = p => new Vector3(p.x / 2, p.y * height / (2 * width), 0);
-  return wire => {
+  const { canvas } = controls;
+  function changeView(change) {
+    if (change === "turn" || change === "back") {
+      canvas.onpointerdown({ button: 0, isPrimary: true, pointerId: 1, clientX: 0 });
+      canvas.onpointermove({ pointerId: 1, clientX: change === "turn" ? -width : width });
+      canvas.onpointercancel({ pointerId: 1 });
+    } else {
+      canvas.clientWidth = change === "phone" ? 390 : 960;
+      canvas.clientHeight = change === "phone" ? 844 : 600;
+      window.dispatchEvent(new Event("resize"));
+    }
+  }
+  return (wire, change) => {
     view.value = "wire-" + wire;
     view.dispatchEvent(new Event("change"));
     tick();
@@ -249,22 +277,27 @@ async function inspection(t, width, height, reduced = false) {
     const marker = cables.steps.get(wire + "/5")?.marker;
     if (wire === "skills") assert.notEqual(marker.material.color.getHex(), lamp.material.color.getHex());
     const samples = [];
-    let start, launch;
+    let beforeChange, firstStep;
+    start = undefined;
     const deadline = now + 20000;
     while (frame && now < deadline) {
       const ms = samples.length === 5 && wire === "ingress" ? 160 : 20;
       tick(ms);
       const head = bead()?.position.clone().project(camera);
-      if (progress === 0) {
-        launch = { seconds: 0, progress, head, lit: lamp?.visible };
+      if (start == null) {
         if (lamp) assert.equal(lamp.visible, false, wire);
         continue;
       }
-      if (start == null) {
-        start = now - ms;
-        samples.push(launch);
-      }
       samples.push({ seconds: (now - start) / 1000, progress, head, lit: lamp?.visible });
+      if (change && samples.length === 2) {
+        beforeChange = bead().position.clone();
+        changeView(change);
+      } else if (change && samples.length === 3) {
+        if (change === "turn") assert.ok(yaw > 0);
+        else assert.equal(width, 390);
+        // Compare both bead positions under the new camera.
+        firstStep = picture(beforeChange.project(camera)).distanceTo(picture(head)) * width;
+      }
     }
     assert.equal(progress, 1, wire + " reaches the last fitting");
     assert.equal(frame, null, wire + " stops requesting frames");
@@ -278,14 +311,41 @@ async function inspection(t, width, height, reduced = false) {
     const ends = metres.map(length => (distance += length) / total);
     const times = ends.map(end => samples.find(s => s.progress >= end - 1e-9).seconds);
     t.diagnostic(wire + " finishes at " + times.join(", ") + " seconds");
-    return { wire, samples, picture, paths, times };
+    if (change) {
+      changeView(change === "turn" ? "back" : "desk");
+      tick();
+      assert.equal(progress, 1, "a finished pulse stays finished");
+      assert.equal(frame, null);
+    }
+    return { wire, samples, picture, paths, times, firstStep };
   };
 }
+
+for (const change of ["turn", "phone"]) {
+  const action = change === "turn" ? "turn to the left limit" : "resize to phone";
+  test("Model exchanges keeps going in the picture after a " + action, async t => {
+    const play = await inspection(t, 960, 600);
+    const { samples } = play("model-exchanges", change);
+    const outside = samples.filter(({ progress, head }) => progress < 1 &&
+      Math.max(Math.abs(head.x), Math.abs(head.y), Math.abs(head.z)) > 1 + 1e-8);
+    assert.equal(outside.length, 0, outside.length + " draws outside the picture");
+    for (let i = 1; i < samples.length; i++) {
+      assert.ok(samples[i].progress >= samples[i - 1].progress, "the pulse cannot go back");
+    }
+  });
+}
+
+test("Skills keeps its place and takes the phone pace immediately after a resize", async t => {
+  const play = await inspection(t, 960, 600);
+  const { samples, firstStep } = play("skills", "phone");
+  assert.ok(Math.abs(firstStep - 0.02 * 0.7 * 390) < 0.1, "first phone step " + firstStep + " px");
+  assert.ok(samples.at(-1).seconds > 2);
+});
 
 for (const [set, width, height] of [["desk", 960, 600], ["phone", 390, 844]]) {
   test("inspection pulses on " + set, async t => {
     const play = await inspection(t, width, height);
-    const traces = ["events", "skills", "telemetry", "model-exchanges", "credentials", "ingress"].map(play);
+    const traces = ["events", "skills", "telemetry", "model-exchanges", "credentials", "ingress"].map(wire => play(wire));
     await t.test("the bead travels equal picture distances in equal time within each run", () => {
       for (const { wire, samples, picture, paths } of traces) {
         let start = 0;

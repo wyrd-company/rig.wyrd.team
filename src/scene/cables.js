@@ -22,9 +22,9 @@ function visibleSpan(a, b, planes) {
   return [from, to];
 }
 
-// Capture the camera and fittings at launch. The pose still addresses the
-// whole route by distance, including the stretches the clock skips over.
-export function pulseClock(paths, length, camera) {
+// The pose keeps its place by distance along the whole cable, even when
+// a new picture changes which stretches the clock skips over.
+export function pulseClock(paths, length, camera, position = 0) {
   const projection = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const { planes } = new T.Frustum().setFromProjectionMatrix(projection);
   // The camera's view offset crops the authored frame to the actual canvas.
@@ -49,19 +49,25 @@ export function pulseClock(paths, length, camera) {
     if (!widths) continue;
     const duration = Math.max(0.6, widths / 0.7);
     for (const span of run) {
-      elapsed += duration * span.size / widths;
-      spans.push({ ...span, end: elapsed });
+      if (span.to <= position) continue;
+      const seconds = duration * span.size / widths;
+      // Measure the whole run before trimming it. Convert the distance
+      // already covered in this span to its share of the new picture time.
+      if (span.from < position) {
+        const t = (position - span.from) / (span.to - span.from);
+        elapsed = -seconds * t * span.w1 / ((1 - t) * span.w0 + t * span.w1);
+      }
+      spans.push({ ...span, start: elapsed, end: elapsed + seconds });
+      elapsed += seconds;
     }
   }
   return seconds => {
-    let start = 0;
-    for (const { from, to, w0, w1, end } of spans) {
+    for (const { from, to, w0, w1, start, end } of spans) {
       if (seconds < end) {
         const t = (seconds - start) / (end - start);
         // Invert perspective so equal time steps cover equal picture distances.
         return T.MathUtils.lerp(from, to, t * w0 / ((1 - t) * w1 + t * w0));
       }
-      start = end;
     }
     return 1;
   };
@@ -200,7 +206,7 @@ export function makeCables(model, defs) {
     runs.push({ cables, ends, name, pulse, arrivals, trace });
   }
 
-  function draw(pose, camera, height, still = false, startPulse) {
+  function draw(pose, camera, height, still = false, measurePulse) {
     for (const { cables, ends, name, pulse, arrivals, trace } of runs) {
       const active = pose.focus?.wire === name;
       let length = 0;
@@ -233,12 +239,8 @@ export function makeCables(model, defs) {
         instanceStart.data.needsUpdate = true;
         line.geometry.instanceCount = points.length - 1;
       }
-      let progress = pose.pulse;
-      if (active && startPulse) {
-        const clock = pulseClock(paths, length, camera);
-        startPulse(clock);
-        progress = clock(0);
-      }
+      const progress = active && measurePulse
+        ? measurePulse(pulseClock(paths, length, camera, pose.pulse)) : pose.pulse;
       trace(active, paths, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active && drawn(end.wp);
