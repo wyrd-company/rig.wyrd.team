@@ -197,6 +197,7 @@ export function createStage(canvas, parts, defs) {
     get focal() {
       return focal;
     },
+    get wireLength() { return cables.length; },
     get samples() { return look.samples; },
     sampleIndex(points, frame) {
       const reading = index.sample(points);
