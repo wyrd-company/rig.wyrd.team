@@ -658,7 +658,8 @@ proposed-design:
     `<the-rig>` is a custom element written in TypeScript with three.js as
     its one runtime dependency, and no component framework. This is an
     exception to the stack standard, which makes an interactive part a
-    React island, and it is scoped to this one element. The reason is what
+    React island, and it is scoped to this one element. The operator agreed
+    to it on 2026-12-24. The reason is what
     the element is. It owns a WebGL context and a frame loop whose lifetime
     is the page's, and it replaces its own stage when the context is lost
     or the window changes. Its panels are not rendered by it: they are the
