@@ -135,6 +135,28 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
+  for (const deviceScaleFactor of [1, 2]) {
+    await t.test(`starting playback fades the old picture over the stage at DPR ${deviceScaleFactor}`, async () => {
+      const { page, errors } = await open("#step-12", { deviceScaleFactor });
+      const { stage, overlay, opacity, step } = await page.evaluate(async () => {
+        document.querySelector("[data-play]").click();
+        await new Promise(requestAnimationFrame);
+        const over = document.querySelector("canvas.fade");
+        return {
+          stage: document.querySelector("canvas:not(.fade)").getBoundingClientRect().toJSON(),
+          overlay: over.getBoundingClientRect().toJSON(),
+          opacity: Number(getComputedStyle(over).opacity),
+          step: Number(document.querySelector("[data-container]").dataset.container),
+        };
+      });
+      assert.equal(step, 1);
+      assert.ok(opacity > 0, "the old picture is still visible");
+      assert.deepEqual(overlay, stage, "the old picture covers the stage in CSS pixels");
+      assert.deepEqual(errors, []);
+      await page.close();
+    });
+  }
+
   await t.test("a picked step starts to move only when the picture before it has faded in", async () => {
     const { page, errors } = await open("#step-12");
     await page.waitForTimeout(800);
