@@ -75,7 +75,7 @@ test("one floor, bracket and rail meet the spiral the same way at all five landi
   }
 });
 
-test("the lantern falls and yards leave Own’s figure and Merge’s bracket in view", () => {
+test("the lantern falls and yards leave Own’s landing and Merge’s bracket in view", () => {
   const model = surveyedRigging();
   const { views } = definitions({ cameras });
   const first = slug => model.instances.get(slug)[0];
@@ -83,7 +83,8 @@ test("the lantern falls and yards leave Own’s figure and Merge’s bracket in 
   const yards = first("mast").joints;
   const falls = lines.children.filter(node => node.isMesh && node.visible);
   const obstacles = [yards.get("long-yard"), yards.get("upper-yard"), ...falls];
-  const figure = model.instances.get("operators-and-agents").find(copy => copy.carrier === first("landing-own"));
+  const own = first("landing-own");
+  const figure = model.instances.get("operators-and-agents").find(copy => copy.carrier === own);
   const bracket = first("landing-merge").joints.get("bracket");
 
   // An anchor can stay visible while a rope crosses the rest of the coat.
@@ -99,9 +100,10 @@ test("the lantern falls and yards leave Own’s figure and Merge’s bracket in 
       }
     }
   }
-  // The phone sightline can clip the edge while the centre stays clear.
+  // Fan out from the coat to every mesh on Own. A fall can clear the
+  // figure and still pass in front of the board, handrail or floor.
   const coat = location(figure);
-  figure.frame.traverse(mesh => {
+  own.frame.traverse(mesh => {
     if (!mesh.isMesh) return;
     const vertices = mesh.geometry.attributes.position;
     for (let i = 0; i < vertices.count; i++) {

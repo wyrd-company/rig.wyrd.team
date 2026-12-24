@@ -100,7 +100,7 @@ function rings(y) {
 const stations = {
   designing: [0, 37.7],
   "task-authoring": [3, 42.4], "task-ownership": [4, 43.7],
-  "epic-planning": [5, 42.6], "epic-orchestration": [6, 42.5],
+  "epic-planning": [5, 43.5], "epic-orchestration": [6, 42.5],
   executing: [0, 49], boat: [2, 48.7], "public-assets": [7, 45.95], reporting: [8, 47.5],
   review: [9, 53.4], standards: [12, 53.1],
   upstream: [10, 44.7], contact: [11, 50.4],
