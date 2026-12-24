@@ -118,6 +118,7 @@ export function makeCables(model, defs) {
           return projected;
         },
         marker,
+        arrival: route.steps[n].reached === "inside",
         index,
         screen: new T.Vector2(),
         wp,
@@ -141,7 +142,9 @@ export function makeCables(model, defs) {
     runs.push({ cables, ends, name, pulse, arrivals, trace });
   }
 
+  let activeLength = 0;
   function draw(pose, camera, height, still = false) {
+    activeLength = 0;
     for (const { cables, ends, name, pulse, arrivals, trace } of runs) {
       const active = pose.focus?.wire === name;
       let length = 0;
@@ -174,9 +177,14 @@ export function makeCables(model, defs) {
         instanceStart.data.needsUpdate = true;
         line.geometry.instanceCount = points.length - 1;
       }
+      if (active) activeLength = length;
       trace(active, paths, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active && drawn(end.wp);
+        // The Skills step marker occupies the lantern itself. Leave it
+        // unlit until the pulse has reached the bench.
+        if (end.arrival) end.marker.material.color.set(pose.pulse != null && pose.pulse < 1
+          ? colors["blueprint-window"] : colors["wire-" + name]);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
         const p = end.marker.position.clone().applyMatrix4(camera.matrixWorldInverse);
@@ -199,7 +207,7 @@ export function makeCables(model, defs) {
           end.index.scale.setScalar(Math.min(end.index.scale.x, pixels * end.metres));
         }
       }
-      pulse.visible = active && length > 0 && pose.pulse != null;
+      pulse.visible = active && length > 0 && pose.pulse != null && pose.pulse < 1;
       // Where a run ends and the next starts inside, that end lights as the
       // pulse gets there. With no pulse in the picture the whole route is lit.
       for (const { mesh, wp, run } of arrivals) {
@@ -226,6 +234,7 @@ export function makeCables(model, defs) {
   }
   return {
     ready,
+    get length() { return activeLength; },
     scene,
     pins,
     steps,
