@@ -40,7 +40,7 @@ A visitor on a desktop should open any address of the site and meet the live Rig
 
 1. On a desktop with WebGL 2, every Rig address of the strict build opens on the live Rig, and every scenario of the feature documents passes there.
 2. The operator has climbed it by hand, on a trackpad and with a wheel, and accepts how it moves.
-3. The budgets hold on the production build: 150 kB before the picture paints, 1 MB before the Rig can be used, of which 450 kB is script, and the frame time on the Radeon 610M.
+3. The budgets hold on the production build: 150 kB before the picture paints, the fonts apart, 1 MB before the Rig can be used, of which 450 kB is script, and the frame time on the Radeon 610M.
 4. With script off, with WebGL refused, with the context lost part way, with reduced motion, and at phone width, the site does what it does today or better.
 
 ## One scenario, from a visitor's side
