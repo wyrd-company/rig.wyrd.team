@@ -54,6 +54,7 @@ export async function captureWires(capture) {
         if (at === "visitor") assert.deepEqual(hit, frame.read.visitor);
       }
       assert.ok(seen, wire + " has no pickable steps in its view");
+      if (wire === "credentials") assert.equal(seen, steps.length, set + " must fit every Credentials step");
       console.log(camera + " " + set + ": " + seen + " of " + steps.length + " steps visible and picked");
     }
   }
