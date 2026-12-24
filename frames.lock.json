@@ -1,5 +1,5 @@
 {
-  "inputs": "952c0ac7f7b728a1db6f61666253623f7c2e34148de87d0ccf619cc8b7b1a644",
+  "inputs": "66683807d417c8734c85ec463d4b9ca0ca664c7d82aca68370980126d1541a82",
   "sources": {
     "DESIGN.md": "078af889b101c8f8521ccb92e1abcd84ca8180b1db765d866fbf5ec2b2929643",
     "src/content/rig/parts.yml": "7c562ecc8245f25e20524ea4b080b646e249d2cb7202782186f1c2fbbf22f8b4",
@@ -35,7 +35,7 @@
     "src/rig/shots.ts": "baca60e2cd63b6cd2f7c79271476f5cc401319c54a2bb9b9efd8a1ea72fcaceb",
     "src/scene/assembly.js": "51fcdca7d97665e9b5876026d4878f73fd3ca3ced64e05f2559e06406926e1ae",
     "src/scene/batches.js": "f22b67544e74198215fb631b93c24a474f2adca9c5b726006db71f99396b76a5",
-    "src/scene/cables.js": "f8b3a3974591a1c4d895bcc1acc78919b81db5bb97bcea76f655fbf44500999f",
+    "src/scene/cables.js": "389e1c1e4c216ebe1e9857421937525a400a0017e58cfd80215553b8377c2666",
     "src/scene/camera.js": "e975ee85628d63e17bfe00c83c11d3cd5123559005f84a3fe62a4ed0ebc29937",
     "src/scene/defaults.js": "db93c93590bd11439f097d85d1f7cd0ad6251f6270f513fc946f66afcfdaa04f",
     "src/scene/discover.node.js": "c236cd34b914229c927730fdc79619d1e827fe3e7479a4ee6e6446dfc56e17e9",
@@ -76,7 +76,7 @@
     "src/scene/scenery.js": "4bbc647efc3a1bafb7c37f6244738c2874eb550fb082d7fb1008736b47d03d67",
     "src/scene/shot-pose.js": "9c077f33230e8fb62c1b82675f73e15c3e0cb8f2c2e7cd73c6c41930a77a8b67",
     "src/scene/stage.js": "219c9e83250a3587ba172125df0732852f0a3109d275a7cb7e4e4798854ede7b",
-    "src/scene/views/cameras.scene.js": "a80d31a03cda1a126da9fb2f92b878c4ac0214c4fcc364db94295313707a1dc7",
+    "src/scene/views/cameras.scene.js": "f11b4a724769b8ca03c0271fd48b6780d956bdffa187da6beac2b91930d159ed",
     "src/scene/views/close-views.ts": "3754e1017087a0cbe4c14d0858fa1943c36b1352f0041e664bd311bfccbbe9c5",
     "src/scene/views/phone-callouts.ts": "698d4e8dba806308c288923d3498338542fa1556511b42fc17b9e65749d8f6ab",
     "src/scene/views/refit-focal.js": "2b9623e583fba820c37b23a3a559568e44d956b654c13f11fb30e01cd887cea0",
@@ -310,9 +310,9 @@
     {
       "key": "wire-credentials",
       "set": "phone",
-      "picture": "wire-credentials.phone.780.ac52a61c7702.webp",
-      "record": "wire-credentials.phone.780.0862e36ddbb9.json",
-      "bytes": 46060
+      "picture": "wire-credentials.phone.780.76893d321560.webp",
+      "record": "wire-credentials.phone.780.8c808e53fff8.json",
+      "bytes": 45292
     },
     {
       "key": "wire-events",
