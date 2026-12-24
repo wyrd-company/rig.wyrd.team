@@ -135,7 +135,7 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
       const { slings, feed } = supports["container-step-" + i];
       for (const [n, { visible, hits }] of slings.entries())
         assert.ok(visible > 10 && hits > visible * 0.35, "sling " + n + " strengthened at " + hits + "/" + visible);
-      assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed");
+      assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed painted at " + feed.hits + "/" + feed.visible);
     });
   }
   for (const set of ["desk", "phone"]) {

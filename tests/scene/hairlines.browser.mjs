@@ -167,8 +167,10 @@ export function sampleSupports(parts) {
       // two pixels of its axis. Ignore points off screen or behind us.
       return (a, b, feed = false) => {
         let visible = 0, hits = 0;
-        for (let step = 1; step < 200; step++) {
-          const p = a.clone().lerp(b, step / 200).project(cam);
+        // The container's views show only the last metre and a half of the feed.
+        const points = feed ? 1000 : 200;
+        for (let step = 1; step < points; step++) {
+          const p = a.clone().lerp(b, step / points).project(cam);
           const x = Math.floor((1 + p.x) * width / 2), y = Math.floor((1 + p.y) * height / 2);
           if (Math.abs(p.z) > 1 || x < 2 || x >= width - 2 || y < 2 || y >= height - 2) continue;
           visible++;

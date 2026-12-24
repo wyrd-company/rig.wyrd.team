@@ -37,8 +37,10 @@ export async function captureWires(capture) {
         assert.equal(hit.picked, steps[n - 1].at);
         return hit.where;
       });
-      // Stock step markers are 30 px across. Keep both clickable discs distinct.
-      assert.ok(Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) >= 30);
+      // They are neighbours in one rack. The page moves their 30 px discs apart
+      // on leaders, which the site suite measures, and needs two distinct points.
+      const apart = Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y);
+      assert.ok(apart >= 8, "the two units are " + apart.toFixed(1) + " px apart");
     }
     let seen = 0;
     for (const [i, { at }] of steps.entries()) {

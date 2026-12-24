@@ -35,7 +35,7 @@ function atHeight(fall, y) {
 const banks = new WeakMap();
 
 function lines() {
-  const anchor = atHeight(threaded, 50);
+  const anchor = atHeight(threaded, 48);
   const hems = {}, spans = {};
   for (const { name, hem, to } of falls) {
     hems[name] = hem;
