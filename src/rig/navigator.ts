@@ -263,7 +263,9 @@ export class Navigator {
     const target = found?.getClientRects().length ? found : null;
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
-    if (target?.closest("dialog[open]")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // A keyboard click can save the entry before the browser scrolls to the focused link.
+    if (target?.closest("dialog[open]") || target?.matches(".narrow-callouts[open] a"))
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
       ? { id: entry.focus, from: heading }
       : null;
