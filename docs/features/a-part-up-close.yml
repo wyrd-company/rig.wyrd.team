@@ -73,7 +73,7 @@ rules:
           - when: it is opened on the live stage
           - then: the camera comes to rest at the view that `frames` gives that address on the desk
           - and: what is painted there is what is painted in that view's picture
-          - but: a part chosen in a view that already shows it is opened there, as the scenario on the next part in the same view says
+          - but: a part with no view of its own, chosen in a view that already shows it, is opened there, as the scenario on the next part in the same view says
       a-part-in-another-parts-view-is-marked:
         steps:
           - given: a part with no view of its own, such as Pocket ID, seen in Leg 01's view
@@ -83,9 +83,10 @@ rules:
       the-next-part-in-the-same-view:
         steps:
           - given: a part open in a view
-          - when: the visitor chooses another part shown in that same view
+          - when: the visitor chooses another part that is shown in that same view and has none of its own
           - then: the camera does not move, or turns back to the authored view if it was turned
           - and: the marker goes to the new part, and its plate takes the place of the last
+          - but: a part with a view of its own is shown in that, as Xolotl is when it is chosen at Leg 01
       a-part-that-stands-in-several-places:
         description: The Arcane agent, the Docker socket proxy and the Wyrwood agent stand on several legs, and each has one address. Its page's picture is Leg 02's view.
         steps:
@@ -122,6 +123,7 @@ rules:
           - then: the plate's paper goes from the top of the window to its foot, with the three modes standing on it and the plate's own words beginning under them
           - and: the part's marker, or the middle of a part in its own view, is left of it
           - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level, or the ground for one of the five lights
+          - but: in a rack's view the altimeter is put away, as `docs/features/a-leg-or-a-rack.yml` says
           - and: the stop's names and sentence are put away while the plate is open
       a-narrow-window:
         steps:
@@ -166,6 +168,7 @@ rules:
           - given: a visitor who opened a leg from the legs stop, then a pod on it, then the pod's neighbour
           - when: they close one plate after another
           - then: they pass back through each, and come to the legs stop
+          - but: a pod that stands on several legs comes back in its page's own view, which is Leg 02's, and not on the leg it was chosen at
       straight-to-the-climb:
         steps:
           - given: any part open, however it was reached
