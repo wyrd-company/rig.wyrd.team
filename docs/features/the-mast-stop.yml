@@ -1,0 +1,101 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  set: string
+  seen: array
+  told-apart-by: array
+  callouts: array
+  opens: string
+background:
+  description: >-
+    The mast stop is the fifth of the climb's ten stops: level 04, the Rigging, which is technique. `docs/concepts/rigging.yml` says what stands on it. It is the level seen whole, before the five landings are visited one at a time. This document says what a visitor sees and can choose there, on the desk and on a phone. Its cameras are accepted and are not changed. How the visitor gets there, and what stands round every stop, is in `docs/features/the-climb.yml`. The landings' own stops are in `docs/features/the-landing-stops.yml`.
+  steps:
+    - given: the scene is assembled from the parts list and the climb has ten stops
+    - and: the mast stop focuses level 04, which is the mast with its ladder and landings, the figures, the lantern lines with their lanterns and rings, the pennants, the plumb line, the masthead light and the Kaizen locker
+    - and: the stop is drawn for the desk frame set, for the phone frame set, and by the live stage on the desk
+rules:
+  - rule: The mast stop shows the whole climb
+    description: >-
+      The operator found that going up the rigging the camera "ends a bit too close". The stop is the level's view of the Rigging, and it is where a visitor sees all five landings at once before visiting each.
+    scenarios:
+      the-mast-is-seen-from-deck-to-masthead:
+        steps:
+          - given: the mast stop in either set
+          - when: the picture is drawn
+          - then: the mast is seen from the bench deck to the masthead light, with all five landings
+          - and: sky is above the masthead and the bench deck is seen at the mast's foot
+          - and: the mast spans no more than four fifths of the frame's height
+      the-landings-read-in-order:
+        steps:
+          - given: the mast stop in either set
+          - when: the picture is drawn
+          - then: the five landings are seen one above another, on both sides of the mast, with the ladder going from each to the next
+          - and: a figure is seen on each
+      the-flight-to-it-ends-where-the-stop-is:
+        steps:
+          - given: a flight from the bench stop to the mast stop in the live scene
+          - when: the camera comes to rest
+          - then: it rests at the stop's authored view, and the picture is the stop's still
+  - rule: The skills come down from the masthead to the cabins
+    description: >-
+      The second thing to see here is that the lines all start from one light and go down past the lanterns to the workspaces. The cabins are out of focus, so the lines are what joins the two.
+    scenarios:
+      the-lines-are-followed-by-eye:
+        steps:
+          - given: the mast stop in either set
+          - when: the picture is drawn
+          - then: the lantern lines are painted from the masthead light, past their lanterns and through their rings, to the lower edge of the picture
+          - and: the cabins they end at are line
+          - but: on a phone some of the lines leave by the side of the frame
+      the-plumb-line-hangs-true:
+        steps:
+          - given: the mast stop in either set
+          - when: the picture is drawn
+          - then: the plumb line is seen from the Review landing's rail to its bob, upright, and clear of the lantern lines
+  - rule: The stop names what is not a landing, and the landings once
+    description: >-
+      The copy gives this stop seven callouts: the skills repository, the landings, the plumb line, the lantern lines, the pennants, the Kaizen locker and the figures. Each landing has its own stop with its name, so here one callout stands for the five.
+    scenarios:
+      the-desk-names-seven:
+        steps:
+          - given: the mast stop on the desk, live or from frames
+          - when: its callouts are laid out
+          - then: they name those seven, each on open sky or ground beside its part
+          - and: the callout for the landings stands at Frame, the lowest, and reads `The landings`
+          - and: no leader crosses the mast
+      the-phone-names-five:
+        steps:
+          - given: the mast stop on a phone
+          - when: its tags are laid out
+          - then: they name the skills repository, the landings, the plumb line, the lantern lines and the figures
+          - and: the pennants and the Kaizen locker are listed behind the control that says how many more parts the view holds
+      a-lantern-is-not-named-here:
+        steps:
+          - given: the thirteen lanterns, about 20 pixels each at this stop
+          - when: the callouts are laid out
+          - then: none is named here, since each is named at the landing it hangs behind, or in the manifest
+  - rule: What can be chosen here
+    scenarios:
+      the-landings-callout-climbs-on:
+        steps:
+          - given: the mast stop, live or from frames
+          - when: the visitor chooses `The landings`
+          - then: they go to Frame, the next stop of the climb, as from any link to a stop
+      a-landing-in-the-picture:
+        steps:
+          - given: the mast stop on the live stage
+          - when: the visitor presses a landing, its rail or its floor
+          - then: they go to that landing's own stop, since a landing has one address and it is its stop
+          - but: pressing the figure on it opens the figure's plate
+      a-lantern-in-the-picture:
+        steps:
+          - given: the mast stop on the live stage
+          - when: the visitor presses a lantern
+          - then: that lantern opens
+  - rule: The words keep left of the lines
+    scenarios:
+      the-names-stand-in-open-country:
+        steps:
+          - given: the mast stop at 1280 by 800, live or from frames
+          - when: the names, the sentence, the plate's control and the wire legend are laid out
+          - then: they stand in the column that `docs/features/the-climb.yml` gives, and none covers a lantern line, a landing or the mast
