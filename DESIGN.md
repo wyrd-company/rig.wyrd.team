@@ -330,7 +330,7 @@ A part is finished when, at the nearest view any part of the site gives of it, t
 
 - **No facet shows on a curve.** A drum, tank, dish or sphere has a smooth silhouette and smooth tone steps.
 - **No large face is bare.** No unbroken flat face covers more than a tenth of the frame without a seam, a fixing, a vent, lettering or wear drawn on it.
-- **Hard edges carry the line.** Edges are bevelled enough that the ink line along them is continuous.
+- **Hard edges carry the line.** Every hard edge a view shows has one ink line, unbroken and never doubled. A sharp edge has it. A bevel is cut so that it does too.
 - **Its pieces differ by shape.** Where a part is a group of pieces, as the units in a workspace's rack are, each piece is its own machine with its own silhouette. Boxes that differ only in colour are not finished.
 - **Painted lettering is readable or absent.** Lettering on the Rig is drawn only at a size that reads in that view. Names are the callouts' job. The workspace container is the exception, by the operator's choice: its side, its lifting bar, its frame, its racks and their units and its connection strip carry painted names, in the display and the label faces, and `docs/features/joints-and-fittings.yml` says where each has to read.
 - **Edges are clean.** Geometry and ink are antialiased; nothing stair-steps or shimmers when the camera moves.
