@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Color, LessEqualDepth, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { colors } from "../../proof/tokens.js";
-import { fit, fixFrom, wholeBox } from "../../rig/frame-fit.ts";
+import { edgeSide, fit, fixFrom, wholeBox } from "../../rig/frame-fit.ts";
+import { placeMarkers } from "../../rig/marker-layout.ts";
 import { makeCables } from "../cables.js";
 import { centreline } from "./span.js";
 import { withoutPixels } from "../../../tests/scene/paintless.js";
@@ -54,42 +55,55 @@ test("the Ingress brackets have blueprint arms and brass retaining rings", async
   assert.equal(count("rig-brass"), 2 * (lead.length - 1));
 });
 
-test("the phone sheet keeps the unmarked foot visible and points to the cropped keypad", async t => {
+test("the phone sheet marks each Credentials step and keeps the close exchange fittings in view", async t => {
   const { model, ready, defs } = await assembly(t);
   model.pose({ ...rest, container: { step: 11 } });
-  // The open wire panel takes up to 70% of the phone viewport.
+  // The open panel may cover an unnumbered end. Every numbered step must
+  // remain in view or have an edge marker, including each numbered end.
   const box = { width: 390, height: 844, clear: { left: 16, right: 16, top: 56, bottom: 591 } };
   const camera = new PerspectiveCamera(32, 1, 0.5, 2400);
   const cables = makeCables(model, defs);
   t.after(() => cables.dispose());
-  function check(wire, pins, edgeStep) {
-    const pose = { camera: "wire-" + wire, set: "phone", yaw: 0 };
-    const focal = placeCamera(camera, defs.views, pose, wholeBox(box));
-    const placed = fit({ ...box, focal }, box);
+  const view = wire => {
+    const focal = placeCamera(camera, defs.views, { camera: "wire-" + wire, set: "phone", yaw: 0 }, wholeBox(box));
     cables.draw({ focus: { wire } }, camera, box.height);
-    for (const pin of pins) {
-      const p = endpoint(model, defs, pin).position.project(camera);
-      const name = wire + " loses " + pin.at + "." + pin.fitting;
-      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) <= 1, name);
-      const step = cables.steps.get(edgeStep);
-      const route = step?.wp === pin ? step.projectRoute(camera) : undefined;
-      const fix = fixFrom([(1 + p.x) / 2, (1 - p.y) / 2, 1, route], placed);
-      if (fix.seen === "off") {
-        assert.ok(route?.length && step.marker.visible, name);
-        assert.equal(fix.edge[1], placed.top, name);
-      }
-    }
+    return fit({ ...box, focal }, box);
+  };
+  function entry(pin) {
+    const p = endpoint(model, defs, pin).position.project(camera);
+    assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) <= 1, "full view loses " + pin.at);
+    return [(1 + p.x) / 2, (1 - p.y) / 2, 1];
   }
-  const credentials = ready.get("credentials").cables;
-  check("credentials", credentials.flatMap(run => [run[0], run.at(-1)]), "credentials/5");
-  const foot = endpoint(model, defs, credentials[0].at(-1)).position;
-  const toFoot = foot.sub(camera.position);
+
+  const placed = view("credentials");
+  const edgeSteps = { "credentials/1": "bottom", "credentials/3": "top" };
+  const marks = ready.get("credentials").steps.map((_, i) => {
+    const name = "credentials/" + (i + 1), step = cables.steps.get(name);
+    assert.ok(step?.marker.visible, name);
+    const fix = fixFrom([...entry(step.wp), step.projectRoute(camera)], placed);
+    if (fix.seen === "off") {
+      assert.ok(fix.edge, name);
+      assert.equal(edgeSide(fix, placed), edgeSteps[name], name);
+    }
+    const [x, y] = fix.edge ?? [fix.x, fix.y];
+    return { x, y, pin: { width: 30, height: 30 } };
+  });
+  assert.equal(placeMarkers(marks, placed).length, marks.length);
+
+  // The unnumbered host agent at the foot must be visible in the whole frame.
+  const branch = ready.get("credentials").cables[0].at(-1);
+  entry(branch);
+  const toFoot = endpoint(model, defs, branch).position.sub(camera.position);
   const ray = new Raycaster(camera.position, toFoot.clone().normalize(), 0, toFoot.length() - 0.08);
   for (const { box, mesh } of obstacles(model)) {
     if (ray.ray.intersectsBox(box)) assert.equal(ray.intersectObject(mesh, false).length, 0, "the unmarked foot is hidden");
   }
+
+  const exchange = view("model-exchanges");
   const [request, voice, record] = ready.get("model-exchanges").cables;
-  check("model-exchanges", [request.at(-1), voice[0], record[1], record.at(-1)]);
+  for (const pin of [request.at(-1), voice[0], record[1], record.at(-1)]) {
+    assert.equal(fixFrom(entry(pin), exchange).seen, "seen", pin.at);
+  }
 });
 
 function runLength(run, at) {

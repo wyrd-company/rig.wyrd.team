@@ -134,8 +134,7 @@ export default function install({ defineView }) {
     },
     credentials: {
       desk: camera([8, 9, -60], [-7, 25, 1], 40, 81, [0.458, 0.52]),
-      // Keep the desk viewpoint and aim lower so the panel clears the unmarked foot.
-      phone: camera([8, 9, -60], [-7, 17, 1], 40, 57, [0.45, 0.46]),
+      phone: camera([8, 9, -60], [-7, 28, 1], 40, 57, [0.43, 0.4]),
     },
     events: {
       desk: camera([36, 36, -81], [-5, 24, -2], 16, 45.55, [0.686, 0.741]),
