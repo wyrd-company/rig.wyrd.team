@@ -51,7 +51,7 @@ async function replay(t, stamps) {
   const pass = { triangles: 1, calls: 1 };
   const result = await runBenchmark({
     params: new URLSearchParams("bench=1&index=1"), revision: "test", reduced: false,
-    reset() {}, resize() {}, resizeCount: () => 0, show() {},
+    prepare: () => 80, reset() {}, resize() {}, resizeCount: () => 0, show() {},
     draw() {
       time += 4;
       return {
@@ -106,7 +106,7 @@ test("the assembled benchmark keeps the original headline, phases and index spli
   ]);
   assert.equal(run.gapMs, 0);
   assert.equal(run.startupMs, stamps[0]);
-  assert.equal(run.firstFrameMs, stamps[0] + 4);
+  assert.equal(run.firstFrameMs, 80);
   assert.deepEqual(run.openingMs.map(rounded), [199.9, 33.4, 616.7, 716.6]);
   assert.deepEqual(run.phases.arrival.submissionMs, { mean: 5, p95: 6 });
   assert.equal(run.phases.arrival.callsWithIndex, 5);
@@ -142,7 +142,7 @@ test("the matrix exports each drawn buffer and asks to repeat only resized runs"
   let screen;
   const result = await runBenchmark({
     params: new URLSearchParams("bench=matrix"), stage: {}, revision: "test", reduced: false,
-    reset() {}, resize() { run++; draws = 0; }, resizeCount: () => resizes,
+    prepare: () => time, reset() {}, resize() { run++; draws = 0; }, resizeCount: () => resizes,
     draw() {
       draws++;
       if (run === 4 && draws === 10) resizes += 2; // Resize and restore before the next draw.
@@ -253,7 +253,13 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
   };
   Object.assign(globalThis, globals);
   t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
-  const element = { clientWidth: 900, clientHeight: 600, replaceChildren() {} };
+  let fences = 0, polls = 0;
+  const gl = {
+    TIMEOUT_EXPIRED: 1,
+    fenceSync() { fences++; return {}; }, flush() {},
+    clientWaitSync() { return ++polls % 2 ? 1 : 2; }, deleteSync() {},
+  };
+  const element = { clientWidth: 900, clientHeight: 600, replaceChildren() {}, getContext: () => gl };
   const root = { querySelector: () => element, dataset: {} };
   const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
   const samples = [];
@@ -267,12 +273,19 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   assert.deepEqual(samples, Array(mode === "1" ? 1 : 5).fill([0.15625, 0.5, 0.84375]).flat());
   assert.equal(root.dataset.benchmark, "complete");
+  assert.equal(fences, mode === "1" ? 1 : 5);
+  assert.equal(polls, fences * 2);
+  for (const run of window.rigBenchmark.runs) {
+    assert.equal(run.firstFrameMs, 0);
+    assert.equal(run.startupMs, 3 * 187.5);
+    assert.deepEqual(run.openingMs, Array(4).fill(187.5));
+  }
 });
 
 // Drive the inspection page's own handlers and clock. Observe the camera
 // passed to the renderer, including its progress between named views.
-async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = false) {
-  let now = 0, frame, camera, yaw, focusSeconds, container;
+async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = false, sampleIndex = async () => {}) {
+  let now = 0, frame, camera, yaw, focusSeconds, container, stride;
   t.mock.method(performance, "now", () => now);
   const globals = {
     document: { fonts: { load() {} } },
@@ -297,9 +310,22 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: selector => elements[selector], dataset: {} };
-  const stage = { resize() {}, frame() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; container = pose.container; } };
+  const stage = {
+    resize() {}, frame() {},
+    drawPose(pose, seconds) {
+      ({ camera, yaw, container, stride } = pose);
+      focusSeconds = seconds;
+      return { stride };
+    },
+    async sampleIndex(points, stats) {
+      await sampleIndex(points, stats);
+      now += 1200;
+      assert.equal(frame, undefined);
+    },
+  };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
+    get stride() { return stride; },
     get yaw() { return yaw; },
     get camera() { return camera; },
     get focusSeconds() { return focusSeconds; },
@@ -328,6 +354,16 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     },
   };
 }
+
+test("the opening index is read at rest and its wait costs none of the walk", async t => {
+  const draws = [];
+  const clock = await inspectionClock(t, undefined, false, async (points, stats) => {
+    draws.push([points.length, stats.stride]);
+  });
+  assert.deepEqual(draws, [[7, 0]]);
+  clock.tick(30);
+  assert.equal(clock.stride, 0.01);
+});
 
 test("changing the controls mid-flight applies the new duration and curve only to the next flight", async t => {
   const clock = await inspectionClock(t);

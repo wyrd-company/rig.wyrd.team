@@ -48,7 +48,7 @@ function details(runs) {
   return lines.join("\n");
 }
 
-export async function runBenchmark({ params, stage, resize, resizeCount, draw, reset, reduced, revision, show }) {
+export async function runBenchmark({ params, stage, prepare, resize, resizeCount, draw, reset, reduced, revision, show }) {
   const matrix = params.get("bench") === "matrix", indexEnabled = params.get("index") === "1";
   // The registry is the entire load. Repeat the proof’s buffer caps at native load.
   const configs = matrix ? configurations(params).filter(config => config.load === 1) : [{ ...configurations(params)[0], load: 1 }];
@@ -63,7 +63,8 @@ export async function runBenchmark({ params, stage, resize, resizeCount, draw, r
     let recent = [], headline = "";
     const disturbances = new Set(), pending = new Set();
     const longFrames = [], openingMs = [];
-    let firstFrameMs, previous;
+    const firstFrameMs = await prepare(indexEnabled) - start;
+    let previous;
     let lastStatus = -1;
     while (true) {
       const now = await nextFrame();
@@ -140,7 +141,6 @@ export async function runBenchmark({ params, stage, resize, resizeCount, draw, r
       const before = performance.now();
       const stats = draw(camera, Math.min(1, interval / 1000), track);
       const submitted = performance.now();
-      firstFrameMs ??= submitted - start;
       previous = { phase: name, atMs: now - start, drawMs: submitted - before, indexMs: null };
       if (recordBuffer(buffers, stats.buffer)) disturbances.add("resized");
       const currentSlot = Math.floor(elapsed * indexHz);
