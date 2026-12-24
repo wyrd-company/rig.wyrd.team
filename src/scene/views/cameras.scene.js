@@ -76,7 +76,11 @@ export default function install({ defineView }) {
       desk: camera([2, 44, 32], [-6.5, 35.8, 3], 72, 16, [0.5, 0.56]),
       phone: camera([-9.8, 52, 24], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
     },
-    "menagerie-crane": close([15, 45, -43], [-10, 39, -8], 43, 23),
+    // The upright view stands off until the crane's load is in it from end to end.
+    "menagerie-crane": {
+      desk: camera([15, 45, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
+      phone: camera([15, 45, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
+    },
     beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
     "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
@@ -135,7 +139,11 @@ export default function install({ defineView }) {
       phone: camera([41, 42, -52], [23.84, 42, 0], 35, 2, [0.111, 0.051]),
     },
     telemetry: close([3, 35, -45], [8, 25, -10], 33, 28, 26),
-    skills: close([27, 51, -48], [-1, 45, -3], 47, 34, 22),
+    // From the masthead to the lantern in the container's fifth rack.
+    skills: {
+      desk: camera([27, 51, -48], [-1, 45, -3], 47, 34, [0.47, 0.48]),
+      phone: camera([27, 51, -48], [-1, 45, -3], 47, 25.5, [0.44, 0.43]),
+    },
   };
   for (const [name, view] of Object.entries(wires)) defineView("wire-" + name, view);
   defineView("events", events); // The contract slice also draws this named camera directly.
