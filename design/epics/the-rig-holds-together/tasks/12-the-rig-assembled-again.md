@@ -5,7 +5,7 @@
 | Executor | GPT-6.2 Astra, `xhigh` |
 | Complexity | high |
 | Risk | high |
-| Depends on | 03, 03a, 04, 05a, 05b, 06, 07, 08, 09, 10, 11, the workspace container |
+| Depends on | 03, 03a, 04, 05a, 05b, 05c, 05d, 06, 07, 08, 09, 10, 11 |
 | May write | `src/scene/**`, `src/rig/**`, `tests/**`, `scripts/**`, the committed lists the strict build reads |
 
 ## Goal

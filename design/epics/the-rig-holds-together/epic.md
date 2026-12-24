@@ -42,8 +42,9 @@ The graph, bottom up:
 ├── 02 solids that stay apart ──┬── 03 landings ── 03a landing tags on a phone ─┐
 │                               ├── 04 bench layout ───────────────────────────┤
 │                               ├── 05a keel joints ───────────────────────────┤
-│                               └── 05b the crane's feet ── the container ─────┤
-├── 06 wires as cables ────────────────────────────────────────────────────────┤
+│                               └── 05b the crane's feet ──────────────────────┤
+├── 05c the container's briefs ── 05d the container's build ── 06's cabin ends ┤
+├── 06 wires as cables, but for the cabin's ends ──────────────────────────────┤
 ├── 07 what carries the subject ──┬────────────────────────────────────────────┼── 12 the Rig assembled again ── 14 the polish checked
 ├── 08 the inspection page ───────┴── 09 drag to turn ── 11 first appearance ──┤         │
 └── 10 markers and the reading page ───────────────────────────────────────────┘         └── 13 tag names in the copy (only if 12 asks)
@@ -55,7 +56,7 @@ The order of work:
 
 1. Piece 01, alone.
 2. Pieces 02, 06 and 08. Piece 06 starts early because it carries the most judgement: the wires took six review rounds in the first epic.
-3. Pieces 03, 04, 05a and 05b once 02 has merged, three at a time, with 03a after 03. Piece 04 also waits for a choice of the operator's. The pieces that build the workspace container follow 05b and 06, whose crane and cables they join. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
+3. Pieces 03, 04, 05a and 05b once 02 has merged, three at a time, with 03a after 03. Piece 04 also waits for a choice of the operator's. Piece 05c, the workspace container's briefs, comes before 05b, and 05d builds the container from them. Piece 05d defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Piece 06 then reroutes the cabin's cables to them, so it is not finished before 05d has merged. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
 4. Piece 12, once every piece before it has merged and none is open. Then 13 if 12 asks for it, then 14.
 
 ## What the operator decided
@@ -97,15 +98,16 @@ Two earlier points where the operator can accept part of the work:
 | 03a | Landing tags on a phone | GPT-6.2 Astra, `medium` | 01, 03 | On a phone no tag at a landing covers the part it names. This is where the feature document's tag scenarios are held |
 | 04 | Bench layout | GPT-6.2 Astra, `high` | 01, 02, the operator's choice of how the racks face | The racks stand clear of the trunk and face as chosen; the Beholder has its own platform; the bench stop and its close views are set |
 | 05a | Keel joints | GPT-6.2 Astra, `high` | 01, 02 | The vault's supports and the pipe meet what they hold |
-| 05b | The crane's feet | GPT-6.2 Astra, `high` | 01, 02 | Each of the crane's four feet stands on the deck or on its plinth |
-| Two pieces of their own, on the board | The workspace container | As the board says | 05b, 06 | The container is built to `design/briefs/cabin.md` and replaces the cabin: its twelve steps, its words, its wires' ends and its solid cases |
-| 06 | Wires as cables | GPT-6.2 Astra, `xhigh` | 01 | A traced wire hangs, ends in a fitting and passes behind what stands in front of it, in all six wires' views |
+| 05b | The crane's feet | GPT-6.2 Astra, `high` | 01, 02, 05c | Each of the crane's four feet stands on the deck or on its plinth |
+| 05c | The workspace container: briefs | The design lead | 01 | The approved container is in the design, so that it can be built from the documents alone |
+| 05d | The workspace container: build | As the board says | 05c | The container is built to `design/briefs/cabin.md` and replaces the cabin: its twelve steps, its words and its solid cases, and the strip's sockets as the cabin's ends in `cabinPorts` |
+| 06 | Wires as cables | GPT-6.2 Astra, `xhigh` | 01, and 05c and 05d for the cabin's ends | A traced wire hangs, ends in a fitting and passes behind what stands in front of it, in all six wires' views |
 | 07 | What carries the subject | GPT-6.2 Astra, `high` | 01 | What holds a focused thing up reads as a body; an unfocused body casts an unfocused shadow |
 | 08 | The inspection page: its build, every view, and the pace | GPT-6.2 Astra, `medium` | 01 | One command makes the strict build and the inspection build, and succeeds; the page reaches every view; a flight's time follows its distance; controls set the pace and give the chosen values as one line |
 | 09 | Drag to turn | GPT-6.2 Astra, `medium` | 01, 07, 08, the operator's choice of the arc | On the desk a drag turns the view round its subject within a set arc |
 | 10 | Markers and the reading page | GPT-6.2 Astra, `medium` | 01 | A part's edge marker shows on any ground; the desk's script-off page is checked |
 | 11 | First appearance and hitches | GPT-6.2 Astra, `high` | 07, 08, 09 | The Rig does not pause as it first appears, on this machine's renderer and on the Radeon 610M; the benchmark says what each long frame was and how much room a frame has |
-| 12 | Checkpoint: the Rig assembled again | GPT-6.2 Astra, `xhigh` | 03, 03a, 04, 05a, 05b, 06, 07, 08, 09, 10, 11, the container | Both sets render from the merged scene; the strict build passes; the inspection build is served; no case is waiting; every view is shown beside its first-milestone picture |
+| 12 | Checkpoint: the Rig assembled again | GPT-6.2 Astra, `xhigh` | 03, 03a, 04, 05a, 05b, 05c, 05d, 06, 07, 08, 09, 10, 11 | Both sets render from the merged scene; the strict build passes; the inspection build is served; no case is waiting; every view is shown beside its first-milestone picture |
 | 13 | Tag names in the copy | Gemini 4 Neon, `medium` | 12, only if it asks | Each tag whose name had to change has its words, from the notes |
 | 14 | Checkpoint: the polish checked | Opus 5.5, `high`; review by GPT-6.2 Sol, `xhigh` | 12, and 13 where it ran | The bar's four items each pass on the merged branch; every critique point has a view the operator can reach; the operator accepts |
 
@@ -139,12 +141,12 @@ Every item on the first epic's follow-up list has a piece or a reason it has non
 
 | Follow-up | Goes to |
 |---|---|
-| The operator's critique of the landings, the workbench, the legs and keel, the cabins, the wires and the motion | 03, 04, 05a, 06, 08, 09 and the workspace container, point by point in `issue.md` |
+| The operator's critique of the landings, the workbench, the legs and keel, the cabins, the wires and the motion | 03, 04, 05a, 05d, 06, 08 and 09, point by point in `issue.md` |
 | The mast stop's camera ends too close | 03, which sets the mast stop |
 | Own's phone tags cover the figure and the rail | 03a, in the core |
 | Leaders cross the field of racks | 04 |
 | The legs stop shows the Rig small | 05a |
-| The Toha template's lettering is soft | The workspace container, which takes the board off the crane and paints the words on its own back wall |
+| The Toha template's lettering is soft | 05d, which takes the board off the crane and paints the words on its own back wall |
 | The Credentials wire's end on the desk is behind a leg | 06 |
 | A lantern stands in front of the rail at Prove | 03 |
 | Merge's pennants are cut on a phone | 03, by the feature document's scenario for Merge |

@@ -5,7 +5,7 @@
 | Executor | GPT-6.2 Astra, `high` |
 | Complexity | normal |
 | Risk | normal |
-| Depends on | 01, 02 |
+| Depends on | 01, 02, 05c |
 | May write | The crane's body in `src/scene/levels/cabins/**`; in `src/scene/views/cameras.scene.js`, the entry for the cabins stop only; in `tests/scene/solid-inventory.js`, the rows for the crane's cases C6 to C10, and C11 as Coordination says |
 
 ## Goal
@@ -44,7 +44,7 @@ None beyond the crane's body, its declarations, the one camera entry and the cra
 
 ## Coordination
 
-Beside pieces 03, 04 and 05a, and 06. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries. The workspace container hangs from this crane and is built after it.
+Beside pieces 03, 04 and 05a, and 06. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries. The workspace container, piece 05d, hangs from this crane's hook, which this piece does not move.
 
 One case is shared with piece 05a, row C11 of the inventory in `docs/technical-designs/the-scene.yml`: the plinth this piece builds under the crane's tower stands clear of the saddles 05a gives the trunk. If this piece is built first, it declares the case as to be built and names the saddles as the thing not built yet. If 05a is built first, the case is already declared with the plinth as the thing not built yet, and this piece builds it and runs the case. Whichever is second moves neither the tower nor the other piece's work, and names the case in its reply if the two cannot both stand.
 

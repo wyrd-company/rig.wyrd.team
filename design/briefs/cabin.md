@@ -190,6 +190,7 @@ Of the time a frame or a rack takes, its outline and paint have about the first 
 
 - **The solids inventory.** Its rows C1 to C5 and C12 are about the container. The scene's tests still hold the rows about the earlier cabin's plate, plugs, dish, gear and open end, with six poses. Remove that body, those rows and those poses, and add the container's rows and its twelve poses, in one commit.
 - **The kind `crate`.** No part has it once the crates are gone, so it leaves the schema and the scene.
+- **The wires' ends.** This build defines them: `cabinPorts` names the strip's sockets, the roots, the loose end and the two units inside, and each of the six routes is pointed at its new end, so that every step resolves and the strict build passes. It also lets a route have a step that no cable reaches. How each cable runs to its new end is the wires piece's, 06 of the epic, which reroutes them after this has merged. The leads inside the container are part of its body and are built here.
 - **The parts check.** It lets a landmark stand on a group, for the Toha template alone.
 
 ## What goes
