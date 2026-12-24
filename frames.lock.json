@@ -1,5 +1,5 @@
 {
-  "inputs": "e72529e7b64da11abadfeda68ef84f21aa6ba9c84a500e449452a59a19cb04d5",
+  "inputs": "5b1847f38b88bad9f4caaa17d59c6d6c7137c7b2a53873564f617aea3412319b",
   "sources": {
     "DESIGN.md": "078af889b101c8f8521ccb92e1abcd84ca8180b1db765d866fbf5ec2b2929643",
     "src/content/rig/parts.yml": "7c562ecc8245f25e20524ea4b080b646e249d2cb7202782186f1c2fbbf22f8b4",
@@ -35,7 +35,7 @@
     "src/rig/shots.ts": "baca60e2cd63b6cd2f7c79271476f5cc401319c54a2bb9b9efd8a1ea72fcaceb",
     "src/scene/assembly.js": "51fcdca7d97665e9b5876026d4878f73fd3ca3ced64e05f2559e06406926e1ae",
     "src/scene/batches.js": "ff9776600f710807fd3c67bcef73cc8c062f07bcdc8a2fb02caed8ed6c2eb37f",
-    "src/scene/cables.js": "389e1c1e4c216ebe1e9857421937525a400a0017e58cfd80215553b8377c2666",
+    "src/scene/cables.js": "3ccc2bb8ee352e214f47e2e38a532862d1183dea96cabd5f12c26f0766df509e",
     "src/scene/camera.js": "e975ee85628d63e17bfe00c83c11d3cd5123559005f84a3fe62a4ed0ebc29937",
     "src/scene/defaults.js": "db93c93590bd11439f097d85d1f7cd0ad6251f6270f513fc946f66afcfdaa04f",
     "src/scene/discover.node.js": "c236cd34b914229c927730fdc79619d1e827fe3e7479a4ee6e6446dfc56e17e9",
@@ -75,7 +75,7 @@
     "src/scene/routes.js": "7ab862cff5a857623433eecaef8a10f914e7f72efa8bb774298a22ccdad42eb7",
     "src/scene/scenery.js": "4bbc647efc3a1bafb7c37f6244738c2874eb550fb082d7fb1008736b47d03d67",
     "src/scene/shot-pose.js": "586c471825fcb273390b37243f6f6bc1d8e02cfa06c47aab9795b251ab47623e",
-    "src/scene/stage.js": "3281dbb354a0f0d8c88c7c9abea605be6148f12e8bd5225a1b34efc039cbc2ba",
+    "src/scene/stage.js": "01c65d9de38a23006953c204d2cadaa862b17b4483ba714a75c55f998d655a44",
     "src/scene/views/cameras.scene.js": "f4511bf06735b6e01ec80e66d7d16e8043aa079039917c7c1c861d0b9dbf202b",
     "src/scene/views/close-views.ts": "3754e1017087a0cbe4c14d0858fa1943c36b1352f0041e664bd311bfccbbe9c5",
     "src/scene/views/phone-callouts.ts": "698d4e8dba806308c288923d3498338542fa1556511b42fc17b9e65749d8f6ab",

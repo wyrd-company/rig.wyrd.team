@@ -29,7 +29,7 @@ function meet(a, b, c, d) {
 
 // Clip to all six planes before dividing by w. A crossing beyond the
 // frame or on the extension behind the eye is absent from the picture.
-function screenSegment(a, b, camera) {
+export function screenSegment(a, b, camera) {
   const clip = p => new Vector4(p.x, p.y, p.z, 1)
     .applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
   const p = clip(a), q = clip(b);

@@ -52,11 +52,11 @@ export function createStage(canvas, parts, defs) {
     () => renderer.render(cables.pins, look.cam), batches.index.copyOf,
   );
   let box, area, current, focal;
-  function resize(value, cap = 4) {
+  function resize(value, cap = 4, redraw = true) {
     frame(value);
     const size = look.resize(box.width, box.height, false, cap, 2);
     index.resize(size.width, size.height);
-    if (current) drawPose(current);
+    if (current && redraw) drawPose(current);
     return size;
   }
   /** Where the next picture stands in a canvas of the same size. */
@@ -97,7 +97,7 @@ export function createStage(canvas, parts, defs) {
   // An explicit elapsed time is seconds since the focus changed. Otherwise
   // only live flights from an orbit ease. Named poses (including reduced
   // motion) and recorded camera paths render directly at their marks.
-  function drawPose(input, elapsedSeconds) {
+  function drawPose(input, elapsedSeconds, measurePulse) {
     const pose = { ...standing, ...input };
     model.pose(pose);
     batches.sync();
@@ -105,7 +105,7 @@ export function createStage(canvas, parts, defs) {
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
     plain.pose(pose);
-    cables.draw(pose, look.cam, box.height, pose.still);
+    cables.draw(pose, look.cam, box.height, pose.still, measurePulse);
     index.invalidate();
     const carriers = pose.ground === "blueprint" ? [] : batches.carriers(
       pose.focus?.parts?.[0], instance => locate(instance)?.seen === "seen",
@@ -197,7 +197,6 @@ export function createStage(canvas, parts, defs) {
     get focal() {
       return focal;
     },
-    get wireLength() { return cables.length; },
     get samples() { return look.samples; },
     sampleIndex(points, frame) {
       const reading = index.sample(points);

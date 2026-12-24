@@ -276,7 +276,23 @@ rules:
           - given: any of the six wires traced, in either set
           - when: the route is followed by eye from its first marker to its last
           - then: the cable can be followed the whole way without guessing where it goes
-          - and: the pulse still travels it at a constant speed
+          - and: the pulse still travels each run of it at a constant speed across the picture
+      the-pulse-can-be-followed-on-every-run:
+        description: The runs differ from 1 metre to 390 metres. One speed in metres made the telemetry wire's pulse a blink, and left the model exchanges view empty for six seconds while its pulse was outside the picture.
+        steps:
+          - given: any of the six wires traced in the live scene, with its camera at rest
+          - when: the pulse travels the route
+          - then: it takes at least 0.6 seconds on each run that is in the picture, however short the run is
+          - and: it is never out of the picture for more than a tenth of a second between its start and its end
+          - and: at the telemetry wire's loose plug it comes to rest and stays
+      the-pulse-goes-on-when-the-view-changes:
+        description: A visitor can turn the view, or change the window's size, while the pulse is on its way. It keeps its place on the cable, since that is what they are following.
+        steps:
+          - given: a pulse part of the way along its route
+          - when: the view is turned, or the window changes size, from the desk's picture to the phone's among others
+          - then: the pulse goes on from the same place on the cable, at the speed the new picture gives that run
+          - and: where that place is outside the new picture, it goes on at once to the next stretch ahead that is inside
+          - but: it does not start again, and a pulse that had reached its end stays there
       only-the-parts-its-steps-name-are-painted:
         description: A cable is held by fairleads and clamps that stand on parts its steps do not name, such as a leg, the cabin rack, the mast or the bench deck. Painting those parts makes the picture busier than the one accepted, and a painted deck the colour of the cable hides the cable.
         steps:
