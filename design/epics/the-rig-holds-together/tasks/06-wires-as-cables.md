@@ -5,7 +5,7 @@
 | Executor | GPT-6.2 Astra, `xhigh` |
 | Complexity | high |
 | Risk | high |
-| Depends on | 01 |
+| Depends on | 01, and 05c and 05d for the cabin's ends |
 | May write | `src/scene/wires/**`, `src/scene/cables.js`, `tests/scene/wire-*.js`, `tests/scene/wires.browser.mjs`; of `tests/scene/README.md`, the section "Cable and span clearance" only; in `src/scene/views/cameras.scene.js`, the six wires' entries only |
 
 ## Goal
@@ -52,7 +52,9 @@ Background:
 
 ## Coordination
 
-Beside pieces 02 and 08 at first, then beside 03, 04, 05a and 05b. Piece 05b may move a fitting on the cabin, piece 05a one on the keel, and piece 04 moves the racks: rebase onto the epic head before each review. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries.
+Beside pieces 02 and 08 at first, then beside 03, 04 and 05a. Piece 05a may move a fitting on the keel, and piece 04 moves the racks: bring the epic head in before each review.
+
+**The cabin's ends come last.** Piece 05d replaces the cabin with the workspace container and defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Once it has merged, this piece reroutes the six wires' runs at the cabin to them, as `docs/features/a-traced-wire.yml` says under "A cable enters the workspace container only by its connection strip": four end at the strip, the events cable ends in the NATS trunk, and the skills cable ends at `skills sync`. The names and distances measured at the earlier cabin's dish, agent sessions outlet and key rail go with that cabin, and the new ends are measured afresh. Five pieces write `src/scene/views/cameras.scene.js`, each its own stops' entries.
 
 ## Review
 
