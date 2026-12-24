@@ -77,7 +77,9 @@ const bays = [
   return {
     position: V(corner ? -8.2 : (row ? 1 : -9) + stagger, 0.5 + floor * 3.9, (col - 1) * 4.4),
     yaw: row ? 0 : Math.PI, paint, corner,
-    lead: corner ? (floor === 0 ? 7.2 : 7) : 6.4,
+    // Keep the upper block beyond the descending Credentials cable, and
+    // the lower fall beyond that block as the levels separate.
+    lead: corner ? (floor === 0 ? 8.4 : 7.8) : 6.4,
   };
 });
 

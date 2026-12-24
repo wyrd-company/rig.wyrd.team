@@ -16,7 +16,7 @@ const bays = [
   ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 1, 1.85],
   // Take this turn farther out along x to keep the uv hoist and gh shim
   // in sight at the bench while the line passes outside the tower.
-  ["roof-10", -1, -4.79, -6.85, -17.15], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
+  ["roof-10", -1, -4.8, -3.52, -17.68], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
   ["roof-13", -1, 6],
 ];
 const falls = bays.map(([name, side, z, descent = z, x = side > 0 ? 8.1 : -16]) => ({
