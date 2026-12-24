@@ -16,7 +16,7 @@ export default function install({ definePoint, defineRoute }) {
         { at: "caddy-gate", fitting: "in" },
         { at: "caddy-gate", fitting: "in", offset: [-0.83781, 0.16964, -0.65134], foot: [-0.8378, 0.3, -0.35] },
         { at: "pocket-id", fitting: "in" },
-        { at: "xolotl", fitting: "in", offset: [-2.28769, 8.71012, -4.335], foot: [-1.4734, 4.516, 0.1639] },
+        { at: "xolotl", fitting: "in", offset: [-2.58468, 8.0721, -4.28123], foot: [-1.4734, 4.516, 0.1639] },
         { at: "overlay-deck", fitting: "in" },
         { at: "caddy-socket", fitting: "in", offset: [0.43, -8.33, -4.11], foot: [-0.6541, -8.915, -6.34379] },
         { at: "caddy-socket", fitting: "in", offset: [-0.29, -3.43, 1.36], foot: [-0.29, -1.225, -0.14] },
