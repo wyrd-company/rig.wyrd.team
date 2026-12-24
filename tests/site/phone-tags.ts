@@ -51,7 +51,7 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 
 export const tagViewports = {
   phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
-  desk: [[1280, 800]],
+  desk: [[701, 800], [1280, 800], [1440, 900]],
 } as const;
 
 export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {
@@ -165,7 +165,14 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
               expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
                 tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
           }
-          if (figureOnDesk && (slug === "own" || slug === "merge")) {
+          if (figureOnDesk && (slug === "frame" || slug === "prove")) {
+            // Both lanterns need room beyond the pin even at the first desk width.
+            const part = slug === "frame" ? "lantern-designing" : "lantern-executing";
+            const fix = fixFrom(record.parts[part], placed);
+            for (const tag of boxes)
+              expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(placed.w * 0.035);
+          }
+          if (figureOnDesk && width >= 1280 && (slug === "own" || slug === "merge")) {
             // The lanterns, pennants and repository extend beyond their pins.
             for (const { part } of callouts) {
               if (part === "operators-and-agents") continue;

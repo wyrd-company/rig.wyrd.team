@@ -31,7 +31,7 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
   },
   frame: {
     "operators-and-agents": [-0.14, -0.13],
-    "lantern-designing": [0.13, 0.02],
+    "lantern-designing": [0.17, 0.02],
     "kaizen-locker": [0.03, 0.09],
   },
   own: {
@@ -48,7 +48,7 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
   },
   prove: {
     "operators-and-agents": [-0.13, -0.17],
-    "lantern-executing": [-0.13, 0],
+    "lantern-executing": [-0.17, 0],
     "lantern-boat": [0.11, -0.05],
     "lantern-public-assets": [0.21, 0.13],
     "lantern-reporting": [0.19, 0.02],
