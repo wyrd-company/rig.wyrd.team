@@ -55,7 +55,8 @@ function beholder(g, joint) {
 
 function horn(g) {
   cyl(g, 0.18, 0.25, 4.5, 6, C.dark, 0, 2.25, 0);
-  const bell = cyl(g, 1.5, 0.2, 2.6, 12, C.brass, -1.1, 4.8, -0.57);
+  // The flared lip passes the registry supply when the levels separate.
+  const bell = cyl(g, 1.5, 0.2, 2.05, 12, C.brass, -0.86, 4.8, -0.46);
   bell.rotation.set(0, -0.5, 1.15);
 }
 
@@ -73,7 +74,7 @@ function searchlight(g) {
 const hardware = {
   beholder: { build: beholder, offset: [6.8, 0, -7.15], point: [3.8, 7.2, 0] },
   boat: { build: boats, offset: [-1.6, -1.4, 10.85], point: [0.2, 0.3, 0] },
-  "deck-horn": { build: horn, offset: [-12.9, 0, -2.7], point: [-1.1, 4.8, -0.57] },
+  "deck-horn": { build: horn, offset: [-12.9, 0, -2.7], point: [-0.86, 4.8, -0.46] },
   "seek-light": { build: searchlight, offset: [3.3, 0, -2.75], point: [0, 3.6, 0] },
 };
 
