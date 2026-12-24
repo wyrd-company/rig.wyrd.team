@@ -134,7 +134,7 @@ export default function install({ defineView }) {
     },
     credentials: {
       desk: camera([8, 9, -60], [-7, 25, 1], 40, 81, [0.458, 0.52]),
-      phone: camera([14, 6, -36], [-7, 23.85, 1], 48, 92.64, [0.503, 0.5]),
+      phone: camera([-15.34, 158.58, 35.44], [-3.96, 24.74, -4.02], 35, 58.2, [0.5, 0.5]),
     },
     events: {
       desk: camera([36, 36, -81], [-5, 24, -2], 16, 45.55, [0.686, 0.741]),
@@ -148,7 +148,7 @@ export default function install({ defineView }) {
     telemetry: close([4, 35, -45], [8, 25, -10], 33, 28, 26),
     skills: {
       desk: camera([27, 51, -48], [-1, 45, -3], 47, 34, [0.47, 0.48]),
-      phone: camera([29, 51, -47], [-1, 36.56, -3], 47, 24.09, [0.278, 0.76]),
+      phone: camera([29, 51, -47], [-1, 36.56, -3], 47, 24.09, [0.38, 0.76]),
     },
   };
   for (const [name, view] of Object.entries(wires)) defineView("wire-" + name, view);

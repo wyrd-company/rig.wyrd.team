@@ -119,6 +119,7 @@ export function makeCables(model, defs) {
         },
         marker,
         index,
+        screen: new T.Vector2(),
         wp,
         slug: wp.at ?? wp.open ?? wp.ground,
         name,
@@ -178,19 +179,25 @@ export function makeCables(model, defs) {
         end.marker.visible = end.index.visible = active && drawn(end.wp);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
-        const z = -end.marker.position
-          .clone()
-          .applyMatrix4(camera.matrixWorldInverse).z;
-        const radius = Math.max(
-          0.08,
-          ((pose.focus?.step === i + 1 ? 6 : 4) *
-            2 *
-            z *
-            (1 / camera.projectionMatrix.elements[5])) /
-            height,
-        );
+        const p = end.marker.position.clone().applyMatrix4(camera.matrixWorldInverse);
+        const metres = -2 * p.z / (height * camera.projectionMatrix.elements[5]);
+        const radius = Math.max(0.08, (pose.focus?.step === i + 1 ? 6 : 4) * metres);
         end.marker.scale.setScalar(radius);
         end.index.scale.copy(end.marker.scale);
+        end.screen.set(p.x / metres, p.y / metres);
+        end.metres = metres;
+      }
+      // The two root and keypad pins project less than four pixels apart
+      // on a phone. Keep both markers full size, but stop either index disc
+      // from claiming its neighbour's centre in the 3 × 3 picking sample.
+      if (active) for (const end of ends) {
+        if (!end.index.visible || end.metres <= 0) continue;
+        for (const other of ends) {
+          if (end === other || !other.index.visible || other.metres <= 0) continue;
+          const gap = end.screen.distanceTo(other.screen);
+          const pixels = Math.max(1.75, gap - 1.25);
+          end.index.scale.setScalar(Math.min(end.index.scale.x, pixels * end.metres));
+        }
       }
       pulse.visible = active && length > 0 && pose.pulse != null;
       // Where a run ends and the next starts inside, that end lights as the
