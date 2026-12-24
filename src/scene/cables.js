@@ -207,7 +207,9 @@ export function makeCables(model, defs) {
           end.index.scale.setScalar(Math.min(end.index.scale.x, pixels * end.metres));
         }
       }
-      pulse.visible = active && length > 0 && pose.pulse != null && pose.pulse < 1;
+      // A handoff leaves the lamp lit. Other runs, including Telemetry's
+      // loose plug, keep the pulse at their last fitting.
+      pulse.visible = active && length > 0 && pose.pulse != null && (!arrivals.length || pose.pulse < 1);
       // Where a run ends and the next starts inside, that end lights as the
       // pulse gets there. With no pulse in the picture the whole route is lit.
       for (const { mesh, wp, run } of arrivals) {
