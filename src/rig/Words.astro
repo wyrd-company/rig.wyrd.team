@@ -35,7 +35,8 @@ const sourceLink = (row: string) => {
 };
 
 const place = type === "level" || type === "landing" || type === "ground" ? places[slug] : null;
-const primary = place && rig.routes.base === "" ? phoneCallouts[slug] : undefined;
+const landingTags = rig.routes.base === "" && (type === "landing" || slug === "rigging");
+const primary = place && rig.routes.base === "" ? phoneCallouts[slug] ?? (landingTags ? place.callouts.map(c => c.part) : undefined) : undefined;
 const moreParts = primary && place ? [...new Set([
   ...place.callouts.map(c => c.part),
   // The bench disclosure also serves as the inventory of tools on its racks.
@@ -146,14 +147,28 @@ const levelGroups = type === "manifest"
           </li>
         ))}
       </ul>
-      {primary && moreParts.length > 0 && (
+      {landingTags && (
+        <details class="narrow-callouts">
+          <summary id={`${scope}-narrow-button`}>{place.callouts.length} more here</summary>
+          <ul class="callout-list">
+            {place.callouts.map(c => (
+              <li>
+                <a id={`${scope}-narrow-${c.part}`} href={rig.partAddress(c.part)}>{c.label ?? parts[c.part].name}</a>
+                <span class="caption">{c.line}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {primary && (moreParts.length > 0 || landingTags) && (
         <div class="phone-more" data-phone-callouts={primary.join(" ")}>
-          <details>
+          <details hidden={!moreParts.length}>
             <summary>{moreParts.length} more here</summary>
             <ul>
-              {moreParts.map(part => {
+              {(landingTags ? place.callouts.map(c => c.part) : moreParts).map(part => {
                 const callout = place.callouts.find(c => c.part === part);
-                return <li><a id={`${scope}-more-${part}`} href={rig.partAddress(part)}>{callout?.label ?? parts[part].name}</a>{callout && <span class="caption">{callout.line}</span>}</li>;
+                const tag = primary.includes(part);
+                return <li data-tag={tag ? part : undefined} hidden={tag}><a id={`${scope}-more-${part}`} href={rig.partAddress(part)}>{callout?.label ?? parts[part].name}</a>{callout && <span class="caption">{callout.line}</span>}</li>;
               })}
             </ul>
           </details>

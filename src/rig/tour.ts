@@ -9,7 +9,7 @@
 // link that loads the address in full.
 
 import { placeMarkers, placeNames, clamp, type NamePlace } from "./marker-layout.ts";
-import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
+import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
@@ -107,8 +107,9 @@ export class Tour {
       // The previous article can still be read behind a part's panel.
       const { home, button, dialog } = this.more;
       const details = home.querySelector("details")!;
+      this.listBlockedTags(new Set());
       details.append(dialog.querySelector("ul")!);
-      details.hidden = false;
+      details.hidden = button.hidden;
       button.hidden = true;
       home.append(button);
       this.more = null;
@@ -165,16 +166,22 @@ export class Tour {
 
   /** Upgrade the reading page's disclosure using the same list of plain links. */
   private prepareMore(article: Element) {
+    const narrow = article.querySelector<HTMLDetailsElement>(".narrow-callouts");
+    if (narrow) narrow.querySelector("summary")!.onclick = event => {
+      event.preventDefault();
+      this.onMore(!narrow.open);
+    };
     const home = article.querySelector<HTMLElement>("[data-phone-callouts]");
     const dialog = home?.querySelector("dialog");
     if (!home || !dialog?.showModal) return;
     const details = home.querySelector("details")!;
     const button = home.querySelector<HTMLButtonElement>(".more-button")!;
     const list = details.querySelector("ul")!;
-    list.querySelector("a")!.autofocus = true;
+    const first = list.querySelector("li:not([hidden]) a");
+    first?.setAttribute("autofocus", "");
     dialog.append(list);
     details.hidden = true;
-    button.hidden = false;
+    button.hidden = !first;
     // A layout that hides the focused invoker drops focus without moving it,
     // so remember that it held focus until the reader moves on.
     button.onfocus = () => { this.moreHadFocus = true; };
@@ -195,6 +202,11 @@ export class Tour {
 
   /** Open the sheet only where its invoker is visible. Report its actual state. */
   setMore(open: boolean): boolean {
+    const narrow = this.current()?.querySelector<HTMLDetailsElement>(".narrow-callouts");
+    if (narrow) {
+      narrow.open = open && !!narrow.getClientRects().length;
+      if (narrow.open) return true;
+    }
     if (!this.more) return false;
     const { button, dialog } = this.more;
     if (open && !dialog.open && button.getClientRects().length) dialog.showModal();
@@ -204,6 +216,20 @@ export class Tour {
     }
     button.setAttribute("aria-expanded", String(dialog.open));
     return dialog.open;
+  }
+
+  /** The fixed overflow and any tags crowded out by the crop share one sheet. */
+  private listBlockedTags(blocked: Set<string>) {
+    if (!this.more) return;
+    const { button, dialog } = this.more;
+    const tags = dialog.querySelectorAll<HTMLElement>("li[data-tag]");
+    if (!tags.length) return;
+    for (const row of tags) row.hidden = !blocked.has(row.dataset.tag!);
+    const links = dialog.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) a");
+    dialog.querySelector("[autofocus]")?.removeAttribute("autofocus");
+    if (links.length) links[0].autofocus = true;
+    button.hidden = !links.length;
+    button.textContent = `${links.length} more here`;
   }
 
   /** Only the invoker moves between the reading page and the phone picture.
@@ -235,6 +261,7 @@ export class Tour {
     const stage = host.stage;
     const slug = this.place ? placeSlug(this.place) : null;
     const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
+    if (!phone && this.more) this.listBlockedTags(new Set());
     this.dockMore(phone);
     const home = phone && slug ? this.current()?.querySelector<HTMLElement>("[data-phone-callouts]") : null;
     const primary = home?.dataset.phoneCallouts?.split(" ");
@@ -259,10 +286,13 @@ export class Tour {
       return el;
     };
     this.callouts.toggleAttribute("data-veiled", !settled || failed);
+    this.callouts.toggleAttribute("data-landing-tags", !!(phone && slug && landingTagSpots[slug]));
     if (stage && settled && !failed) {
+      const blocked = new Set<string>();
       const occupied: DOMRect[] = [];
       const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
-      if (offsets && this.more) {
+      // Only a permanent More button occupies the corner on every crop.
+      if (offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
         const more = this.more.button.getBoundingClientRect();
         const layer = this.callouts.getBoundingClientRect();
         occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
@@ -286,10 +316,22 @@ export class Tour {
         a.toggleAttribute("data-angled", !!offset);
         if (stage instanceof FramesStage && offset) {
           const box = phoneTagBox(fix, offset, stage.clearArea(), a.getBoundingClientRect(), occupied);
+          if (!box) {
+            blocked.add(c.part);
+            keep.delete(a.id);
+            continue;
+          }
           occupied.push(box);
           a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
           this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
         } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
+      }
+      if (phone && slug && landingTagSpots[slug]) {
+        this.listBlockedTags(blocked);
+        if (this.more?.dialog.open && this.more.button.hidden) {
+          this.setMore(false);
+          this.onMore(false);
+        }
       }
       if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag, sheetMoving);
     }
