@@ -54,39 +54,70 @@ In the container's own axes: `x` runs along it with the connection strip at the 
 | On the strip | Two root sockets at y 2.84, 0.68 apart. The keypad, 0.8 by 1.2, centred at y 1.9. Five sockets in a column on the edge nearest the racks, from y 1.165 down, 0.205 apart, each with its name to its left, letters 0.18 to the em |
 | The frame | Six bays of 1.72 from x -4.44 to 5.88, posts 0.06 wide, its head 0.34 high with `devcontainer` on it |
 | A rack | 1.66 wide, 2.38 high, 1.2 deep, its face at z 1.40. Title card across the top. At the bottom a card with `Wyrwood` on leaf green and `S6` on bone |
-| The lifting bar | 10.4 long, 1.0 high on its near face, centred at y 5.15, with a rod from each end to a corner of the container. `menagerie` on it, letters 0.86 to the em |
+| The lifting bar | 10.4 long, 1.0 high on its near face, centred over the container at y 5.15. Two beams, 1.5 apart, tied together, with a cross-piece at each end. `menagerie` on the near face, letters 0.86 to the em |
+| The rods | Four, two from each end of the bar: from the cross-piece's two ends, at x ±5.35, y 4.95, z ±0.90, to the container's four upper corner castings, at x ±6.05, y 3.5, z ±1.78 |
+| The operator at step 11 | One figure in a coat, 1.6 tall, standing on the lowered side at its far end, at x 5.66, z 4.3 |
 | Where a thing appears | 2.95 out from its place, standing on the lowered side |
 
 The 12.2 is the operator's "make the container longer", and is the longer standard length. It has a cost at the cabins stop: the container covers most of the rack's upper two floors. The stop's subject is this container, so that is accepted. The lower floor's cabins and the ends of the others still show, and the Cabin callout has to stand at one of those.
+
+## Where things stand in a rack
+
+From a rack's own middle, `x` to the right and `y` up from the container's sill, for a visitor facing it. The six racks' middles are at x -3.58, -1.86, -0.14, 1.58, 3.30 and 5.02, in the order of the table of units.
+
+| In every rack | Middle, x and y | Wide, high |
+|---|---|---|
+| Title card | 0, 2.59 | 1.66, 0.30 |
+| `Wyrwood` | -0.30, 0.53 | 0.98, 0.25 |
+| `S6` | 0.52, 0.53 | 0.52, 0.25 |
+
+| In five of the racks, each unit | Middle, x and y | Wide, high |
+|---|---|---|
+| Upper left | -0.40, 1.98 | 0.76, 0.83 |
+| Upper right | 0.40, 1.98 | 0.76, 0.83 |
+| Lower left | -0.40, 1.11 | 0.76, 0.83 |
+| Lower right | 0.40, 1.11 | 0.76, 0.83 |
+
+| In the T3 Code rack | Middle, x and y | Wide, high |
+|---|---|---|
+| Kiroshi, with its plaque along its foot | 0, 2.05 | 1.58, 0.69 |
+| Claude | -0.40, 1.42 | 0.76, 0.45 |
+| Codex | 0.40, 1.42 | 0.76, 0.45 |
+| Antigravity | -0.40, 0.92 | 0.76, 0.45 |
+| Pi | 0.40, 0.92 | 0.76, 0.45 |
+
+A unit's card runs along its foot, 0.16 high. The agents' marks are in the middle of their units. Which unit is in which place is fixed by the table below. Where a lamp or a small part stands within its unit is the builder's.
+
+The operator's figure is drawn only while the container is held at step 11. It fades in once the side is down and the step has finished, and out before anything moves, in `focus-change`'s time, so that no one appears from nowhere in the middle of the sequence.
 
 ## The racks and their units
 
 A unit is a part with a plate. Its card is painted; its body tells it from its neighbours. A lamp or a lit window on a unit is on only when its rack has power.
 
-| Rack, its paint | Unit's card | Part | Body as drawn |
-|---|---|---|---|
-| T3 Code, bone | `Kiroshi`, a plaque | `kiroshi` | A wide screen with Kiroshi's mark and four lines of a session, one of them red |
-| | none | `claude-code-cli`, `codex-cli`, `antigravity-cli`, `pi` | Two rows of two screens, each with a mark |
-| Automation, mustard | `Trowel` | `trowel-unit` | A disc on a plain face, two lamps |
-| | `Dagu` | `dagu` | A toothed wheel in a ring over a window, three lamps |
-| | `NATS.io` | `nats-unit` | A round six-pin connector, NATS's mark beside it, one lamp |
-| | `Vector` | `vector`, with `otel-collector` | A manifold of three pipes, and the Collector as a funnel beside it |
-| Setup, oxide | `Template` | `toha-template`, its second place | A stencil with three cut-outs |
-| | `Features` | `features`, holding `caddy-header-auth` and `local-build-feature` | A tray of nine small modules |
-| | `Ansible` | `ansible-feature` | Three drawers |
-| | `Chezmoi` | `chezmoi` | A house with a lit window |
-| Toolchain, teal | `Docker` | `docker`, with `docker-in-docker` and `docker-outside-of-docker` | Three small containers stacked |
-| | `Homebrew` | `homebrew-feature` | A pale round tank |
-| | `Node` | `node-feature` | A teal round tank |
-| | `Languages` | `optional-toolchains` | Six round sockets, four of them filled |
-| Projects, slate, two straps | `Tasks` | `tasks` | A board with cards in three columns |
-| | `Memory` | `memory` | A cabinet of nine small drawers |
-| | `References` | `references` | A row of books |
-| | `Skills` | `skills-unit` | A six-sided lantern |
-| Repos, brass, two straps | `Clones` | `clones` | Three drums, one on another |
-| | `Worktrees` | `worktrees` | A line with three branches, a lamp at the end of each |
-| | `State` | `state` | Two dials over three keys |
-| | `Backup` | `backup` | Two tape reels |
+| Rack, its paint | Place | Unit's card | Part | Body as drawn |
+|---|---|---|---|---|
+| T3 Code, bone | Top | `Kiroshi`, a plaque | `kiroshi` | A wide screen with Kiroshi's mark and four lines of a session, one of them red |
+| | Below, as the table above has them | none | `claude-code-cli`, `codex-cli`, `antigravity-cli`, `pi` | Two rows of two screens, each with a mark |
+| Automation, mustard | Upper left | `Trowel` | `trowel-unit` | A disc on a plain face, two lamps |
+| | Upper right | `Dagu` | `dagu` | A toothed wheel in a ring over a window, three lamps |
+| | Lower left | `NATS.io` | `nats-unit` | A round six-pin connector, NATS's mark beside it, one lamp |
+| | Lower right | `Vector` | `vector`, with `otel-collector` | A manifold of three pipes, and the Collector as a funnel beside it |
+| Setup, oxide | Upper left | `Template` | `toha-template`, its second place | A stencil with three cut-outs |
+| | Upper right | `Features` | `features`, holding `caddy-header-auth` and `local-build-feature` | A tray of nine small modules |
+| | Lower left | `Ansible` | `ansible-feature` | Three drawers |
+| | Lower right | `Chezmoi` | `chezmoi` | A house with a lit window |
+| Toolchain, teal | Upper left | `Docker` | `docker`, with `docker-in-docker` and `docker-outside-of-docker` | Three small containers stacked |
+| | Upper right | `Homebrew` | `homebrew-feature` | A pale round tank |
+| | Lower left | `Node` | `node-feature` | A teal round tank |
+| | Lower right | `Languages` | `optional-toolchains` | Six round sockets, four of them filled |
+| Projects, slate, two straps | Upper left | `Tasks` | `tasks` | A board with cards in three columns |
+| | Upper right | `Memory` | `memory` | A cabinet of nine small drawers |
+| | Lower left | `References` | `references` | A row of books |
+| | Lower right | `Skills` | `skills-unit` | A six-sided lantern |
+| Repos, brass, two straps | Upper left | `Clones` | `clones` | Three drums, one on another |
+| | Upper right | `Worktrees` | `worktrees` | A line with three branches, a lamp at the end of each |
+| | Lower left | `State` | `state` | Two dials over three keys |
+| | Lower right | `Backup` | `backup` | Two tape reels |
 
 The operator named the units of the first three racks. The units of Toolchain, Projects and Repos are the design lead's, and the operator approved them in the pictures. Two straps on a rack mean that it is still there when the workspace is rebuilt. The card on chezmoi's unit has a capital, as the operator wrote it and approved it; in running text the product keeps its own spelling, `chezmoi`.
 
