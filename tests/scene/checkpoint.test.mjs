@@ -309,6 +309,9 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     "[name=shortest]": {}, "[name=longest]": {}, "[data-line]": {},
     "[data-next]": {}, "[data-prev]": {},
   };
+  function press(key) {
+    elements.canvas.dispatchEvent(Object.assign(new Event("keydown"), { key }));
+  }
   const root = { querySelector: selector => elements[selector], dataset: {} };
   const stage = {
     resize() {}, frame() {},
@@ -318,7 +321,7 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
       return { stride };
     },
     async sampleIndex(points, stats) {
-      await sampleIndex(points, stats);
+      await sampleIndex(points, stats, press);
       now += 1200;
       assert.equal(frame, undefined);
     },
@@ -332,9 +335,7 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     get container() { return container; },
     get scheduled() { return !!frame; },
     canvas: elements.canvas,
-    press(key) {
-      elements.canvas.dispatchEvent(Object.assign(new Event("keydown"), { key }));
-    },
+    press,
     choose(key, afterMs = 0) {
       now += afterMs;
       if (view.value === key) return;
@@ -596,6 +597,14 @@ test("drag tracks the canvas width, holds at the limit and flies from the releas
   assert.equal(clock.yaw, 0);
   for (let i = 0; i < 10 && clock.scheduled; i++) clock.tick(100);
   assert.equal(clock.yaw, 0);
+});
+
+test("an arrow pressed during the opening read eases over 120 ms once drawing resumes", async t => {
+  const clock = await inspectionClock(t, undefined, false, (_, __, press) => press("ArrowRight"));
+  clock.tick(24);
+  assert.ok(Math.abs(degrees(clock.yaw) - 2.5) < 1e-5, `turned ${degrees(clock.yaw)}° after 24 ms`);
+  clock.tick(96);
+  assert.equal(degrees(clock.yaw), 5);
 });
 
 test("keys use control over 120 ms, stop at the arc and return in 400 ms", async t => {

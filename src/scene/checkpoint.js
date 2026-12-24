@@ -443,6 +443,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     // Keep input during preparation, but let wake start the clock only once.
     scheduled = true;
     await prepare(true);
+    if (turn) turn.start = performance.now();
     scheduled = false;
   }
   wake();
