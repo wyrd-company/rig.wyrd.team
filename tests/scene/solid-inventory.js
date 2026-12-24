@@ -52,7 +52,7 @@ export function solidInventory(model) {
   }
 
   for (const saddle of saddles)
-    add("C11 " + saddle, "apart", { future: "menagerie-crane.plinth" });
+    add("C11 " + saddle, "apart");
 
   for (let step = 0; step <= 5; step++) {
     add("C1", "meets", { step });
@@ -63,5 +63,12 @@ export function solidInventory(model) {
     add("C3", "apart", { step });
     add("C4", "apart", { step });
   }
+  for (const side of ["left", "right"]) {
+    add("C6 " + side, "bears");
+    add("C7 " + side, "bears");
+  }
+  add("C8", "meets");
+  add("C9", "apart");
+  add("C10", "apart");
   return inventory;
 }
