@@ -198,7 +198,7 @@ export function report(runs, matrix) {
     "Frame intervals in ms · P95 is the 95th percentile",
     `A gap exceeds both ${gapFloorMs} ms and ${gapFactor} times the median of up to ${historySize} preceding accepted intervals. After ${gapsBeforeRelearn} consecutive gaps, a continued slowdown establishes a new pace and its frames are retained.`,
     "Gaps are excluded from frame statistics. A phase is extended by the full gap. Focus loss alone keeps all frames.",
-    "The first four intervals are compared with their three peers. Start-up is timed from navigation (or a configuration change) to the first draw after any start-up gaps.",
+    "The first four intervals are compared with their three peers. Start-up is timed from navigation (or a configuration change) to the start of the first steady timed draw after any start-up gaps.",
     "Caps in MP · window uses the full window buffer",
   );
   const overview = [

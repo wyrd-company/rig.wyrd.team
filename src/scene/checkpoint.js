@@ -12,6 +12,7 @@ import { FADE, INSIDE } from "./levels/cabins/player.js";
 import { workspace } from "./levels/cabins/sequence.js";
 import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
 import { wholeBox } from "../rig/frame-fit.ts";
+import { indexPoints } from "../proof/benchmark.js";
 import { runBenchmark } from "./checkpoint-benchmark.js";
 
 export function readPace(line) {
@@ -85,6 +86,24 @@ function flightClock() {
     if (recent.length > 8) recent.shift();
     return first || (ms > 100 && ms > 4 * median) ? median : ms;
   };
+}
+
+// With the index off there is no asynchronous readback to wait on. Poll
+// a fence on the renderer's own WebGL2 context without blocking paint.
+async function waitForPicture(canvas) {
+  const gl = canvas.getContext("webgl2");
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  try {
+    let status;
+    do {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      status = gl.clientWaitSync(fence, 0, 0);
+    } while (status === gl.TIMEOUT_EXPIRED);
+    if (status === gl.WAIT_FAILED) throw Error("Could not finish drawing the opening picture");
+  } finally {
+    gl.deleteSync(fence);
+  }
 }
 
 export async function inspectScene(root, parts, { createScene, scene }) {
@@ -305,11 +324,21 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;
     return stats;
   }
+  // Draw the real passes at rest, including the shadow and contour overrides
+  // a compile of the main scene alone would miss. The index read waits for
+  // the picture ahead of it on the same context. Neither advances the walk.
+  async function prepare(indexEnabled) {
+    const stats = draw("ground", 0);
+    const submitted = performance.now();
+    if (indexEnabled) await stage.sampleIndex(indexPoints, stats);
+    else await waitForPicture(canvas);
+    return submitted;
+  }
   if (bench) {
     root.querySelector("[data-controls]").hidden = true;
     const output = root.querySelector("pre");
     output.hidden = false;
-    const result = await runBenchmark({ params, stage, resize, resizeCount: () => resizes, draw, reset, reduced, revision: root.dataset.revision, show: value => { output.textContent = value; } });
+    const result = await runBenchmark({ params, stage, prepare, resize, resizeCount: () => resizes, draw, reset, reduced, revision: root.dataset.revision, show: value => { output.textContent = value; } });
     root.dataset.benchmark = "complete";
     window.rigBenchmark = result;
     return;
@@ -410,6 +439,12 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     player.hold(first);
     goal = camera = select.value = "container-step-" + first;
     advance.from({ ...rest, container: { step: Math.max(INSIDE, first) } });
+  } else if (!reduced) {
+    // Keep input during preparation, but let wake start the clock only once.
+    scheduled = true;
+    await prepare(true);
+    if (turn) turn.start = performance.now();
+    scheduled = false;
   }
   wake();
 }
