@@ -1,7 +1,7 @@
 // The inspection page uses the same cameras, focus, renderer and motion
 // paths as the catalog. The normal site continues to ship its baked frames.
 import { pace } from "./pace.js";
-import { advanceFlight, cameraOrbit, curves, ease, startFlight, viewOrbit } from "./camera.js";
+import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc, viewOrbit } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
 import { geometryForShot, motionPlayer, motionPaths, pathPose, rest } from "./motion-paths.js";
 import { containerSteps, stepInAddress, stepOf } from "./checkpoint-steps.js";
@@ -98,16 +98,26 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let choices, arriving = false;
   let advance = motionPlayer();
   let camera = "ground", goal = "ground", flight = null, from = null, elapsed = 0, yaw = 0;
+  // Pointer events can get ahead of the last pose shown on screen.
+  let drawnYaw = 0;
+  let drag, turn, turnedOption, turnedOf;
+  let focusSeconds = 0.6, drawnFocus;
   let resizes = 0;
   let set, cap = 6, moving = false, scheduled = false, last = 0;
   // The workspace container, while one of its steps is the view.
-  const steps = bench ? null : containerSteps(root, { reduced, go, changed: () => { hush(); wake(); } });
+  const steps = bench ? null : containerSteps(root, { reduced, go, changed });
   const player = steps?.player;
   const fade = !bench && canvas.after ? pictureFade(canvas, FADE) : null;
   let drawn = null, faded = 0, someone = false;
   // The camera the sequence asks for, as this frame set's own.
   const near = step => step === "working" ? (set === "desk" ? viewOrbit(working, set) : "container-step-" + INSIDE) : "container-step-" + step;
   const seenFrom = at => typeof at === "object" ? { from: near(at.from), to: near(at.to), t: ease("flight", at.t) } : near(at);
+  function changed() {
+    // It plays from where its camera stands, and not from where a visitor turned it.
+    if (yaw && player.mode === "playing") turnTo(0, true);
+    hush();
+    wake();
+  }
   function hush() {
     if (player.mode === "paused") fade?.pause();
     else fade?.play();
@@ -115,7 +125,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   // Keep the picture that is showing, to fade it over the one drawn next.
   function keep() {
     if (!drawn || !fade) return;
-    stage.drawPose(drawn);
+    stage.drawPose(drawn, drawnFocus);
     fade.hold();
   }
   function resize(limit = cap) {
@@ -124,6 +134,9 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const next = width <= 700 ? "phone" : "desk";
     if (set !== next) {
       set = next;
+      if (!bench) canvas.style.touchAction = set === "phone" ? "auto" : "none";
+      drawnYaw = yaw = 0;
+      drag = turn = turnedOption = null;
       choices = inspectionViews(scene, set);
       select.replaceChildren(...Array.from(choices, ([key, subject]) => new Option(label(key, subject, parts), key)));
       if (!choices.has(goal)) goal = "ground";
@@ -134,6 +147,27 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   }
   resize();
   window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
+  // A native select only sends change for a different option. While
+  // turned, leave the authored option available to choose again.
+  function showTurn() {
+    if (yaw) {
+      if (turnedOption && turnedOf !== goal) {
+        turnedOption.remove();
+        turnedOption = null;
+      }
+      if (!turnedOption) {
+        turnedOf = goal;
+        turnedOption = new Option(label(goal, choices.get(goal), parts) + " (turned)", "");
+        turnedOption.hidden = turnedOption.disabled = true;
+        select.add(turnedOption);
+      }
+      if (!turnedOption.selected) turnedOption.selected = true;
+    } else if (turnedOption) {
+      turnedOption.remove();
+      turnedOption = null;
+      select.value = goal;
+    }
+  }
   // A part's view can want the container as an earlier step left it.
   const emptied = key => !stepOf(key) && geometryForShot(key).container.step < INSIDE;
   /** `picked` is a step chosen from the list, which plays. Any other way to a
@@ -142,10 +176,15 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const step = !bench && stepOf(key), before = !bench && stepOf(goal);
     if (goal === key && !picked) return;
     if (step && before) {
+      const { fades } = player;
       if (picked) player.pick(step);
       else { keep(); player.hold(step); }
       goal = select.value = key;
       flight = null;
+      // A picture that fades in stands at its own angle. One that plays on turns back to it.
+      if (picked && player.fades === fades) turnTo(0, true);
+      else { drag = turn = null; yaw = 0; }
+      showTurn();
       wake();
       return;
     }
@@ -165,7 +204,11 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     }
     if (!bench && !step && !before && (emptied(key) || emptied(goal))) keep();
     if (bench) from = cameraOrbit(scene.views, set, camera);
-    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight);
+    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, drawnYaw);
+    drag = turn = null;
+    yaw = 0;
+    showTurn();
+    focusSeconds = 0;
     goal = select.value = key;
     elapsed = 0;
     if (!bench) {
@@ -192,10 +235,23 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     elapsed += dt;
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
     else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
-    if (camera === goal) flight = null;
+    if (flight && camera === goal) {
+      yaw = flight.arrivalYaw;
+      flight = null;
+    }
+    if (turn) {
+      const t = Math.min(1, Math.max(0, (performance.now() - turn.start) / turn.ms));
+      yaw = turn.from + (turn.to - turn.from) * ease(turn.curve, t);
+      if (t === 1) {
+        yaw = turn.to;
+        turn = null;
+      }
+    }
     const step = !bench && stepOf(goal);
     if (step && !arriving) player.advance(dt);
-    const pose = shotPose(step ? goal = select.value = "container-step-" + player.step : goal, camera, set, choices.get(goal), scene, parts);
+    if (step && goal !== "container-step-" + player.step) goal = select.value = "container-step-" + player.step;
+    if (!bench) showTurn();
+    const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
       : step ? pathPose(motionPaths.container, Math.max(INSIDE, step)) : !bench && emptied(goal) ? rest : pose;
     const geometry = { ...advance(target, dt, reduced) };
@@ -209,7 +265,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       geometry.container = { ...picture.container, ...(arriving && step >= INSIDE && { step: geometry.container.step }) };
       if (!arriving) camera = seenFrom(picture.camera);
     }
-    moving = !!flight || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);
+    focusSeconds += seconds;
+    moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);
     const next = { ...pose, ...geometry, camera, yaw };
     // One picture fades over another where the sequence cuts, and where whoever
     // works at step 11 comes or goes.
@@ -220,7 +277,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     drawn = next;
     // What the page shows of the container, for the suite to read.
     if (!bench) root.dataset.container = next.container.step.toFixed(3);
-    const stats = stage.drawPose(next);
+    const stats = stage.drawPose(next, drawnFocus = bench || reduced ? undefined : focusSeconds);
+    drawnYaw = yaw;
     steps?.show(step && !flight ? player.step : step);
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;
     return stats;
@@ -238,31 +296,72 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const i = Math.max(0, STOPS.indexOf(goal));
     go(STOPS[Math.min(STOPS.length - 1, Math.max(0, i + direction))]);
   }
-  select.addEventListener("change", () => go(select.value, !!stepOf(goal)));
+  function canTurn() {
+    return !flight && set === "desk" && goal !== "manifest" && typeof camera === "string";
+  }
+  function turnTo(target, returning = false) {
+    drag = null;
+    const to = boundYaw(scene.views, set, goal, target);
+    if (to === turn?.to) return;
+    if (reduced || yaw === to) {
+      turn = null;
+      yaw = to;
+    } else {
+      // DESIGN's control and plate-enter share cubic-bezier(.2,0,0,1).
+      turn = { from: yaw, to, returning, start: performance.now(), ms: returning ? 400 : 120,
+        curve: returning ? "flight" : "plate-enter" };
+    }
+    wake();
+  }
+  select.addEventListener("change", () => {
+    if (select.value === goal) turnTo(0, true);
+    else go(select.value, !!stepOf(goal));
+  });
   root.querySelector("[data-next]").onclick = () => move(1);
   root.querySelector("[data-prev]").onclick = () => move(-1);
   canvas.addEventListener("keydown", event => {
-    if (["PageUp", "PageDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+    if (event.key === "PageUp" || event.key === "PageDown") {
       event.preventDefault();
-      if (event.key.startsWith("Page")) move(event.key === "PageDown" ? 1 : -1);
-      else { yaw += (event.key === "ArrowLeft" ? -1 : 1) * 0.12; wake(); }
+      move(event.key === "PageDown" ? 1 : -1);
+    } else if (canTurn() && ["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === "Escape") turnTo(0, true);
+      else {
+        const start = turn?.returning ? drawnYaw : (turn?.to ?? yaw);
+        turnTo(start + (event.key === "ArrowLeft" ? -1 : 1) * Math.PI / 36);
+      }
     }
   });
   // A press that does not turn into a drag selects the part under it. What is
   // inside the container opens its side, and what is on the outside does not.
   let pressed = null;
   canvas.onpointerdown = event => {
+    if (drag || event.button !== 0 || !event.isPrimary) return;
     canvas.setPointerCapture(event.pointerId);
     pressed = { x: event.offsetX, y: event.offsetY };
-  };
-  canvas.onpointerup = event => {
-    if (!pressed || Math.hypot(event.offsetX - pressed.x, event.offsetY - pressed.y) > 4) return;
-    let slug = stage.partAt(event.offsetX, event.offsetY);
-    root.dataset.part = slug ?? "";
-    for (let at = slug; at; at = parts[at]?.on) if (racks.includes(at)) return go("container-step-" + INSIDE);
+    if (canTurn()) drag = { id: event.pointerId, x: event.clientX };
   };
   canvas.onpointermove = event => {
-    if (canvas.hasPointerCapture(event.pointerId)) { yaw -= event.movementX * 0.006; wake(); }
+    if (event.pointerId !== drag?.id) return;
+    const dx = drag.x - event.clientX;
+    if (!dx) return;
+    drag.x = event.clientX;
+    turn = null;
+    yaw = boundYaw(scene.views, set, goal, yaw + dx / canvas.clientWidth * turnArc);
+    wake();
+  };
+  canvas.onpointercancel = canvas.onlostpointercapture = event => {
+    if (event.pointerId === drag?.id) drag = null;
+    pressed = null;
+  };
+  canvas.onpointerup = event => {
+    if (event.pointerId === drag?.id) drag = null;
+    const from = pressed;
+    pressed = null;
+    if (!from || !(Math.hypot(event.offsetX - from.x, event.offsetY - from.y) <= 4)) return;
+    const slug = stage.partAt(event.offsetX, event.offsetY);
+    root.dataset.part = slug ?? "";
+    for (let at = slug; at; at = parts[at]?.on) if (racks.includes(at)) return go("container-step-" + INSIDE);
   };
   function wake() {
     if (scheduled) return;
