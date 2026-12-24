@@ -8,11 +8,11 @@ world-schema:
   judged-from: string
 background:
   description: >-
-    The operator climbed the assembled Rig and found places where it could not have been built as drawn: supports that stop short of what they hold, a pipe that does not meet a joint, a plate and two plugs that float beside the cabin, and a dish that seems in the picture to pass through a gear and does pass through the cabin's shell. This document says what must be true of the keel's joints and of the closed cabin's fittings, so that the pieces that put them right can be built and judged. It does not say how to model anything. The numbers are floors and limits to judge against, and each rule says what happens where it cannot be met. `docs/concepts/legs-and-keel.yml` and `docs/concepts/cabins.yml` say what these parts are. The cases a check holds, and their tolerances, are listed in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
+    The operator climbed the assembled Rig and found places where it could not have been built as drawn: supports that stop short of what they hold, a pipe that does not meet a joint, and fittings that float beside a cabin. This document says what must be true of the keel's joints, of the crane, and of the workspace container that hangs from it, so that the pieces that build them can be judged. This document does not say how to model anything. The numbers are floors and limits to judge against, and each rule says what happens where it cannot be met. `docs/concepts/legs-and-keel.yml` and `docs/concepts/cabins.yml` say what these parts are, `docs/features/the-workspace-opens.yml` says what the container does, and `design/briefs/cabin.md` has its sizes. The cases a check holds, and their tolerances, are listed in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
   steps:
     - given: the scene is assembled from the parts list
-    - and: the cabin has a closed pose and five opening steps
-    - and: no part is added, so a foot, a saddle, a lug or a cradle belongs to the part it is on
+    - and: the container has twelve steps, and at rest it stands at the twelfth, closed
+    - and: no part is added for a joint, so a foot, a saddle, a lug or a rod belongs to the part it is on
 rules:
   - rule: What holds a thing reaches it
     description: >-
@@ -55,57 +55,110 @@ rules:
           - when: the trunk is built
           - then: the loop bends round that joint, with a saddle on each side of the bend
           - and: the events and credentials wires' fittings on the trunk stay on the trunk
-  - rule: Nothing about the closed cabin floats
+  - rule: Nothing about the container floats
     description: >-
-      The new cabin hangs from the crane, closed, at the cabins stop, and opens in five steps. Before it opens, its definition plate stands 4.54 m off its front wall in the air. During the first step it slides toward the wall and stops 0.13 m short of it, where it hangs in the air through all five steps, with nothing between it and the wall. Its two Wyrwood roots, the plugs for the Vault socket and the SSH agent socket, are held out level in the air 2.2 m and 2.6 m from their sockets until the second step pushes them in. The operator's words for the plate were that it is "animation that doesn't really mean anything". This rule guarantees that at every pose each of these three is on the cabin.
+      A shipping container is a thing people know how heavy it is, so anything near it that is held by nothing is seen at once. This rule guarantees that at every step each thing on the container, in it or beside it is held by something in the picture. The one exception is the moment a frame or a rack appears, which `docs/features/the-workspace-opens.yml` describes and which happens standing on the lowered side.
     scenarios:
-      the-plate-is-on-the-cabin-at-every-pose:
-        description: The definition plate does not move, and it is held. In the accepted pictures it looks as if it is on the wall, and it is 0.13 m off it.
+      a-rack-stands-in-the-frame-and-the-frame-on-the-floor:
         steps:
-          - given: the cabin at its closed pose or at any of its five steps
-          - when: the picture is drawn
-          - then: the plate stands where the accepted picture of the first step shows it
-          - and: a seat of its own holds it to the cabin's front wall, so that plate, seat and wall meet with no gap between them
-          - and: the seat is part of the plate, and no new part is on the list
-          - and: the first step keeps its name and its caption, with no motion of the plate
-      the-plates-seat-leaves-the-accepted-steps-alone:
-        description: What happens where a seat shows in a step's picture.
+          - given: the container at any step from 3 to 12
+          - when: the frame and the racks that are in are measured
+          - then: the frame's sill bears on the container's floor along its whole length
+          - and: each rack bears on the frame's sill, between the two posts of its bay
+      a-thing-arriving-stands-on-the-lowered-side:
         steps:
-          - given: each of the five steps set beside its accepted picture, in each set
-          - when: the two are compared
-          - then: the plate is where it was, and the seat is behind it or at its edge
-          - but: where no seat can hold the plate there without showing as more than its edge, the plate moves the 0.13 m to the wall, and the picture before and the picture after go to the design lead
-      an-unplugged-root-rests-in-a-cradle:
-        description: A root that is not yet in its socket is still held by the cabin.
+          - given: the frame or a rack that has appeared and has not yet rolled in
+          - when: it is looked at
+          - then: its lowest edge is at the lowered side's top face, and it is wholly over that side
+      a-root-is-plugged-in-or-out-of-sight:
+        description: A lead held out level in the air looks held by nothing, so a root that is not plugged in is not drawn.
         steps:
-          - given: the cabin closed, or at its first step
-          - when: a Wyrwood root is looked at
-          - then: its plug rests in a cradle fixed to the cabin's wall, in line with its socket and drawn back from it by no more than the plug's own length
-          - and: its lead hangs down from the plug under its own weight
-          - but: no part of the plug or its lead is held level in the air
-      a-root-goes-in-once:
-        description: The second step is where a cabin is bound, and the roots show it.
+          - given: the container at any step
+          - when: the two Wyrwood roots are looked for
+          - then: before step 10 neither is drawn, and both sockets are empty
+          - and: at step 10 each comes in on its own lead, whose other end is on the tree, and goes into its socket along the socket's line
+          - and: from the end of step 10 each plug is in its socket, and at rest both are
+      the-loose-end-hangs-from-its-socket:
         steps:
-          - given: the cabin moving from its first step to its second
-          - when: the roots move
-          - then: each plug moves once, along its socket's line, from its cradle into its socket
-          - and: from the second step on each plug is in its socket, as the accepted pictures show
-      the-credentials-wire-ends-on-the-plug:
-        description: The cabin's fitting for the credentials wire is on the first root.
+          - given: the telemetry lead at any step
+          - when: it is followed from the Telemetry socket
+          - then: it leaves the socket, hangs under its own weight and ends in a bare plug below the container
+          - and: neither the lead nor the plug touches the side, lowered or closed
+      the-side-is-held-when-it-is-down:
         steps:
-          - given: the credentials wire traced to its fourth step, Wyrwood roots
-          - when: the cabin is at any pose
-          - then: the wire's end and its marker are on the root's plug, wherever the plug is
-      where-a-cradle-will-not-fit:
-        description: What happens where the wall has no room for a cradle.
+          - given: the side lowered, at steps 2 to 11
+          - when: it is looked at
+          - then: it lies level, turned on the hinge along its lower edge
+          - and: a stay at each end runs from the container's head to the side's outer edge, taut
+  - rule: The side closes on nothing
+    description: >-
+      Everything goes in through the long side, and the side then closes over all of it. This rule guarantees that nothing passes through the side or its edge when it is shut.
+    scenarios:
+      what-is-inside-stays-inside:
         steps:
-          - given: a cradle that would cover something the accepted pictures of the five steps show
-          - when: the cabin is built
-          - then: both plugs stay in their sockets at every pose and do not move
-          - and: the case is recorded, with a picture of the wall, for the design lead
+          - given: the container closed, at step 1 or step 12
+          - when: the racks, the frame, their leads and their units are measured against the side and the shell
+          - then: none is within 2 cm of the side's inner face
+          - and: no lead crosses the side, its hinge or its edge
+      what-is-outside-stays-outside:
+        steps:
+          - given: the connection strip, its sockets, the keypad, the roots' plugs and leads, and the loose end
+          - when: the side moves between closed and lowered
+          - then: none of them moves, and none is within 2 cm of the side at any moment
+      a-lead-goes-behind-the-post:
+        description: The strip and the racks are on the two sides of the post at the end of the opening.
+        steps:
+          - given: the model lead to the T3 Code rack, and the telemetry lead to the Automation rack
+          - when: either is followed from the racks toward the strip
+          - then: it goes behind the post, level with its own socket on the strip, and is not seen again on the outside
+          - and: no other lead comes from the strip
+  - rule: The container hangs clear of what is round it
+    description: >-
+      The container is 12.2 m long, the longer of the two standard lengths, and it hangs almost side-on to the cabins stop. Its lowered side reaches 3.1 m further out. By the drawing's coordinates it is 2.3 m from the cabin rack behind it and 3.8 m from the crane's tower when closed, and with the side down its deck is 7.7 m from the tower. Those are distances between corners on a plan, worked out before anything was built. No check has run on them.
+    scenarios:
+      the-closed-container-clears-its-neighbours:
+        steps:
+          - given: the container at rest
+          - when: the container, its strip, its loose end and the lifting bar are measured against the cabin rack and its cabins, the crane's tower, Wyrwood and the overlay deck's rail
+          - then: each gap is at least 1 m
+      the-side-comes-down-in-open-air:
+        steps:
+          - given: the side moving from closed to lowered
+          - when: the clearance sweep follows it
+          - then: at every moment it is at least 1 m from every part of the Rig that is not the container's
+      where-it-does-not-clear:
+        description: The length is the operator's request and the turn is not.
+        steps:
+          - given: a gap that is under 1 m on the built scene
+          - when: the piece puts it right
+          - then: the container is first turned, by up to 5 degrees either way, and then moved along the jib
+          - but: it is not shortened, and where neither move clears it the case goes to the design lead with the distance it misses by
+  - rule: The lifting bar carries the container and the crane's name
+    description: >-
+      The operator asked for `menagerie` "on the cross bars of the structure holding the workspace", where they will be read with the container. A crane lifts a long container by a spreader, a bar with a rod to each corner, so the name is on that bar. The bar is the crane's in the words, and in the scene it is built in the container's body, so that the two are painted together in every view that shows either. It faces the way the container's long side faces, so the two names are read together.
+    scenarios:
+      the-bar-holds-the-container-by-its-corners:
+        steps:
+          - given: the container at any step
+          - when: what holds it is followed upward
+          - then: four rods run up from its four upper corner castings, one from each, two to each end of the bar, and each meets its casting and the bar
+          - and: the crane's slings run from the bar to the hook
+          - and: nothing else holds the container up
+      the-registry-line-lands-on-the-bar:
+        description: The operator wants the container's roof bare.
+        steps:
+          - given: the line from the container registry light
+          - when: it is followed to its end
+          - then: it is made fast on the lifting bar
+          - and: nothing stands on the container's roof and no line lands on it
+      the-tower-carries-no-sign:
+        steps:
+          - given: the crane's tower
+          - when: it is looked at from any view
+          - then: it carries no sign, and the Toha template's name is on the container's back wall instead
   - rule: The crane's tower stands on the deck
     description: >-
-      The Menagerie crane's tower is a square lattice on four posts, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands at the deck's corner, with Leg 04's shoulder beside its base. None of its four feet is seated. Every post's bottom is at 22.00 m and the deck's top face is at 22.12 m. The two inboard posts run 12 cm into the deck. The two outboard posts miss the deck and end in the air past the cut corner, beside the hull's side. This rule guarantees that each foot stands on a face that is seen, and that the tower, its jib and its hook stay where the accepted pictures have them, since the opened cabin hangs from the jib and every cabin picture follows it. The plinth is new geometry in two accepted pictures, the cabins stop and the crane's own view. It is a small shelf at the deck's corner under the tower's base, where today two posts end beside the hull.
+      The Menagerie crane's tower is a square lattice on four posts, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands at the deck's corner, with Leg 04's shoulder beside its base. None of its four feet is seated. Every post's bottom is at 22.00 m and the deck's top face is at 22.12 m. The two inboard posts run 12 cm into the deck. The two outboard posts miss the deck and end in the air past the cut corner, beside the hull's side. This rule guarantees that each foot stands on a face that is seen, and that the tower, its jib and its hook stay where the accepted pictures have them, since the container hangs from the jib and every picture of it follows. The plinth is new geometry in two accepted pictures, the cabins stop and the crane's own view. It is a small shelf at the deck's corner under the tower's base, where today two posts end beside the hull.
     scenarios:
       every-foot-ends-on-a-face-at-the-decks-height:
         steps:
@@ -131,7 +184,7 @@ rules:
           - then: no point of the plinth or its bracket is within the margin of the pipe
           - but: where no plinth at that corner can clear it, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
       the-plinth-stands-clear-of-the-trunks-saddles:
-        description: The keel joints piece gives the trunk saddles, and the cabin fittings piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
+        description: The keel joints piece gives the trunk saddles, and the crane's feet piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
         steps:
           - given: the plinth and its bracket, and every saddle the trunk has
           - when: the first of the two pieces is built
@@ -150,74 +203,16 @@ rules:
           - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
           - then: what carries it is the overlay deck, which the crane's body declares as `fixedTo`
           - and: the parts list still puts the crane on Leg 04, whose role runs it
-  - rule: The dish stands clear of the shell and of the gear
+  - rule: Painted words read or are absent
     description: >-
-      The Trowel dish stands on the roof of the cabin's workflows machine, beside the Dagu gear. The operator saw "clipping" at the dish and the gear on the side wall. Measured on the closed cabin, the dish's rim passes through the cabin's shell, and the dish stands 0.27 m from the gear, which it overlaps only in the picture. So the clash to remove is with the shell, and the gap to the gear is to be kept. This rule guarantees both at every pose, and keeps the dish where the events wire needs it. It is about the shell as it is. How the dish stands with a closed end is part of that end's design, in the rule below.
+      `DESIGN.md` says painted lettering is readable or absent. The container carries more of it than any other part of the Rig, and each piece is there for one view.
     scenarios:
-      the-dish-is-clear-of-the-shell:
+      each-word-reads-where-it-is-meant-to:
         steps:
-          - given: the cabin closed, or at any of its five steps
-          - when: the dish and its post are measured against the cabin's shell
-          - then: no part of the dish or its post is within 2 cm of the shell
-      the-dish-stays-clear-of-the-gear:
-        description: A guard, since the two are apart today.
-        steps:
-          - given: the cabin closed, or at any of its five steps
-          - when: the dish, its post and the gear are measured
-          - then: no part of the dish or its post is within 2 cm of the gear
-          - and: the events wire's fitting on the cabin is still on the dish
-      the-smallest-move-that-clears:
-        description: What happens where clearing them changes an accepted picture.
-        steps:
-          - given: a move of the dish that shows in an accepted picture of the five steps
-          - when: the piece is handed over
-          - then: the move is the smallest that clears the shell
-          - and: the picture before and the picture after are put side by side for the design lead
-  - rule: The cabin's end is to be closed, and how is not yet designed
-    description: >-
-      The cabin is built as a cutaway: a base, a roof that lifts, a front shutter that slides to the back, and no end walls. Hanging closed at the cabins stop, it shows that stop its open end, with the Dagu gear and the machines inside. The operator chose on 2026-12-16 to close that end, "for aesthetic reasons and those already given": the cabin is opened later anyway, and at that size the gear inside reads as clutter. The design lead had recommended keeping it open. The choice stands. THE DESIGN OF THE CLOSED END: waiting. Two designs written from the code's coordinates alone did not hold up, and the next is made from pictures and shown to the operator. Until it is recorded here, the piece that works on the cabin does everything else in this document and leaves the end as it is. What is known, measured on the assembled cabin in its own coordinates, is this, and any design has to answer it. The base ends at 3.90 m along the cabin and the roof at 3.92 m, and the roof's skirt is about 2.07 m up. The workflows machine overhangs that end. The Trowel dish reaches to 4.59 m, 0.67 m past the roof, and its inlet, where the events wire ends, is at 4.03 m. At the plane where the base ends, the dish's post crosses down to 0.60 m up, the Dagu gear crosses between 0.74 and 1.89 m, and the machine's foot and slide cross between 0.16 and 0.60 m. So a flat wall at the end of the base passes through all three. The events cable's run from the dish to Dagu crosses that plane at 2.19 m up. When the cabin opens, the bench machine slides out of the same end: it reaches the plane when the opening is 52 hundredths done, and its lower metal is there at 55, while the shutter does not come to rest until 63. And the other end of the cabin is seen in the accepted pictures of the five steps.
-    scenarios:
-      what-the-operator-chose:
-        description: The outcome that any design of the end has to give.
-        steps:
-          - given: the cabin closed, hanging at the cabins stop, in either set
-          - when: the picture is drawn
-          - then: the end of the cabin toward the camera is closed
-          - and: the Dagu gear and the machines are not seen through it
-      the-end-waits-for-its-design:
-        description: What the cabin's piece does while the design is waiting.
-        steps:
-          - given: no design of the closed end is recorded in this document
-          - when: the cabin's piece is built
-          - then: the plate, the roots and the dish are put right as the rules above say
-          - and: the end is left as it was at the first milestone
-          - but: nothing is built to close the end, and no part of the workflows machine, the dish or the bench machine is moved to make room for a wall
-      what-a-design-of-the-end-has-to-say:
-        description: The design is recorded here by the design lead, after the operator has seen it in pictures.
-        steps:
-          - given: a design of the closed end
-          - when: it is recorded in this document
-          - then: it says what closes the end and where that stands against the dish, its post, the gear and the workflows machine's foot and slide
-          - and: it says which of those, if any, move from where the accepted pictures have them
-          - and: it says how the events cable reaches the dish and Dagu, with both fittings kept
-          - and: it says where the closure is at every moment of the cabin's opening, so that the bench machine never meets it
-          - and: it says whether the dish is seen at the cabins stop
-          - and: it says which of the five accepted pictures of the steps change, and where
-      the-end-is-closed-by-a-piece-of-its-own:
-        description: The cabin's piece and the wires piece can both be finished while the design waits, so neither of them owns the closure.
-        steps:
-          - given: a design of the closed end recorded in this document
-          - when: the closure is built
-          - then: it is built by a piece of its own, after the cabin's piece and the wires piece have merged
-          - and: that piece builds what closes the end, brings the events cable to the design with both fittings kept, and runs the clearance sweep at every pose
-          - and: it merges before the epic's last checkpoint, which fails while the end's design or its closure is waiting
-  - rule: The Toha template's lettering reads or is absent
-    description: >-
-      `DESIGN.md` says painted lettering is readable or absent. In the template's close view its lettering is soft.
-    scenarios:
-      the-templates-name-reads-in-its-own-view:
-        steps:
-          - given: the Toha template's close view, in either set
-          - when: the picture is looked at at its own size
-          - then: the template's lettering is sharp enough to read at a glance
-          - but: where it cannot be made sharp at that size, the lettering is left off and the callout names the part
+          - given: the pictures of the container in each set, looked at at their own size
+          - when: its painted words are read
+          - then: "`menagerie` and `Workspace` read at the cabins stop and in every step's picture that holds them"
+          - and: "`Toha workspace template` reads at step 2, and `devcontainer` and the six racks' title cards at every step that shows them"
+          - and: the five names on the connection strip read at step 10 in both sets, and at the cabins stop on the desk
+          - and: a unit's card reads in the nearer view of its rack
+          - but: the strip's names are not expected to read at the cabins stop on a phone, where the callout names the strip
