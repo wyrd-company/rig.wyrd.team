@@ -33,16 +33,20 @@ What each column says. design/briefs/finish-rules.md has the rules.
                     the part is painted, or 1 where it is line, is short. A radius under 12 pixels is not
                     judged on six sides or more, nor one up to 17 pixels on ten
 
-An ! is over its limit, so the part is short. "accepted at" is over it too, by no more than when the
+  shaded flat       a round shape whose sides are shaded flat, where the rules ask for smooth normals. It is a
+                    note, for you to judge, and never makes a part short. With a figure of pixels it has
+                    eleven sides or fewer and would be over the limit as a curve, but is not judged as one
+
+An ! is over its limit, so the part is short. "accepted at" is over it too, and no worse than when the
 operator accepted that part. Those are listed in tests/scene/finish/accepted.js. A piece that finishes
 one deletes its row there.
 
-A shape that is meant to have flats is not a curve. One of five sides or fewer never is, and one of
-eleven or fewer is not where it is shaded flat. For any other, such as a six-sided bolt made with a
-cylinder, set mesh.userData.flats = true in the body.
+A shape that is meant to have flats, such as a hex bolt, a lantern or square bar, is not a curve. Set
+mesh.userData.flats = true in its body, and that mesh is neither judged nor noted. A shape of five
+sides or fewer is never taken for a curve.
 
 It does not say that a part is finished. Whether hard edges carry the line, pieces differ by shape,
-lettering reads, edges are clean and curves are shaded smoothly is for the design lead to score.
+lettering reads and edges are clean is for the design lead to score.
 Engraving drawn in a texture is not seen, so a face that has only that counts as bare.`;
 
 function stop(message) {

@@ -23,12 +23,13 @@ const mesh = (geometry, x = 0, y = 0, z = 0, paint = 0) => {
 const flat = m => { m.userData.plate = true; return m; };
 
 /** Measure one part made of these meshes, seen straight on, at 100 pixels to a
- * metre in the plane of its origin. Unpainted, it is seen in line. */
-async function seen(meshes, { painted = true, set = "desk", turn = 0, behind = [] } = {}) {
+ * metre in the plane of its origin, unless `view` says otherwise. Unpainted, it
+ * is seen in line. */
+async function seen(meshes, { painted = true, set = "desk", turn = 0, behind = [], view } = {}) {
   const v = new Vector3(), points = { anchor: v, fittings: { in: v, out: v, mount: v } };
   const at = 1000, width = set === "desk" ? 19.2 : 7.8;
   const eye = [at * Math.sin(turn), 0, at * Math.cos(turn)];
-  const camera = { eye, target: [0, 0, 0], fov: 0.01, width, focal: [0.5, 0.5] };
+  const camera = { eye, target: [0, 0, 0], fov: 0.01, width, focal: [0.5, 0.5], ...view };
   const kind = { kind: "landmark", level: "03", on: null };
   const scene = await readScene({ thing: kind, other: kind }, definitions({ "./levels/workbench/test.scene.js"({ include, defineBody, placePart, defineView }) {
     include(() => true);
@@ -63,6 +64,33 @@ test("the step of a round outline is what its radius and sides make it", async (
   assert.ok((await seen([disc(50, 15)], { painted: false })).step.step > 1);
 });
 
+test("a step off to the side of a wide view is as long as perspective makes it", async () => {
+  // Twelve metres to the side of a camera twenty metres away, and turned toward it.
+  const radius = 1, sides = 24, across = 12, away = 20, fov = 57, lean = -0.6;
+  const round = angle => {
+    const x = radius * Math.cos(angle), z = 0.5;
+    const depth = away - (z * Math.cos(lean) - x * Math.sin(lean)), scale = 600 / Math.tan(fov * Math.PI / 360) / depth;
+    return [(across + x * Math.cos(lean) + z * Math.sin(lean)) * scale, radius * Math.sin(angle) * scale, scale];
+  };
+  // The furthest any point of the true circle is from the side that stands for it.
+  let furthest = 0, middle;
+  for (let i = 0; i < sides; i++) {
+    const [a, b] = [i, i + 1].map(k => round(2 * Math.PI * k / sides)), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let k = 0; k <= 100; k++) {
+      const p = round(2 * Math.PI * (i + k / 100) / sides);
+      const off = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / long;
+      // The same step at the same distance, in the middle of the picture.
+      if (off > furthest) [furthest, middle] = [off, radius * (1 - Math.cos(Math.PI / sides)) * p[2]];
+    }
+  }
+  const drum = disc(100 * radius, sides);
+  drum.position.x = across;
+  drum.rotation.y = lean;
+  const { step } = await seen([drum], { view: { eye: [0, 0, away], fov, width: 0.01 } });
+  near(step.step, furthest, 0.01, "the step");
+  assert.ok(furthest > 0.5 && middle < 0.5, `perspective decides it: ${furthest} against ${middle}`);
+});
+
 test("small curves are not judged, and shapes with flats are not curves", async () => {
   assert.equal((await seen([disc(11.5, 6)])).step, null);
   near((await seen([disc(12.5, 6)])).step.step, 12.5 * (1 - Math.cos(Math.PI / 6)), 0.01);
@@ -83,10 +111,30 @@ test("small curves are not judged, and shapes with flats are not curves", async 
 
 const polygon = (sides, radius) => new Shape(Array.from({ length: sides }, (_, i) =>
   new Vector2(radius * Math.cos(2 * Math.PI * i / sides), radius * Math.sin(2 * Math.PI * i / sides))));
-test("a shape cut from a sheet is a curve only when it has the sides of one", async () => {
+test("a round shape that is shaded flat is noted until its body says it is meant", async () => {
   const cut = sides => mesh(new ExtrudeGeometry(polygon(sides, 1), { depth: 0.5, bevelEnabled: false }));
-  assert.equal((await seen([cut(8)])).step, null);
-  near((await seen([cut(20)])).step.step, 100 * (1 - Math.cos(Math.PI / 20)), 0.01);
+  // Turned a little, so that its side is seen.
+  const turned = m => { m.rotation.y = 0.3; return m; };
+  // Of few sides, it may be the shape it should be. It is noted and not judged.
+  const few = await seen([cut(8)]);
+  assert.equal(few.step, null);
+  assert.equal(few.flat.judged, false);
+  near(few.flat.step, 100 * (1 - Math.cos(Math.PI / 8)), 0.01);
+  assert.ok((await seen([cut(8)], { painted: false })).flat);
+  // Of many, it is a curve. It is judged on its outline, and its shading noted.
+  const many = await seen([turned(cut(40))]);
+  near(many.step.step, 100 * (1 - Math.cos(Math.PI / 40)), 0.01);
+  assert.equal(many.flat.judged, true);
+  assert.equal((await seen([turned(cut(40))], { painted: false })).flat, null, "a line has no shading");
+  for (const sides of [8, 40]) {
+    const meant = turned(cut(sides));
+    meant.userData.flats = true;
+    const { step, flat } = await seen([meant]);
+    assert.deepEqual([step, flat], [null, null], `${sides} sides that are meant`);
+  }
+  // A cylinder is shaded round, and a disc laid on has no side to shade.
+  assert.equal((await seen([turned(disc(100, 40))])).flat, null);
+  assert.equal((await seen([mesh(new ShapeGeometry(polygon(40, 1)))])).flat, null);
 });
 
 const read = geometry => curves(solid(geometry, new Matrix4()));
@@ -196,7 +244,12 @@ test("a part is short over any limit, and for want of an allowance never", () =>
   const once = { a: { bare: { desk: 0.18 } } };
   assert.equal(verdict(1, 1, { desk: set(0.18) }, once).verdict, "accepted");
   assert.equal(verdict(1, 1, { desk: set(0.18) }, once).marks.desk.bare, ", accepted at 18.0%");
-  assert.equal(verdict(1, 1, { desk: set(0.2) }, once).verdict, "short", "worse than it was accepted at");
+  // One more in the last printed figure is rounding, and two are not.
+  assert.equal(verdict(1, 1, { desk: set(0.181) }, once).verdict, "accepted");
+  assert.equal(verdict(1, 1, { desk: set(0.182) }, once).verdict, "short", "worse than it was accepted at");
+  const curve = { a: { step: { desk: 1.96 } } };
+  assert.equal(verdict(1, 1, { desk: set(0, 1.97) }, curve).verdict, "accepted");
+  assert.equal(verdict(1, 1, { desk: set(0, 1.98) }, curve).verdict, "short");
   assert.equal(verdict(1, 1, { desk: set(0), phone: set(0.18) }, once).verdict, "short", "in another set");
   assert.equal(verdict(1, 1, { desk: set(0.18, 0.6) }, once).verdict, "short", "for another reason");
 });
@@ -230,7 +283,9 @@ test("the table covers the parts list and passes the workspace container and Xol
     assert.equal(judge(slug, 0, undefined, results.get(slug)).verdict, "accepted", slug + " needs no exception");
   }
 
-  const { text } = print({ parts, counts, results, ...readAllowances(parts), shares: readShares() });
+  const shares = readShares(), { text } = print({ parts, counts, results, ...readAllowances(parts), shares });
   for (const slug of Object.keys(parts)) assert.match(text, new RegExp(`^${slug} +(ok|accepted|short) `, "m"));
-  assert.match(text, /^The Rig: [\d,]+ of 350,000 triangles$/m);
+  assert.ok(text.includes(` of ${shares.rig.toLocaleString("en-GB")} triangles\n`), "the Rig's total");
+  // Xolotl's angular plates are cut from sheets.
+  assert.match(text, /^xolotl .* shaded flat: part-xolotl, radius \d+, \d+ sides, [\d.]+ off$/m);
 });

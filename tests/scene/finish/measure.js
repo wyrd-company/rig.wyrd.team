@@ -2,7 +2,7 @@
 // cameras. design/briefs/finish-rules.md says what each check passes.
 import { Matrix4, Vector3 } from "three";
 import { cutByRows, stretches, THIN, thickness } from "./faces.js";
-import { blank, eachTriangle, fill, lens, project, SETS } from "./picture.js";
+import { blank, eachTriangle, fill, lens, NEAR, project, SETS } from "./picture.js";
 import { drawn, views } from "./scene.js";
 import { CREASE } from "./solids.js";
 
@@ -10,38 +10,41 @@ import { CREASE } from "./solids.js";
 export const BARE = 0.1;
 /** How far an outline may be from the true curve, in pixels. */
 export const STEP = { paint: 0.5, line: 1 };
-/** Shaded flat, a shape of fewer sides than this is one that is meant to have flats. */
+/** Shaded flat, a shape of fewer sides than this may be meant to have them. */
 const FLATS = 12;
 
 /** Whether a curve of this radius is too small to be judged on its sides. */
 const small = (radius, sides) => radius < 12 && sides >= 6 || radius <= 17 && sides >= 10;
 
-/** The steps of a body's curves in one view that are judged, where each is a
- * larger share of its limit than `floor()`. */
-export function* steps(body, matrix, lens, placed, paint, floor = () => 0) {
+/** The steps of a body's curves in one view: those that are `judged`, and those
+ * shaded flat that the table notes. A curve of few sides that is shaded flat and
+ * would miss the limit is only noted, since its flats may be its shape. */
+export function* steps(body, matrix, lens, placed, paint) {
   // Set on a mesh whose flat sides are its shape: a hex bolt, a lantern.
   if (body.mesh.userData.flats) return;
   const eye = lens.eye.clone().applyMatrix4(new Matrix4().copy(matrix).invert()), toEye = new Vector3(), mid = new Vector3(), out = new Vector3();
-  const limit = paint ? STEP.paint : STEP.line, linear = new Vector3();
+  const limit = paint ? STEP.paint : STEP.line, linear = new Vector3(), origin = new Vector3().setFromMatrixPosition(matrix);
   for (const edge of body.curves) {
-    const { u, v, first, other, rise, turn } = edge, sides = Math.round(edge.sides);
+    const { u, v, first, other, rise, turn, round, strip } = edge, sides = Math.round(edge.sides);
     const near = placed[3 * u + 2], far = placed[3 * v + 2];
-    if (near <= 0.5 || far <= 0.5 || (!edge.round && sides < FLATS)) continue;
-    const away = (near + far) / 2, long = linear.copy(rise).applyMatrix4(matrix).distanceTo(out.setFromMatrixPosition(matrix)) * lens.scale / away;
-    if (long / limit <= floor()) continue;
-    const radius = long / (1 - Math.cos(turn / 2));
-    if (small(radius, sides)) continue;
+    if (near <= NEAR || far <= NEAR) continue;
     // Only what is drawn as an outline: the rim of the shape, an open edge, or a fold sharp enough for ink.
     toEye.subVectors(eye, body.points[u]);
-    const a = body.triangles[first].normal, b = other === null ? null : body.triangles[other].normal;
-    const front = a.dot(toEye) > 0;
-    if (b && front === b.dot(toEye) > 0 && !(front && a.dot(b) < CREASE)) continue;
+    const faces = t => body.triangles[t].normal.dot(toEye) > 0, front = faces(first);
+    if (other !== null && front === faces(other) && !(front && body.triangles[first].normal.dot(body.triangles[other].normal) < CREASE)) continue;
     const dx = placed[3 * v] - placed[3 * u], dy = placed[3 * v + 1] - placed[3 * u + 1], length = Math.hypot(dx, dy);
     if (length < 1e-6) continue;
     mid.lerpVectors(body.points[u], body.points[v], 0.5);
     const at = project([mid, out.addVectors(mid, rise)], matrix, lens);
     const step = Math.abs((at[3] - at[0]) * dy - (at[4] - at[1]) * dx) / length;
-    if (step / limit > floor()) yield { step, limit, radius, sides, edge };
+    // Perspective can stretch a step past its length at the same distance in the
+    // middle of the picture, and a turn can shorten it. The radius is the longer.
+    const long = linear.copy(rise).applyMatrix4(matrix).distanceTo(origin) * lens.scale / ((near + far) / 2);
+    const radius = Math.max(long, step) / (1 - Math.cos(turn / 2));
+    if (small(radius, sides)) continue;
+    const judged = round || sides >= FLATS;
+    const flat = !round && (judged ? paint && strip !== null && faces(strip) : step > limit);
+    if (judged || flat) yield { step, limit, radius, sides, edge, judged, flat };
   }
 }
 
@@ -62,7 +65,7 @@ function shows(body, { u, v, first }, placed, { width, height, face, near }) {
   return seen >= 3;
 }
 
-const none = () => ({ nearest: null, paint: null, bare: null, step: null });
+const none = () => ({ nearest: null, paint: null, bare: null, step: null, flat: null });
 
 /** Every measure of each part in each set, as a map from slug to set. Only the
  * parts in `wanted` are measured, and any part can still stand in front of one.
@@ -138,10 +141,13 @@ export function measure(scene, sets = Object.keys(SETS), wanted = () => true, sh
     for (const { body, matrix, placed, painted } of live) {
       const result = results.get(body.slug)?.[set];
       if (!result || !body.curves.length || (!painted && !body.inked)) continue;
-      const worst = () => result.step ? result.step.step / result.step.limit : 0;
-      for (const { edge, ...found } of steps(body, matrix, camera, placed, painted, worst))
-        if (shows(body, edge, placed, painted ? paint : all))
-          result.step = { ...found, view: shot.key };
+      const more = (found, kept) => found.step / found.limit > (kept ? kept.step / kept.limit : -1);
+      for (const { edge, judged, flat, ...found } of steps(body, matrix, camera, placed, painted)) {
+        const worst = judged && more(found, result.step), note = flat && more(found, result.flat);
+        if (!(worst || note) || !shows(body, edge, placed, painted ? paint : all)) continue;
+        if (worst) result.step = { ...found, view: shot.key };
+        if (note) result.flat = { ...found, judged, view: shot.key };
+      }
     }
   }
   return results;

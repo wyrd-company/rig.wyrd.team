@@ -3,11 +3,11 @@ import { accepted } from "./accepted.js";
 import { LEVELS } from "./allowances.js";
 import { BARE } from "./measure.js";
 
-// An accepted part may measure a hair differently on another day. This is a twentieth.
-const SLACK = 1.05;
 // A part is judged on the figures it prints.
 const share = bare => bare ? Math.round(bare.share * 1000) / 1000 : 0;
 const pixels = step => step ? Math.round(step.step * 100) / 100 : 0;
+// One more in the last printed figure is rounding, and not a part got worse.
+const last = { bare: 1000, step: 100 };
 const figure = { bare: value => (100 * value).toFixed(1) + "%", step: value => value.toFixed(2) };
 
 /** What a part's measures come to: `ok`, `accepted` where it misses a limit by
@@ -18,7 +18,7 @@ export function judge(slug, count, allowance, sets, exceptions = accepted) {
   const hold = (what, set, value, limit) => {
     if (value <= limit) return "";
     const once = exceptions[slug]?.[what]?.[set] ?? 0;
-    if (value <= once * SLACK) { excused = true; return `, accepted at ${figure[what](once)}`; }
+    if (once && Math.round(value * last[what]) <= Math.round(once * last[what]) + 1) { excused = true; return `, accepted at ${figure[what](once)}`; }
     missed.add(what);
     return "!";
   };
@@ -40,18 +40,19 @@ export function print({ parts, counts, results, allowances, problems, shares }, 
     const all = Object.keys(parts).filter(slug => parts[slug].level === level), chosen = all.filter(slug => results.has(slug));
     totals[name] = all.reduce((sum, slug) => sum + counts.get(slug), 0);
     if (!chosen.length) continue;
-    const rows = [["part", "", "triangles", "", "allowance", "set", "", "nearest view", "", "nearest in paint", "", "bare face", "", "curve step"]];
+    const rows = [["part", "", "triangles", "", "allowance", "set", "", "nearest view", "", "nearest in paint", "", "bare face", "", "curve step", ""]];
     for (const slug of chosen) {
       const sets = results.get(slug), allowance = allowances.get(slug);
       const { verdict, marks, over } = judge(slug, counts.get(slug), allowance, sets, exceptions);
       verdicts[verdict]++;
       failed ||= verdict === "short";
-      for (const [i, [set, { nearest, paint, bare, step }]] of Object.entries(sets).entries()) rows.push([
+      for (const [i, [set, { nearest, paint, bare, step, flat }]] of Object.entries(sets).entries()) rows.push([
         ...i ? ["", "", "", "", ""] : [slug, verdict, number(counts.get(slug)), over ? "!" : "", allowance === undefined ? "none yet" : number(allowance)],
         set, ...seen(nearest), ...seen(paint),
         bare ? figure.bare(share(bare)) + marks[set].bare : "-", bare?.view ?? "",
         step ? `${figure.step(pixels(step))} of ${step.limit}${marks[set].step}` : "-",
         step ? `${step.view}, radius ${Math.round(step.radius)}, ${step.sides} sides` : "",
+        flat ? `shaded flat: ${flat.view}, radius ${Math.round(flat.radius)}, ${flat.sides} sides${flat.judged ? "" : `, ${figure.step(pixels(flat))} off`}` : "",
       ]);
     }
     const right = new Set([2, 4, 6, 8, 10, 12]), widths = rows[0].map((_, i) => Math.max(...rows.map(row => row[i].length)));

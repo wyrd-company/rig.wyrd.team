@@ -7,6 +7,7 @@ import { Vector3 } from "three";
 const FLAT = 0.999995; // the renderer's own test for two triangles of one face
 export const CREASE = 0.69; // and for a fold that is drawn as a line
 const degrees = Math.PI / 180;
+const EVEN = Math.cos(0.5 * degrees); // two corners shaded alike
 // A shape of five sides or fewer turns by 72 degrees or more at each corner.
 // Nobody means it as a round one.
 const WIDEST_TURN = 62 * degrees, LEAST_TURN = 0.5 * degrees;
@@ -57,18 +58,24 @@ export function solid(geometry, transform) {
     t.piece = piece[i];
     faces[t.face] ??= { normal: t.normal, piece: t.piece };
   }
-  const shaded = (triangle, corner) => normals && new Vector3().fromBufferAttribute(normals, triangle.raw[triangle.corners.indexOf(corner)]);
-  return { points, triangles, faces, pieces, edges: list.filter(e => e.other === null || folded(e) <= FLAT), shaded };
+  const shade = [new Vector3(), new Vector3(), new Vector3()];
+  const flat = ({ raw }) => {
+    if (!normals) return true;
+    const [a, b, c] = raw.map((k, i) => shade[i].fromBufferAttribute(normals, k).normalize());
+    return a.dot(b) > EVEN && a.dot(c) > EVEN;
+  };
+  return { points, triangles, faces, pieces, edges: list.filter(e => e.other === null || folded(e) <= FLAT), flat };
 }
 
 /** The edges that stand for a curve. Each has the turn it makes, how many sides
- * a full circle of that turn would have, whether it is shaded round, and the way
- * from the middle of the edge out to the curve it stands for.
+ * a full circle of that turn would have, whether it is shaded round, the
+ * triangle of the curved surface beside it, if it has one, and the way from the
+ * middle of the edge out to the curve it stands for.
  *
  * An edge belongs to a curve when it is one of a run that keeps turning the same
  * way by much the same amount: all the way round, or three turns and more. A
  * bevel or a step turns twice and stops, and is not a curve. */
-export function curves({ points, triangles, edges, shaded }) {
+export function curves({ points, triangles, edges, flat }) {
   const ends = new Map();
   for (const e of edges) for (const v of [e.u, e.v]) {
     if (!ends.has(v)) ends.set(v, []);
@@ -93,7 +100,7 @@ export function curves({ points, triangles, edges, shaded }) {
       const long = length.get(incident[i]) / length.get(incident[j]);
       if (turn < LEAST_TURN || long > 3 || long < 1 / 3) continue;
       // The two edges lean toward the inside of the bend.
-      const bend = { turn, inward: out[i].clone().add(out[j]).normalize(), run: bends.length };
+      const bend = { turn, inward: out[i].clone().add(out[j]).normalize(), run: bends.length, edges: [incident[i], incident[j]] };
       bends.push(bend);
       held.get(incident[i]).push(bend);
       held.get(incident[j]).push(bend);
@@ -112,17 +119,19 @@ export function curves({ points, triangles, edges, shaded }) {
     // Between two curves an edge is judged by the gentler.
     if (own.length === 2 && !alike(...own)) own = [own[0].turn < own[1].turn ? own[0] : own[1]];
     const turn = own.reduce((sum, bend) => sum + bend.turn, 0) / own.length;
+    // Of the two faces of an edge, a cap belongs to the edges before and after
+    // it as well. The other is a strip of the curve's own surface.
+    const faces = edge => [edge.first, edge.other].filter(t => t !== null).map(t => triangles[t].face);
+    const beside = own.flatMap(bend => bend.edges).filter(edge => edge !== e).flatMap(faces);
+    const strip = [e.first, e.other].find(t => t !== null && !beside.includes(triangles[t].face)) ?? null;
     const along = points[e.v].clone().sub(points[e.u]).normalize();
     const out = own.reduce((sum, bend) => sum.sub(bend.inward), new Vector3());
     out.addScaledVector(along, -out.dot(along)).normalize();
-    const round = [e.first, e.other].some(t => {
-      if (t === null) return false;
-      const a = shaded(triangles[t], e.u), b = shaded(triangles[t], e.v);
-      return a && a.angleTo(b) > turn / 3;
-    });
+    // A face shaded round has more than one normal at its corners.
+    const round = [e.first, e.other].some(t => t !== null && !flat(triangles[t]));
     // How far the true curve stands off the middle of this edge.
     const rise = out.multiplyScalar(length.get(e) / 2 * Math.tan(turn / 4));
-    found.push({ ...e, turn, sides: 2 * Math.PI / turn, round, rise });
+    found.push({ ...e, turn, sides: 2 * Math.PI / turn, round, strip, rise });
   }
   return found;
 }
