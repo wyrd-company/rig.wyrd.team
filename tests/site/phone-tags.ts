@@ -146,7 +146,7 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
             const count = await line.count();
             expect.soft(count, where).toBe(1);
             if (count) {
-              const { start, end } = await line.evaluate(el => {
+              const { start, end, edge, ring } = await line.evaluate(el => {
                 // Rotation preserves the centre of the leader's bounding box.
                 const rect = el.getBoundingClientRect();
                 const style = getComputedStyle(el);
@@ -156,10 +156,12 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
                   x: rect.x + rect.width / 2 + t * axis.a,
                   y: rect.y + rect.height / 2 + t * axis.b,
                 });
-                return { start: point(-half), end: point(half) };
+                return { start: point(-half), end: point(half), edge: style.boxShadow, ring: getComputedStyle(el, "::before").boxShadow };
               });
               expect.soft(Math.hypot(start.x - fitting.x, start.y - fitting.y), where).toBeLessThan(1);
               expect.soft(distance(tag, end), where).toBeLessThan(1);
+              expect.soft(edge, where).toContain("1.5px");
+              expect.soft(ring, where).toBe(edge);
             }
           }
           for (const other of boxes.slice(0, i)) {

@@ -226,6 +226,12 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
 .marks .marker-label { white-space: nowrap; font: 700 12px/20px monospace; letter-spacing: 0.04em; text-align: center; padding: 0 4px; }
 .picture-leader { position: absolute; height: 1.5px; margin-top: -0.75px; background: var(--ink); transform-origin: 0 50%; }
 .picture-leader::before { content: ""; position: absolute; top: 50%; left: 0; width: 4px; height: 4px; border-radius: 50%; background: inherit; transform: translate(-50%, -50%); }
+/* Keep the ink legible against the stays without changing the leader's geometry. */
+.landing-still-tags .picture-leader,
+.callouts[data-landing-tags] [id^="leader-callout-"] {
+  box-shadow: 0 0 0 1.5px var(--paper);
+  &::before { box-shadow: inherit; }
+}
 .wire-leader, .picture-leader[id^="leader-marker-step-"] { background: var(--bp-on); }
 
 /* Once the words move to the plate the reading picture has the whole

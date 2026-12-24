@@ -9,7 +9,7 @@
 // link that loads the address in full.
 
 import { placeMarkers, placeNames, clamp, type NamePlace } from "./marker-layout.ts";
-import { phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
+import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
 import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
@@ -259,6 +259,7 @@ export class Tour {
       return el;
     };
     this.callouts.toggleAttribute("data-veiled", !settled || failed);
+    this.callouts.toggleAttribute("data-landing-tags", !!(phone && slug && landingTagSpots[slug]));
     if (stage && settled && !failed) {
       const occupied: DOMRect[] = [];
       const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
