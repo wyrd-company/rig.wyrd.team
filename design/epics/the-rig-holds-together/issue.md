@@ -19,6 +19,8 @@ Each point is closed when the operator sees it closed on a live build.
 - The satellite dish and the gear on the side wall pass through each other.
 - It is not clear the open wall on that side helps.
 
+All four are closed by replacing the thing they are about. The operator approved a workspace container in its place on 2026-12-23, put together in twelve steps: `docs/features/the-workspace-opens.yml` says what it does and `design/briefs/cabin.md` how it is built. It has no plate, no dish and no open wall, and nothing hangs loose on it but the telemetry lead, which hangs by its own weight from its socket and says what it is.
+
 **Legs and keel**
 
 - The four supports do not reach the ring round the sphere.
@@ -56,7 +58,7 @@ Each point is closed when the operator sees it closed on a live build.
 
 - The look in `DESIGN.md`, and what the Rig is, as `docs/concepts/` describes it.
 - The seven conditions of the first milestone, `docs/technical-designs/the-scene.yml`, `the-first-milestone`.
-- Nothing the proof brought to the finish bar gets worse: the opened cabin's five steps, and Xolotl. The closed cabin's plate and plugs move, because the critique asks for it.
+- Nothing the proof brought to the finish bar gets worse. For Xolotl that is measured against its accepted pictures. For the opened cabin it is not, since the container replaces it: the container is measured against its approved drawings, which `design/briefs/cabin.md` links.
 - The scene draws nothing the parts list and the concepts do not hold. A platform for the Beholder or a hatch in a landing's floor belongs to its part, and is not a new part.
 - No part is finished beyond what it has. This is not the finishing milestone.
 
@@ -65,7 +67,7 @@ Each point is closed when the operator sees it closed on a live build.
 1. Each point above is closed, and the operator has seen it, in a view the inspection page reaches on a served build.
 2. A check holds the Rig's solids apart and its joints together, with no declaration waiting.
 3. The first milestone's seven conditions pass on the merged branch.
-4. The cabin's five steps and Xolotl are no worse than their accepted pictures.
+4. Xolotl is no worse than its accepted pictures, and the container's twelve steps are no worse than their approved drawings, in both frame sets.
 
 ## One scenario, from a visitor's side
 

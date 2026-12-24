@@ -1,5 +1,7 @@
 # Brief: the Rig from frames, hardest cases first
 
+> This brief is done. The cabin with five steps that it rendered is replaced by a workspace container with twelve: `docs/features/the-workspace-opens.yml` and `design/briefs/cabin.md`.
+
 You are proving that a website's central object, a 3D machine called the Rig, can be shown on a phone from pictures rendered ahead of time from the working desktop scene. The result comes back to the design lead, who reviews it. Do the work yourself; do not hand parts of it to other agents.
 
 ## The goal
