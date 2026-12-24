@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { agentScreens, sequencePlayer } from "./player.js";
+import { agentScreens, FADE, sequencePlayer } from "./player.js";
 import { workspace } from "./sequence.js";
 
 // A repeatable source of numbers from 0 to 1.
@@ -110,30 +110,38 @@ test("two buttons at most light at once, then the key forms with none lit", () =
   assert.ok(keyed);
 });
 
-test("the agents come on one by one, and then one at a time rests", () => {
-  for (let seed = 1; seed <= 60; seed++) {
-    const agents = agentScreens(seeded(seed * 977)), changed = [-9, -9, -9, -9];
+// Even rates, one that never settles, and the longest step the page takes.
+const cadences = [24, 30, 50, 60, 75, 90, 120, 144, 240].map(rate => ["at " + rate + " a second", () => 1 / rate]);
+cadences.push(["at ten a second", () => 0.1], ["uneven", (random => () => 0.004 + random() * 0.09)(seeded(77))]);
+
+for (const [rate, next] of cadences) test("the agents come on one by one, and then one at a time rests, " + rate, () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const agents = agentScreens(seeded(seed * 977)), changed = [];
     agents.comeOn();
-    let before = agents.screens, came = [], lastChange = 0, lastRest = null, dimmedAt = null;
-    for (let t = 0; t < 60; t += FRAME) {
-      agents.advance(FRAME);
+    // `t` is when a frame is seen, and `long` the longest a wait can overrun.
+    let before = agents.screens, t = 0, long = 0, lastChange = 0, lastRest = null;
+    const came = [];
+    while (t < 40) {
+      const dt = next();
+      t += dt;
+      long = Math.max(long, dt);
+      agents.frame();
+      agents.advance(dt);
       const now = agents.screens, moved = now.flatMap((on, i) => on === before[i] ? [] : [i]);
       assert.ok(moved.length <= 1);
       for (const i of moved) {
-        // A first coming on has nothing before it. Every later change waits.
-        assert.ok(changed[i] < 0 || t - changed[i] >= 1.1 - 2 * FRAME, "screen " + i + " changed again after " + (t - changed[i]));
+        const held = t - lastChange, most = longest => assert.ok(held <= longest + 1e-9, `${held} is over ${longest}`);
+        if (changed[i] !== undefined) assert.ok(t - changed[i] >= 1.1 - 1e-9, `screen ${i} changed again after ${t - changed[i]}`);
         changed[i] = t;
         if (came.length < 4) {
           assert.ok(now[i]);
-          if (came.length) assert.ok(t - lastChange >= 0.5 - 2 * FRAME && t - lastChange <= 1.2 + 2 * FRAME);
-          else assert.ok(t <= 0.5 + FRAME);
+          if (came.length) { assert.ok(held >= 0.5 - 1e-9); most(1.2); } else most(0.5);
           came.push(i);
-        } else if (!now[i]) {
-          assert.ok(t - lastChange >= 1.1 - 2 * FRAME && t - lastChange <= 1.8 + 2 * FRAME);
-          assert.notEqual(i, lastRest);
-          lastRest = i;
-          dimmedAt = t;
-        } else assert.ok(t - dimmedAt >= 1.1 - 2 * FRAME && t - dimmedAt <= 1.6 + 2 * FRAME);
+        } else {
+          assert.ok(held >= 1.1 - 1e-9);
+          most(now[i] ? 1.6 : 1.8);
+          if (!now[i]) { assert.notEqual(i, lastRest); lastRest = i; }
+        }
         lastChange = t;
       }
       if (came.length === 4) assert.ok(now.filter(on => !on).length <= 1);
@@ -142,6 +150,103 @@ test("the agents come on one by one, and then one at a time rests", () => {
     assert.deepEqual([...came].sort(), [0, 1, 2, 3]);
   }
 });
+
+test("a screen's hold starts at the next frame, however a frame's time is split", () => {
+  const [whole, split] = [0, 1].map(() => agentScreens(seeded(12)));
+  whole.work(); split.work();
+  for (let i = 0; i < 400; i++) {
+    for (const agents of [whole, split]) agents.frame();
+    whole.advance(0.1);
+    // Once a screen has changed, the rest of that frame is not part of its hold.
+    for (let k = 0; k < 4; k++) split.advance(0.025);
+    assert.deepEqual(split.screens, whole.screens, "frame " + i);
+  }
+});
+
+/** Plays on at a cadence, handing `see` each picture and when it is drawn. */
+function frames(player, next, seconds, see) {
+  let t = 0;
+  see(player.picture, t);
+  while (t < seconds) {
+    const dt = next();
+    t += dt;
+    player.advance(dt);
+    see(player.picture, t);
+  }
+}
+
+for (const [rate, next] of cadences) {
+  test("the push arrives, the wheel turns on and whoever works there appears, " + rate, () => {
+    for (const seed of [1, 2, 21]) {
+      const player = sequencePlayer({ random: seeded(seed) });
+      player.hold(10);
+      player.pick(11);
+      frames(player, next, 30, () => {});
+      assert.equal(player.mode, "held");
+      const { container } = player.picture;
+      assert.ok(container.push > 1, "the wheel stopped at " + container.push);
+      assert.ok(workspace(container).someone);
+      player.advance(next());
+      assert.ok(player.picture.container.push > container.push);
+    }
+  });
+
+  test("no screen changes twice in 1.1 seconds of a whole play, " + rate, () => {
+    const player = sequencePlayer({ random: seeded(9) }), changed = [];
+    let before = null;
+    player.press();
+    frames(player, next, 45, ({ container }, t) => {
+      const now = player.step === 11 ? container.agents : null;
+      if (now && before) for (const i of [0, 1, 2, 3]) if (now[i] !== before[i]) {
+        if (changed[i] !== undefined) assert.ok(t - changed[i] >= 1.1 - 1e-9, `screen ${i} after ${t - changed[i]}`);
+        changed[i] = t;
+      }
+      before = now;
+    });
+    assert.equal(changed.length, 4);
+  });
+
+  test("nothing moves while one picture fades over another, " + rate, () => {
+    // A picked step stands at the end of the one before until the fade is over.
+    for (const k of [2, 5, 10, 11, 12]) {
+      const player = sequencePlayer({ random: seeded(k) });
+      player.hold(k === 5 ? 9 : 3);
+      if (k === 2) player.hold(12);
+      player.pick(k);
+      let first = null, moved = null;
+      frames(player, next, 3, ({ container }, t) => {
+        // The fade begins at the first frame that is drawn after the pick.
+        if (t > 0) first ??= t;
+        if (moved === null && container.step - (k - 1) > 1e-6) moved = t;
+      });
+      // Before the last step whoever stands on the side fades away as well.
+      const fades = k === 12 ? 2 : 1;
+      assert.ok(moved - first >= fades * FADE - 1e-9, `step ${k} moved ${moved - first} after its fade began`);
+    }
+    // A play holds the unplugged picture for its own time after the fade.
+    const player = sequencePlayer({ random: seeded(4) });
+    player.press();
+    let first = null, moved = null;
+    frames(player, next, 4, ({ container }, t) => {
+      if (t > 0) first ??= t;
+      if (moved === null && container.step !== 1) moved = t;
+    });
+    assert.ok(moved - first >= FADE + 0.9 - 1e-9 && moved - first <= FADE + 0.9 + 0.21, "held for " + (moved - first - FADE));
+  });
+
+  test("the side closes only after whoever stands on it has faded, " + rate, () => {
+    const player = sequencePlayer({ random: seeded(6) });
+    player.hold(11);
+    player.pick(12);
+    let gone = null, moved = null;
+    frames(player, next, 3, ({ container }, t) => {
+      const { someone, lowered } = workspace(container);
+      if (!someone) gone ??= t;
+      if (lowered < 1) moved ??= t;
+    });
+    assert.ok(moved - gone >= FADE - 1e-9, "moved " + (moved - gone) + " after");
+  });
+}
 
 test("a push starts a second after the fourth agent, and Dagu's wheel goes on after it", () => {
   const player = sequencePlayer({ random: seeded(21) });

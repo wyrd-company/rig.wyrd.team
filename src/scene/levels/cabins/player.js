@@ -22,38 +22,43 @@ function shuffled(random, count) {
 }
 
 /** The four screens of the T3 Code rack. No screen changes twice in 1.1
- * seconds, and once all four are on at most one is dim. */
+ * seconds, and once all four are on at most one is dim. A change is seen when a
+ * frame is drawn, so the wait for the next one starts there, and what is left
+ * of that frame's time is no part of it. A wait then lasts up to a frame longer
+ * than was drawn for it, and the longest ones leave room for that. */
 export function agentScreens(random = Math.random) {
-  const REST = [1.1, 1.6], WAIT = [1.1, 1.8];
-  let on, order, wait, resting, last, changes;
-  function reset() { on = [false, false, false, false]; order = null; wait = 0; resting = last = null; changes = 0; }
+  const COME = [0.1, 0.4], APART = [0.5, 1.1], REST = [1.1, 1.5], WAIT = [1.1, 1.7];
+  let on, order, wait, resting, last, changes, fresh;
+  function reset() { on = [false, false, false, false]; order = null; wait = 0; resting = last = null; changes = 0; fresh = false; }
   reset();
   return {
     reset,
     /** The rack has just lit: they come on one by one. */
-    comeOn() { reset(); order = shuffled(random, 4); wait = between(random, 0.1, 0.5); },
+    comeOn() { reset(); order = shuffled(random, 4); wait = between(random, ...COME); fresh = true; },
     /** All four are on already, as when the side comes down on lit racks. */
     work() { reset(); on = [true, true, true, true]; order = []; wait = between(random, ...WAIT); },
+    /** A new frame is about to be drawn. */
+    frame() { fresh = false; },
+    /** Can be called more than once in a frame. */
     advance(seconds) {
-      if (!order) return;
-      while (seconds >= wait) {
-        seconds -= wait;
-        changes++;
-        if (order.length) {
-          on[order.shift()] = true;
-          wait = order.length ? between(random, 0.5, 1.2) : between(random, ...WAIT);
-        } else if (resting === null) {
-          const others = [0, 1, 2, 3].filter(i => i !== last);
-          resting = last = others[Math.floor(random() * others.length)];
-          on[resting] = false;
-          wait = between(random, ...REST);
-        } else {
-          on[resting] = true;
-          resting = null;
-          wait = between(random, ...WAIT);
-        }
-      }
+      if (!order || fresh) return;
       wait -= seconds;
+      if (wait > 0) return;
+      changes++;
+      fresh = true;
+      if (order.length) {
+        on[order.shift()] = true;
+        wait = between(random, ...(order.length ? APART : WAIT));
+      } else if (resting === null) {
+        const others = [0, 1, 2, 3].filter(i => i !== last);
+        resting = last = others[Math.floor(random() * others.length)];
+        on[resting] = false;
+        wait = between(random, ...REST);
+      } else {
+        on[resting] = true;
+        resting = null;
+        wait = between(random, ...WAIT);
+      }
     },
     get started() { return !!order; },
     get all() { return !!order && !order.length; },
@@ -65,11 +70,13 @@ export function agentScreens(random = Math.random) {
 }
 
 // One step's run, as phases that follow one another. A phase moves `step` or
-// `push` along, eases the camera to a view, or waits for something.
-function* run(k, agents) {
+// `push` along, eases the camera to a view, or waits for something. While one
+// picture fades over another, `fade`, nothing in the new one moves.
+function* run(k, agents, faded) {
+  if (faded) yield { seconds: FADE, fade: true };
   if (k === 1) { yield { seconds: HOLDS[1] }; return; }
   if (k === INSIDE) yield { seconds: EASE, view: "working", ease: EASE };
-  if (k === LAST) yield { seconds: FADE, leaving: true };
+  if (k === LAST) yield { seconds: FADE, fade: true, leaving: true };
   yield { seconds: PLAYS[k], step: true, ...(k !== INSIDE && { view: "step", ease: EASE }) };
   if (k === INSIDE) {
     yield { until: () => agents.all };
@@ -89,7 +96,7 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
   let mode = "held";              // held, playing, paused, or standing: at step 11 and told to stand still
   let step = LAST, whole = false; // the step under way, and whether the play goes on to the last
   let phases = null, phase = null, time = 0, share = 1;
-  let push = null, wheel = false, numbers = [], leaving = false;
+  let push = null, wheel = false, numbers = [], leaving = false, fresh = false;
   let view = { from: null, to: "step", t: 1, ease: 0 }, viewStep = LAST, fades = 0, finished = false;
 
   /** The end of a step, with nothing left over from another. */
@@ -106,7 +113,8 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
     view = { from: null, to: "step", t: 1, ease: 0 };
     viewStep = at;
   }
-  function begin(k) {
+  /** `faded`: the picture this starts from fades in over another first. */
+  function begin(k, faded = false) {
     const goingOn = step === k - 1 && share === 1;
     step = k;
     share = k === 1 ? 1 : 0;
@@ -115,7 +123,7 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
     if (k === 10) numbers = shuffled(random, 12);
     if (k === INSIDE) { agents.reset(); push = null; wheel = false; }
     if (!goingOn) agents.reset();
-    phases = run(k, agents);
+    phases = run(k, agents, faded);
     next();
   }
   function next() {
@@ -124,6 +132,8 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
     time = 0;
     if (!phase) return;
     if (phase.leaving) leaving = true;
+    // The fade starts when the next frame is drawn, and its time with it.
+    if (phase.fade) fresh = true;
     if (phase.view && (view.to !== phase.view || (phase.view === "step" && viewStep !== step))) {
       view = { from: view.to === "step" ? viewStep : view.to, to: phase.view, t: 0, ease: phase.ease };
       viewStep = step;
@@ -145,7 +155,7 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
       finished = false;
       whole = true;
       mode = "playing";
-      begin(1);
+      begin(1, true);
     },
     /** One step, picked from the list. */
     pick(k) {
@@ -158,9 +168,10 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
         mode = "held";
         return;
       }
-      if (!(mode === "held" && step === k - 1)) { settle(k - 1); fades++; }
+      const goingOn = mode === "held" && step === k - 1;
+      if (!goingOn) { settle(k - 1); fades++; }
       mode = "playing";
-      begin(k);
+      begin(k, !goingOn);
     },
     /** Held at the end of a step, as an address with that step's fragment is. */
     hold(k) { settle(k); mode = "held"; finished = false; whole = false; },
@@ -179,6 +190,8 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
     },
     advance(seconds) {
       if (reduced || mode === "paused" || mode === "standing") return;
+      agents.frame();
+      if (fresh) { fresh = false; return; }
       let left = seconds;
       while (mode === "playing" && phase) {
         const need = phase.until ? (phase.until() ? 0 : Math.min(left, Math.max(agents.quiet, 1e-3))) : phase.seconds - time;
@@ -186,8 +199,11 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
         tick(taken);
         left -= taken;
         if (phase.until ? !phase.until() : time < phase.seconds - 1e-9) { if (left <= 0) return; continue; }
+        // A sum of frames can miss the end by a rounding. It has arrived.
+        if (phase.push) { push = 1; wheel = true; }
         next();
         if (!phase) finishStep();
+        if (fresh) { fresh = false; return; }
         if (left <= 0) return;
       }
       if (left > 0) tick(left);
@@ -232,7 +248,6 @@ export function sequencePlayer({ random = Math.random, reduced = false } = {}) {
     }
     if (phase?.push) {
       push = Math.min(1, time / phase.seconds);
-      wheel = push >= 1;
     } else if (wheel && step === INSIDE) push += seconds / PUSH;
     // The screens hold what they show while the side closes on them.
     if (step === INSIDE && agents.started) agents.advance(seconds);

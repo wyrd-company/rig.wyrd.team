@@ -24,6 +24,9 @@ export function pictureFade(canvas, seconds) {
       ink.drawImage(kept, 0, 0);
       animation?.cancel();
       animation = over.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+      // From this frame, which is where the sequence counts the fade from. Left
+      // to itself it starts when the browser is ready, a frame or more later.
+      animation.startTime = document.timeline.currentTime;
       over.style.opacity = "0";
     },
     pause() { if (animation?.playState === "running") animation.pause(); },
