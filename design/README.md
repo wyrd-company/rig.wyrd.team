@@ -18,6 +18,8 @@ The first milestone is done. Its plan is in `design/epics/scene-from-the-parts-l
 
 What is waiting: the polish. Its plan is in `design/epics/the-rig-holds-together/`, in sixteen pieces with two checkpoints. It answers the operator's critique point by point, and finishes no part. Nothing in it is on a board or dispatched. On 2026-12-15 the operator chose that every piece runs, a bounded drag to turn on the desk among them; one piece stays conditional. The benchmark on the Radeon 610M is no longer asked of the operator: the orchestrator runs it through an agent on that machine.
 
+After the polish, two stages are planned and neither has started: the finish of every part, in `design/epics/the-parts-finished/`, and the live scene in the site's own pages, in `design/epics/the-live-rig-in-the-pages/`. They can run side by side.
+
 What the operator is asked for after that, each at the stage it gates:
 
 | Asked for | When | What it gates |
@@ -26,10 +28,21 @@ What the operator is asked for after that, each at the stage it gates:
 | The pace of the camera, set with controls on the inspection page | After piece 08 of the polish | The values written into `DESIGN.md`. Nothing waits on it |
 | Acceptance of the polish: a walk of the live scene on the inspection page with the critique list, the stills at phone size, and one marker on a physical phone | Piece 14 of the polish | The polish's close |
 | The phone check, on an iPhone and an Android phone | With the polish's acceptance at piece 14, if it has not been made | The plan for the phone's climb: whether 780-pixel pictures are sharp enough. It does not gate the polish |
-| May the Rig's element be a plain custom element | Before the milestone that mounts the live scene in the site's pages | That milestone's first piece |
-| His critique of each level's look against the bar | As each level is finished, in the finishing milestone | That level's acceptance. Until then the accepted cabin and Xolotl frames are the working standard |
-| The host, and where accepted frames are kept | Before the publication milestone | A deployment |
-| Which source repositories a public site may link to | Before the publication milestone | Links out; until then sources show as text |
+| May the Rig's element be a plain custom element | Answered on 2026-12-24: yes | Nothing more |
+| Their critique of each level's look against the bar | In two sittings of the finishing stage: five samples, then every level | Each level's remaining parts, then its acceptance. Until then the accepted container and Xolotl frames are the working standard |
+| The host, and where accepted frames are kept | Answered on 2026-12-24: Cloudflare Pages, and the public assets bucket under `rig.wyrd.team/frames` | Nothing more |
+| Which sources a public site may link to | Answered on 2026-12-24, in four parts under "What the site may link to" below | Nothing more from the operator. The publication milestone does the work: `src/content/rig/links.yml` still marks the seven cited repositories not public |
+
+### What the site may link to
+
+The operator's answer of 2026-12-24, in four parts. None of it is in `src/content/rig/links.yml` yet: the publication milestone puts it there, and until then a source shows as text.
+
+- **The seven repositories the site already cites** may all be links: `devcontainers`, `skills`, `workflows`, `workspace-ansible`, `workspace-dotfiles`, `workspace-template` and `kiroshi`.
+- **Thirteen more public repositories** may be links, each the source of a part the Rig already shows: `menagerie`, `xolotl`, `wyrwood`, `trowel`, `toha`, `deck`, `seek-cli`, `beholder`, `gitpr`, `intentional-cli`, `agent-svgtools`, `t3code-client` and `gh-vault-agent-app-token`. Each needs a citation as well as an entry in `links.yml`: a source row in the parts list, or a line in the foundation note its part comes from.
+- **Third-party tools and services** link to their own website, or to their repository where they have no website. The Rig shows 73 such parts, and each has an official address that was checked on 2026-12-24. The list of them goes to the piece that does this work.
+- **Homelab**, the repository of the infrastructure, is public and may be linked, but only where it is still the only source that says what the part is, once third-party parts link to their vendors. Of the 42 parts that cite it, 11 keep it: the five legs, the feet, the keel, the owner marks, the Docker agent project, the Actions runner and the overlay deck. The other 31 move to the vendor's site or to the product repository of our own that describes them. Where such a pod stands is still said by the leg that carries it.
+
+The piece that does this work has two more things to do. It adds every new source to `src/content/rig/links.yml` with `public: true` and its `confirmed` entry, since the build links nothing else. And it corrects the comment in `tests/site/build-links-out.spec.ts` that says Homelab's repository is not public, with the line under it that leaves Homelab out of the check.
 
 Carried into the build as named items, not as work now:
 
@@ -750,11 +763,11 @@ The copy notes' nine naming questions are decided by one rule, written in `docs/
 | 2 | The feel of the climb by hand | Conversation | The operator climbs the scene assembled from the parts list, at piece 10 of the first milestone's plan, and says where it fought him | Operator | `docs/assumptions/native-scroll-drives-the-climb.yml` is replaced; feature documents |
 | 3 | Whether the cabin meets the bar in the operator's eyes | Conversation | He looks at the opened cabin | Operator | `docs/risks/finish-falls-short-of-the-bar.yml` |
 | 4 | Whether the scene made from the parts list gives every destination a frame in both sets | Groundwork | The first milestone, to the done-condition in `the-scene.yml` | The build, then design lead | `docs/technical-designs/the-scene.yml`, `frames.yml` |
-| 5 | Which of the seven source repositories a public site may link to, and the rule that enforces it | Groundwork | `design/briefs/links-out.md`; the operator marks the list | A maker, the operator, then design lead | `src/content/rig/links.yml`; `docs/risks/private-material-reaches-a-public-site.yml` |
+| 5 | Which source repositories a public site may link to, and the rule that enforces it | Answered on 2026-12-24 | "What the site may link to", above. The rule and its check are built, to `design/briefs/links-out.md` | Nobody | `src/content/rig/links.yml`, in the publication milestone; `docs/risks/private-material-reaches-a-public-site.yml` |
 | 6 | On a physical iPhone and Android phone: whether 780-pixel pictures are sharp, how long one takes to decode, and whether a clip follows a thumb | Conversation | The operator opens `/proof/check/`, follows it, and copies its readings | Operator, then design lead | `docs/spikes/frames-on-a-phone.yml`; `docs/technical-designs/frames.yml` |
 | 7 | Whether navigation works on a physical phone, by touch and with a screen reader | Conversation | The operator and a screen reader on the spike's pages; the desktop cases are proven | Operator, then design lead | Feature documents |
-| 8 | Where the public site is hosted, and where accepted frames are kept | Conversation | The operator confirms Cloudflare Pages and the public assets bucket, or names others | Operator | `docs/assumptions/cloudflare-pages-hosts-the-site.yml` is replaced; `frames.yml` |
-| 9 | Whether the Rig's element may be an exception to the stack standard's React islands | Conversation | The operator's answer | Operator | `docs/technical-designs/the-scene.yml` |
+| 8 | Where the public site is hosted, and where accepted frames are kept | Answered on 2026-12-24 | Cloudflare Pages, and the public assets bucket under `rig.wyrd.team/frames` | Nobody | `docs/assumptions/cloudflare-pages-hosts-the-site.yml`; `frames.yml`; `content-and-pages.yml` |
+| 9 | Whether the Rig's element may be an exception to the stack standard's React islands | Answered on 2026-12-24 | Yes: a plain custom element | Nobody | `docs/technical-designs/the-scene.yml`, `the-element-and-the-stack` |
 | 10 | What each part speaks to, as data, for the 159 parts not yet written; and three things the survey does not say (below) | Groundwork | `speaks_to` is written from each plate's `wired_to` sentence when the pages are generated; the three go to the next survey | Design lead; the survey | The parts list: `speaks_to`, `on_unknown` |
 | 11 | The camera and the tag placement for each view, in both frame sets: the workbench stop, the Own landing, the bench's landmarks and the phone's tags first | Prototype | Designed view by view in the feature documents, on the proof's cameras | Design lead | Feature documents; `src/proof/shots.js` |
 | 12 | The camera framing of the five wires not yet traced live | Prototype | Framed with the method the events wire proved | Design lead | Feature document for the wire view |
@@ -801,9 +814,9 @@ Not asked now. Each is asked at the stage it gates, and is kept here so that the
 1. **The look of the model and the climb by hand.** He asked to be told when to critique it, the proof being a test rig. He is asked at piece 10 of the plan, when the scene is first assembled, for the layout, the views and how the climb moves; and as each level is finished, in the milestone after, for the look against the bar he set. Until then the accepted cabin and Xolotl frames are the working standard, on the design lead's judgment.
 2. **One benchmark run on the Radeon 610M, at piece 10:** `?bench=matrix&index=1` on a production build of the assembled scene. The sitting on the frozen copy is done: all seven runs on the Radeon 610M and two on the Apple M3.
 3. **The phone check, with piece 13.** On an iPhone in Safari and an Android phone in Chrome, open `/proof/check/` upright and follow its steps: scroll from Cabins to Workbench and back, switch the flight and repeat with one fast reversal, test the sheet, turn the phone, copy the readings. Then the same at `/proof/check/?width=1170`, and say whether the 780-pixel picture looks soft beside it. If he has only one phone, the other is a gap to name. It gates the plan for the phone's climb.
-4. **May the Rig's element be a plain custom element, not a React island?** Before the milestone that mounts the live scene in the site's pages. The stack standard says interactive parts are React islands. Recommendation: yes, as an exception for this one element. It owns a canvas for the life of the page and its panels are the page's own HTML; everything around it stays Astro and Tailwind, and its drawing code could be mounted by a React island later.
-5. **Where is the public site hosted, and where are accepted frames kept?** Before the publication milestone. Recommendation: Cloudflare Pages for the site, which the repository's deployment workflow already supports, and the company's public assets bucket for the frames. The alternative for the frames is Git LFS in this repository.
-6. **Which of the seven source repositories may a public site link to?** Before the publication milestone. `wyrd-company/workspace-dotfiles`, `skills`, `workspace-template`, `devcontainers`, `workspace-ansible` and `workflows`, and the repository that holds the infrastructure playbooks. The risk on private material records all seven as public; nothing in the repository records his say-so. Until he marks them, the built site shows their names as text and no addresses.
+4. **May the Rig's element be a plain custom element, not a React island?** Answered on 2026-12-24: yes, as an exception for this one element. The reason is in `docs/technical-designs/the-scene.yml`, `the-element-and-the-stack`.
+5. **Where is the public site hosted, and where are accepted frames kept?** Answered on 2026-12-24: Cloudflare Pages for the site, and the company's public assets bucket for the frames, under `rig.wyrd.team/frames`.
+6. **Which source repositories may a public site link to?** Answered on 2026-12-24, under "What the site may link to", above.
 
 ## The briefs
 
