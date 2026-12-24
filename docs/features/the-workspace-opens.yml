@@ -333,6 +333,7 @@ rules:
           - then: a callout with each wire's colour and name stands at the wire's own place there, which are the Caddy socket, the two roots, the Trowel unit, the Xolotl socket, the loose end and the Skills unit
           - and: choosing one opens that wire at the step that stands at that place, as `content-and-pages` says under `navigation`
           - and: Back returns to the container at step 11
+          - and: the live stage gives all six places, the Xolotl socket's too, which is no part and is not on the traced wire then
           - and: over the frames stage five of the six stand at the places the picture's record holds, and model exchanges, whose socket has none, is reached from the legend
           - but: at any other step, and while the sequence plays, none of the six is shown
       the-agents-can-be-stopped:

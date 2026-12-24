@@ -337,6 +337,7 @@ rules:
           - and: the camera does not move, and no plate opens
           - and: the step's line shows a link to its part, and following it opens that part as any link does
       it-runs-again-when-asked:
+        description: The site's navigator takes a link to the same wire for a new place today, and starts its steps from nothing. For this it has to take the wire's own address, with no step, as one more step inside the wire.
         steps:
           - given: a wire whose pulse has come to rest, wherever that is
           - when: the visitor chooses the same wire in the legend
