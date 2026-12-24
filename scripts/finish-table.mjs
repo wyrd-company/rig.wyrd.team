@@ -32,8 +32,9 @@ What each column says. design/briefs/finish-rules.md has the rules.
                     the part is painted, or 1 where it is line, is short. A radius under 12 pixels is not
                     judged on six sides or more, nor one up to 17 pixels on ten
 
-  !  over its limit, so the part is short
-  ~  over its limit by no more than when the operator accepted it: tests/scene/finish/accepted.js
+An ! is over its limit, so the part is short. "accepted at" is over it too, by no more than when the
+operator accepted that part. Those are listed in tests/scene/finish/accepted.js. A piece that finishes
+one deletes its row there.
 
 A shape that is meant to have flats is not a curve. One of five sides or fewer never is, and one of
 eleven or fewer is not where it is shaded flat. For any other, such as a six-sided bolt made with a

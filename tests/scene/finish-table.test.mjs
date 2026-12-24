@@ -189,6 +189,7 @@ test("a part is short over any limit, and for want of an allowance never", () =>
   assert.equal(verdict(1, 1, { desk: set(0, 0.9, 1) }).verdict, "ok");
   const once = { a: { bare: { desk: 0.18 } } };
   assert.equal(verdict(1, 1, { desk: set(0.18) }, once).verdict, "accepted");
+  assert.equal(verdict(1, 1, { desk: set(0.18) }, once).marks.desk.bare, ", accepted at 18.0%");
   assert.equal(verdict(1, 1, { desk: set(0.2) }, once).verdict, "short", "worse than it was accepted at");
   assert.equal(verdict(1, 1, { desk: set(0), phone: set(0.18) }, once).verdict, "short", "in another set");
   assert.equal(verdict(1, 1, { desk: set(0.18, 0.6) }, once).verdict, "short", "for another reason");

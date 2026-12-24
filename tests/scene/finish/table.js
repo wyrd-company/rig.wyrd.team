@@ -8,6 +8,7 @@ const SLACK = 1.05;
 // A part is judged on the figures it prints.
 const share = bare => bare ? Math.round(bare.share * 1000) / 1000 : 0;
 const pixels = step => step ? Math.round(step.step * 100) / 100 : 0;
+const figure = { bare: value => (100 * value).toFixed(1) + "%", step: value => value.toFixed(2) };
 
 /** What a part's measures come to: `ok`, `accepted` where it misses a limit by
  * no more than it did when the operator accepted it, or `short`. */
@@ -16,7 +17,8 @@ export function judge(slug, count, allowance, sets, exceptions = accepted) {
   let excused = false;
   const hold = (what, set, value, limit) => {
     if (value <= limit) return "";
-    if (value <= (exceptions[slug]?.[what]?.[set] ?? 0) * SLACK) { excused = true; return "~"; }
+    const once = exceptions[slug]?.[what]?.[set] ?? 0;
+    if (value <= once * SLACK) { excused = true; return `, accepted at ${figure[what](once)}`; }
     missed.add(what);
     return "!";
   };
@@ -47,8 +49,8 @@ export function print({ parts, counts, results, allowances, problems, shares }, 
       for (const [i, [set, { nearest, paint, bare, step }]] of Object.entries(sets).entries()) rows.push([
         ...i ? ["", "", "", "", ""] : [slug, verdict, number(counts.get(slug)), over ? "!" : "", allowance === undefined ? "none yet" : number(allowance)],
         set, ...seen(nearest), ...seen(paint),
-        bare ? (100 * share(bare)).toFixed(1) + "%" + marks[set].bare : "-", bare?.view ?? "",
-        step ? `${pixels(step).toFixed(2)} of ${step.limit}${marks[set].step}` : "-",
+        bare ? figure.bare(share(bare)) + marks[set].bare : "-", bare?.view ?? "",
+        step ? `${figure.step(pixels(step))} of ${step.limit}${marks[set].step}` : "-",
         step ? `${step.view}, radius ${Math.round(step.radius)}, ${step.sides} sides` : "",
       ]);
     }
