@@ -20,7 +20,7 @@ objective: >-
   visitor somewhere that works.
 background:
   current-design: >-
-    The words exist in `design/copy/copy.yml`: 173 plates, four levels, five
+    The words exist in `design/copy/copy.yml`: 173 plates today, and 177 once the workspace container's words, which wait in `design/copy/workspace-container.yml`, are merged by the piece that builds it; four levels, five
     landings, six wires, one longer reading page (Xolotl's) and the
     interface's own text, each sentence naming the passage of
     `docs/foundation/` it rests on. `design/copy/check.mjs` checks the
@@ -96,7 +96,7 @@ proposed-design:
       on_unknown?: string;     // in place of `on`, where the notes do not say what carries it
       reaches?: string;        // for a light on the horizon: the part its line reaches
       docs?: string;           // a wyrd.foo address, where the product has documentation
-      steps?: Step[];          // the new cabin's five steps of opening
+      steps?: (Step & { group: string })[];   // the new cabin's twelve steps, each under its heading
       page?: {                 // a longer reading page; Xolotl has one
         kicker: string;        // its own, which may say more than the plate's
         heading: string;
@@ -161,7 +161,9 @@ proposed-design:
     one entry for each of its keys. The survey's date and the seven source
     revisions are the `survey` block of that entry, read by every page.
 
-    The new cabin's five steps of opening are its `steps`.
+    The new cabin's twelve steps are its `steps`. A step's `group` is one of five headings, Container, Frame, Racks, Credentials and Running, and the page lists the steps under them in order. A heading is text: it has no address and no link.
+
+    The four agents in the T3 Code rack have no name painted on them. Each is a link whose text is its plate's name, so a visitor who does not know a mark, or cannot see it, still gets the name.
 
     `on` is required. Which kinds may stand on which is one table in
     `src/content.config.ts`, and the check enforces it:
@@ -170,25 +172,24 @@ proposed-design:
     |---|---|
     | leg, light | null |
     | structure | null, or a structure, leg, landmark or landing |
-    | landmark | null, or a structure, leg, landmark or rack |
+    | landmark | null, or a structure, leg, landmark, rack or group. The group is for the Toha template alone, whose words are on the container's wall and whose stencil is in the Setup rack |
     | pod | a leg |
-    | group | a structure (the cabin) |
+    | group | a structure (the cabin): the six racks and the connection strip |
     | module | a group |
-    | crate, key | a structure |
+    | crate, key | a structure. No part is a crate once the container is built, and the kind goes with the last of them |
     | hoist, rack | a structure (the bench deck) |
     | tool | a rack |
     | extension | a tool |
     | landing, lantern, pennant | a structure (the mast, a lantern line) |
 
     The check also fails on an `on` that names no part and on a chain of
-    `on` that returns to where it started. `on` is written for 172 of the
-    173 parts, from each plate's `carried_by` sentence, and all 172 pass
+    `on` that returns to where it started. `on` was first written for 172 of the
+    173 parts there then were, from each plate's `carried_by` sentence, and all 172 pass
     the table. Writing them corrected the table twice: the plumb line
     hangs from a landing, and four landmarks hang on tool racks.
 
     Three cases the single field could not hold are now part of the
-    shape. A part that is one of a set stands on the set: a crate on the
-    crates, a key on the identity keys, a pennant on the instruction
+    shape. A part that is one of a set stands on the set: a key on the identity keypad, a pennant on the instruction
     pennants. A part the notes put on several carriers names the others
     in `also_on`, each held to the same table: the Arcane agent on each
     worker leg, a foot on each leg. And a part whose carrier the notes do
@@ -218,7 +219,7 @@ proposed-design:
     | `/notes/<note>/` | A foundation note | 6 |
     | | | 192 |
 
-    A landing is both a place on the climb and one of the 173 parts. Its
+    A landing is both a place on the climb and one of the parts. Its
     place is keyed by its short slug (`review`) and names its part
     (`landing-review`). It has one page, at `/landings/review/`, and no
     page under `/parts/`. One
@@ -386,13 +387,13 @@ proposed-design:
       it on the route and shows its line. The step carries a link to its
       part's plate. Following that link is an ordinary selection, and
       Back returns to the wire at that step.
-    - **From the cabin into a wire.** Each of the six wire ends on the
-      opened cabin is a link to its wire at the step that stands at the
-      cabin: `/wires/events/#step-4`. Which step that is, each wire's
+    - **From the workspace into a wire.** Each of the six wires' places at the open
+      container, a socket, the roots, the loose end or a unit inside, is a link to its wire at the step that stands
+      there: `/wires/events/#step-4`. Which step that is, each wire's
       route names outright, as `the-scene` gives them; it is not worked
-      out from what the cabin carries, since credentials and events each
+      out from what the workspace carries, since credentials and events each
       have two steps there and the concept names one. Back returns to
-      the cabin.
+      the container.
     - **Scrolling the climb** replaces the current entry's address as each
       stop is passed. It never pushes.
     - **Fetching ahead.** Over the live stage the pages of the callouts
