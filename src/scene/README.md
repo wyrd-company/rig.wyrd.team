@@ -77,6 +77,8 @@ A pose's `container` says how far the workspace on the crane's hook has been put
 
 A joint that is hidden hides whatever stands on it, and a cable is drawn only while every fitting it is held by is. A piece can open another part's plate: set `node.userData.opens` to that part's slug before registering the node as a joint. It keeps its own body's focus. A lead that a traced wire runs in carries the wire's name in `mesh.userData.lead`, and the clearance check excuses that wire's cable from it, and no other.
 
+How the steps play is in [player.js](./levels/cabins/player.js), which holds no clock and draws nothing: `advance(seconds)` moves it on and `picture` gives the container and the camera. The inspection page at `/proof/assembled/` shows it, with the list of steps, the control and each step's address in [checkpoint-steps.js](./checkpoint-steps.js).
+
 The letters and marks are flat polygons in `outlines.js`. To paint a new word, add it to the list in [outlines.py](./levels/cabins/outlines.py) and run the command at its head.
 
 ## Verify a slice

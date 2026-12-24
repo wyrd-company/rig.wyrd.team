@@ -1,0 +1,140 @@
+// The workspace container on the live page: docs/features/the-workspace-opens.yml
+// from the visitor's side. player.test.mjs holds what plays and when.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+import { dev } from "astro";
+
+
+test("the container on the inspection page", async t => {
+  const server = await dev({
+    root: fileURLToPath(new URL("../../", import.meta.url)),
+    server: { host: "127.0.0.1", port: 0 }, logLevel: "silent",
+  });
+  t.after(() => server.stop());
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  t.after(() => browser.close());
+  const address = `http://127.0.0.1:${server.address.port}/proof/assembled/`;
+  async function open(hash = "", options = {}) {
+    const page = await browser.newPage({ viewport: { width: 720, height: 450 }, ...options });
+    const errors = [];
+    page.on("pageerror", error => errors.push(String(error)));
+    await page.goto(address + hash);
+    await page.waitForSelector("[data-container]", { timeout: 60_000 });
+    const root = page.locator("[data-checkpoint]"), play = page.locator("[data-play]");
+    return {
+      page, errors, play,
+      step: () => root.getAttribute("data-container").then(Number),
+      current: () => page.locator("[data-steps] a[aria-current=step]").innerText(),
+      goTo: view => page.locator("[data-view]").selectOption(view),
+      until: (test, what) => page.waitForFunction(test, null, { timeout: 60_000 }).catch(() => assert.fail(what)),
+      hash: () => page.evaluate(() => location.hash),
+      entries: () => page.evaluate(() => history.length),
+    };
+  }
+
+  await t.test("at rest it is closed and running, and the list has its twelve steps under five headings", async () => {
+    const { page, step, goTo, until, errors } = await open();
+    assert.equal(await step(), 12);
+    assert.ok(await page.locator("[data-steps]").isHidden());
+    await goTo("container-step-12");
+    await until(() => !document.querySelector("[data-steps]").hidden, "the list is shown");
+    assert.deepEqual(await page.locator("[data-steps] h2").allInnerTexts(), ["Container", "Frame", "Racks", "Credentials", "Running"]);
+    const links = page.locator("[data-steps] li a");
+    assert.equal(await links.count(), 12);
+    assert.deepEqual(await links.evaluateAll(all => all.map(a => a.getAttribute("href"))), Array.from({ length: 12 }, (_, i) => "#step-" + (i + 1)));
+    assert.equal(await page.locator("[data-steps] h2 a").count(), 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("an address holds the end of its step, and a reload does too", async () => {
+    const { page, step, current, play, hash } = await open("#step-6");
+    assert.equal(await step(), 6);
+    assert.equal(await current(), "Setup");
+    assert.equal(await play.innerText(), "Play the steps");
+    await page.reload();
+    await page.waitForSelector("[data-container]");
+    assert.equal(await step(), 6);
+    assert.equal(await hash(), "#step-6");
+    await page.close();
+  });
+
+  await t.test("one press plays from the first step, any press pauses it, and it carries on", async () => {
+    const { page, step, play, until, hash, entries, errors } = await open("#step-12");
+    const before = await entries();
+    await play.click();
+    assert.equal(await play.innerText(), "Pause");
+    await until(() => Number(document.querySelector("[data-container]").dataset.container) < 2, "it starts at the first step");
+    await until(() => Number(document.querySelector("[data-container]").dataset.container) > 2.2, "the play goes on");
+    assert.equal(await entries(), before, "playing adds nothing to the history");
+    // A press on the picture.
+    await page.mouse.click(200, 60);
+    const held = await step();
+    assert.equal(await play.innerText(), "Carry on");
+    assert.match(await hash(), /^#step-[34]$/);
+    await page.waitForTimeout(400);
+    assert.equal(await step(), held);
+    assert.equal(await entries(), before);
+    // The control itself carries on from there, and pauses it again.
+    await play.click();
+    await until(`Number(document.querySelector("[data-container]").dataset.container) > ${held}`, "it carries on");
+    await play.click();
+    assert.equal(await play.innerText(), "Carry on");
+    // A key does too, and a wheel does not.
+    await play.click();
+    await page.mouse.wheel(0, 200);
+    assert.equal(await play.innerText(), "Pause");
+    await page.keyboard.press("a");
+    assert.equal(await play.innerText(), "Carry on");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("a picked step plays alone and holds, and Back returns to the last", async () => {
+    const { page, step, current, until, hash } = await open("#step-12");
+    await page.locator("a[href='#step-5']").click();
+    assert.equal(await hash(), "#step-5");
+    await until(() => { const at = Number(document.querySelector("[data-container]").dataset.container); return at >= 4 && at < 5; }, "it starts at the end of the step before");
+    await until(() => document.querySelector("[data-container]").dataset.container === "5.000", "it plays to its end");
+    assert.equal(await current(), "Automation");
+    await page.waitForTimeout(500);
+    assert.equal(await step(), 5);
+    // Picking another while one plays does what the link does.
+    await page.locator("a[href='#step-7']").click();
+    await page.locator("a[href='#step-1']").click();
+    assert.equal(await hash(), "#step-1");
+    await until(() => document.querySelector("[data-container]").dataset.container === "1.000", "Closed is a picture");
+    await page.goBack();
+    await until(() => document.querySelector("[data-container]").dataset.container === "7.000", "Back holds the step it was");
+    await page.close();
+  });
+
+  await t.test("a wire opens the side, and leaving closes it", async () => {
+    const { page, step, goTo, until } = await open();
+    await goTo("cabins");
+    await goTo("wire-events");
+    await until(() => document.querySelector("[data-container]").dataset.container === "11.000", "a wire shows the inside");
+    await goTo("cabins");
+    await until(() => document.querySelector("[data-container]").dataset.container === "12.000", "the side closes");
+    // A part inside opens it, and what is on the outside does not.
+    await goTo("container-step-12");
+    await until(() => document.querySelector("[data-place]").dataset.place === "container-step-12", "arrived");
+    assert.equal(await step(), 12);
+    await page.close();
+  });
+
+  await t.test("reduced motion has twelve stills and nothing to play", async () => {
+    const { page, step, play } = await open("#step-12", { reducedMotion: "reduce" });
+    assert.ok(await play.isHidden());
+    for (const n of [4, 11, 2]) {
+      await page.locator(`a[href='#step-${n}']`).click();
+      await page.waitForFunction(n => document.querySelector("[data-container]").dataset.container === n + ".000", n);
+    }
+    assert.equal(await step(), 2);
+    await page.close();
+  });
+});

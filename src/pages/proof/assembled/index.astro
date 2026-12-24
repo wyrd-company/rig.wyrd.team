@@ -1,8 +1,12 @@
 ---
-import { readSceneParts } from "../../../scene/parts.node.js";
+import { readContainerSteps, readSceneParts } from "../../../scene/parts.node.js";
 import "../../../proof/proof.css";
 const parts = readSceneParts("src/content/rig/parts.yml");
 const revision = process.env.RIG_BUILD ?? "development";
+const { name, steps, controls } = readContainerSteps();
+// The headings the steps stand under, in order. A heading is no link.
+const headings = [...new Set(steps.map(step => step.group))].map(group => ({ group, steps: steps.flatMap((step, i) => step.group === group ? [{ ...step, n: i + 1 }] : []) }));
+const labels = JSON.stringify({ controls, lines: steps.map(step => step.line) });
 ---
 <!doctype html>
 <html lang="en">
@@ -26,6 +30,14 @@ const revision = process.env.RIG_BUILD ?? "development";
       <label>Copy into the address<input data-line readonly /></label>
     </details>
   </section>
+  <section data-steps data-labels={labels} aria-label={name + ", its steps"} hidden>
+    <p class="controls"><button data-play>{controls.play_steps}</button><button data-stand hidden>{controls.stand_still}</button></p>
+    <p data-step-line role="status"></p>
+    {headings.map(({ group, steps }) => (
+      <h2>{group}</h2>
+      <ol start={steps[0].n}>{steps.map(({ n, title }) => <li value={n}><a href={"#step-" + n}>{title}</a></li>)}</ol>
+    ))}
+  </section>
   <pre tabindex="0" aria-label="Benchmark readings" hidden></pre>
   <script type="application/json" data-parts set:html={JSON.stringify(parts).replaceAll("<", "\\u003c")} />
 </main>
@@ -46,6 +58,18 @@ const revision = process.env.RIG_BUILD ?? "development";
   /* Opaque overlays can leave a mirrored hole in the WebGL canvas in Chromium. */
   section { opacity: 0.99; }
   section { width: 24rem; padding: 0.5rem; }
+  .fade { position: absolute; inset: 0; pointer-events: none; }
+  [data-steps] { left: auto; right: 1rem; width: 17rem; padding: 0.75rem 1rem 1rem; }
+  [data-steps] h2 { font: 400 0.75rem/1.4 "Martian Mono", monospace; margin: 0.5rem 0 0; }
+  [data-steps] ol { margin: 0; padding: 0 0 0 1.75rem; }
+  [data-steps] li { padding: 0.1rem 0; }
+  [data-steps] li::marker { font: 400 0.8125rem "Martian Mono", monospace; }
+  [data-steps] a { display: inline-block; min-height: 24px; color: inherit; }
+  [data-steps] a[aria-current] { font-weight: 700; text-decoration-thickness: 3px; }
+  [data-steps] a[aria-current]::after { content: " ◂"; }
+  [data-step-line] { min-height: 4.2em; margin: 0.5rem 0; font-size: 0.875rem; line-height: 1.4; }
+  .controls { display: flex; gap: 0.5rem; margin: 0; }
+  .controls button { flex: 1; background: #1c1a30; color: #f6ecd4; }
   nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; }
   summary { min-height: 44px; padding: 0.75rem 0; }
   small, [data-line] { font: 400 0.75rem/1.5 "Martian Mono", monospace; }
@@ -57,6 +81,11 @@ const revision = process.env.RIG_BUILD ?? "development";
   input, label select { width: 100%; font-size: 1rem; }
   button { min-width: 44px; cursor: pointer; }
   :focus-visible { outline: 3px solid #1c1a30; outline-offset: 1px; }
+  /* On a phone the steps are a sheet under the container. */
+  @media (max-width: 700px) {
+    [data-steps] { left: 1rem; width: auto; bottom: 4.75rem; max-height: 42vh; }
+    [data-steps]:not([hidden]) ~ * { z-index: 0; }
+  }
   @media (max-width: 380px) { small { float: none; display: block; } }
   pre { overflow: auto; max-height: 40vh; padding: 0.75rem; font: 400 0.75rem/1.5 "Martian Mono", monospace; }
 </style>

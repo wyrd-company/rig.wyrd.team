@@ -23,6 +23,9 @@ function orbit(view, width, height) {
   };
 }
 
+/** A camera that no view names, as an orbit a pose or a blend can use. */
+export const viewOrbit = (view, set) => orbit(view, ...sizes[set]);
+
 export function cameraOrbit(views, set, path) {
   const [w, h] = sizes[set];
   const read = (name) => {
