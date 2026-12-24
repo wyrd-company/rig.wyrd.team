@@ -62,7 +62,7 @@ function rack({ frame, part }) {
   }
   box(frame, width, 0.3, 0.5, paint, 0, 3.7, 0);
   box(frame, width - 0.3, 0.12, 0.12, C.dark, 0, 2.1, 0);
-  box(frame, width, 0.25, 1.6, C.bone2, 0, 0.9, 0);
+  box(frame, width, 0.25, 1.6, C.bone2, 0, 0.85, 0);
 }
 
 function hoist({ frame }) {

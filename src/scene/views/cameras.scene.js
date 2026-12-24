@@ -60,7 +60,7 @@ export default function install({ defineView }) {
     camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 11.5, [0.5, 0.48]));
   stop("Merge",
     camera([3.1, 60.6, 42], [4.54, 61.7, -3.25], 2, 8.1, [0.66, 0.48]),
-    { ...camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]), turn: { dragLeft: 40, dragRight: 18 } });
+    { ...camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]), turn: { dragLeft: 40, dragRight: 6 } });
 
   // The workspace container's twelve steps, each where its telling stands.
   for (const [i, view] of containerCameras.entries()) defineView("container-step-" + (i + 1), view);
@@ -83,10 +83,10 @@ export default function install({ defineView }) {
       desk: camera([15, 41.5, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
       phone: camera([15, 41.5, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
     },
-    beholder: close([1.5, 39, 11], [9, 38.65, -7.15], 34, 10, 9),
+    beholder: close([5.1, 45.5, 11.2], [9, 38.65, -7.15], 34, 10, 9),
     boat: close([-8, 32, 29], [-1.6, 34.4, 10.85], 30, 15.6),
     "deck-horn": close([-7, 37.5, 16.8], [-14, 38, -3.1], 36, 7),
-    "seek-light": close([10, 39, 5], [3.3, 37, -2.75], 38, 6.5),
+    "seek-light": close([12.5, 39.7, 2.6], [3.3, 37, -2.75], 38, 6.5),
     // The words on the empty container's back wall.
     "toha-template": {
       desk: containerView([0.72, 1.7, -1.6], 7, 7, 12.6, [0.47, 0.5]),

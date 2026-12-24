@@ -558,7 +558,7 @@ const degrees = radians => radians * 180 / Math.PI;
 test("pointer direction sets the rack and landing limits, including a blocked side", async t => {
   const clock = await inspectionClock(t, "", true);
   const { canvas } = clock;
-  for (const [key, left, right] of [["bench", 5, 17], ["Frame", 2, 13], ["Own", 5, 0], ["Merge", 40, 18]]) {
+  for (const [key, left, right] of [["bench", 5, 17], ["Frame", 2, 13], ["Own", 5, 0], ["Merge", 40, 6]]) {
     clock.choose(key);
     clock.tick(0);
     for (const [dx, expected] of [[-960, left], [960, -right]]) {
