@@ -56,6 +56,23 @@ colors:
     skills: "#fff0a0"
   focus:
     line-drawing: "#e6c39c"
+  mark:
+    claude: "#D97757"
+    codex-top: "#8FA0FF"
+    codex: "#6F86FF"
+    codex-foot: "#4F60FF"
+    antigravity-1: "#E3B02F"
+    antigravity-2: "#F0863A"
+    antigravity-3: "#FB4C3F"
+    antigravity-4: "#8DC255"
+    antigravity-5: "#49A9A6"
+    antigravity-6: "#C8697C"
+    antigravity-7: "#4A90F0"
+    antigravity-8: "#7F87D6"
+    antigravity-9: "#3B92F5"
+    antigravity: "#4288FF"
+    pi: "#F6F6F6"
+    dim: "#4d566b"
 typography:
   display-hero:
     fontFamily: Syne
@@ -235,7 +252,7 @@ The palette has four families.
 - **The sky and ground** (`sky.*`). Dusk runs from a deep teal-blue overhead through a dusty mid tone to peach at the horizon, over a sand-coloured plain. Night is the same sky in indigo and plum. The sky is painted in soft bands, not a smooth gradient.
 - **The wires** (`wire.*`). Six saturated signal colours, one per wire, used only for that wire: its cable, its legend control, its pulse, its panel marker and the lamp of the socket or unit where it meets a workspace. No other element uses a wire colour. Two sockets on the workspace's connection strip, SSH and T3 Code, belong to no wire, and their lamps are window light.
 
-**Other makers' marks.** Four agents in the T3 Code rack are shown by their makers' marks, and those four marks are the only things on the Rig drawn in colours that are not its own. A mark is flat, in facets where its maker blends one colour into another, and is lit on a dark screen with a thin edge of its main colour. No maker's colour may come close to a wire's: Codex has its blues and not its lilac, which is the model exchanges wire's. Before the rack has power a mark is bone or iron on its unit's own paint, and when its screen is dark it is slate. The colours are in `design/briefs/cabin.md`. Every other mark on the Rig, Kiroshi's and NATS's among them, is in the Rig's paint. Whether each maker allows its mark to be used this way has not been checked.
+**Other makers' marks.** Four agents in the T3 Code rack are shown by their makers' marks, and those four marks are the only things on the Rig drawn in colours that are not its own. A mark is flat, in facets where its maker blends one colour into another, and is lit on a dark screen with a thin edge of its main colour. No maker's colour may come close to a wire's: Codex has its blues and not its lilac, which is the model exchanges wire's. Before the rack has power a mark is bone or iron on its unit's own paint, and when its screen is dark it is slate. The colours are the `mark` tokens at the head of this document, and `design/briefs/cabin.md` says where in each mark they stand. Every other mark on the Rig, Kiroshi's and NATS's among them, is in the Rig's paint. Whether each maker allows its mark to be used this way has not been checked.
 
 Two focus treatments replace paint on parts that are out of focus. `focus.line-drawing` is the tint of the pale line drawing used in the level, part and workspace views: an unfocused face takes 8% of it over what is behind, and its ink is a hairline at 32% strength, half the width of a focused line. `blueprint.*` is the dark blueprint of the wire view: a flat navy fill, a slightly darker ground, pale blue line, and dim blue windows.
 

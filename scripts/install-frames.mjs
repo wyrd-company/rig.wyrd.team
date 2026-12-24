@@ -1,6 +1,6 @@
 // Publish a validated stage. Each catalog becomes visible only after all the
 // files it names are complete. Readers holding the previous index can finish.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const [stage, destination = "public/frames"] = process.argv.slice(2);
@@ -9,7 +9,8 @@ if (!stage) throw Error("Usage: node scripts/install-frames.mjs STAGE [DESTINATI
 mkdirSync(destination, { recursive: true });
 const temporary = mkdtempSync(join(destination, ".install-"));
 try {
-  const catalogs = ["proof-index.json", "index.json"];
+  // A clean checkout can render the site without the frozen proof assets.
+  const catalogs = existsSync(join(stage, "proof-index.json")) ? ["proof-index.json", "index.json"] : ["index.json"];
   const assets = new Set();
   for (const name of catalogs) {
     const snapshot = join(temporary, name);

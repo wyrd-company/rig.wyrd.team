@@ -55,10 +55,10 @@ export const phoneTagOffsets: Readonly<Record<string, Readonly<Record<string, re
   },
   cabins: {
     "menagerie-crane": [-0.06, -0.55],
-    "toha-template": [-0.04, 0.29],
-    "new-cabin": [-0.17, 0.30],
-    cabin: [-0.21, -0.17],
-    wyrwood: [-0.32, -0.18],
+    "new-cabin": [0.10, 0.52],
+    cabin: [-0.12, 0.33],
+    "group-connection-strip": [-0.08, -0.33],
+    wyrwood: [-0.33, -0.30],
   },
   ...landingTagSpots,
 };

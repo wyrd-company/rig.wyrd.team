@@ -48,12 +48,18 @@ site:
     link_copied:
       label: Link copied
       source: docs/concepts/the-rig.yml#addresses
-    open_cabin:
-      label: Open cabin
-      source: docs/concepts/the-rig.yml#open-a-cabin
-    close_cabin:
-      label: Close cabin
-      source: docs/concepts/the-rig.yml#open-a-cabin
+    play_steps:
+      label: Play the steps
+      source: docs/features/the-workspace-opens.yml
+    pause_steps:
+      label: Pause
+      source: docs/features/the-workspace-opens.yml
+    resume_steps:
+      label: Carry on
+      source: docs/features/the-workspace-opens.yml
+    replay_steps:
+      label: Play again
+      source: docs/features/the-workspace-opens.yml
     clear_filter:
       label: Clear filter
       source: docs/concepts/the-rig.yml#manifest
@@ -128,8 +134,11 @@ site:
     revisions:
       - Dev Containers · 091251c
       - Homelab · 819ab74
+      - Kiroshi · b0ca068
       - Skills · 262b508
       - Workflows · 682adaa
+      - Workspace Ansible · 7a465de
       - Workspace Ansible · f0893d0
       - Workspace dotfiles · e8098e5
       - Workspace template · 26e3067
+      - Workspace template · cdadf03

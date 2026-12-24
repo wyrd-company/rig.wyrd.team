@@ -5,7 +5,7 @@ import {
 } from "../proof/benchmark.js";
 import { STOPS } from "../rig/shots.ts";
 
-const views = { arrival: "ground", xolotl: "part-xolotl", events: "wire-events", cabin: "cabin-step-5", mast: "mast" };
+const views = { arrival: "ground", xolotl: "part-xolotl", events: "wire-events", cabin: "container-step-11", mast: "mast" };
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 export async function runBenchmark({ params, stage, resize, resizeCount, draw, reset, reduced, revision, show }) {

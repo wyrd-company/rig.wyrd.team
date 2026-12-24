@@ -4,12 +4,16 @@ import { geometryForShot, motionPaths, pathPose } from "../../src/scene/motion-p
 import { intervalCount } from "./motion-sampling.js";
 import { margin } from "./clearance.js";
 
-test("the serialized paths include the planted state, every baked cabin stop and the manifest", () => {
-  for (const [i, stop] of motionPaths.cabin.stops.entries()) {
-    if (i) assert.deepEqual(geometryForShot("cabin-step-" + i), pathPose(motionPaths.cabin, stop));
+test("the serialized paths include the planted state, every step of the container and the manifest", () => {
+  for (const step of motionPaths.container.stops) {
+    const { still, ...container } = geometryForShot("container-step-" + step).container;
+    assert.deepEqual(container, pathPose(motionPaths.container, step).container);
+    assert.equal(!!still, step === 11, "only the push is drawn as arrows");
   }
+  assert.deepEqual(geometryForShot("wire-events"), pathPose(motionPaths.container, 11));
   assert.deepEqual(geometryForShot("manifest"), pathPose(motionPaths.manifest, 1));
   assert.deepEqual(geometryForShot("legs"), pathPose(motionPaths.walk, 0));
+  assert.deepEqual(geometryForShot("cabins"), pathPose(motionPaths.container, 12));
 });
 
 test("the motion grid catches a thin sheet crossing between the named poses", () => {

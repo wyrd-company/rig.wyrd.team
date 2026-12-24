@@ -12,18 +12,22 @@ const landingFocus = {
   merge: ["instruction-pennants", "skills-repository"],
 };
 
+// What a cabin carries is drawn once, in the container on the crane's hook.
+const inContainer = partsList => Object.keys(partsList).filter(slug => partsList[slug].on === "cabin");
+
 export function shotPose(key, camera, set, subject, definitions, partsList) {
   const pose = { camera, set, ...geometryForShot(key) };
   if (key.startsWith("wire-")) {
     const wire = key.slice(5);
     pose.ground = "blueprint";
     pose.focus = definitions.routes.has(wire) ? { wire, step: null } : { parts: [] };
-  } else if (key.startsWith("cabin-step-")) {
-    pose.focus = { parts: [CABIN, ...Object.keys(partsList).filter(slug => partsList[slug].on === "cabin")] };
+  } else if (key.startsWith("container-step-")) {
+    pose.focus = { parts: [CABIN, ...inContainer(partsList)] };
   } else if (key === MANIFEST) {
     return pose;
   } else if (subject) {
-    pose.focus = { parts: [subject] };
+    // The crane is seen with its load, whole.
+    pose.focus = { parts: [subject, ...(subject === partsList[CABIN]?.on ? inContainer(partsList) : [])] };
   } else {
     const stop = STOPS.indexOf(key);
     if (stop > 0 && stop <= LEVELS.length) pose.focus = { level: LEVELS[stop - 1] };

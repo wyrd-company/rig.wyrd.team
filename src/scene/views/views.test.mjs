@@ -3,16 +3,17 @@ import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { legDefs } from "../../proof/leg.js";
 import { fit, fixFrom, wholeBox } from "../../rig/frame-fit.ts";
-import { CABIN_STEPS, MANIFEST, STOPS, cabinShot, wireShot } from "../../rig/shots.ts";
+import { CONTAINER_STEPS, MANIFEST, STOPS, containerShot, wireShot } from "../../rig/shots.ts";
 import { placeCamera } from "../camera.js";
 import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
+import { bay, HALF, hookAt, STRIP, TURN } from "../levels/cabins/measures.js";
 
 const { views } = await sceneDefinitions();
 const parts = Object.entries(readSceneParts());
 
-for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone", 780, 1688, 30]]) {
+for (const [set, width, height, expected] of [["desk", 1920, 1200, 47], ["phone", 780, 1688, 37]]) {
   const box = wholeBox({ width, height });
   function draw(path) {
     const camera = new PerspectiveCamera();
@@ -26,10 +27,10 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
       slug === "new-cabin" || part.kind === "landmark" || (set === "desk" && ["leg", "rack"].includes(part.kind))
     );
     assert.deepEqual(new Set(Object.keys(close)), new Set(subjects.map(([slug]) => slug)));
-    assert.equal(close["new-cabin"], cabinShot(CABIN_STEPS));
+    assert.equal(close["new-cabin"], containerShot(CONTAINER_STEPS));
     const keys = new Set([
       ...STOPS,
-      ...Array.from({ length: CABIN_STEPS }, (_, i) => cabinShot(i + 1)),
+      ...Array.from({ length: CONTAINER_STEPS }, (_, i) => containerShot(i + 1)),
       ...Object.values(close),
       ...["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"].map(wireShot),
       MANIFEST,
@@ -124,14 +125,22 @@ for (const [set, width, height, expected] of [["desk", 1920, 1200, 40], ["phone"
   });
 }
 
-test("the hook stays at its accepted position through the phone cabin opening", () => {
-  const width = 780, height = 1688;
-  const hook = new Vector3(-1.82, 43.172, -13.77);
-  for (let step = 1; step <= CABIN_STEPS; step++) {
-    const camera = new PerspectiveCamera();
-    placeCamera(camera, views, { set: "phone", camera: cabinShot(step), yaw: 0 }, wholeBox({ width, height }));
-    const p = hook.clone().project(camera);
-    assert.ok(Math.abs((1 + p.x) * width / 2 - 390) < 1);
-    assert.ok(Math.abs((1 - p.y) * height / 2 - 41) < 1);
-  }
+test("each of the container's cameras holds what its step tells", () => {
+  const world = ([x, y, z]) => new Vector3(x, y, z).applyAxisAngle(new Vector3(0, 1, 0), TURN).add(new Vector3(...hookAt));
+  const whole = [-1, 1].flatMap(x => [0, 3.5].map(y => [x * HALF, y, 1.8]));
+  const racks = (from, to) => [from, to].flatMap(i => [[bay(i) - 0.8, 0.4, 1.4], [bay(i) + 0.8, 2.7, 1.4]]);
+  const strip = [[STRIP.x - 0.7, 0.3, 2], [STRIP.x + 0.7, 2.9, 2]];
+  const told = {
+    desk: step => step === 10 ? strip : whole,
+    phone: step => step === 10 ? strip : step >= 4 && step <= 6 ? racks(0, 2) : step >= 7 && step <= 9 ? racks(3, 5) : step === 11 ? [...strip, ...racks(0, 1)] : whole,
+  };
+  for (const [set, [width, height]] of Object.entries({ desk: [1920, 1200], phone: [780, 1688] }))
+    for (let step = 1; step <= CONTAINER_STEPS; step++) {
+      const camera = new PerspectiveCamera();
+      placeCamera(camera, views, { set, camera: containerShot(step), yaw: 0 }, wholeBox({ width, height }));
+      for (const point of told[set](step)) {
+        const p = world(point).project(camera);
+        assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1, `${set} step ${step} leaves out ${point}`);
+      }
+    }
 });

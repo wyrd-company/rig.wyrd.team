@@ -46,6 +46,9 @@ const moreId = `${scope}-more-parts`;
 const partSlug = type === "part" ? slug : type === "landing" ? place!.part! : null;
 const part = partSlug ? parts[partSlug] : null;
 const wire = type === "wire" ? wires[slug] : null;
+// A part's steps stand under headings, which are not links.
+const partSteps = (part?.steps ?? []).map((step, i) => ({ ...step, n: i + 1 }));
+const headings = [...new Set(partSteps.map((step) => step.group))].map((group) => ({ group, steps: partSteps.filter((step) => step.group === group) }));
 
 // Neighbours: the level it is on, what carries it, what it speaks to, and the
 // stops either side on the climb.
@@ -202,14 +205,23 @@ const levelGroups = type === "manifest"
         </dd>
       </dl>
       {part.steps && (
-        <ol class="steps">
-          {part.steps.map((s, i) => (
-            <li id={stepId(i + 1)}>
-              <a id={`${scope}-s-${i + 1}`} href={addressOf({ part: partSlug, kind: part.kind }, stepId(i + 1))}>{s.title}</a> <span>{s.line}</span>
-              {stepStills?.[i] && <Stills stills={stepStills[i]} alt={`${part.name} at ${s.title}`} small />}
-            </li>
+        <section class="step-list" aria-label={`${part.name}, its steps`}>
+          <button type="button" id={`${scope}-play`} class="play-steps" data-play-steps hidden>{site.controls.play_steps.label}</button>
+          {headings.map(({ group, steps }) => (
+            <h2 class="label">{group}</h2>
+            <ol class="steps" start={steps[0].n}>
+              {steps.map(({ n, title, line }) => (
+                <li id={stepId(n)} value={n}>
+                  <span class="step-number" aria-hidden="true">{n}</span>
+                  <div>
+                    <a id={`${scope}-s-${n}`} href={addressOf({ part: partSlug, kind: part.kind }, stepId(n))}>{title}</a> <span>{line}</span>
+                    {stepStills?.[n - 1] && <Stills stills={stepStills[n - 1]} alt={`${part.name} at ${title}`} small />}
+                  </div>
+                </li>
+              ))}
+            </ol>
           ))}
-        </ol>
+        </section>
       )}
       {part.page && (
         <section class="longer" aria-labelledby={`${scope}-page`}>

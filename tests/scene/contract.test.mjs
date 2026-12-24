@@ -20,6 +20,7 @@ import { surveyed } from "../../src/scene/fittings.js";
 import { fittingNames } from "../../src/scene/defaults.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { definitions, registry, unknownDefinitions } from "../../src/scene/registry.js";
+import { motionPaths, pathPose, rest } from "../../src/scene/motion-paths.js";
 
 const root = new URL("../../", import.meta.url);
 const defs = await sceneDefinitions(),
@@ -66,7 +67,7 @@ test("events follows the five written steps through real fittings", async () => 
   assert.deepEqual(stepWaypoint(route, route.cabin), cabinPorts.events.waypoint);
 });
 
-test("the six cabin fittings belong to the physical parts named by the written steps", async () => {
+test("the container's six fittings belong to the physical parts named by the written steps", async () => {
   const wires = load(await readFile(new URL("src/content/rig/wires.yml", root), "utf8"));
   assert.deepEqual(Object.keys(cabinPorts).sort(), Object.keys(wires).sort());
   for (const [wire, { step, name, waypoint }] of Object.entries(cabinPorts)) {
@@ -81,10 +82,10 @@ test("the six cabin fittings belong to the physical parts named by the written s
       fittings: { ...defs.defaults.get("structure").fittings, ...cabinFittings },
     });
   }]);
-  const model = assemble({ "new-cabin": { kind: "structure" }, "trowel-dish": { kind: "module" } }, d);
-  const [cabin] = model.instances.get("new-cabin"), [dish] = model.instances.get("trowel-dish");
-  dish.frame.position.set(2, 4, 6);
-  assert.deepEqual(location(cabin, "roof-dish"), location(dish, "in"));
+  const model = assemble({ "new-cabin": { kind: "structure" }, "trowel-unit": { kind: "module" } }, d);
+  const [cabin] = model.instances.get("new-cabin"), [unit] = model.instances.get("trowel-unit");
+  unit.frame.position.set(2, 4, 6);
+  assert.deepEqual(location(cabin, "trowel"), location(unit, "in"));
 });
 
 test("telemetry waits for every endpoint while events remains drawable", () => {
@@ -110,8 +111,8 @@ test("telemetry waits for every endpoint while events remains drawable", () => {
   assert.equal(complete.pending.size, 0);
 });
 
-test("the telemetry pulse reaches the tank, resumes at the collector and stops on the loose end", t => {
-  const sites = { "otel-gateway": [0, 0, 0], clickhouse: [4, 0, 0], "new-cabin": [30, 10, 0], "telemetry-loose-end": [30, 4, 0] };
+test("the telemetry pulse reaches the tank, resumes at the socket and stops on the loose end", t => {
+  const sites = { "otel-gateway": [0, 0, 0], clickhouse: [4, 0, 0], "group-connection-strip": [30, 10, 0], "telemetry-loose-end": [30, 4, 0] };
   const fixture = definitions([installTelemetry, ({ include, placePart }) => {
     include(() => true);
     for (const [slug, position] of Object.entries(sites)) placePart(slug, surveyed(...position));
@@ -130,7 +131,7 @@ test("the telemetry pulse reaches the tank, resumes at the collector and stops o
   }
   const runs = fixture.routes.get("telemetry").cables.map(cable => cable.map(w =>
     location(model.instances.get(w.at ?? w.open)[0], w.fitting, w.offset)));
-  const [gateway, collector] = runs;
+  const [gateway, socket] = runs;
   const lines = cables.scene.children.filter(o => o.isLine2);
   assert.equal(lines.length, 2);
   const lengths = runs.map(run => run.slice(1).reduce((n, p, i) => n + p.distanceTo(run[i]), 0));
@@ -138,9 +139,9 @@ test("the telemetry pulse reaches the tank, resumes at the collector and stops o
   const close = (a, b) => assert.ok(a.distanceTo(b) < 1e-5, a.toArray() + " differs from " + b.toArray());
   close(pulseAt(0), gateway[0]);
   close(pulseAt(split - 1e-8), gateway.at(-1));
-  close(pulseAt(split + 1e-8), collector[0]);
-  close(pulseAt(1), collector.at(-1));
-  assert.ok(gateway.at(-1).distanceTo(collector[0]) > 20);
+  close(pulseAt(split + 1e-8), socket[0]);
+  close(pulseAt(1), socket.at(-1));
+  assert.ok(gateway.at(-1).distanceTo(socket[0]) > 20);
 });
 
 test("on and also_on choose the frames; both copies write one slug's index", () => {
@@ -182,14 +183,14 @@ test("registered builders can anchor and wire a moving joint", () => {
           joint("moving", moving, new Vector3(1, 0, 0));
           joint("fixed", moving);
           onPose((p) => {
-            moving.position.y = p.cabin;
+            moving.position.y = p.slide;
           });
         },
       });
     },
   ]);
   const m = assemble({ part: { kind: "key", level: "02", on: null } }, d);
-  m.pose({ apart: 0, cabin: 0.6 });
+  m.pose({ ...rest, slide: 0.6 });
   const [part] = m.instances.get("part");
   assert.deepEqual(location(part, "mount").toArray(), [1, 0.6, 0]);
   assert.deepEqual(location(part), location(part, "mount"));
@@ -203,8 +204,8 @@ test("the registry line spans the independent light and moving roof in each pose
   const [light] = model.instances.get("horizon-registry");
   const feed = line.joints.get("feed");
   const end = z => feed.localToWorld(new Vector3(0, 0, z));
-  for (const cabin of [0, 1, 0]) {
-    model.pose({ cabin, apart: cabin / 2 });
+  for (const apart of [0, 0.5, 0]) {
+    model.pose({ ...pathPose(motionPaths.container, 12 - 2 * apart), apart });
     assert.ok(end(-0.5).distanceTo(location(light, "line")) < 1e-10);
     assert.ok(end(0.5).distanceTo(location(roof, "feed")) < 1e-10);
     assert.equal(model.motion.get(feed).id, line.id);
@@ -215,8 +216,8 @@ test("the registry line hides only segments waiting for a fitting", () => {
   for (const [defs, feedReady] of [[lineWithDefaultCabin(), false], [lineWithMissingRoofAlias(), true]]) {
     const model = assemble(parts, defs);
     const [line] = model.instances.get("registry-line");
-    for (const cabin of [0, 1]) {
-      model.pose({ apart: 0, cabin });
+    for (const step of [12, 11]) {
+      model.pose(pathPose(motionPaths.container, step));
       assert.equal(line.joints.get("feed").visible, feedReady);
       assert.equal(line.joints.get("return").visible, false);
       assert.ok(model.instances.get("new-cabin")[0].frame.visible);
@@ -304,7 +305,7 @@ test("check-rig binds the registered cables to the written steps and gap", async
     assert.equal(failed.status, 1, mutation);
     assert.ok(failed.stderr.split("\n").includes(message), failed.stderr);
   }
-  for (const extra of ["caddy-door", "telemetry-loose-end"]) {
+  for (const extra of ["caddy-socket", "telemetry-loose-end"]) {
     await change(`route.cables[0].push({ open: "${extra}", fitting: "in" });`);
     const surplus = run("--strict");
     assert.equal(surplus.status, 1, surplus.stdout);
@@ -324,7 +325,7 @@ test("check-rig binds the registered cables to the written steps and gap", async
   await writeFile(join(dir, "src/scene/wires/events.scene.js"), `
     import events from ${JSON.stringify(events)};
     export default api => events({ defineRoute(name, route) {
-      route.cables[0].splice(-1, 1, { open: "dagu", fitting: "in" });
+      route.cables[1].splice(-1, 1, { open: "dagu", fitting: "in" });
       api.defineRoute(name, route);
     } });
   `);
@@ -344,13 +345,13 @@ test("a missing carrier fitting names the child, carrier and fitting", () => {
 test("surveyed events fittings and cable bends keep their positions when carriers arrive", () => {
   const children = {
     "nats-trunk": { kind: "structure", on: "keel" },
-    "trowel-dish": { kind: "module", on: "new-cabin" },
-    dagu: { kind: "module", on: "group-workflows-events" },
+    "trowel-unit": { kind: "module", on: "new-cabin" },
+    dagu: { kind: "module", on: "group-automation" },
   };
   const fixture = definitions([installEvents, ({ include, placePart }) => {
     include(() => true);
     placePart("nats-trunk", surveyed(7, 19.6, -8.8));
-    placePart("trowel-dish", surveyed(-1.3, 25.8, -3.4));
+    placePart("trowel-unit", surveyed(-1.3, 25.8, -3.4));
     placePart("dagu", surveyed(2.7, 23.4, -6.22));
     for (const [i, { on }] of Object.values(children).entries()) {
       placePart(on, ({ frame }) => {

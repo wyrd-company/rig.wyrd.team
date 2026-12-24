@@ -10,10 +10,7 @@ export function structure(build, anchor, fittings = {}) {
 
 export function rope(ctx, name, gauge) {
   const segment = box(ctx.frame, gauge, gauge, 1, C.rope, 0, 0, 0);
-  // At cabin scale the rope is itself a fine line, with no additional ink rim.
+  // At this scale the rope is itself a fine line, with no additional ink rim.
   segment.userData.plate = true;
   ctx.joint(name, segment);
 }
-
-// Lifting points on the cutaway roof, in its moving frame.
-export const roofCorners = [[-2.8, -1.4], [2.8, -1.4], [-2.8, 1.4], [2.8, 1.4]];

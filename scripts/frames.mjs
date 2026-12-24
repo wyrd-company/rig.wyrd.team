@@ -1,18 +1,12 @@
-// Installing a render from the repository root
-// On a fresh checkout, copy the frozen proof build's frames/ directory to public/frames/. The staged catalog keeps its alternate widths, flight and other entries alongside the new shots.
-//
-//   stage=$(mktemp -d)
-//   cp -R public/frames/. "$stage/"
-//   test -f "$stage/proof-index.json" || cp "$stage/index.json" "$stage/proof-index.json"
-//   node scripts/frames.mjs --out "$stage"
-//   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
-//   mv "$stage/merged.json" "$stage/index.json"
-//   node scripts/check-frames.mjs --frames "$stage" && node scripts/install-frames.mjs "$stage"
-//
-// The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
+// On a fresh checkout, copy the frozen proof build's frames/ directory to public/frames/.
+// Run task frames:render and review both sets in .astro/frames.
+// The active index keeps alternate widths and flight only when the old records pass the content check.
+// Run task frames:install to publish the reviewed catalogue, preserve the frozen proof index and update frames.lock.json.
+// Run pnpm build and commit the lock.
 
 import { build } from "astro";
 import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
+import { frameInputs } from "./frame-lock.mjs";
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -57,6 +51,7 @@ if (options.help) {
   process.exit(0);
 }
 
+const inputs = frameInputs();
 const definitions = await sceneDefinitions();
 const partsList = readSceneParts();
 // Cables draws every ready route, even when the camera clips all its fittings.
@@ -69,6 +64,8 @@ const refit = refits(definitions, partsList);
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
 const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
 const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
+// The open container with everything in it lit. docs/technical-designs/the-scene.yml has the reason.
+const allowed = { "container-step-11.desk.1920": 150_000 };
 
 function* shots(set) {
   const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
@@ -186,7 +183,8 @@ try {
   const overBudget = [];
   const entries = {},
     hashes = {},
-    sizes = [];
+    sizes = [],
+    files = [];
   async function save(name, bytes) {
     await writeFile(join(out, name), bytes);
     hashes[name] = hash(bytes);
@@ -202,7 +200,7 @@ try {
       const source = join(scratch, "frame.png");
       await writeFile(source, png);
       const { webp, quality, initialQuality, initialBytes, overage } = encodeFrame(
-        id, limits[set], config.webp,
+        id, allowed[id] ?? limits[set], config.webp,
         flags => execFileSync(
           "cwebp", [...flags, "-o", "-", "--", source],
           { maxBuffer: 16e6, stdio: ["pipe", "pipe", "ignore"] },
@@ -230,6 +228,7 @@ try {
       await save(file, webp);
       await save(metadata, json);
       entries[id] = { file, record: metadata };
+      files.push({ key, set, picture: file, record: metadata, bytes: webp.length });
       sizes.push({
         key,
         set,
@@ -271,6 +270,8 @@ try {
       ) + "\n",
     );
   checkPictureLimits(overBudget);
+  if (frameInputs().inputs !== inputs.inputs) throw Error("Frame inputs changed during capture. Re-render both sets.");
+  await writeFile(join(out, "frames.lock.json"), JSON.stringify({ ...inputs, files }, null, 2) + "\n");
 } finally {
   await browser?.close();
   server?.close();

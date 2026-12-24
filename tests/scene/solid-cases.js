@@ -9,6 +9,7 @@ export async function solidLevels() {
   return Promise.all(files.map(file => import(new URL(file, root))));
 }
 
+// Rest is the closed pose, with the container at its twelfth step.
 const poseName = step => step === 0 ? "closed" : "step-" + step;
 
 function evaluate(rule, expected, items, instance) {
@@ -58,7 +59,7 @@ function evaluate(rule, expected, items, instance) {
   throw Error("unknown kind " + rule.kind);
 }
 
-export function checkSolids(model, levels, inventory, stops = motionPaths.cabin.stops) {
+export function checkSolids(model, levels, inventory, stops = motionPaths.container.stops) {
   const waiting = new Set(levels.flatMap(level => level.waiting ?? []));
   const report = { passed: [], waiting: [], unbuilt: [], failures: [] };
   const outstanding = new Map();
@@ -73,11 +74,11 @@ export function checkSolids(model, levels, inventory, stops = motionPaths.cabin.
     return owner;
   }
   for (const value of stops) {
-    const step = [0, 0.2, 0.4, 0.6, 0.8, 1].indexOf(value);
-    if (step < 0) throw Error("unexpected cabin pose " + value);
-    model.pose(pathPose(motionPaths.cabin, value));
+    if (!(Number.isInteger(value) && value >= 1 && value <= 12)) throw Error("unexpected container pose " + value);
+    const step = value % 12;
+    model.pose(pathPose(motionPaths.container, value));
     const items = obstacles(model);
-    for (const level of levels) for (const rule of level.default({ step, instance })) {
+    for (const level of levels) for (const rule of level.default({ step, instance, slugs: [...model.instances.keys()] })) {
       const key = rule.id + " " + poseName(step);
       const row = outstanding.get(key);
       if (!row) throw Error(key + " unexpected or duplicate declaration");

@@ -10,7 +10,7 @@ import { phoneCallouts } from "../scene/views/phone-callouts.ts";
 import { fit, fixFrom, wholeBox } from "./frame-fit.ts";
 import { loadFrames } from "./frames-store.ts";
 import { landingTagSpots } from "./phone-tag-layout.ts";
-import { CABIN, CABIN_STEPS } from "./shots.ts";
+import { CABIN, CONTAINER_STEPS } from "./shots.ts";
 
 export type SiteType = "ground" | "level" | "landing" | "part" | "wire" | "manifest";
 
@@ -72,7 +72,7 @@ export async function sitePage(type: SiteType, slug = "") {
   }
   const data = await siteData(rig);
   const stepStills = type === "part" && slug === CABIN
-    ? Array.from({ length: CABIN_STEPS }, (_, i) => stillsFor(rig, `${address}#step-${i + 1}`))
+    ? Array.from({ length: CONTAINER_STEPS }, (_, i) => stillsFor(rig, `${address}#step-${i + 1}`))
     : undefined;
   const stills = stillsFor(rig, address);
   const phone = stills.find(s => s.set === "phone")!;

@@ -293,6 +293,15 @@ export class Navigator {
     this.tour.current()?.querySelector(`#step-${step}`)?.scrollIntoView({ block: "nearest" });
   }
 
+  /** The sequence stopped in a step without the visitor choosing it: the entry
+   * that is there names the step, and none is added. */
+  nameStep(step: number) {
+    const entry = isEntry(history.state) ? history.state : null;
+    if (!entry || entry.place.at !== "part") return;
+    const place = { ...entry.place, step };
+    history.replaceState({ ...entry, place }, "", this.addressFromPlace(place));
+  }
+
   // --- Close ----------------------------------------------------------------
 
   close() {

@@ -1,4 +1,5 @@
 import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
+import { copyBuildFixture } from "../build-fixture.mjs";
 import { markerSweep, markerViewports } from "./marker-boxes.ts";
 import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
@@ -77,11 +78,33 @@ test("script off: the new cabin's steps carry their own pictures", async ({ page
   await rigPage(page, "/parts/new-cabin/#step-2");
   const shots = await page.locator("ol.steps > li img[data-frame-img]").evaluateAll((imgs) =>
     imgs.map((i) => [i.getAttribute("data-shot-phone"), i.getAttribute("loading")]));
-  expect(shots).toEqual([1, 2, 3, 4, 5].map((n) => [`cabin-step-${n}`, "lazy"]));
+  expect(shots).toEqual(Array.from({ length: 12 }, (_, i) => [`container-step-${i + 1}`, "lazy"]));
   // The step the address names shows the cabin as it stands at that step.
   const step2 = page.locator("#step-2 img[data-frame-img]");
   await expect(step2).toBeInViewport();
   await expect.poll(() => step2.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+});
+
+test("script off: the container's page brings its twelve pictures once each, inside the limits", async ({ page }) => {
+  const sizes = new Map<string, number[]>();
+  let rest = 0;
+  page.on("requestfinished", async (request) => {
+    const { responseBodySize, responseHeadersSize } = await request.sizes();
+    if (responseBodySize <= 0) return;
+    const shot = /\/frames\/(container-step-\d+)\.phone\.[^/]*\.webp$/.exec(request.url())?.[1];
+    if (shot) sizes.set(shot, [...(sizes.get(shot) ?? []), responseBodySize]);
+    if (!shot || shot === "container-step-12") rest += responseBodySize + responseHeadersSize;
+  });
+  await rigPage(page, "/parts/new-cabin/");
+  await page.waitForLoadState("networkidle");
+  expect([...sizes.keys()].sort()).toEqual(Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`).sort());
+  for (const [shot, bytes] of sizes) {
+    expect(bytes, shot).toHaveLength(1);
+    expect(bytes[0], shot).toBeLessThan(150_000);
+  }
+  expect(rest).toBeLessThan(160_000);
+  // With nothing to run it, there is no control that plays them.
+  await expect(page.locator("[data-play-steps]")).toBeHidden();
 });
 
 test("script off: a note has no frame, and its links are the site's", async ({ page }) => {
@@ -106,9 +129,12 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
   const { join } = await import("node:path");
   const { execFileSync } = await import("node:child_process");
   const { createHash } = await import("node:crypto");
-  const work = mkdtempSync(join(process.cwd(), "node_modules/.rigsite/rig-wire-page-"));
+  // Node strips TypeScript in the fixture's sources only outside node_modules.
+  const { tmpdir } = await import("node:os");
+  const work = mkdtempSync(join(tmpdir(), "rig-wire-page-"));
   const frames = join(work, "frames"), dist = join(work, "dist");
   try {
+    copyBuildFixture(work);
     cpSync("public/frames", frames, { recursive: true });
     const catalog = JSON.parse(readFileSync(join(frames, "index.json"), "utf8"));
     const item = catalog["wire-events.phone.780"];
@@ -120,7 +146,10 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     item.record = `wire-events.phone.780.${hash}.json`;
     writeFileSync(join(frames, item.record), json);
     writeFileSync(join(frames, "index.json"), JSON.stringify(catalog));
-    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
+    const lock = JSON.parse(readFileSync(join(work, "frames.lock.json"), "utf8"));
+    lock.files.find((file: { key: string; set: string }) => file.key === "wire-events" && file.set === "phone").record = item.record;
+    writeFileSync(join(work, "frames.lock.json"), JSON.stringify(lock));
+    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist], { cwd: work });
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
     await page.route("**/_astro/*.css", route => route.fulfill({ path: join(dist, new URL(route.request().url()).pathname), contentType: "text/css" }));
@@ -187,14 +216,14 @@ test("script off: Own shows its three in-frame tags and keeps its two off-frame 
   ]);
 });
 
-test("script off: the legs, cabins and mast keep five tags and disclose the other two parts", async ({ page }) => {
+test("script off: the legs, cabins and mast keep five tags and disclose the others", async ({ page }) => {
   for (const [address, names] of Object.entries(phoneOverflow)) {
     await rigPage(page, address);
     const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
     await expect(tags).toHaveCount(5);
     if (address === "/levels/legs-and-keel/") expect(await tags.allTextContents()).toEqual(["Leg 01", "Leg 02", "Leg 03", "Leg 04", "Leg 05"]);
     const disclosure = page.locator("[data-phone-callouts]");
-    await disclosure.getByText("2 more here", { exact: true }).filter({ visible: true }).click();
+    await disclosure.getByText(`${names.length} more here`, { exact: true }).filter({ visible: true }).click();
     expect(await disclosure.getByRole("link").allTextContents()).toEqual(names);
     const parts = await page.locator("[data-callout-list] a").evaluateAll(els => els.map(a => a.getAttribute("href")));
     const links = await tags.or(disclosure.getByRole("link")).evaluateAll(els => els.map(a => a.getAttribute("href")));

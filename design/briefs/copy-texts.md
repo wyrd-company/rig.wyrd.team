@@ -1,6 +1,6 @@
 # Brief: seven missing texts
 
-> This brief is done. Its item 7, the cabin's five steps, no longer holds: the workspace container has twelve, whose words are in `design/copy/workspace-container.yml` and whose behaviour is in `docs/features/the-workspace-opens.yml`. Do not write the five again.
+> This brief is done. Its item 7, the cabin's five steps, no longer holds: the workspace container has twelve, whose words are in `design/copy/copy.yml` and whose behaviour is in `docs/features/the-workspace-opens.yml`. Do not write the five again.
 
 You are adding a small set of words to a website's copy, to a voice and a pattern that are already set. The result comes back to the design lead. Do the work yourself; do not hand parts of it to other agents.
 

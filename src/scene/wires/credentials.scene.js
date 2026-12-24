@@ -13,23 +13,23 @@ export default function install({ defineRoute }) {
         { at: "wyrwood", fitting: "out", offset: [-13.363, 1.298, -2.402] },
         { at: "wyrwood-agent", fitting: "in" },
       ],
-      // Lead the cabin branch outside the deck edge before returning to the key rail.
+      // Lead the workspace's branch outside the deck's edge, up to the crane's cab
+      // and down to the head of the container's strip.
       [
         { at: "wyrwood", fitting: "out" },
         { at: "wyrwood", fitting: "out", offset: [-14.728, 2.434, -1.805] },
         { at: "wyrwood", fitting: "out", offset: [-13.733, 14.758, -5.682] },
         { at: "menagerie-crane", fitting: "in" },
         { at: "menagerie-crane", fitting: "in", offset: [0.32, 1.24, -0.48] },
-        { at: "wyrwood-roots", fitting: "in", offset: [-4.35, 13.65, -8.35] },
-        { at: "wyrwood-roots", fitting: "in", offset: [-2.06, 7.17, -4.67] },
-        { at: "wyrwood-roots", fitting: "in", offset: [1.61, -0.46, 3.35] },
+        { at: "wyrwood-roots", fitting: "in", offset: [5.78, 6.27, -2.45] },
+        { at: "wyrwood-roots", fitting: "in", offset: [-0.25, 0, 0.93] },
         cabinPorts.credentials.waypoint,
-        { at: "identity-keys", fitting: "in", offset: [-4.5, -2.69, 2.98] },
-        { at: "identity-keys", fitting: "in", offset: [-0.47, -0.13, -0.35] },
+        { at: "identity-keys", fitting: "in", offset: [-0.04, 0.35, 0.59] },
+        { at: "identity-keys", fitting: "in", offset: [0, 0.16, 0.12] },
         { at: "identity-keys", fitting: "in" },
       ],
     ],
-    steps: [[1, 1], [1, 5], [2, 4], [2, 9], [2, 12]],
+    steps: [[1, 1], [1, 5], [2, 4], [2, 8], [2, 11]],
     cabin: cabinPorts.credentials.step,
   });
 }

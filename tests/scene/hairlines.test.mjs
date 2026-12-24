@@ -130,12 +130,12 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
       assert.ok(supports[key].ladder > 50, "ladder");
     });
   }
-  for (let i = 1; i <= 5; i++) {
-    await t.test("cabin step " + i + " shows four slings beside the painted feed", () => {
-      const { slings, feed } = supports["cabin-step-" + i];
+  for (const i of [1, 5, 9, 11, 12]) {
+    await t.test("container step " + i + " shows four slings beside the painted feed", () => {
+      const { slings, feed } = supports["container-step-" + i];
       for (const [n, { visible, hits }] of slings.entries())
         assert.ok(visible > 10 && hits > visible * 0.35, "sling " + n + " strengthened at " + hits + "/" + visible);
-      assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed");
+      assert.ok(feed.visible > 10 && feed.hits > feed.visible * 0.8, "registry feed painted at " + feed.hits + "/" + feed.visible);
     });
   }
   for (const set of ["desk", "phone"]) {

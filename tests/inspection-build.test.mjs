@@ -1,12 +1,13 @@
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { chromium } from "@playwright/test";
 import { pace } from "../src/scene/pace.js";
 import { shotKeys } from "../src/rig/shots.ts";
+import { copyBuildFixture } from "./build-fixture.mjs";
 
 function run(cwd, ...args) {
   return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
@@ -68,11 +69,7 @@ test("the strict site gates the separate inspection build", async t => {
   await t.test("a broken site link fails before the proof build", () => {
     const copy = mkdtempSync(join(tmpdir(), "broken-"));
     t.after(() => rmSync(copy, { recursive: true, force: true }));
-    for (const path of ["frames.standins.json", "scripts", "src", "docs/foundation", "design/copy", "public", "astro.config.mjs", "package.json", "tsconfig.json"])
-      cpSync(path, join(copy, path), { recursive: true });
-    mkdirSync(join(copy, "node_modules"));
-    for (const name of readdirSync("node_modules"))
-      if (!name.startsWith(".") || name === ".bin") symlinkSync(resolve("node_modules", name), join(copy, "node_modules", name), "dir");
+    copyBuildFixture(copy);
     const index = join(copy, "src/pages/index.astro");
     writeFileSync(index, readFileSync(index, "utf8").replace("</Page>", '<a href="/broken-inspection-link/">Broken</a></Page>'));
     const broken = run(copy, "scripts/build.mjs", "--inspect", "inspection");

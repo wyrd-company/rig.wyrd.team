@@ -125,7 +125,7 @@ try {
       "horizon-github",
       "trowel-pod",
       "nats-trunk",
-      "trowel-dish",
+      "trowel-unit",
       "dagu",
     ].entries()) {
       const key = "events/" + (i + 1);
@@ -147,7 +147,7 @@ try {
   await open("?line");
   const linePose = { camera: "line", focus: { parts: ["registry-line"] } };
   const closed = await capture("registry-line-closed", linePose, 960, 600);
-  const opened = await capture("registry-line-open", { ...linePose, cabin: 1 }, 960, 600);
+  const opened = await capture("registry-line-open", { ...linePose, container: { step: 11 } }, 960, 600);
   for (const result of [closed, opened]) expectPick(result, "registry-line");
   assert.ok(opened.fixes["registry-line"].y < closed.fixes["registry-line"].y);
   assert.deepEqual(opened.fixes["horizon-registry"], closed.fixes["horizon-registry"]);

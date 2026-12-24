@@ -1,5 +1,6 @@
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { assemble, location } from "../../src/scene/assembly.js";
+import { assemble, location, shown } from "../../src/scene/assembly.js";
+import { motionPaths, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { inspectRoutes } from "../../src/scene/routes.js";
 import { inspectSpans } from "../../src/scene/fittings.js";
 import { closedShells, finiteAffine, fullRank, containmentCaps, containmentGeometry, weldable } from "./closed-shells.js";
@@ -11,8 +12,6 @@ import { excessiveBends } from "./wire-crossings.js";
 import { localFrame, interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
 import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
-
-import { cabinSteps, shotPose } from "../../src/proof/shots.js";
 
 export const margin = 0.02;
 
@@ -39,6 +38,11 @@ export function endpoint(model, defs, wp) {
   const local = pin?.isVector3 ? pin.clone() : new Vector3();
   if (wp.offset) local.add(new Vector3(...wp.offset));
   return { position, node, local, ...(wp.offset ? {} : { socket }) };
+}
+
+export function waypointShown(model, wp) {
+  const instance = model.instances.get(wp.at ?? wp.open)?.[0];
+  return !instance || shown(instance, wp.fitting);
 }
 
 export function requirePaintTransform(node, matrix = node.matrixWorld) {
@@ -78,7 +82,8 @@ export function obstacles(model, hiddenSpans = new Set()) {
     mesh.matrixWorld.copy(node.matrixWorld);
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    const localTopology = complete && source.storage && !spans.has(node) ? localSeatCasting(geometry) : undefined;
+    // A lead is the cable a wire runs in, and never the socket that holds it.
+    const localTopology = complete && source.storage && !spans.has(node) && !node.userData.lead ? localSeatCasting(geometry) : undefined;
     const topology = posedSeatTopology(localTopology, node.matrixWorld);
     meshes.push({ node, mesh, box, localTopology, topology, isSpan: spans.has(node), order: index, owner: model.motion.get(parent) });
   });
@@ -281,22 +286,24 @@ export function prepared(parts, defs, callbacks) {
 export function clearance(parts, defs) {
   const { model, ready, spans, omissions, final } = prepared(parts, defs);
   const observed = new Set();
-  const cabinPoses = [0, ...cabinSteps.map((_, i) => shotPose("cabin-step-" + (i + 1)).cabin)];
   const failures = new Map();
-  const poses = cabinPoses.flatMap(cabin => [0, 0.5, 1].map(apart => [cabin, apart, 0]));
-  // Named regressions: the deck at partial separation, the shutter halfway
-  // open, and the worker thigh as the foot advances.
-  poses.push([0, 0.125, 0], [0.5, 0, 0], [0, 0, 0.625]);
-  for (const [cabin, apart, stride] of poses) {
-    model.pose({ cabin, apart, stride });
+  // Every step of the container on the assembled Rig. The manifest only pulls
+  // the levels apart from rest.
+  const poses = motionPaths.container.stops.map(step => [step, 0, 0]);
+  const closed = rest.container.step;
+  // Named regressions: the deck at partial separation, the side halfway down
+  // and halfway up again, and the worker thigh as the foot advances.
+  poses.push([closed, 0.5, 0], [closed, 1, 0], [closed, 0.125, 0], [1.5, 0, 0], [11.4, 0, 0], [closed, 0, 0.625]);
+  for (const [step, apart, stride] of poses) {
+    model.pose({ ...pathPose(motionPaths.container, step), apart, stride });
     const meshes = obstacles(model);
     function record(key) {
       if (!failures.has(key)) failures.set(key, []);
-      failures.get(key).push([cabin, apart, stride]);
+      failures.get(key).push([step, apart, stride]);
     }
-    function check(segment, a, b, self) {
+    function check(segment, a, b, self, wire) {
       const slugs = new Set();
-      for (const m of meshHits(meshes, a, b, self)) {
+      for (const m of meshHits(wire ? meshes.filter(m => m.node.userData.lead !== wire) : meshes, a, b, self)) {
         const pending = pendingPairs.find(pair => pair.matches(segment, final, m));
         if (pending) observed.add(pending);
         else slugs.add(m.owner.part.slug);
@@ -306,14 +313,18 @@ export function clearance(parts, defs) {
     for (const [name, route] of ready) {
       const cables = route.cables.map(cable => cable.map(wp => endpoint(model, defs, wp)));
       const runs = cables.map(cable => cable.map(end => end.position));
-      for (const issue of worldShape(name, runs, route.cables)) record(issue);
-      if (!apart && !cabin && !stride) {
+      const drawn = route.cables.map(cable => cable.every(wp => waypointShown(model, wp)));
+      const only = list => list.filter((_, c) => drawn[c]);
+      for (const issue of worldShape(name, only(runs), only(route.cables))) record(issue);
+      if (!apart && step === closed && !stride) {
         for (const issue of excessiveBends(route)) record(name + " " + issue);
         for (const issue of wireFolds(name, runs, defs.views, route.cables)) record(issue);
       }
       for (const [c, points] of cables.entries()) {
+        // A run whose rack or root is not in its place yet is not drawn.
+        if (!drawn[c]) continue;
         for (let i = 1; i < points.length; ++i)
-          check(`${name} cable ${c + 1} segment ${i}`, points[i - 1], points[i]);
+          check(`${name} cable ${c + 1} segment ${i}`, points[i - 1], points[i], undefined, name);
       }
     }
     for (const { slug, name, from, to } of spans) {

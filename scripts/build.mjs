@@ -38,6 +38,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lstatSync, readFileSync } from "node:fs";
+import { checkFrameLock } from "./frame-lock.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -98,6 +99,9 @@ try {
 } catch {}
 
 try {
+  // check-rig also reads records. Diagnose stale inputs before those records
+  // can report unknown parts from a different version of the scene.
+  checkFrameLock(framesDir);
   step("check-rig", () => node("check-rig.mjs", [...linksFlag, ...framesFlag]));
   step("check-frames", () => node("check-frames.mjs", [
     ...framesFlag, "--report", shotsReport,
