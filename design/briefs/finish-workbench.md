@@ -321,7 +321,7 @@ The portholes are new lamps. The reason: a disposable machine that is ready to u
 
 **Bare today:** a cone of twelve sides on a pole. It is the largest thing in Own's phone picture that is only line, and its bell is blank there.
 
-- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is about 0.2 m clear of the post and of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Declare the horn and the tower as a case, at 0.15 m.
+- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is 0.27 m clear of the post, and 0.24 of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Declare the horn and the tower as a case, at 0.15 m.
 - **The driver** at its back is an iron drum with three cooling fins.
 - **The yoke** holds it by two brass pins on the pole. The pole has two brass collars and a foot plate with four bolts.
 
