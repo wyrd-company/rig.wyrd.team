@@ -50,7 +50,7 @@ A part is **always small** when it is never painted at 480 pixels on the desk or
 3. **No face is more than half of what is seen of it without something on it.** This is judged by eye.
 4. **It has a top, a bottom and a front.** What it stands on, what covers it and which way it faces can be seen.
 
-Under 65 pixels only the first holds, and the part gets an outline and one paint besides the iron. Spend nothing more on it.
+Under 65 pixels only the first holds, and the part gets an outline and one paint besides the iron. Spend nothing more on it. There is one exception: a part that is this small in paint but is drawn at 200 pixels or more in line in some view, as a hoist is in front of a rack. It gets two or three details for that view as well, and still one paint besides the iron.
 
 ## What a body may not say
 
