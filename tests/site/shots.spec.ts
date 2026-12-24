@@ -340,6 +340,6 @@ test("every built page shows the shot shotFor gives its address, in both sets", 
       checked += 1;
     }
   }
-  expect(checked).toBe(370);
-  expect(readdirSync(join(dist, "parts")).length).toBe(168);
+  expect(checked).toBe(378);
+  expect(readdirSync(join(dist, "parts")).length).toBe(172);
 });

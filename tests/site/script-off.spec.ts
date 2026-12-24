@@ -209,14 +209,14 @@ test("script off: Own shows its three in-frame tags and keeps its two off-frame 
   ]);
 });
 
-test("script off: the legs, cabins and mast keep five tags and disclose the other two parts", async ({ page }) => {
+test("script off: the legs, cabins and mast keep five tags and disclose the others", async ({ page }) => {
   for (const [address, names] of Object.entries(phoneOverflow)) {
     await rigPage(page, address);
     const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
     await expect(tags).toHaveCount(5);
     if (address === "/levels/legs-and-keel/") expect(await tags.allTextContents()).toEqual(["Leg 01", "Leg 02", "Leg 03", "Leg 04", "Leg 05"]);
     const disclosure = page.locator("[data-phone-callouts]");
-    await disclosure.getByText("2 more here", { exact: true }).filter({ visible: true }).click();
+    await disclosure.getByText(`${names.length} more here`, { exact: true }).filter({ visible: true }).click();
     expect(await disclosure.getByRole("link").allTextContents()).toEqual(names);
     const parts = await page.locator(".callout-list a").evaluateAll(els => els.map(a => a.getAttribute("href")));
     const links = await tags.or(disclosure.getByRole("link")).evaluateAll(els => els.map(a => a.getAttribute("href")));

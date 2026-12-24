@@ -3,8 +3,8 @@ import { load } from "js-yaml";
 
 /** The words the inspection page shows of the container's steps: each with its
  * heading, and the labels of the control that plays them. */
-export function readContainerSteps() {
-  const read = name => load(readFileSync(new URL(`../content/rig/${name}.yml`, import.meta.url), "utf8"));
+export function readContainerSteps(folder = new URL("../content/rig/", import.meta.url)) {
+  const read = name => load(readFileSync(typeof folder === "string" ? `${folder}/${name}.yml` : new URL(`${name}.yml`, folder), "utf8"));
   const { controls } = read("interface").site;
   return {
     name: read("parts")["new-cabin"].name,

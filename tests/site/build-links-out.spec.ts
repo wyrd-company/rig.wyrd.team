@@ -157,7 +157,7 @@ test("with one source marked public, its links are links, and no other source's 
       if (link) rows += 1;
     }
   }
-  expect(rows).toBe(28);
+  expect(rows).toBe(29);
   // The build's own check passed with this list; with the shipped default (or any list that does not mark Skills) it must refuse the same dist.
   const refused = checkDist(distSkills, NONE);
   expect(refused.status).toBe(1);

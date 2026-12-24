@@ -251,8 +251,8 @@ export class FramesStage implements Stage {
 
   /** Fetches the picture of a place that is about to be shown. */
   prefetch(place: Place) {
-    const { entry } = this.lookup(place);
-    if (entry && !this.decoded.has(entry[0])) void this.load(entry[0]).catch(() => {});
+    const [shot] = this.lookup(place).entry ?? [];
+    if (shot && !this.decoded.has(shot)) void this.load(shot).catch(() => {});
   }
 
   /** Fetches the next stop of the climb ahead, when the browser is idle. */

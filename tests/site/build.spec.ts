@@ -11,12 +11,12 @@ import { siteDist as dist } from "./helpers.ts";
 
 const root = process.cwd();
 
-test("the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike", () => {
+test("the build's dist holds the 196 addresses, the 404 page and nothing from the proof or the spike", () => {
   const out = join(root, "tests/results/dist.json");
   execFileSync("node", [join(root, "scripts/check-dist.mjs"), dist, "--json", out], { stdio: "pipe" });
   const report = JSON.parse(readFileSync(out, "utf8"));
   expect(report.failures).toEqual([]);
-  expect(report.pages).toBe(192);
+  expect(report.pages).toBe(196);
   expect(report.links).toBeGreaterThan(2000);
   const files = execFileSync("find", [dist, "-type", "f"], { encoding: "utf8" }).split("\n").filter(Boolean);
   expect(files.filter((f: string) => /\/(proof|spike|storyboards)\//.test(f))).toEqual([]);

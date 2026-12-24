@@ -3,7 +3,7 @@ import { readContainerSteps, readSceneParts } from "../../../scene/parts.node.js
 import "../../../proof/proof.css";
 const parts = readSceneParts("src/content/rig/parts.yml");
 const revision = process.env.RIG_BUILD ?? "development";
-const { name, steps, controls } = readContainerSteps();
+const { name, steps, controls } = readContainerSteps("src/content/rig");
 // The headings the steps stand under, in order. A heading is no link.
 const headings = [...new Set(steps.map(step => step.group))].map(group => ({ group, steps: steps.flatMap((step, i) => step.group === group ? [{ ...step, n: i + 1 }] : []) }));
 const labels = JSON.stringify({ controls, lines: steps.map(step => step.line) });
