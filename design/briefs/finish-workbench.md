@@ -254,7 +254,7 @@ One body, in five widths and paints. Metres. Heights are from the rack's own ori
 |---|---|---|
 | Two posts | As now: 0.25 square, their middles 0.25 in from the rack's ends, up to 3.6 | Iron |
 | Foot plates | One under each post, 0.5 along the rack, 1.5 across it and 0.05 thick. Four flat bolts, 0.08 across, 0.09 in from its corners | Iron |
-| Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate | Iron |
+| Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate. **On the workspace commands' rack the left one has a notch in its top edge**, 0.3 wide with its middle at `z` 0.12, and down to 0.5: one of Wyrwood's root leads goes through there, at 0.67, and does not move | Iron |
 | Top beam | As now: the rack's width by 0.3 by 0.5, its middle at 3.7 | The rack's |
 | Beam caps | One over each end, 0.06 thick, 0.36 high and 0.56 deep | Iron |
 | Beam plates | On the beam's front where a post meets it, 0.45 along the rack, 0.24 high and 0.03 thick. Four flat bolts, 0.06 across | Iron |
@@ -299,7 +299,7 @@ One body for the four, all of it iron but the load. Metres, from the hoist's own
 **Bare today:** an eye whose lid is a cap of twenty sides, a neck of eight sides with rough lumps on it, and a flat iris.
 
 - **The eye** is a ball of 44 sides, 1.7 m in radius as now. **The lid** is a shell of 44 sides over the upper half, with a rolled edge that dips toward the iris at each side, one seam from front to back, and a brass hinge pin at each temple.
-- **The bezel** keeps its place, its size and its six bolts, with 40 sides round and 10 round its bar: today's 32 show in its own view. The ball is cut open behind it, and the iris stands in the opening, 1.58 m from the ball's middle, where the ball's front is at 1.70. It is green, with its ring of ticks. **The pupil is an aperture of six iron blades**, half closed, with one small highlight, 2 cm in front of the iris. It measures, so it should look like an instrument and not like a creature.
+- **The bezel** keeps its place, its size and its six bolts, with 40 sides round and 10 round its bar: today's 32 show in its own view. The ball is cut open behind it, and the closed iron drum that stands there now becomes an open ring of the same size, as thick as the bezel's bar. The iris stands in the opening, 1.58 m from the ball's middle, where the ball's front is at 1.70. It is green, with its ring of ticks. **The pupil is an aperture of six iron blades**, half closed, with one small highlight, 2 cm in front of the iris. It measures, so it should look like an instrument and not like a creature.
 - **The neck** is a tube of 18 sides with five turned iron collars, closer together where it bends most.
 - **The foot** is the iron base and the brass ring as now, 28 sides, on the oxide plate, with four bolts.
 
@@ -321,7 +321,7 @@ The portholes are new lamps. The reason: a disposable machine that is ready to u
 
 **Bare today:** a cone of twelve sides on a pole. It is the largest thing in Own's phone picture that is only line, and its bell is blank there.
 
-- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is 0.27 m clear of the post, and 0.24 of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Declare the horn and the tower as a case, at 0.15 m.
+- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is 0.27 m clear of the post, and 0.24 of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Its rolled edge is 3 cm. Declare the horn and the tower as a case, at 0.15 m, **with the levels at rest**: while they part for the manifest the bell passes through the crane's house and jib, as today's does, and is clear again when they stop.
 - **The driver** at its back is an iron drum with three cooling fins.
 - **The yoke** holds it by two brass pins on the pole. The pole has two brass collars and a foot plate with four bolts.
 
@@ -352,7 +352,7 @@ Besides what `finish-rules.md` keeps for every part:
 
 **Names the checks use.** Deck: `deck` and `rail`. Beholder: `platform`, `bracket` and `base`. All four landmarks: `hardware`, for the machine, and `peg`, for the plate on the rack.
 
-**New cases to declare:** the loads of `hoist-uv` and `hoist-vendor-script` hang 4 cm from the rail's posts, and so do the feet and caps those posts get, which stand out no more than 2 cm on that side; the horn and the crane's tower.
+**New cases to declare:** the root lead clear of the notched gusset by 0.1 m, and of the same rack's shelf strip, which is 0.096 m from it, by 0.05; the Homebrew hoist's foot plate, 0.2 m from the planning rack's; the loads of `hoist-uv` and `hoist-vendor-script` hang 4 cm from the rail's posts, and so do the feet and caps those posts get, which stand out no more than 2 cm on that side; the horn and the crane's tower.
 
 **Clearances.** Every rack stands 0.3 m or more from Wyrwood and from the mast. The Beholder's platform and foot stay clear of the rail.
 
