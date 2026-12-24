@@ -50,6 +50,9 @@ export function solidInventory(model) {
       add(`K5 ${part} ${leg}`, "apart", { gap: 0.2, future });
   }
 
+  for (const saddle of saddles)
+    add("C11 " + saddle, "apart", { future: "menagerie-crane.plinth" });
+
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];
   const inside = [
