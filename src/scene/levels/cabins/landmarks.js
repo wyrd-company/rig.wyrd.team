@@ -111,9 +111,11 @@ export function tree({ frame, joint }) {
   root.computeVertexNormals();
   trunk.add(new Mesh(root, M(C.wood)));
 
+  // The falls rise past the crown when the levels separate. Spread the
+  // limbs on the far side of their path, leaving the trunk and its sockets fixed.
   const tips = [
-    [-11.5, 47, 6.5], [-5, 49.5, 8.2], [-9.5, 50.5, 1],
-    [-3.6, 45.5, 5.5], [-11, 44, 1.5], [-7.5, 52, 5.5],
+    [-11.5, 47, 7.6], [-5, 49.5, 8.2], [-10.2, 50.5, 7.2],
+    [-3.6, 45.5, 5.5], [-8.2, 45.2, 5.2], [-7.5, 52, 6.2],
   ];
   for (const [i, point] of tips.entries()) {
     const tip = local(point), start = spine.getPointAt(0.78 + (i % 3) * 0.09);
@@ -123,8 +125,8 @@ export function tree({ frame, joint }) {
     limb.quaternion.setFromUnitVectors(V(0, 1, 0), dir.normalize());
   }
   const crown = [
-    [-11.5, 47.6, 6.5, 2.7], [-5, 50, 8.4, 2.5], [-9.5, 51.2, 1, 2.9], [-3.4, 46.2, 5.7, 2.1],
-    [-11.2, 44.4, 1.4, 2.2], [-7.5, 52.8, 5.3, 3.2], [-8, 48.5, 8.6, 2.2], [-12.5, 50, 3.6, 2],
+    [-11.5, 47.6, 7.6, 2.7], [-5, 50, 8.4, 2.5], [-10.2, 51.2, 7.2, 2.9], [-3.4, 46.2, 5.7, 2.1],
+    [-8.4, 45.6, 5.3, 2.2], [-7.5, 52.8, 6.2, 3.2], [-8, 48.5, 8.6, 2.2], [-11.7, 50, 6.9, 2],
   ];
   for (const [i, point] of crown.entries()) {
     const tip = local(point), radius = point[3];
