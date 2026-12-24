@@ -18,15 +18,29 @@ import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
 import { stepOf, markLabel } from "./shots.ts";
 
-// From each fitting out to the margins of the desk's Workbench picture.
-const benchOffsets: Readonly<Record<string, readonly [number, number]>> = {
-  "rack-plan-build-release": [-0.19, 0.04],
-  "rack-agents-search-comms": [0.16, -0.035],
-  "rack-evidence-publishing": [-0.09, -0.06],
-  "rack-shell-data-infra": [-0.17, 0.01],
-  "rack-workspace-commands": [0.02, -0.05],
-  boat: [0.14, 0.065],
-  beholder: [0.13, 0],
+// Offsets in picture widths from the measured fitting to open space.
+const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
+  workbench: {
+    "rack-plan-build-release": [-0.19, 0.04],
+    "rack-agents-search-comms": [0.16, -0.035],
+    "rack-evidence-publishing": [-0.09, -0.06],
+    "rack-shell-data-infra": [-0.17, 0.01],
+    "rack-workspace-commands": [0.02, -0.05],
+    boat: [0.14, 0.065],
+    beholder: [0.13, 0],
+  },
+  frame: {
+    "operators-and-agents": [-0.14, -0.13],
+    "lantern-designing": [0.13, 0.02],
+    "kaizen-locker": [0.03, 0.09],
+  },
+  prove: {
+    "operators-and-agents": [-0.13, -0.17],
+    "lantern-executing": [-0.13, 0],
+    "lantern-boat": [0.11, -0.05],
+    "lantern-public-assets": [0.21, 0.13],
+    "lantern-reporting": [0.19, 0.02],
+  },
 };
 
 export type RigData = {
@@ -301,7 +315,7 @@ export class Tour {
     if (stage && settled && !failed) {
       const blocked = new Set<string>();
       const occupied: DOMRect[] = [];
-      const offsets = phone && slug ? phoneTagOffsets[slug] : slug === "workbench" ? benchOffsets : undefined;
+      const offsets = slug ? (phone ? phoneTagOffsets : deskOffsets)[slug] : undefined;
       // Only a permanent More button occupies the corner on every crop.
       if (phone && offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
         const more = this.more.button.getBoundingClientRect();

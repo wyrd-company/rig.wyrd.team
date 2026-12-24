@@ -150,14 +150,23 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         })));
         expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
-        if (staged && slug === "workbench" && (width === 1280 || (width === 390 && height === 844))) {
-          // The front rows stand below the others. Overhead tags used to
-          // cover the tools behind them even when the tags were far apart.
+        const bench = slug === "workbench" && (width === 1280 || (width === 390 && height === 844));
+        const figureOnDesk = set === "desk" && (slug === "frame" || slug === "prove");
+        if (staged && (bench || figureOnDesk)) {
           const shot = data.shots![address][set][0];
           const frames = data.frames!;
           const record: FrameRecord = await (await page.request.get(frames.base + frames.files[set][shot][1])).json();
           const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
-          for (const [part, entry] of Object.entries(record.parts)) {
+          if (figureOnDesk) {
+            // From head to hem, both figures fit in this box about the coat pin.
+            const centre = fixFrom(record.parts["operators-and-agents"], placed);
+            const x = bounds.x + centre.x, y = bounds.y + centre.y;
+            for (const tag of boxes)
+              expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
+                tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
+          }
+          // An overhead tag can cover the row behind even if the tags are far apart.
+          if (bench) for (const [part, entry] of Object.entries(record.parts)) {
             if (!part.startsWith("rack-") && !part.startsWith("hoist-")) continue;
             const fix = fixFrom(entry, placed);
             for (const tag of boxes)
