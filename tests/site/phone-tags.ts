@@ -165,6 +165,15 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
               expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
                 tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
           }
+          if (figureOnDesk && (slug === "own" || slug === "merge")) {
+            // The lanterns, pennants and repository extend beyond their pins.
+            for (const { part } of callouts) {
+              if (part === "operators-and-agents") continue;
+              const fix = fixFrom(record.parts[part], placed);
+              for (const tag of boxes)
+                expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(placed.w * 0.05);
+            }
+          }
           if (bench && set === "phone") {
             // A wide tag can straddle its pin, sending a vertical line down
             // the end post. Both front leaders must leave the rack outwards.

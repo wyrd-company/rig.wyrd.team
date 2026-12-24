@@ -35,10 +35,16 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
     "kaizen-locker": [0.03, 0.09],
   },
   own: {
-    "operators-and-agents": [0.04, -0.15],
+    "operators-and-agents": [-0.16, -0.13],
+    "lantern-task-authoring": [0, 0.09],
+    "lantern-task-ownership": [0, -0.09],
+    "lantern-epic-planning": [0.08, -0.09],
+    "lantern-epic-orchestration": [0.02, 0.09],
   },
   merge: {
     "operators-and-agents": [0.14, -0.14],
+    "instruction-pennants": [0, 0.09],
+    "skills-repository": [0.17, 0.01],
   },
   prove: {
     "operators-and-agents": [-0.13, -0.17],
