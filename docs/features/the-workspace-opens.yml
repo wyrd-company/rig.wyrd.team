@@ -99,7 +99,7 @@ rules:
         steps:
           - given: the sequence was paused part of the way through a step
           - when: the visitor presses "Carry on"
-          - then: it plays on from that moment, with everything that had begun going on from where it was: the camera, the numbers, the agents and the push
+          - then: it plays on from that moment, and the camera, the numbers, the agents and the push each go on from where they were
       at-the-end-it-can-be-played-again:
         steps:
           - given: the sequence has reached step 12
