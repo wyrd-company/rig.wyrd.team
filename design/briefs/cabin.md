@@ -212,7 +212,7 @@ The items marked closed are settled. None of the others is decided, and none was
 - **Frame time.** Not measured. The container's share of the level's 120,000 triangles has to be found. The earlier cabin was 60,552. The drawings were not built to a budget: in all passes together they submitted up to 285,000 triangles for a picture of the whole container and 402,000 at the cabins stop.
 - **Picture sizes.** Encoded at Q76, the drawings made phone pictures of 31 to 68 kB against a limit of 150 kB. On the desk step 11 made 118 kB against a limit of 120 kB, with its cables hidden, so it is likely to go over.
 - **Clash of flashes.** The count was made on the film at 24 frames a second. It has to be made again on the live scene.
-- **Kiroshi in a workspace.** Kiroshi's plate says what it is. Nothing read so far shows that a workspace installs it.
+- **Kiroshi in a workspace.** Kiroshi's plate says what it is. Since 2026-12-24 the workspace template offers an opt-in Kiroshi Agent (`docs/foundation/workspaces.md`), so a workspace has it only when the interview enables it; the plate need not say that a workspace has it.
 - **The lantern lines to the cabins on the rack.** They stay, because the lanterns hang on them, although a workspace fetches its own skills. Whether they should end elsewhere is for the rigging's finish.
 
 ## What is yours to decide
