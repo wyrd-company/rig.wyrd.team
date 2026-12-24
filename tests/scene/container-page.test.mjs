@@ -161,6 +161,25 @@ test("the container on the inspection page", async t => {
     }
   });
 
+  await t.test("the last rack is seen beside the list of steps, and the list gives its place back", async () => {
+    for (const [width, height] of [[1280, 800], [1920, 1080]]) {
+      const { page, goTo, until, errors } = await open("#step-11", { viewport: { width, height } });
+      const root = page.locator("[data-checkpoint]"), list = await page.locator("[data-steps]").boundingBox();
+      // Press down the picture just left of the list until a unit of the last rack answers.
+      const found = new Set();
+      for (let x = list.x - 20; x > list.x - width * 0.16; x -= 25) for (let y = height * 0.3; y < height * 0.65; y += 25) {
+        await page.mouse.click(x, y);
+        found.add(await root.getAttribute("data-part"));
+      }
+      for (const part of ["clones", "worktrees", "state", "backup"]) assert.ok(found.has(part), `${part} at ${width} by ${height}, found ${[...found]}`);
+      await goTo("cabins");
+      await until(() => document.querySelector("[data-checkpoint]").dataset.place === "cabins", "it leaves");
+      assert.ok(await page.locator("[data-steps]").isHidden());
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  });
+
   await t.test("a step can be turned, and the next one plays from its own angle", async () => {
     const { page, step, until, errors } = await open("#step-6", { viewport: { width: 1280, height: 800 } });
     const view = page.locator("[data-view]"), chosen = () => view.evaluate(select => select.selectedOptions[0].text);

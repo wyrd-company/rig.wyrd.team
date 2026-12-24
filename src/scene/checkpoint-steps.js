@@ -4,6 +4,16 @@
 import { sequencePlayer } from "./levels/cabins/player.js";
 import { containerShot } from "../rig/shots.ts";
 
+/** The box for a picture that is seen whole beside the list, which covers
+ * `covered` of the canvas from the right. `share` is how far the picture has
+ * moved over, from 0 to 1. A picture covers its clear area and loses what is
+ * over at the sides, so the area is given the picture's own shape. */
+export function besideList({ width, height }, covered, share = 1, shape = 1920 / 1200) {
+  const right = covered * share, room = Math.max(1, width - right);
+  const over = Math.max(0, height - room / shape) / 2 * share;
+  return { width, height, clear: { top: over, right, bottom: over, left: 0 } };
+}
+
 /** The step a view is of, or 0. */
 export const stepOf = key => typeof key === "string" && key.startsWith("container-step-") ? Number(key.slice("container-step-".length)) : 0;
 export const stepInAddress = hash => {
@@ -14,7 +24,7 @@ export const stepInAddress = hash => {
 export function containerSteps(root, { reduced, go, changed }) {
   const player = sequencePlayer({ reduced });
   const panel = root.querySelector("[data-steps]");
-  if (!panel) return { player, show() {} };
+  if (!panel) return { player, show() {}, covers: () => 0 };
   const { labels } = panel.dataset, words = JSON.parse(labels);
   const play = panel.querySelector("[data-play]"), stand = panel.querySelector("[data-stand]");
   const line = panel.querySelector("[data-step-line]"), links = [...panel.querySelectorAll("a[href^='#step-']")];
@@ -78,9 +88,17 @@ export function containerSteps(root, { reduced, go, changed }) {
     }
     line.textContent = words.lines[player.step - 1];
   }
-  let mode = player.mode;
+  let mode = player.mode, covered = 0;
   return {
     player,
+    /** How much of the canvas the list covers from the right while a step is
+     * the view. On a phone it is a sheet under the container and covers none. */
+    covers(canvas, wanted) {
+      if (wanted) panel.hidden = false;
+      // On the way out the list is gone and its place is given back.
+      if (!panel.hidden) covered = Math.max(0, canvas.getBoundingClientRect().right - panel.getBoundingClientRect().left);
+      return covered;
+    },
     /** Called after each draw. */
     show(step) {
       open = !!step;

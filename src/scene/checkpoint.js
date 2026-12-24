@@ -4,7 +4,7 @@ import { pace } from "./pace.js";
 import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc, viewOrbit } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
 import { geometryForShot, motionPlayer, motionPaths, pathPose, rest } from "./motion-paths.js";
-import { containerSteps, stepInAddress, stepOf } from "./checkpoint-steps.js";
+import { besideList, containerSteps, stepInAddress, stepOf } from "./checkpoint-steps.js";
 import { pictureFade } from "./picture-fade.js";
 import { working } from "./levels/cabins/cameras.js";
 import { racks } from "./levels/cabins/measures.js";
@@ -102,6 +102,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let drawnYaw = 0;
   let drag, turn, turnedOption, turnedOf;
   let focusSeconds = 0.6, drawnFocus;
+  // How far the picture has moved over for the list of steps, from 0 to 1.
+  let beside = 0, besideFrom = 0;
   let resizes = 0;
   let set, cap = 6, moving = false, scheduled = false, last = 0;
   // The workspace container, while one of its steps is the view.
@@ -143,7 +145,11 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       select.value = camera = goal;
       flight = null;
     }
-    return stage.resize(wholeBox({ width, height }), cap);
+    return stage.resize(box(), cap);
+  }
+  function box() {
+    const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+    return beside && set === "desk" ? besideList(size, steps.covers(canvas, !!stepOf(goal)), beside) : wholeBox(size);
   }
   resize();
   window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
@@ -205,6 +211,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     if (!bench && !step && !before && (emptied(key) || emptied(goal))) keep();
     if (bench) from = cameraOrbit(scene.views, set, camera);
     else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, drawnYaw);
+    besideFrom = beside;
     drag = turn = null;
     yaw = 0;
     showTurn();
@@ -248,6 +255,12 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       }
     }
     const step = !bench && stepOf(goal);
+    // The picture makes room for the list on the same flight that opens it.
+    const over = besideFrom + (Number(!!step) - besideFrom) * (flight ? ease(flight.curve, flight.elapsed / flight.duration) : 1);
+    if (over || beside) {
+      beside = over;
+      stage.frame(box());
+    }
     if (step && !arriving) player.advance(dt);
     if (step && goal !== "container-step-" + player.step) goal = select.value = "container-step-" + player.step;
     if (!bench) showTurn();

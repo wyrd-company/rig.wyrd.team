@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { wholeBox } from "../../src/rig/frame-fit.ts";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
@@ -9,6 +9,9 @@ import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { advanceFlight, cameraOrbit, ease, flightSeconds, placeCamera, startFlight, viewOrbit } from "../../src/scene/camera.js";
 import { pace } from "../../src/scene/pace.js";
 import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
+import { besideList } from "../../src/scene/checkpoint-steps.js";
+import { assemble } from "../../src/scene/assembly.js";
+import { obstacles } from "./clearance.js";
 import { shotKeys } from "../../src/rig/shots.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
@@ -164,7 +167,7 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
   const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
   const samples = [];
   const stage = {
-    resize() {},
+    resize() {}, frame() {},
     drawPose({ camera }) {
       if (camera.to === "part-xolotl") samples.push(camera.t);
       return { buffer: { width: 900, height: 600 }, triangles: 4, calls: 4, passes };
@@ -203,7 +206,7 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: selector => elements[selector], dataset: {} };
-  const stage = { resize() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; } };
+  const stage = { resize() {}, frame() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; } };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
     get yaw() { return yaw; },
@@ -587,4 +590,27 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   assert.equal(clock.tick(101), "bench");
   assert.equal(degrees(clock.yaw), -20);
   assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", clock.yaw), first.from);
+});
+
+test("the whole container stands beside the list of steps at a desk's sizes", async t => {
+  const { withoutPixels } = await import("./paintless.js");
+  withoutPixels(t);
+  const model = assemble(readSceneParts(), scene), corner = new Vector3();
+  for (const [width, height] of [[1280, 800], [1366, 768], [1440, 900], [1920, 1080], [1100, 720], [760, 480]]) {
+    const listed = 304, box = besideList({ width, height }, listed);
+    for (const step of [1, 2, 9, 11, 12]) {
+      const pose = { ...rest, container: { step }, set: "desk", camera: "container-step-" + step, yaw: 0 }, camera = new PerspectiveCamera();
+      model.pose(pose);
+      placeCamera(camera, scene.views, pose, box);
+      for (const { owner, mesh } of obstacles(model)) {
+        if (owner.part.slug !== "new-cabin" && owner.carrier?.part.slug !== "devcontainer-frame" && owner.part.slug !== "group-repos") continue;
+        const points = mesh.geometry.attributes.position;
+        for (let i = 0; i < points.count; i++) {
+          const { x, y } = corner.fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld).project(camera);
+          assert.ok(x >= -1 && (x + 1) / 2 * width <= width - listed && Math.abs(y) <= 1, `step ${step} at ${width} by ${height}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(besideList({ width: 1280, height: 800 }, 304, 0), wholeBox({ width: 1280, height: 800 }));
 });

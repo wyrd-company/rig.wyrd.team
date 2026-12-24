@@ -53,6 +53,14 @@ export function createStage(canvas, parts, defs) {
   );
   let box, area, current, focal;
   function resize(value, cap = 4) {
+    frame(value);
+    const size = look.resize(box.width, box.height, false, cap, 2);
+    index.resize(size.width, size.height);
+    if (current) drawPose(current);
+    return size;
+  }
+  /** Where the next picture stands in a canvas of the same size. */
+  function frame(value) {
     box = value;
     area = {
       x: 0,
@@ -64,10 +72,6 @@ export function createStage(canvas, parts, defs) {
       left: box.clear.left,
       right: box.width - box.clear.right,
     };
-    const size = look.resize(box.width, box.height, false, cap, 2);
-    index.resize(size.width, size.height);
-    if (current) drawPose(current);
-    return size;
   }
   const levels = {
     "legs-and-keel": "01",
@@ -193,6 +197,7 @@ export function createStage(canvas, parts, defs) {
     where,
     fixAll,
     resize,
+    frame,
     get focal() {
       return focal;
     },
