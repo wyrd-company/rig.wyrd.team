@@ -63,7 +63,7 @@ rules:
           - and: no cable passes through the side or its edge
   - rule: The container is closed until someone asks
     description: >-
-      The sequence never starts by itself. The closed container at step 1 and the closed container at step 12 differ only in their light, so what is inside can be taken out or put back behind the closed side without a visitor seeing it done. Everything the site shows of the container at rest is therefore step 12, the workspace running, and the sequence starts by putting the lights out.
+      The sequence never starts by itself. Everything the site shows of the container at rest is step 12, the workspace running. A play starts from step 1, which differs from step 12 in two ways that a visitor can see, the light and what is plugged into the connection strip, and in one that they cannot, since the racks and the frame are behind the closed side at both.
     scenarios:
       at-rest-the-workspace-is-running:
         steps:
@@ -74,9 +74,19 @@ rules:
         steps:
           - given: the container's page or its plate, with its steps listed
           - when: the visitor presses "Play the steps"
-          - then: the windows go dark, and the twelve steps play in order from step 1 and end at step 12
+          - then: the picture cross-fades to step 1, as the next scenario says, and the twelve steps play in order from there and end at step 12
           - and: the step being played is marked in the list, and its line is shown
           - and: the control reads "Pause" while it plays
+      a-play-starts-from-an-unplugged-container:
+        description: Holds for the first play from rest and for every replay. The roots are not drawn being pulled out, because nothing in a workspace's life does that.
+        steps:
+          - given: the container at step 12, or at whatever step it was left
+          - when: a play starts from the beginning
+          - then: the picture cross-fades to the end of step 1 in `focus-change`'s time, and that picture is held for its 0.9 seconds
+          - and: in it the side is closed, and the six windows, the seam and the five sockets' lamps are dark
+          - and: both root sockets are empty, and neither root nor its lead is drawn
+          - and: the keypad shows its twelve buttons, none lit, and no key
+          - and: the loose end hangs from the Telemetry socket, as it does at every step
       any-press-pauses-it:
         description: A visitor who reaches for anything has stopped watching. The camera must not carry the thing they are reaching for away.
         steps:
