@@ -32,7 +32,6 @@ export function wireSpans(model, ready) {
         key, names, hosts: names.map(casting), witnessed: new Set(),
         carrier: wp.carrier && casting(wp.carrier),
         light: (index === 0 || index === run.length - 1) && straightLead(wp) > lead,
-        deck: !wp.offset && key === "group-agent-sessions.out" && casting("group-agent-sessions#2"),
       };
     });
     for (let j = 1; j < run.length; j++) {
@@ -146,12 +145,6 @@ function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
     points.shift();
   }
   const length = a.distanceTo(b);
-  // The outlet is recessed into the machine deck. Only a continuous
-  // departure through that one casting gets the longer straight entry.
-  const recessed = start.deck === node && seats[0] === node;
-  if (recessed && (drift || hanging || meshHits([m], { position: a }, { position: b }, null, seats, [], clearance).length))
-    return false;
-  const entryLength = recessed ? 0.43 : lead;
   // Trim the free span separately for each named obstruction. A socket
   // can never exempt the whole casting along a long cable.
   function entry(i, pin) {
@@ -175,7 +168,7 @@ function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
   // by at most 0.04 * 2d. Never certify across a collapsed segment.
   const minLength = length - 2 * drift;
   if (minLength <= 0) return false;
-  const inset = Math.max(entryLength, straightLead(from), straightLead(span.to));
+  const inset = Math.max(straightLead(from), straightLead(span.to));
   const movement = drift * (1 + 2 * inset / minLength + 2 * fullSag);
   if (leave || arrive) {
     if (!hanging && !clear(m, a, b, resting + movement)) return false;
@@ -186,8 +179,8 @@ function clearsPath(span, m, a, b, seats, drift, hanging, segment) {
     if (trimStart) points.shift();
     if (trimEnd) points.pop();
   } else if (trimStart || trimEnd) {
-    if (minLength < entryLength * Number(trimStart) + lead * Number(trimEnd)) return false;
-    if (trimStart) points[0] = a.clone().lerp(b, entryLength / length);
+    if (minLength < lead * (Number(trimStart) + Number(trimEnd))) return false;
+    if (trimStart) points[0] = a.clone().lerp(b, lead / length);
     if (trimEnd) points[1] = b.clone().lerp(a, lead / length);
   }
   for (let i = 1; i < points.length; i++)

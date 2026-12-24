@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { obstacles } from "../../../tests/scene/clearance.js";
 import { verifyWireHosts, wireHits, wireProbe } from "../../../tests/scene/wire-clearance.js";
 
@@ -95,31 +94,17 @@ test("crossing the host threshold only certifies a lead directed away from the b
   assert.notEqual(wireProbe(span, part, p, along, seats, seats, 0.001), "clear");
 });
 
-test("a recessed outlet's connected departure stays within its own limit", () => {
-  const seats = { position: new Vector3(1, 0, 0) };
-  function departure(width, recessed) {
+test("a cable must clear its own socket within the first thirty centimetres", () => {
+  function departure(width) {
     const m = box(0, 0.5, width);
     const pin = { position: new Vector3(), socket: m.owner };
-    const start = { hosts: [], deck: recessed && m.node };
-    return wireHits({ from: {}, start, end: { hosts: [] } }, [m], pin, seats).length;
+    const far = { position: new Vector3(1, 0, 0) };
+    const span = { from: {}, start: { hosts: [] }, end: { hosts: [] } };
+    return wireHits(span, [m], pin, far).length;
   }
-  assert.equal(departure(0.64, false), 1);
-  assert.equal(departure(0.64, true), 0);
   // The pin is centred, so the first full gap is half the width plus 8 cm.
-  assert.equal(departure(0.69, true), 0); // 0.425 m
-  assert.equal(departure(0.71, true), 1); // 0.435 m
-  assert.equal(departure(0.72, true), 1);
-
-  // Both contacts end before 43 cm, but the second follows open air.
-  const slab = new BoxGeometry(0.04, 1, 1);
-  const node = new Mesh(mergeGeometries([slab, slab.clone().translate(0.28, 0, 0)]));
-  const world = new Group();
-  world.add(node);
-  world.updateMatrixWorld();
-  const [m] = obstacles({ world, motion: new Map([[node, {}]]) });
-  const span = { from: {}, start: { deck: node, hosts: [] }, end: { hosts: [] } };
-  const mounted = [node, null];
-  assert.equal(wireProbe(span, m, new Vector3(), seats.position, mounted, mounted, 0), "hit");
+  assert.equal(departure(0.43), 0); // 0.295 m
+  assert.equal(departure(0.45), 1); // 0.305 m
 });
 
 test("a light accepts its own line at either end, while an unrelated cable must clear it", () => {

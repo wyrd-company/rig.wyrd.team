@@ -7,6 +7,7 @@ export default function install({ defineRoute }) {
   const ring = { at: "nats-trunk", fitting: "model-record" };
   defineRoute("model-exchanges", {
     hosts: {
+      "group-connection-strip.in": ["group-connection-strip#12", "group-connection-strip#0"],
       "xolotl.in": ["xolotl#54"],
     },
     cables: [
@@ -14,10 +15,10 @@ export default function install({ defineRoute }) {
       [
         cabinPorts["model-exchanges"].waypoint,
         // Behind the post at the end of the opening and out by the socket.
-        { ...socket, offset: [0, 0, -0.37] },
+        { ...socket, offset: [0, 0, -0.442], foot: [0.1, 0, -0.33] },
         socket,
-        { ...socket, offset: [0, 0, 0.6] },
-        { ...cheek, offset: [-7, 1, -5] },
+        { ...socket, offset: [0, 0, 0.6], foot: [0.05266, -0.02815, 0.017] },
+        { at: "clickhouse", fitting: "in", offset: [0.62861, 2.45498, -3.58361], foot: [-0.0446, 0.002, -1.0728] },
         cheek,
       ],
       // The voice leaves at the mouth.
@@ -29,7 +30,7 @@ export default function install({ defineRoute }) {
       [
         cheek,
         ring,
-        { at: "nats-trunk", fitting: "model-record", offset: [0.035, 0.391, -0.606], foot: [-0.2175, 0.1918, -0.4327] },
+        { at: "nats-trunk", fitting: "model-record", offset: [0.035, 0.391, -0.606], foot: [-0.23959, 0.05281, -0.38916] },
         { at: "clickhouse", fitting: "in", offset: [-2.15823, 1.26698, -0.91932], foot: [-1.5705, 0.002, -0.5023] },
         { at: "clickhouse", fitting: "in" },
       ],

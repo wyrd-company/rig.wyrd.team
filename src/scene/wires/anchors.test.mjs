@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PerspectiveCamera, Vector3 } from "three";
+import { rest } from "../motion-paths.js";
 import { placeCamera } from "../camera.js";
-import { endpoint, obstacles, prepared } from "../../../tests/scene/clearance.js";
+import { endpoint, obstacles, prepared, waypointShown } from "../../../tests/scene/clearance.js";
 import { surfaceIntervals } from "../../../tests/scene/clearance-distance.js";
 import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
@@ -19,10 +20,10 @@ async function assembly(t) {
 test("the same casting holds each fairlead as the Rig walks, opens and separates", async t => {
   const { model, ready, defs } = await assembly(t);
   const mounts = new Map(), distance = 0.001;
-  for (const [stride, cabin, apart] of [[0, 0, 0], [0.95, 0.52, 0.5], [0.2, 1, 1]]) {
-    model.pose({ stride, cabin, apart });
+  for (const pose of [rest, { stride: 0.95 }, { apart: 1 }, { container: { step: 11 } }, { container: { step: 5 } }]) {
+    model.pose({ ...rest, ...pose });
     const meshes = obstacles(model);
-    for (const [name, route] of ready) for (const wp of route.cables.flat()) {
+    for (const [name, route] of ready) for (const wp of route.cables.filter(run => run.every(pin => waypointShown(model, pin))).flat()) {
       if (!wp.offset) continue;
       assert.ok(wp.foot, name + " has an unsupported bend at " + wp.at);
       const p = endpoint(model, defs, { ...wp, offset: wp.foot }).position;
@@ -38,7 +39,7 @@ test("the same casting holds each fairlead as the Rig walks, opens and separates
 
 test("the phone sheet leaves the Credentials ends and the close exchange fittings in view", async t => {
   const { model, ready, defs } = await assembly(t);
-  model.pose({ stride: 0, cabin: 0, apart: 0 });
+  model.pose({ ...rest, container: { step: 11 } });
   // The open wire panel takes up to 70% of the phone viewport.
   const box = { width: 390, height: 844, clear: { left: 16, right: 16, top: 56, bottom: 591 } };
   const camera = new PerspectiveCamera(32, 1, 0.5, 2400);

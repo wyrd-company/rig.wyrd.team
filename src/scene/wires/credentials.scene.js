@@ -3,6 +3,8 @@ import { cabinPorts } from "../routes.js";
 export default function install({ defineRoute }) {
   defineRoute("credentials", {
     hosts: {
+      "wyrwood-roots.in": ["wyrwood-roots#2"],
+      "identity-keys.in": ["identity-keys#1", "group-connection-strip#0"],
       "openbao-vault.out": ["openbao-vault#1"],
     },
     cables: [
@@ -20,20 +22,19 @@ export default function install({ defineRoute }) {
       [
         { at: "wyrwood", fitting: "out" },
         { at: "cabin-rack", fitting: "mount", offset: [-11.998, 9.819, -6.654], foot: [-12.55, 9.819, -6.55] },
-        { at: "menagerie-crane", fitting: "in", offset: [-0.8, -15.88, 0.38], carrier: "menagerie-crane#0", foot: [-0.8, -15.88, 0.44] },
+        { at: "menagerie-crane", fitting: "in", offset: [-0.8, -15.88, 0.38], carrier: "menagerie-crane#2", foot: [-0.8, -15.88, 0.44] },
         { at: "menagerie-crane", fitting: "in", offset: [-0.8, -4.18, 0.38], foot: [-0.8, -4.18, 0.44] },
         { at: "menagerie-crane", fitting: "in", offset: [-1.55, 0.17, -1.1], foot: [-1.4, 0.17, -0.01] },
         { at: "menagerie-crane", fitting: "in" },
         { at: "menagerie-crane", fitting: "in", offset: [0.999, 0.074, -0.387], foot: [0.999, 0.074, -0.01] },
-        { at: "bench-deck", fitting: "mount", offset: [-5.033, 1.456, -8.071], foot: [-5.033, 1.045, -7.545] },
-        { at: "cabin-rack", fitting: "mount", offset: [5.21, 7.8, -7.4], foot: [4.85, 7.8, -6.55] },
+        { at: "wyrwood-roots", fitting: "in", offset: [5.78, 6.27, -2.45], foot: [6.70145, 6.61494, -2.55966] },
+        { at: "wyrwood-roots", fitting: "in", offset: [-0.25, 0, 0.93], foot: [-0.125, 0, 0.03] },
         cabinPorts.credentials.waypoint,
-        { at: "cabin-rack", fitting: "mount", offset: [1, 7.3, -6.88], foot: [1, 7.94, -6.51] },
-        { at: "identity-keys", fitting: "in", offset: [-0.41852, 0.156, -0.5196], foot: [-0.4185, 0.065, -0.115] },
+        { at: "identity-keys", fitting: "in", offset: [0.05, 0.2, 0.48], foot: [0.05, -0.032, 0.073] },
         { at: "identity-keys", fitting: "in" },
       ],
     ],
-    steps: [[1, 1], [1, 5], [2, 6], [2, 10], [2, 13]],
+    steps: [[1, 1], [1, 5], [2, 6], [2, 10], [2, 12]],
     cabin: cabinPorts.credentials.step,
   });
 }
