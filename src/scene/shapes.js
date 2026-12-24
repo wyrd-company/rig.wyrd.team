@@ -54,6 +54,8 @@ export function bolts(parent, points, size, paint, normal, { laid = false } = {}
     })];
   });
   const mesh = add(parent, facets(corners), paint);
+  // The six sides are meant, so the finish table does not judge them as a curve.
+  mesh.userData.flats = true;
   return laid ? flat(mesh) : mesh;
 }
 

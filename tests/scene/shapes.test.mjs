@@ -34,6 +34,7 @@ test("bolts and handwheels face the way they are fixed", () => {
   heads.geometry.computeBoundingBox();
   assert.ok(Math.abs(heads.geometry.boundingBox.min.y - 1.9) < 1e-6, "a head stands half its size off the surface");
   assert.ok(!heads.userData.plate);
+  assert.ok(heads.userData.flats, "the finish table is told the six sides are meant");
   assert.ok(bolts(parent, [[0, 0, 0]], 0.1, C.dark, [0, 0, 1], { laid: true }).userData.plate, "a laid bolt is paint, with no ink");
 });
 
