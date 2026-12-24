@@ -328,6 +328,8 @@ export class Tour {
       const blocked = new Set<string>();
       const occupied: DOMRect[] = [];
       const offsets = slug ? (phone ? phoneTagOffsets : deskOffsets)[slug] : undefined;
+      // The full rack names reach across the shelves on a narrow desk.
+      const shortNames = phone || (slug === "workbench" && matchMedia("(width < 1024px)").matches);
       // Only a permanent More button occupies the corner on every crop.
       if (phone && offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
         const more = this.more.button.getBoundingClientRect();
@@ -338,7 +340,7 @@ export class Tour {
         if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
-        const label = (phone && c.phoneText) ? c.phoneText : c.text;
+        const label = shortNames && c.phoneText ? c.phoneText : c.text;
         const a = tag(`callout-${c.part}`, () => {
           const a = document.createElement("a");
           a.className = "callout";
