@@ -1,311 +1,604 @@
-# Boat sandbox bx_knw4559t, type default, deleted after the run. Playwright 1.65.2 with its pinned Firefox and WebKit, one worker. Chromium ran in the workspace.
-# RIG_ALL_BROWSERS=1 npx playwright test --config tests/site.config.ts --workers 1, Firefox and WebKit projects   (commit 3b452c58a806, Boat default sandbox, Ubuntu 24.04, Node v24.22.1)
+# Eight Boat sandboxes, type default, Ubuntu 24.04.4, Node v24.22.1, one worker each, deleted after the run. Playwright 1.65.2 with its pinned Firefox and WebKit.
+# RIG_ALL_BROWSERS=1 npx playwright test --config tests/site.config.ts --workers 1, Firefox and WebKit projects, four shards each, against the strict build of commit b23a6c688eb0
 
-Running 296 tests using 1 worker
+== tests firefox 1/4
 
-  ✓    1 [firefox-phone] › tests/site/build-links-out.spec.ts:86:1 › the list names the six repositories the notes cite and the plates' source rows name (7ms)
-  ✓    2 [firefox-phone] › tests/site/build-links-out.spec.ts:96:1 › with no source marked public, no built file holds a repository's address, and the notes read whole (636ms)
-  ✓    3 [firefox-phone] › tests/site/build-links-out.spec.ts:127:1 › with one source marked public, its links are links, and no other source's address is in any page (415ms)
-  ✓    4 [firefox-phone] › tests/site/build-links-out.spec.ts:169:1 › check-dist refuses an address left in a comment, a link, a script or a source the list does not name (1.2s)
-  ✓    5 [firefox-phone] › tests/site/build-links-out.spec.ts:197:1 › check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public (752ms)
-  ✓    6 [firefox-phone] › tests/site/build-links-out.spec.ts:227:1 › an address is under a source only on the same origin and at a whole path segment, and a near miss is not (9ms)
-  ✓    7 [firefox-phone] › tests/site/build-links-out.spec.ts:273:1 › a link that may not be shown is its words, and words that are themselves the address are replaced by the source's name (6ms)
-  ✓    8 [firefox-phone] › tests/site/build-links-out.spec.ts:309:1 › with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header (487ms)
-  ✓    9 [firefox-phone] › tests/site/build-links-out.spec.ts:347:1 › check-dist refuses a near miss of a public source's address, in a link or in words, and a link to a different repository by a dot segment (1.2s)
-  ✓   10 [firefox-phone] › tests/site/build.spec.ts:14:1 › the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike (226ms)
-  ✓   11 [firefox-phone] › tests/site/build.spec.ts:25:1 › check-dist refuses a dist that holds the spike, a broken anchor or a dirty build in a deployment (211ms)
-  ✓   12 [firefox-phone] › tests/site/build.spec.ts:45:1 › requested proof and spike routes build before the deployment check rejects them (7.9s)
-  ✓   13 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440 (1.4m)
-  ✓   14 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501 (1.4m)
-  -   15 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768
-  ✓   16 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568 (1.3m)
-  ✓   17 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844 (1.3m)
-  -   18 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390
-  -   19 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768
-  -   20 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720
-  -   21 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800
-  ✓   22 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview) (5.1s)
-  ✓   23 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2) (4.5s)
-  ✓   24 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) (11.4s)
-  ✓   25 [firefox-phone] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.4s)
-  ✓   26 [firefox-phone] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (12ms)
-  ✓   27 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:17:1 › the bench shows its five phone tags and keeps all other parts in its keyboard disclosure (1.2s)
-  ✓   28 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:94:1 › More opens after rotation and records only an open sheet (769ms)
-  ✓   29 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:132:1 › Back returns keyboard focus to Zellij inside the visible list (612ms)
-  ✓   30 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:162:1 › focus on More survives a rotation or resize that hides it (558ms)
-  ✓   31 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:177:1 › a resize after leaving and returning does not pull focus back to More (989ms)
-  ✓   32 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:199:1 › Back across the phone width restores focus only to a control still shown (781ms)
-  ✓   33 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:216:1 › an offline link in More leaves its error and recovery link reachable (1.2s)
-  ✓   34 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:231:1 › resizing across the phone width swaps short and full bench names on reused anchors (638ms)
-  ✓   35 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:291:1 › Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure (807ms)
-  ✓   36 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:331:1 › every phone stop shows its required picture tags and discloses the rest (2.5s)
-  ✓   37 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 320 × 568 (1.8s)
-  ✓   38 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 390 × 844 (1.8s)
-  ✓   39 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 480 × 320 (1.6s)
-  ✓   40 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 568 × 320 (1.7s)
-  ✓   41 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 700 × 844 (1.8s)
-  ✓   42 [firefox-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 844 × 390 (1.7s)
-  ✓   43 [firefox-phone] › tests/site/reading.phone-only.spec.ts:8:1 › on its side: no stage, and the page's picture follows a selection (1.6s)
-  ✓   44 [firefox-phone] › tests/site/reading.phone-only.spec.ts:31:1 › narrow landscape picture tags follow navigation, Back and rotation (667ms)
-  ✓   45 [firefox-phone] › tests/site/shots.spec.ts:30:1 › shotFor runs over every address and step in both sets (65ms)
-  ✓   46 [firefox-phone] › tests/site/shots.spec.ts:57:1 › the phone bench refits around the middle of the five racks when a sheet rises (504ms)
-  ✓   47 [firefox-phone] › tests/site/shots.spec.ts:87:1 › all destinations resolve, every callout is seen and each stand-in is listed (7ms)
-  ✓   48 [firefox-phone] › tests/site/shots.spec.ts:98:1 › calloutProblems exempts only explicit off-frame phone callouts and verifies phone tag membership (2ms)
-  ✓   49 [firefox-phone] › tests/site/shots.spec.ts:154:1 › calloutProblems rejects covered Boat or Beholder in the Workbench phone record (1ms)
-  ✓   50 [firefox-phone] › tests/site/shots.spec.ts:181:1 › shotFor follows the design's rules on known cases (3ms)
-  ✓   51 [firefox-phone] › tests/site/shots.spec.ts:206:1 › a light takes the first candidate in which the light can also be drawn (0ms)
-  ✓   52 [firefox-phone] › tests/site/shots.spec.ts:242:1 › a cabin fitting must be visible in an opened step or in its level view (1ms)
-  ✓   53 [firefox-phone] › tests/site/shots.spec.ts:252:1 › a wire's marks are its steps, read from the record's entry for each step (1ms)
-  ✓   54 [firefox-phone] › tests/site/shots.spec.ts:270:1 › wire addresses and step links fail with absent, missing or covered fittings (2ms)
-  ✓   55 [firefox-phone] › tests/site/shots.spec.ts:281:1 › a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out (3ms)
-  ✓   56 [firefox-phone] › tests/site/shots.spec.ts:311:1 › a destination shown by a carrier that frames.standins.json does not list fails (2ms)
-  ✓   57 [firefox-phone] › tests/site/shots.spec.ts:332:1 › every built page shows the shot shotFor gives its address, in both sets (46ms)
-  -   58 [firefox-phone] › tests/site/visit-cost.spec.ts:90:1 › a cold entry, each further stop and the whole climb are within their limits
-  -   59 [firefox-phone] › tests/site/visit-cost.spec.ts:130:1 › a part opened from a stop is a further view within its limit
-  ✓   60 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (348ms)
-  ✓   61 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (333ms)
-  ✓   62 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (324ms)
-  ✓   63 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (339ms)
-  ✓   64 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (331ms)
-  ✓   65 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (382ms)
-  ✓   66 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (1.3s)
-  ✓   67 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (427ms)
-  ✓   68 [firefox-phone] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.3s)
-  ✓   69 [firefox-phone] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (644ms)
-  ✓   70 [firefox-phone] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (627ms)
-  ✓   71 [firefox-phone] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.3s)
-  ✓   72 [firefox-phone] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.6s)
-  ✓   73 [firefox-phone] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (3.9s)
-  ✓   74 [firefox-phone] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (418ms)
-  ✓   75 [firefox-phone] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (527ms)
-  ✓   76 [firefox-phone] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (1.5s)
-  ✓   77 [firefox-phone] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.3s)
-  ✓   78 [firefox-phone] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (2.5s)
-  ✓   79 [firefox-phone] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (2.7s)
-  ✓   80 [firefox-phone] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (4.8s)
-  ✓   81 [firefox-desk] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 1280 × 800 (3.3s)
-  -   82 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440
-  -   83 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501
-  ✓   84 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768 (32.7s)
-  -   85 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568
-  -   86 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844
-  ✓   87 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390 (26.4s)
-  ✓   88 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768 (28.5s)
-  ✓   89 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720 (29.0s)
-  ✓   90 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800 (29.4s)
-  -   91 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview)
-  -   92 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2)
-  -   93 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview)
-  ✓   94 [firefox-desk] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.2s)
-  ✓   95 [firefox-desk] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (3ms)
-  ✓   96 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (329ms)
-  ✓   97 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (328ms)
-  ✓   98 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (327ms)
-  ✓   99 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (326ms)
-  ✓  100 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (345ms)
-  ✓  101 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (1.4s)
-  ✓  102 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (384ms)
-  ✓  103 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (363ms)
-  ✓  104 [firefox-desk] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.4s)
-  ✓  105 [firefox-desk] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (778ms)
-  ✓  106 [firefox-desk] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (720ms)
-  ✓  107 [firefox-desk] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.3s)
-  ✓  108 [firefox-desk] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.5s)
-  ✓  109 [firefox-desk] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (3.7s)
-  ✓  110 [firefox-desk] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (387ms)
-  ✓  111 [firefox-desk] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (1.0s)
-  ✓  112 [firefox-desk] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (834ms)
-  ✓  113 [firefox-desk] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.3s)
-  ✓  114 [firefox-desk] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (2.5s)
-  ✓  115 [firefox-desk] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (2.8s)
-  ✓  116 [firefox-desk] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (3.8s)
-  ✓  117 [firefox-script-off] › tests/site/script-off.spec.ts:28:3 › script off: / carries its picture (1.2s)
-  ✓  118 [firefox-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /levels/cabins/ carries its picture (293ms)
-  ✓  119 [firefox-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /landings/review/ carries its picture (300ms)
-  ✓  120 [firefox-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /manifest/ carries its picture (308ms)
-  ✓  121 [firefox-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /parts/new-cabin/ carries its picture (311ms)
-  ✓  122 [firefox-script-off] › tests/site/script-off.spec.ts:33:1 › script off: a part's page marks its part at the recorded position (363ms)
-  ✓  123 [firefox-script-off] › tests/site/script-off.spec.ts:51:1 › script off: a part shown by its carrier marks the carrier (309ms)
-  ✓  124 [firefox-script-off] › tests/site/script-off.spec.ts:56:1 › script off: a wire's page marks each step its record holds, by step, numbered (423ms)
-  ✓  125 [firefox-script-off] › tests/site/script-off.spec.ts:76:1 › script off: the new cabin's steps carry their own pictures (460ms)
-  ✓  126 [firefox-script-off] › tests/site/script-off.spec.ts:87:1 › script off: a note has no frame, and its links are the site's (1.3s)
-  ✓  127 [firefox-script-off] › tests/site/script-off.spec.ts:97:1 › script off: an address that does not exist is the 404 page (303ms)
+Running 46 tests using 1 worker, shard 1 of 4
 
-  ✓  128 [firefox-script-off] › tests/site/script-off.spec.ts:103:1 › a production build reads and ships the chosen catalog's numbered wire fittings (6.1s)
-  ✓  129 [firefox-script-off] › tests/site/script-off.spec.ts:145:1 › script off: the five bench rack tags and the remaining parts are links (432ms)
-  ✓  130 [firefox-script-off] › tests/site/script-off.spec.ts:171:1 › script off: Own shows its three in-frame tags and keeps its two off-frame lanterns in its disclosure (333ms)
-  ✓  131 [firefox-script-off] › tests/site/script-off.spec.ts:190:1 › script off: the legs, cabins and mast keep five tags and disclose the other two parts (636ms)
-  ✓  132 [firefox-script-off] › tests/site/script-off.spec.ts:205:1 › script off: every phone stop shows its required picture tags and discloses the rest (1.5s)
-  ✓  133 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 320 × 568 (1.1s)
-  ✓  134 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 390 × 844 (972ms)
-  ✓  135 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 480 × 320 (1.1s)
-  ✓  136 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 568 × 320 (2.1s)
-  ✓  137 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 700 × 844 (1.3s)
-  ✓  138 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 844 × 390 (1.3s)
-  ✓  139 [firefox-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 1280 × 800 (1.3s)
-  ✓  140 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 440 (19.4s)
-  ✓  141 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 501 (21.5s)
-  ✓  142 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 701 × 768 (21.2s)
-  ✓  143 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 568 (18.1s)
-  ✓  144 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 390 × 844 (20.8s)
-  ✓  145 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 844 × 390 (19.1s)
-  ✓  146 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1024 × 768 (18.0s)
-  ✓  147 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1280 × 720 (18.0s)
-  ✓  148 [firefox-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1280 × 800 (16.0s)
-  ✓  149 [webkit-phone] › tests/site/build-links-out.spec.ts:86:1 › the list names the six repositories the notes cite and the plates' source rows name (4ms)
-  ✓  150 [webkit-phone] › tests/site/build-links-out.spec.ts:96:1 › with no source marked public, no built file holds a repository's address, and the notes read whole (551ms)
-  ✓  151 [webkit-phone] › tests/site/build-links-out.spec.ts:127:1 › with one source marked public, its links are links, and no other source's address is in any page (407ms)
-  ✓  152 [webkit-phone] › tests/site/build-links-out.spec.ts:169:1 › check-dist refuses an address left in a comment, a link, a script or a source the list does not name (1.1s)
-  ✓  153 [webkit-phone] › tests/site/build-links-out.spec.ts:197:1 › check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public (666ms)
-  ✓  154 [webkit-phone] › tests/site/build-links-out.spec.ts:227:1 › an address is under a source only on the same origin and at a whole path segment, and a near miss is not (8ms)
-  ✓  155 [webkit-phone] › tests/site/build-links-out.spec.ts:273:1 › a link that may not be shown is its words, and words that are themselves the address are replaced by the source's name (3ms)
-  ✓  156 [webkit-phone] › tests/site/build-links-out.spec.ts:309:1 › with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header (447ms)
-  ✓  157 [webkit-phone] › tests/site/build-links-out.spec.ts:347:1 › check-dist refuses a near miss of a public source's address, in a link or in words, and a link to a different repository by a dot segment (1.0s)
-  ✓  158 [webkit-phone] › tests/site/build.spec.ts:14:1 › the build's dist holds the 192 addresses, the 404 page and nothing from the proof or the spike (167ms)
-  ✓  159 [webkit-phone] › tests/site/build.spec.ts:25:1 › check-dist refuses a dist that holds the spike, a broken anchor or a dirty build in a deployment (177ms)
-  ✓  160 [webkit-phone] › tests/site/build.spec.ts:45:1 › requested proof and spike routes build before the deployment check rejects them (6.5s)
-  ✓  161 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440 (1.9m)
-  ✓  162 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501 (1.9m)
-  -  163 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768
-  ✓  164 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568 (1.9m)
-  ✓  165 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844 (1.8m)
-  -  166 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390
-  -  167 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768
-  -  168 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720
-  -  169 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800
-  ✓  170 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview) (3.4s)
-  ✓  171 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2) (3.4s)
-  ✓  172 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) (7.9s)
-  ✓  173 [webkit-phone] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.4s)
-  ✓  174 [webkit-phone] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (2ms)
-  ✓  175 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:17:1 › the bench shows its five phone tags and keeps all other parts in its keyboard disclosure (1.5s)
-  ✓  176 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:94:1 › More opens after rotation and records only an open sheet (1.1s)
-  ✓  177 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:132:1 › Back returns keyboard focus to Zellij inside the visible list (835ms)
-  ✓  178 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:162:1 › focus on More survives a rotation or resize that hides it (730ms)
-  ✓  179 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:177:1 › a resize after leaving and returning does not pull focus back to More (1.2s)
-  ✓  180 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:199:1 › Back across the phone width restores focus only to a control still shown (912ms)
-  ✓  181 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:216:1 › an offline link in More leaves its error and recovery link reachable (848ms)
-  ✓  182 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:231:1 › resizing across the phone width swaps short and full bench names on reused anchors (726ms)
-  ✓  183 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:291:1 › Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure (1.1s)
-  ✓  184 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:331:1 › every phone stop shows its required picture tags and discloses the rest (3.8s)
-  ✓  185 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 320 × 568 (3.8s)
-  ✓  186 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 390 × 844 (3.7s)
-  ✓  187 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 480 × 320 (3.7s)
-  ✓  188 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 568 × 320 (3.7s)
-  ✓  189 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 700 × 844 (3.7s)
-  ✓  190 [webkit-phone] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 844 × 390 (3.5s)
-  ✓  191 [webkit-phone] › tests/site/reading.phone-only.spec.ts:8:1 › on its side: no stage, and the page's picture follows a selection (731ms)
-  ✓  192 [webkit-phone] › tests/site/reading.phone-only.spec.ts:31:1 › narrow landscape picture tags follow navigation, Back and rotation (758ms)
-  ✓  193 [webkit-phone] › tests/site/shots.spec.ts:30:1 › shotFor runs over every address and step in both sets (109ms)
-  ✓  194 [webkit-phone] › tests/site/shots.spec.ts:57:1 › the phone bench refits around the middle of the five racks when a sheet rises (440ms)
-  ✓  195 [webkit-phone] › tests/site/shots.spec.ts:87:1 › all destinations resolve, every callout is seen and each stand-in is listed (7ms)
-  ✓  196 [webkit-phone] › tests/site/shots.spec.ts:98:1 › calloutProblems exempts only explicit off-frame phone callouts and verifies phone tag membership (1ms)
-  ✓  197 [webkit-phone] › tests/site/shots.spec.ts:154:1 › calloutProblems rejects covered Boat or Beholder in the Workbench phone record (1ms)
-  ✓  198 [webkit-phone] › tests/site/shots.spec.ts:181:1 › shotFor follows the design's rules on known cases (2ms)
-  ✓  199 [webkit-phone] › tests/site/shots.spec.ts:206:1 › a light takes the first candidate in which the light can also be drawn (0ms)
-  ✓  200 [webkit-phone] › tests/site/shots.spec.ts:242:1 › a cabin fitting must be visible in an opened step or in its level view (0ms)
-  ✓  201 [webkit-phone] › tests/site/shots.spec.ts:252:1 › a wire's marks are its steps, read from the record's entry for each step (0ms)
-  ✓  202 [webkit-phone] › tests/site/shots.spec.ts:270:1 › wire addresses and step links fail with absent, missing or covered fittings (1ms)
-  ✓  203 [webkit-phone] › tests/site/shots.spec.ts:281:1 › a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out (3ms)
-  ✓  204 [webkit-phone] › tests/site/shots.spec.ts:311:1 › a destination shown by a carrier that frames.standins.json does not list fails (2ms)
-  ✓  205 [webkit-phone] › tests/site/shots.spec.ts:332:1 › every built page shows the shot shotFor gives its address, in both sets (54ms)
-  -  206 [webkit-phone] › tests/site/visit-cost.spec.ts:90:1 › a cold entry, each further stop and the whole climb are within their limits
-  -  207 [webkit-phone] › tests/site/visit-cost.spec.ts:130:1 › a part opened from a stop is a further view within its limit
-  ✓  208 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (488ms)
-  ✓  209 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (606ms)
-  ✓  210 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (416ms)
-  ✓  211 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (562ms)
-  ✓  212 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (542ms)
-  ✓  213 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (573ms)
-  ✓  214 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (593ms)
-  ✓  215 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (532ms)
-  ✓  216 [webkit-phone] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.6s)
-  ✓  217 [webkit-phone] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (1.2s)
-  ✓  218 [webkit-phone] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (1.1s)
-  ✓  219 [webkit-phone] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.4s)
-  ✓  220 [webkit-phone] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (12.0s)
-  ✓  221 [webkit-phone] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (3.8s)
-  ✓  222 [webkit-phone] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (460ms)
-  ✓  223 [webkit-phone] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (709ms)
-  ✓  224 [webkit-phone] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (987ms)
-  ✓  225 [webkit-phone] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.5s)
-  ✓  226 [webkit-phone] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (2.9s)
-  ✓  227 [webkit-phone] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (3.1s)
-  ✓  228 [webkit-phone] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (3.7s)
-  ✓  229 [webkit-desk] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 1280 × 800 (3.8s)
-  -  230 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440
-  -  231 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501
-  ✓  232 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768 (1.2m)
-  -  233 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568
-  -  234 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844
-  ✓  235 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390 (1.1m)
-  ✓  236 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768 (1.1m)
-  ✓  237 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720 (1.2m)
-  ✓  238 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800 (1.2m)
-  -  239 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview)
-  -  240 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2)
-  -  241 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview)
-  ✓  242 [webkit-desk] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.2s)
-  ✓  243 [webkit-desk] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (2ms)
-  ✓  244 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (516ms)
-  ✓  245 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (572ms)
-  ✓  246 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (567ms)
-  ✓  247 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (550ms)
-  ✓  248 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (558ms)
-  ✓  249 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (660ms)
-  ✓  250 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (607ms)
-  ✓  251 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (580ms)
-  ✓  252 [webkit-desk] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.6s)
-  ✓  253 [webkit-desk] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (1.1s)
-  ✓  254 [webkit-desk] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (1.0s)
-  ✓  255 [webkit-desk] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.5s)
-  ✓  256 [webkit-desk] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.9s)
-  ✓  257 [webkit-desk] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (3.9s)
-  ✓  258 [webkit-desk] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (645ms)
-  ✓  259 [webkit-desk] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (609ms)
-  ✓  260 [webkit-desk] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (882ms)
-  ✓  261 [webkit-desk] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.5s)
-  ✓  262 [webkit-desk] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (2.9s)
-  ✓  263 [webkit-desk] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (3.1s)
-  ✓  264 [webkit-desk] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (3.9s)
-  ✓  265 [webkit-script-off] › tests/site/script-off.spec.ts:28:3 › script off: / carries its picture (411ms)
-  ✓  266 [webkit-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /levels/cabins/ carries its picture (395ms)
-  ✓  267 [webkit-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /landings/review/ carries its picture (384ms)
-  ✓  268 [webkit-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /manifest/ carries its picture (342ms)
-  ✓  269 [webkit-script-off] › tests/site/script-off.spec.ts:28:3 › script off: /parts/new-cabin/ carries its picture (318ms)
-  ✓  270 [webkit-script-off] › tests/site/script-off.spec.ts:33:1 › script off: a part's page marks its part at the recorded position (463ms)
-  ✓  271 [webkit-script-off] › tests/site/script-off.spec.ts:51:1 › script off: a part shown by its carrier marks the carrier (351ms)
-  ✓  272 [webkit-script-off] › tests/site/script-off.spec.ts:56:1 › script off: a wire's page marks each step its record holds, by step, numbered (529ms)
-  ✓  273 [webkit-script-off] › tests/site/script-off.spec.ts:76:1 › script off: the new cabin's steps carry their own pictures (402ms)
-  ✓  274 [webkit-script-off] › tests/site/script-off.spec.ts:87:1 › script off: a note has no frame, and its links are the site's (304ms)
-  ✓  275 [webkit-script-off] › tests/site/script-off.spec.ts:97:1 › script off: an address that does not exist is the 404 page (222ms)
+  ✓   1 [firefox-phone] › tests/site/build-links-out.spec.ts:86:1 › the list names the seven repositories the notes cite and the plates' source rows name (8ms)
+  ✓   2 [firefox-phone] › tests/site/build-links-out.spec.ts:96:1 › with no source marked public, no built file holds a repository's address, and the notes read whole (1.4s)
+  ✓   3 [firefox-phone] › tests/site/build-links-out.spec.ts:127:1 › with one source marked public, its links are links, and no other source's address is in any page (873ms)
+  ✓   4 [firefox-phone] › tests/site/build-links-out.spec.ts:169:1 › check-dist refuses an address left in a comment, a link, a script or a source the list does not name (1.8s)
+  ✓   5 [firefox-phone] › tests/site/build-links-out.spec.ts:197:1 › check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public (1.3s)
+  ✓   6 [firefox-phone] › tests/site/build-links-out.spec.ts:227:1 › an address is under a source only on the same origin and at a whole path segment, and a near miss is not (31ms)
+  ✓   7 [firefox-phone] › tests/site/build-links-out.spec.ts:273:1 › a link that may not be shown is its words, and words that are themselves the address are replaced by the source's name (7ms)
+  ✓   8 [firefox-phone] › tests/site/build-links-out.spec.ts:309:1 › with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header (1.1s)
+  ✓   9 [firefox-phone] › tests/site/build-links-out.spec.ts:347:1 › check-dist refuses a near miss of a public source's address, in a link or in words, and a link to a different repository by a dot segment (1.7s)
+  ✓  10 [firefox-phone] › tests/site/build.spec.ts:14:1 › the build's dist holds the 196 addresses, the 404 page and nothing from the proof or the spike (349ms)
+  ✓  11 [firefox-phone] › tests/site/build.spec.ts:25:1 › check-dist refuses a dist that holds the spike, a broken anchor or a dirty build in a deployment (318ms)
+  ✓  12 [firefox-phone] › tests/site/build.spec.ts:45:1 › requested proof and spike routes build before the deployment check rejects them (16.0s)
+  ✓  13 [firefox-phone] › tests/site/container-steps.spec.ts:27:1 › the twelve steps stand under five headings, and the chosen one is marked (2.6s)
+  ✓  14 [firefox-phone] › tests/site/container-steps.spec.ts:39:1 › one press plays the twelve stills in order, adds no history, and ends at the last (1.8s)
+  ✓  15 [firefox-phone] › tests/site/container-steps.spec.ts:58:1 › any press pauses the stills, the address names the step, and they carry on (1.6s)
+  ✘  16 [firefox-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once (1.3s)
+  ✓  17 [firefox-phone] › tests/site/container-steps.spec.ts:99:1 › a picked step fades over the one before it, and nothing plays for reduced motion (3.3s)
+  ✓  18 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440 (2.4m)
+  ✓  19 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501 (2.7m)
+  -  20 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768
+  ✓  21 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568 (2.0m)
+  ✓  22 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844 (1.4m)
+  -  23 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390
+  -  24 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768
+  -  25 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720
+  -  26 [firefox-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800
+  ✓  27 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview) (4.5s)
+  ✓  28 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2) (4.3s)
+  ✓  29 [firefox-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) (11.3s)
+  ✓  30 [firefox-phone] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.3s)
+  ✓  31 [firefox-phone] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (2ms)
+  ✓  32 [firefox-phone] › tests/site/one-marker.spec.ts:117:1 › a part arrow shows paper and ink on light and dark ground (466ms)
+  ✓  33 [firefox-phone] › tests/site/one-marker.spec.ts:128:3 › without script › a part arrow shows paper and ink on light and dark ground (597ms)
+  ✓  34 [firefox-phone] › tests/site/one-marker.spec.ts:170:1 › a part arrow needs a leader only when pushed aside, independently of its neighbour (496ms)
+  ✓  35 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:17:1 › the bench shows its five phone tags and keeps all other parts in its keyboard disclosure (1.2s)
+  ✓  36 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:94:1 › More opens after rotation and records only an open sheet (1.9s)
+  ✓  37 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:132:1 › Back returns keyboard focus to Zellij inside the visible list (656ms)
+  ✓  38 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:162:1 › focus on More survives a rotation or resize that hides it (748ms)
+  ✓  39 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:177:1 › a resize after leaving and returning does not pull focus back to More (1.1s)
+  ✓  40 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:199:1 › Back across the phone width restores focus only to a control still shown (805ms)
+  ✓  41 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:216:1 › an offline link in More leaves its error and recovery link reachable (753ms)
+  ✓  42 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:231:1 › resizing across the phone width swaps short and full bench names on reused anchors (910ms)
+  ✓  43 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:291:1 › Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure (1.3s)
+  ✓  44 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:331:1 › every phone stop shows its required picture tags and discloses the rest (3.5s)
+  ✓  45 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:333:1 › Back keeps the exact scroll position when the narrow More label fits at the bottom edge (826ms)
+  ✓  46 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 390 × 320 (2.0s)
 
-  ✓  276 [webkit-script-off] › tests/site/script-off.spec.ts:103:1 › a production build reads and ships the chosen catalog's numbered wire fittings (5.3s)
-  ✓  277 [webkit-script-off] › tests/site/script-off.spec.ts:145:1 › script off: the five bench rack tags and the remaining parts are links (508ms)
-  ✓  278 [webkit-script-off] › tests/site/script-off.spec.ts:171:1 › script off: Own shows its three in-frame tags and keeps its two off-frame lanterns in its disclosure (423ms)
-  ✓  279 [webkit-script-off] › tests/site/script-off.spec.ts:190:1 › script off: the legs, cabins and mast keep five tags and disclose the other two parts (714ms)
-  ✓  280 [webkit-script-off] › tests/site/script-off.spec.ts:205:1 › script off: every phone stop shows its required picture tags and discloses the rest (1.4s)
-  ✓  281 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 320 × 568 (1.1s)
-  ✓  282 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 390 × 844 (1.1s)
-  ✓  283 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 480 × 320 (995ms)
-  ✓  284 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 568 × 320 (1.0s)
-  ✓  285 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 700 × 844 (1.3s)
-  ✓  286 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 844 × 390 (1.2s)
-  ✓  287 [webkit-script-off] › tests/site/phone-tags.ts:59:5 › all stops keep their callouts apart at 1280 × 800 (1.6s)
-  ✓  288 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 440 (13.8s)
-  ✓  289 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 501 (13.5s)
-  ✓  290 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 701 × 768 (16.0s)
-  ✓  291 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 320 × 568 (13.5s)
-  ✓  292 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 390 × 844 (14.2s)
-  ✓  293 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 844 × 390 (14.8s)
-  ✓  294 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1024 × 768 (19.8s)
-  ✓  295 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1280 × 720 (21.5s)
-  ✓  296 [webkit-script-off] › tests/site/script-off.spec.ts:210:3 › marker sweep without script at 1280 × 800 (23.2s)
 
-  Slow test file: [webkit-phone] › tests/site/marker-layout.spec.ts (7.8m)
-  Slow test file: [firefox-phone] › tests/site/marker-layout.spec.ts (5.9m)
-  Slow test file: [webkit-desk] › tests/site/marker-layout.spec.ts (5.8m)
+  1) [firefox-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["container-step-12", "container-step-12"]
+
+      86 |   await settledOn(page, "container-step-12");
+      87 |   await page.waitForLoadState("networkidle");
+    > 88 |   expect(seen.filter((shot) => shot === "container-step-12")).toHaveLength(1);
+         |                                                               ^
+      89 |   if (setOf(page) === "phone") expect(bytes.rest).toBeLessThan(160_000);
+      90 |   await play(page).click();
+      91 |   for (const shot of steps) {
+        at ./tests/site/container-steps.spec.ts:88:63
+
+    Error Context: node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-phone/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-phone/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-phone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Slow test file: [firefox-phone] › tests/site/marker-layout.spec.ts (8.9m)
   Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
-  28 skipped
-  268 passed (33.5m)
+  1 failed
+    [firefox-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+  5 skipped
+  40 passed (10.3m)
+exit 1
+
+== tests firefox 2/4
+
+Running 46 tests using 1 worker, shard 2 of 4
+
+  ✓   1 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 320 × 319 (2.5s)
+  ✓   2 [firefox-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 390 × 320 when activated before focus scrolls (956ms)
+  ✓   3 [firefox-phone] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (3.0s)
+  ✓   4 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 440 (5.5s)
+  ✓   5 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 568 (4.4s)
+  ✓   6 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 472 × 500 (4.3s)
+  ✓   7 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 568 (4.8s)
+  ✓   8 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 844 (5.0s)
+  ✓   9 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 480 × 320 (3.1s)
+  ✓  10 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 568 × 320 (3.4s)
+  ✓  11 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 700 × 844 (3.3s)
+  ✓  12 [firefox-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 844 × 390 (2.3s)
+  ✓  13 [firefox-phone] › tests/site/reading.phone-only.spec.ts:8:1 › on its side: no stage, and the page's picture follows a selection (705ms)
+  ✓  14 [firefox-phone] › tests/site/reading.phone-only.spec.ts:31:1 › narrow landscape picture tags follow navigation, Back and rotation (934ms)
+  ✓  15 [firefox-phone] › tests/site/shots.spec.ts:30:1 › shotFor runs over every address and step in both sets (81ms)
+  ✓  16 [firefox-phone] › tests/site/shots.spec.ts:57:1 › the phone bench refits around the middle of the five racks when a sheet rises (771ms)
+  ✓  17 [firefox-phone] › tests/site/shots.spec.ts:87:1 › all destinations resolve, every callout is seen and each stand-in is listed (12ms)
+  ✓  18 [firefox-phone] › tests/site/shots.spec.ts:98:1 › calloutProblems exempts only explicit off-frame phone callouts and verifies phone tag membership (2ms)
+  ✓  19 [firefox-phone] › tests/site/shots.spec.ts:154:1 › calloutProblems rejects covered Boat or Beholder in the Workbench phone record (2ms)
+  ✓  20 [firefox-phone] › tests/site/shots.spec.ts:181:1 › shotFor follows the design's rules on known cases (4ms)
+  ✓  21 [firefox-phone] › tests/site/shots.spec.ts:206:1 › a light takes the first candidate in which the light can also be drawn (1ms)
+  ✓  22 [firefox-phone] › tests/site/shots.spec.ts:242:1 › a cabin fitting must be visible in an opened step or in its level view (2ms)
+  ✓  23 [firefox-phone] › tests/site/shots.spec.ts:252:1 › a wire's marks are its steps, read from the record's entry for each step (1ms)
+  ✓  24 [firefox-phone] › tests/site/shots.spec.ts:270:1 › wire addresses and step links fail with absent, missing or covered fittings (2ms)
+  ✓  25 [firefox-phone] › tests/site/shots.spec.ts:281:1 › a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out (4ms)
+  ✓  26 [firefox-phone] › tests/site/shots.spec.ts:311:1 › a destination shown by a carrier that frames.standins.json does not list fails (4ms)
+  ✓  27 [firefox-phone] › tests/site/shots.spec.ts:332:1 › every built page shows the shot shotFor gives its address, in both sets (107ms)
+  -  28 [firefox-phone] › tests/site/visit-cost.spec.ts:90:1 › a cold entry, each further stop and the whole climb are within their limits
+  -  29 [firefox-phone] › tests/site/visit-cost.spec.ts:132:1 › a part opened from a stop is a further view within its limit
+  ✓  30 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (509ms)
+  ✓  31 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (511ms)
+  ✓  32 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (414ms)
+  ✓  33 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (1.7s)
+  ✓  34 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (502ms)
+  ✓  35 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (469ms)
+  ✓  36 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (459ms)
+  ✓  37 [firefox-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (556ms)
+  ✓  38 [firefox-phone] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.7s)
+  ✓  39 [firefox-phone] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (873ms)
+  ✓  40 [firefox-phone] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (920ms)
+  ✓  41 [firefox-phone] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.6s)
+  ✓  42 [firefox-phone] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (10.9s)
+  ✓  43 [firefox-phone] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (5.0s)
+  ✓  44 [firefox-phone] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (578ms)
+  ✓  45 [firefox-phone] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (737ms)
+  ✓  46 [firefox-phone] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (1.7s)
+
+  2 skipped
+  44 passed (1.5m)
 exit 0
+
+== tests firefox 3/4
+
+Running 46 tests using 1 worker, shard 3 of 4
+
+  ✓   1 [firefox-phone] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (2.6s)
+  ✓   2 [firefox-phone] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (2.6s)
+  ✓   3 [firefox-phone] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (2.8s)
+  ✓   4 [firefox-phone] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (5.4s)
+  ✓   5 [firefox-desk] › tests/site/container-steps.spec.ts:27:1 › the twelve steps stand under five headings, and the chosen one is marked (1.8s)
+  ✓   6 [firefox-desk] › tests/site/container-steps.spec.ts:39:1 › one press plays the twelve stills in order, adds no history, and ends at the last (1.5s)
+  ✓   7 [firefox-desk] › tests/site/container-steps.spec.ts:58:1 › any press pauses the stills, the address names the step, and they carry on (876ms)
+  ✘   8 [firefox-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once (1.1s)
+  ✓   9 [firefox-desk] › tests/site/container-steps.spec.ts:99:1 › a picked step fades over the one before it, and nothing plays for reduced motion (2.4s)
+  ✓  10 [firefox-desk] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (3.0s)
+  ✓  11 [firefox-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 701 × 800 (11.0s)
+  ✓  12 [firefox-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1280 × 800 (12.2s)
+  ✓  13 [firefox-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1440 × 900 (6.7s)
+  ✓  14 [firefox-desk] › tests/site/desk-only-callouts.spec.ts:7:1 › the seven desk labels clear the racks as their names change at 1024 px (2.3s)
+  ✓  15 [firefox-desk] › tests/site/desk-only-reading.spec.ts:7:1 › without script each desk page lists its callouts as links with captions in the words (3.9s)
+  -  16 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440
+  -  17 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501
+  ✓  18 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768 (1.1m)
+  -  19 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568
+  -  20 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844
+  ✓  21 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390 (43.4s)
+  ✓  22 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768 (29.5s)
+  ✓  23 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720 (47.9s)
+  ✓  24 [firefox-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800 (35.9s)
+  -  25 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview)
+  -  26 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2)
+  -  27 [firefox-desk] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview)
+  ✓  28 [firefox-desk] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (2.0s)
+  ✓  29 [firefox-desk] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (2ms)
+  ✓  30 [firefox-desk] › tests/site/one-marker.spec.ts:117:1 › a part arrow shows paper and ink on light and dark ground (653ms)
+  ✓  31 [firefox-desk] › tests/site/one-marker.spec.ts:128:3 › without script › a part arrow shows paper and ink on light and dark ground (661ms)
+  -  32 [firefox-desk] › tests/site/one-marker.spec.ts:170:1 › a part arrow needs a leader only when pushed aside, independently of its neighbour
+  ✓  33 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (461ms)
+  ✓  34 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (502ms)
+  ✓  35 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (600ms)
+  ✓  36 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (491ms)
+  ✓  37 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (492ms)
+  ✓  38 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (1.2s)
+  ✓  39 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (300ms)
+  ✓  40 [firefox-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (356ms)
+  ✓  41 [firefox-desk] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (2.3s)
+  ✓  42 [firefox-desk] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (705ms)
+  ✓  43 [firefox-desk] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (747ms)
+  ✓  44 [firefox-desk] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.5s)
+  ✓  45 [firefox-desk] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.0s)
+  ✓  46 [firefox-desk] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (4.3s)
+
+
+  1) [firefox-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["container-step-12", "container-step-12"]
+
+      86 |   await settledOn(page, "container-step-12");
+      87 |   await page.waitForLoadState("networkidle");
+    > 88 |   expect(seen.filter((shot) => shot === "container-step-12")).toHaveLength(1);
+         |                                                               ^
+      89 |   if (setOf(page) === "phone") expect(bytes.rest).toBeLessThan(160_000);
+      90 |   await play(page).click();
+      91 |   for (const shot of steps) {
+        at ./tests/site/container-steps.spec.ts:88:63
+
+    Error Context: node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-desk/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-desk/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-firefox-desk/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+  8 skipped
+  37 passed (5.5m)
+exit 1
+
+== tests firefox 4/4
+
+Running 46 tests using 1 worker, shard 4 of 4
+
+  ✓   1 [firefox-desk] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (2.4s)
+  ✓   2 [firefox-desk] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (876ms)
+  ✓   3 [firefox-desk] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (1.1s)
+  ✓   4 [firefox-desk] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.9s)
+  ✓   5 [firefox-desk] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (3.1s)
+  ✓   6 [firefox-desk] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (3.6s)
+  ✓   7 [firefox-desk] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (5.8s)
+  ✓   8 [firefox-script-off] › tests/site/script-off.spec.ts:29:3 › script off: / carries its picture (2.4s)
+  ✓   9 [firefox-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /levels/cabins/ carries its picture (506ms)
+  ✓  10 [firefox-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /landings/review/ carries its picture (479ms)
+  ✓  11 [firefox-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /manifest/ carries its picture (431ms)
+  ✓  12 [firefox-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /parts/new-cabin/ carries its picture (492ms)
+  ✓  13 [firefox-script-off] › tests/site/script-off.spec.ts:34:1 › script off: a part's page marks its part at the recorded position (795ms)
+  ✓  14 [firefox-script-off] › tests/site/script-off.spec.ts:52:1 › script off: a part shown by its carrier marks the carrier (606ms)
+  ✓  15 [firefox-script-off] › tests/site/script-off.spec.ts:57:1 › script off: a wire's page marks each step its record holds, by step, numbered (886ms)
+  ✓  16 [firefox-script-off] › tests/site/script-off.spec.ts:77:1 › script off: the new cabin's steps carry their own pictures (945ms)
+  ✓  17 [firefox-script-off] › tests/site/script-off.spec.ts:88:1 › script off: the container's page brings its twelve pictures once each, inside the limits (2.1s)
+  ✓  18 [firefox-script-off] › tests/site/script-off.spec.ts:110:1 › script off: a note has no frame, and its links are the site's (592ms)
+  ✓  19 [firefox-script-off] › tests/site/script-off.spec.ts:120:1 › script off: an address that does not exist is the 404 page (474ms)
+fatal: not a git repository (or any of the parent directories): .git
+  ✓  20 [firefox-script-off] › tests/site/script-off.spec.ts:126:1 › a production build reads and ships the chosen catalog's numbered wire fittings (10.4s)
+  ✓  21 [firefox-script-off] › tests/site/script-off.spec.ts:174:1 › script off: the five bench rack tags and the remaining parts are links (885ms)
+  ✓  22 [firefox-script-off] › tests/site/script-off.spec.ts:200:1 › script off: Own shows its three in-frame tags and keeps its two off-frame lanterns in its disclosure (659ms)
+  ✓  23 [firefox-script-off] › tests/site/script-off.spec.ts:219:1 › script off: the legs, cabins and mast keep five tags and disclose the others (3.0s)
+  ✓  24 [firefox-script-off] › tests/site/script-off.spec.ts:234:1 › script off: every phone stop shows its required picture tags and discloses the rest (6.2s)
+  ✓  25 [firefox-script-off] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (4.7s)
+  ✓  26 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 440 (7.2s)
+  ✓  27 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 568 (7.1s)
+  ✓  28 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 472 × 500 (4.5s)
+  ✓  29 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 568 (4.0s)
+  ✓  30 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 844 (2.8s)
+  ✓  31 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 480 × 320 (2.6s)
+  ✓  32 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 568 × 320 (2.1s)
+  ✓  33 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 700 × 844 (2.2s)
+  ✓  34 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 844 × 390 (1.6s)
+  ✓  35 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 701 × 800 (1.3s)
+  ✓  36 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1280 × 800 (1.6s)
+  ✓  37 [firefox-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1440 × 900 (2.8s)
+  ✓  38 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 440 (29.1s)
+  ✓  39 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 501 (26.9s)
+  ✓  40 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 701 × 768 (31.8s)
+  ✓  41 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 568 (31.9s)
+  ✓  42 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 390 × 844 (23.8s)
+  ✓  43 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 844 × 390 (16.7s)
+  ✓  44 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1024 × 768 (18.8s)
+  ✓  45 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1280 × 720 (22.1s)
+  ✓  46 [firefox-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1280 × 800 (26.2s)
+
+  46 passed (5.5m)
+exit 0
+
+== tests webkit 1/4
+
+Running 46 tests using 1 worker, shard 1 of 4
+
+  ✓   1 [webkit-phone] › tests/site/build-links-out.spec.ts:86:1 › the list names the seven repositories the notes cite and the plates' source rows name (13ms)
+  ✓   2 [webkit-phone] › tests/site/build-links-out.spec.ts:96:1 › with no source marked public, no built file holds a repository's address, and the notes read whole (1.6s)
+  ✓   3 [webkit-phone] › tests/site/build-links-out.spec.ts:127:1 › with one source marked public, its links are links, and no other source's address is in any page (1.0s)
+  ✓   4 [webkit-phone] › tests/site/build-links-out.spec.ts:169:1 › check-dist refuses an address left in a comment, a link, a script or a source the list does not name (2.2s)
+  ✓   5 [webkit-phone] › tests/site/build-links-out.spec.ts:197:1 › check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public (1.4s)
+  ✓   6 [webkit-phone] › tests/site/build-links-out.spec.ts:227:1 › an address is under a source only on the same origin and at a whole path segment, and a near miss is not (18ms)
+  ✓   7 [webkit-phone] › tests/site/build-links-out.spec.ts:273:1 › a link that may not be shown is its words, and words that are themselves the address are replaced by the source's name (16ms)
+  ✓   8 [webkit-phone] › tests/site/build-links-out.spec.ts:309:1 › with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header (1.1s)
+  ✓   9 [webkit-phone] › tests/site/build-links-out.spec.ts:347:1 › check-dist refuses a near miss of a public source's address, in a link or in words, and a link to a different repository by a dot segment (2.5s)
+  ✓  10 [webkit-phone] › tests/site/build.spec.ts:14:1 › the build's dist holds the 196 addresses, the 404 page and nothing from the proof or the spike (368ms)
+  ✓  11 [webkit-phone] › tests/site/build.spec.ts:25:1 › check-dist refuses a dist that holds the spike, a broken anchor or a dirty build in a deployment (442ms)
+  ✓  12 [webkit-phone] › tests/site/build.spec.ts:45:1 › requested proof and spike routes build before the deployment check rejects them (14.6s)
+  ✓  13 [webkit-phone] › tests/site/container-steps.spec.ts:27:1 › the twelve steps stand under five headings, and the chosen one is marked (972ms)
+  ✓  14 [webkit-phone] › tests/site/container-steps.spec.ts:39:1 › one press plays the twelve stills in order, adds no history, and ends at the last (1.8s)
+  ✓  15 [webkit-phone] › tests/site/container-steps.spec.ts:58:1 › any press pauses the stills, the address names the step, and they carry on (1.4s)
+  ✘  16 [webkit-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once (1.3s)
+  ✓  17 [webkit-phone] › tests/site/container-steps.spec.ts:99:1 › a picked step fades over the one before it, and nothing plays for reduced motion (1.5s)
+  ✓  18 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440 (3.1m)
+  ✓  19 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501 (2.7m)
+  -  20 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768
+  ✓  21 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568 (3.1m)
+  ✓  22 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844 (3.7m)
+  -  23 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390
+  -  24 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768
+  -  25 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720
+  -  26 [webkit-phone] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800
+  ✓  27 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview) (11.5s)
+  ✓  28 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2) (14.5s)
+  ✘  29 [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) (40.4s)
+  ✓  30 [webkit-phone] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (2.5s)
+  ✓  31 [webkit-phone] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (5ms)
+  ✓  32 [webkit-phone] › tests/site/one-marker.spec.ts:117:1 › a part arrow shows paper and ink on light and dark ground (1.8s)
+  ✓  33 [webkit-phone] › tests/site/one-marker.spec.ts:128:3 › without script › a part arrow shows paper and ink on light and dark ground (1.5s)
+  ✓  34 [webkit-phone] › tests/site/one-marker.spec.ts:170:1 › a part arrow needs a leader only when pushed aside, independently of its neighbour (1.8s)
+  ✓  35 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:17:1 › the bench shows its five phone tags and keeps all other parts in its keyboard disclosure (4.3s)
+  ✓  36 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:94:1 › More opens after rotation and records only an open sheet (2.3s)
+  ✓  37 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:132:1 › Back returns keyboard focus to Zellij inside the visible list (1.7s)
+  ✓  38 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:162:1 › focus on More survives a rotation or resize that hides it (1.4s)
+  ✓  39 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:177:1 › a resize after leaving and returning does not pull focus back to More (1.9s)
+  ✓  40 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:199:1 › Back across the phone width restores focus only to a control still shown (1.5s)
+  ✓  41 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:216:1 › an offline link in More leaves its error and recovery link reachable (1.5s)
+  ✓  42 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:231:1 › resizing across the phone width swaps short and full bench names on reused anchors (1.5s)
+  ✓  43 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:291:1 › Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure (1.8s)
+  ✓  44 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:331:1 › every phone stop shows its required picture tags and discloses the rest (6.2s)
+  ✓  45 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:333:1 › Back keeps the exact scroll position when the narrow More label fits at the bottom edge (1.3s)
+  ✓  46 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 390 × 320 (1.2s)
+
+
+  1) [webkit-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["container-step-12", "container-step-12"]
+
+      86 |   await settledOn(page, "container-step-12");
+      87 |   await page.waitForLoadState("networkidle");
+    > 88 |   expect(seen.filter((shot) => shot === "container-step-12")).toHaveLength(1);
+         |                                                               ^
+      89 |   if (setOf(page) === "phone") expect(bytes.rest).toBeLessThan(160_000);
+      90 |   await play(page).click();
+      91 |   for (const shot of steps) {
+        at ./tests/site/container-steps.spec.ts:88:63
+
+    Error Context: node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-phone/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-phone/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-phone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "329px events/5 changed place while its old place still fit",
+    +   "329px events/5 skipped an available below label",
+    + ]
+
+      18 |     test.skip(!info.project.name.endsWith("-phone"));
+      19 |     test.setTimeout(180_000);
+    > 20 |     expect(await sheetSweep(page, request, wire, step, from, to)).toEqual([]);
+         |                                                                   ^
+      21 |   });
+      22 | }
+      23 |
+        at ./tests/site/marker-layout.spec.ts:20:67
+
+    Error Context: node_modules/.rigsite/artifacts/marker-layout-moving-event-174fb-le-its-place-fits-overview--webkit-phone/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.rigsite/artifacts/marker-layout-moving-event-174fb-le-its-place-fits-overview--webkit-phone/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.rigsite/artifacts/marker-layout-moving-event-174fb-le-its-place-fits-overview--webkit-phone/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Slow test file: [webkit-phone] › tests/site/marker-layout.spec.ts (13.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  2 failed
+    [webkit-phone] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+    [webkit-phone] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview) 
+  5 skipped
+  39 passed (15.7m)
+exit 1
+
+== tests webkit 2/4
+
+Running 46 tests using 1 worker, shard 2 of 4
+
+  ✓   1 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 320 × 319 (1.4s)
+  ✓   2 [webkit-phone] › tests/site/phone-only-callouts.spec.ts:368:3 › Back restores the narrow More link at 390 × 320 when activated before focus scrolls (1.5s)
+  ✓   3 [webkit-phone] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (3.7s)
+  ✓   4 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 440 (7.5s)
+  ✓   5 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 568 (6.9s)
+  ✓   6 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 472 × 500 (6.9s)
+  ✓   7 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 568 (6.1s)
+  ✓   8 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 844 (5.7s)
+  ✓   9 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 480 × 320 (5.7s)
+  ✓  10 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 568 × 320 (5.7s)
+  ✓  11 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 700 × 844 (6.0s)
+  ✓  12 [webkit-phone] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 844 × 390 (5.0s)
+  ✓  13 [webkit-phone] › tests/site/reading.phone-only.spec.ts:8:1 › on its side: no stage, and the page's picture follows a selection (1.3s)
+  ✓  14 [webkit-phone] › tests/site/reading.phone-only.spec.ts:31:1 › narrow landscape picture tags follow navigation, Back and rotation (1.4s)
+  ✓  15 [webkit-phone] › tests/site/shots.spec.ts:30:1 › shotFor runs over every address and step in both sets (184ms)
+  ✓  16 [webkit-phone] › tests/site/shots.spec.ts:57:1 › the phone bench refits around the middle of the five racks when a sheet rises (968ms)
+  ✓  17 [webkit-phone] › tests/site/shots.spec.ts:87:1 › all destinations resolve, every callout is seen and each stand-in is listed (11ms)
+  ✓  18 [webkit-phone] › tests/site/shots.spec.ts:98:1 › calloutProblems exempts only explicit off-frame phone callouts and verifies phone tag membership (1ms)
+  ✓  19 [webkit-phone] › tests/site/shots.spec.ts:154:1 › calloutProblems rejects covered Boat or Beholder in the Workbench phone record (1ms)
+  ✓  20 [webkit-phone] › tests/site/shots.spec.ts:181:1 › shotFor follows the design's rules on known cases (4ms)
+  ✓  21 [webkit-phone] › tests/site/shots.spec.ts:206:1 › a light takes the first candidate in which the light can also be drawn (0ms)
+  ✓  22 [webkit-phone] › tests/site/shots.spec.ts:242:1 › a cabin fitting must be visible in an opened step or in its level view (1ms)
+  ✓  23 [webkit-phone] › tests/site/shots.spec.ts:252:1 › a wire's marks are its steps, read from the record's entry for each step (4ms)
+  ✓  24 [webkit-phone] › tests/site/shots.spec.ts:270:1 › wire addresses and step links fail with absent, missing or covered fittings (2ms)
+  ✓  25 [webkit-phone] › tests/site/shots.spec.ts:281:1 › a wire's page places each step's marker at its fitting, numbered, with an edge marker for one that is out (4ms)
+  ✓  26 [webkit-phone] › tests/site/shots.spec.ts:311:1 › a destination shown by a carrier that frames.standins.json does not list fails (3ms)
+  ✓  27 [webkit-phone] › tests/site/shots.spec.ts:332:1 › every built page shows the shot shotFor gives its address, in both sets (92ms)
+  -  28 [webkit-phone] › tests/site/visit-cost.spec.ts:90:1 › a cold entry, each further stop and the whole climb are within their limits
+  -  29 [webkit-phone] › tests/site/visit-cost.spec.ts:132:1 › a part opened from a stop is a further view within its limit
+  ✓  30 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (781ms)
+  ✓  31 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (924ms)
+  ✓  32 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (906ms)
+  ✓  33 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (886ms)
+  ✓  34 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (946ms)
+  ✓  35 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (937ms)
+  ✓  36 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (1.0s)
+  ✓  37 [webkit-phone] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (842ms)
+  ✓  38 [webkit-phone] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (3.4s)
+  ✓  39 [webkit-phone] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (1.9s)
+  ✓  40 [webkit-phone] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (1.8s)
+  ✓  41 [webkit-phone] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.4s)
+  ✓  42 [webkit-phone] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.8s)
+  ✓  43 [webkit-phone] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (4.3s)
+  ✓  44 [webkit-phone] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (895ms)
+  ✓  45 [webkit-phone] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (1.0s)
+  ✓  46 [webkit-phone] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (1.5s)
+
+  2 skipped
+  44 passed (1.9m)
+exit 0
+
+== tests webkit 3/4
+
+Running 46 tests using 1 worker, shard 3 of 4
+
+  ✓   1 [webkit-phone] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (2.4s)
+  ✓   2 [webkit-phone] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (3.8s)
+  ✓   3 [webkit-phone] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (3.8s)
+  ✓   4 [webkit-phone] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (2.5s)
+  ✓   5 [webkit-desk] › tests/site/container-steps.spec.ts:27:1 › the twelve steps stand under five headings, and the chosen one is marked (1.1s)
+  ✓   6 [webkit-desk] › tests/site/container-steps.spec.ts:39:1 › one press plays the twelve stills in order, adds no history, and ends at the last (2.6s)
+  ✓   7 [webkit-desk] › tests/site/container-steps.spec.ts:58:1 › any press pauses the stills, the address names the step, and they carry on (1.9s)
+  ✘   8 [webkit-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once (1.6s)
+  ✓   9 [webkit-desk] › tests/site/container-steps.spec.ts:99:1 › a picked step fades over the one before it, and nothing plays for reduced motion (1.7s)
+  ✓  10 [webkit-desk] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (4.7s)
+  ✓  11 [webkit-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 701 × 800 (7.0s)
+  ✓  12 [webkit-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1280 × 800 (7.5s)
+  ✓  13 [webkit-desk] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1440 × 900 (7.9s)
+  ✓  14 [webkit-desk] › tests/site/desk-only-callouts.spec.ts:7:1 › the seven desk labels clear the racks as their names change at 1024 px (2.5s)
+  ✓  15 [webkit-desk] › tests/site/desk-only-reading.spec.ts:7:1 › without script each desk page lists its callouts as links with captions in the words (3.7s)
+  -  16 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 440
+  -  17 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 501
+  ✓  18 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 701 × 768 (2.0m)
+  -  19 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 320 × 568
+  -  20 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 390 × 844
+  ✓  21 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 844 × 390 (1.8m)
+  ✓  22 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1024 × 768 (2.0m)
+  ✓  23 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 720 (2.1m)
+  ✓  24 [webkit-desk] › tests/site/marker-layout.spec.ts:5:3 › marker sweep with script at 1280 × 800 (1.9m)
+  -  25 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (overview)
+  -  26 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving credentials sheet keeps each full name while its place fits (2)
+  -  27 [webkit-desk] › tests/site/marker-layout.spec.ts:17:3 › moving events sheet keeps each full name while its place fits (overview)
+  ✓  28 [webkit-desk] › tests/site/one-marker.spec.ts:58:1 › one marker stays on its part through a sheet pulled up, a crop and a stage replaced (1.6s)
+  ✓  29 [webkit-desk] › tests/site/one-marker.spec.ts:103:1 › fixFrom is the only code that reads a record's entry (4ms)
+  ✓  30 [webkit-desk] › tests/site/one-marker.spec.ts:117:1 › a part arrow shows paper and ink on light and dark ground (1.3s)
+  ✓  31 [webkit-desk] › tests/site/one-marker.spec.ts:128:3 › without script › a part arrow shows paper and ink on light and dark ground (1.4s)
+  -  32 [webkit-desk] › tests/site/one-marker.spec.ts:170:1 › a part arrow needs a leader only when pushed aside, independently of its neighbour
+  ✓  33 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/) (929ms)
+  ✓  34 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/levels/cabins/) (827ms)
+  ✓  35 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/landings/review/) (855ms)
+  ✓  36 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/xolotl/) (891ms)
+  ✓  37 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/gh/) (772ms)
+  ✓  38 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/wires/events/) (1.2s)
+  ✓  39 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/manifest/) (1.1s)
+  ✓  40 [webkit-desk] › tests/site/words-and-picture.spec.ts:16:3 › a direct link: the stage shows the frame the page was built with (/parts/new-cabin/#step-2) (1.0s)
+  ✓  41 [webkit-desk] › tests/site/words-and-picture.spec.ts:31:1 › a selection commits the words at once and veils the old picture until the new one is decoded (3.3s)
+  ✓  42 [webkit-desk] › tests/site/words-and-picture.spec.ts:59:3 › a picture that fails leaves the stage veiled, settled and failed, and the words stay (1.9s)
+  ✓  43 [webkit-desk] › tests/site/words-and-picture.spec.ts:59:3 › a record that fails leaves the stage veiled, settled and failed, and the words stay (1.7s)
+  ✓  44 [webkit-desk] › tests/site/words-and-picture.spec.ts:86:1 › a picture that has not come in eight seconds fails (9.2s)
+  ✓  45 [webkit-desk] › tests/site/words-and-picture.spec.ts:105:1 › a picture fetched ahead that arrives after the timeout does not undo the failure (11.6s)
+  ✓  46 [webkit-desk] › tests/site/words-and-picture.spec.ts:137:1 › a request overtaken by a newer one is dropped: only the last picture is shown (4.3s)
+
+
+  1) [webkit-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+
+    Error: expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  ["container-step-12", "container-step-12"]
+
+      86 |   await settledOn(page, "container-step-12");
+      87 |   await page.waitForLoadState("networkidle");
+    > 88 |   expect(seen.filter((shot) => shot === "container-step-12")).toHaveLength(1);
+         |                                                               ^
+      89 |   if (setOf(page) === "phone") expect(bytes.rest).toBeLessThan(160_000);
+      90 |   await play(page).click();
+      91 |   for (const shot of steps) {
+        at ./tests/site/container-steps.spec.ts:88:63
+
+    Error Context: node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-desk/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-desk/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.rigsite/artifacts/container-steps-the-page-o-e2cc2-ad-a-play-fetches-each-once-webkit-desk/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Slow test file: [webkit-desk] › tests/site/marker-layout.spec.ts (9.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [webkit-desk] › tests/site/container-steps.spec.ts:81:1 › the page opens on the running container and fetches no step ahead; a play fetches each once 
+  8 skipped
+  37 passed (11.6m)
+exit 1
+
+== tests webkit 4/4
+
+Running 46 tests using 1 worker, shard 4 of 4
+
+  ✓   1 [webkit-desk] › tests/site/words-and-picture.spec.ts:185:1 › a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out (871ms)
+  ✓   2 [webkit-desk] › tests/site/words-and-picture.spec.ts:245:1 › a step on a wire fills its marker on the same picture, with no veil (870ms)
+  ✓   3 [webkit-desk] › tests/site/words-and-picture.spec.ts:265:1 › a wire revisited from another wire: its step markers link to its own steps and name its own parts (1.1s)
+  ✓   4 [webkit-desk] › tests/site/words-and-picture.spec.ts:307:1 › a step of the cabin changes the picture: veiled, then the step's own (1.8s)
+  ✓   5 [webkit-desk] › tests/site/words-and-picture.spec.ts:322:1 › Back to a tag: focus goes to the heading, then to the tag once the picture settles (3.2s)
+  ✓   6 [webkit-desk] › tests/site/words-and-picture.spec.ts:344:1 › Back to a tag: a visitor who moves focus meanwhile keeps it (3.3s)
+  ✓   7 [webkit-desk] › tests/site/words-and-picture.spec.ts:366:1 › every request ends settled: ten selections in a row, some slow, some failing (3.7s)
+  ✓   8 [webkit-script-off] › tests/site/script-off.spec.ts:29:3 › script off: / carries its picture (514ms)
+  ✓   9 [webkit-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /levels/cabins/ carries its picture (511ms)
+  ✓  10 [webkit-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /landings/review/ carries its picture (530ms)
+  ✓  11 [webkit-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /manifest/ carries its picture (433ms)
+  ✓  12 [webkit-script-off] › tests/site/script-off.spec.ts:29:3 › script off: /parts/new-cabin/ carries its picture (428ms)
+  ✓  13 [webkit-script-off] › tests/site/script-off.spec.ts:34:1 › script off: a part's page marks its part at the recorded position (529ms)
+  ✓  14 [webkit-script-off] › tests/site/script-off.spec.ts:52:1 › script off: a part shown by its carrier marks the carrier (382ms)
+  ✓  15 [webkit-script-off] › tests/site/script-off.spec.ts:57:1 › script off: a wire's page marks each step its record holds, by step, numbered (516ms)
+  ✓  16 [webkit-script-off] › tests/site/script-off.spec.ts:77:1 › script off: the new cabin's steps carry their own pictures (507ms)
+  ✓  17 [webkit-script-off] › tests/site/script-off.spec.ts:88:1 › script off: the container's page brings its twelve pictures once each, inside the limits (724ms)
+  ✓  18 [webkit-script-off] › tests/site/script-off.spec.ts:110:1 › script off: a note has no frame, and its links are the site's (436ms)
+  ✓  19 [webkit-script-off] › tests/site/script-off.spec.ts:120:1 › script off: an address that does not exist is the 404 page (300ms)
+fatal: not a git repository (or any of the parent directories): .git
+  ✓  20 [webkit-script-off] › tests/site/script-off.spec.ts:126:1 › a production build reads and ships the chosen catalog's numbered wire fittings (7.7s)
+  ✓  21 [webkit-script-off] › tests/site/script-off.spec.ts:174:1 › script off: the five bench rack tags and the remaining parts are links (908ms)
+  ✓  22 [webkit-script-off] › tests/site/script-off.spec.ts:200:1 › script off: Own shows its three in-frame tags and keeps its two off-frame lanterns in its disclosure (680ms)
+  ✓  23 [webkit-script-off] › tests/site/script-off.spec.ts:219:1 › script off: the legs, cabins and mast keep five tags and disclose the others (1.2s)
+  ✓  24 [webkit-script-off] › tests/site/script-off.spec.ts:234:1 › script off: every phone stop shows its required picture tags and discloses the rest (2.5s)
+  ✓  25 [webkit-script-off] › tests/site/phone-tags.ts:58:3 › a narrow reading frame lists the landing tags with their captions instead of covering the picture (1.5s)
+  ✓  26 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 440 (3.0s)
+  ✓  27 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 568 (2.8s)
+  ✓  28 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 472 × 500 (2.8s)
+  ✓  29 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 320 × 568 (2.4s)
+  ✓  30 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 390 × 844 (2.4s)
+  ✓  31 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 480 × 320 (2.3s)
+  ✓  32 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 568 × 320 (2.5s)
+  ✓  33 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 700 × 844 (2.8s)
+  ✓  34 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 844 × 390 (2.0s)
+  ✓  35 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 701 × 800 (2.1s)
+  ✓  36 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1280 × 800 (2.6s)
+  ✓  37 [webkit-script-off] › tests/site/phone-tags.ts:77:5 › all stops keep their callouts apart at 1440 × 900 (2.4s)
+  ✓  38 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 440 (22.8s)
+  ✓  39 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 501 (27.3s)
+  ✓  40 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 701 × 768 (29.0s)
+  ✓  41 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 320 × 568 (27.4s)
+  ✓  42 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 390 × 844 (28.8s)
+  ✓  43 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 844 × 390 (28.3s)
+  ✓  44 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1024 × 768 (25.5s)
+  ✓  45 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1280 × 720 (32.2s)
+  ✓  46 [webkit-script-off] › tests/site/script-off.spec.ts:239:3 › marker sweep without script at 1280 × 800 (37.2s)
+
+  46 passed (5.5m)
+exit 0
+
+== the WebKit phone test "moving events sheet" repeated six times on each of two sandboxes
+1 of 6 failed on the first and 6 of 6 on the second, each at a sheet height of 328 to 330 px.

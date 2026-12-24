@@ -1,8 +1,8 @@
 {
   "phone": {
-    "resolved": 218,
-    "of": 218,
-    "byCarrier": 3,
+    "resolved": 229,
+    "of": 229,
+    "byCarrier": 2,
     "byKind": {
       "ground": [
         1,
@@ -17,8 +17,8 @@
         5
       ],
       "parts": [
-        168,
-        168
+        172,
+        172
       ],
       "wires": [
         6,
@@ -29,16 +29,16 @@
         1
       ],
       "step": [
-        33,
-        33
+        40,
+        40
       ]
     },
     "unresolved": {},
     "callouts": []
   },
   "desk": {
-    "resolved": 218,
-    "of": 218,
+    "resolved": 229,
+    "of": 229,
     "byCarrier": 0,
     "byKind": {
       "ground": [
@@ -54,8 +54,8 @@
         5
       ],
       "parts": [
-        168,
-        168
+        172,
+        172
       ],
       "wires": [
         6,
@@ -66,8 +66,8 @@
         1
       ],
       "step": [
-        33,
-        33
+        40,
+        40
       ]
     },
     "unresolved": {},
