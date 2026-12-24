@@ -167,7 +167,7 @@ const trace = {}, readers = {};
 function figuresOf({ draws, fades }, read) {
   // Where a picture is to fade, the old one is drawn again just before the new.
   const seen = draws.filter((draw, i) => draw.at !== draws[i + 1]?.at);
-  return { draws: draws.length, slowestFrame: round(Math.max(0, ...pairs(seen).map(([a, b]) => b.at - a.at)), 1), ...read({ draws: seen, fades }) };
+  return { draws: draws.length, slowestFrame: round(Math.max(seen[0].at, ...pairs(seen).map(([a, b]) => b.at - a.at)), 1), ...read({ draws: seen, fades }) };
 }
 /** Does something, waits for it to end, and measures what was drawn. */
 async function measure(name, act, read) {
