@@ -80,10 +80,16 @@ export default function install({ include, defineBody, defineDefault, placePart,
   });
   placePart("bench-deck", ctx => seat(ctx, "mount", 0, 12.6, 0));
 
-  defineDefault("rack", {
+  const shelf = {
     anchor: V(0, 3.7, 0), fittings: { rail: V(0, 3.7, 0), mount: V() },
     build: rack, shadow: rack,
-  });
+  };
+  defineDefault("rack", shelf);
+  // Lead out from the exposed end rather than across the shelf behind it.
+  for (const [slug, side] of [["rack-plan-build-release", -1], ["rack-shell-data-infra", -1], ["rack-agents-search-comms", 1]]) {
+    const end = racks[slug].width / 2 - 0.18;
+    defineBody(slug, { ...shelf, anchor: V(side * end, 3.7, 0) });
+  }
   definePlacement("rack", ctx => {
     const { x, z, rise } = racks[ctx.part.slug];
     seat(ctx, "mount", x, rise, z);

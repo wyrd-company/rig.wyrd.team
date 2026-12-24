@@ -110,9 +110,9 @@ export default function install({ defineView }) {
 
   // Keep the eye inside the aisle and square to both tool rails.
   for (const [slug, { x, z, rise, width }] of Object.entries(racks)) {
-    const y = 36.6 + rise;
+    const y = 36.6 + rise * 0.5;
     const target = [x, y, z];
-    defineView(CLOSE_VIEWS.desk[slug], close([x, y + (z > 0 ? 0.42 : 0.2), z + (z > 0 ? 2.45 : 3)], target, 32, width + 4.6));
+    defineView(CLOSE_VIEWS.desk[slug], close([x, y + (z > 0 ? 1.45 : 0.2), z + (z > 0 ? 3.5 : 3)], target, 32, width + 4.6));
   }
 
   // Wire cameras frame the run on the machine. A horizon endpoint has an

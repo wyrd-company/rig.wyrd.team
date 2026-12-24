@@ -714,7 +714,7 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   clock.canvas.onpointermove(pointer(480));
   clock.canvas.onpointerup(pointer(480));
   clock.tick(100);
-  assert.equal(degrees(clock.yaw), -20);
+  assert.equal(degrees(clock.yaw), -17);
   clock.choose("mast");
   const first = clock.tick(100);
   const second = clock.tick(100);
@@ -726,7 +726,7 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   assert.deepEqual(clock.tick(100), first);
   assert.ok(clock.tick(99).t > 0);
   assert.equal(clock.tick(101), "bench");
-  assert.equal(degrees(clock.yaw), -20);
+  assert.equal(degrees(clock.yaw), -17);
   assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", clock.yaw), first.from);
 });
 

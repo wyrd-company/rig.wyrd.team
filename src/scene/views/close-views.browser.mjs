@@ -103,10 +103,18 @@ export function measureCloseViews(parts) {
       const camera = new PerspectiveCamera(32, 1, 0.5, 2400);
       placeCamera(camera, scene.views, pose, wholeBox({ width, height }));
       const owners = visibleMeshes(model), meshes = [...owners.keys()];
+      // The landmark's plate is checked on its rack by mountedTools.
+      // Its own camera frames the hardware, including every nested fitting.
+      const plates = new Set();
+      for (const instance of instances) {
+        if (!instance.joints.has("hardware")) continue;
+        const plate = instance.joints.get(instance.body.fittings.mount);
+        plate.traverseVisible(node => plates.add(node));
+      }
       // Each separately indexed sole belongs to just one of the five legs.
       const subject = meshes.filter(mesh => {
         const owner = owners.get(mesh);
-        return owner.part.slug === slug || (owner.part.slug === "feet" && owner.carrier?.part.slug === slug);
+        return (owner.part.slug === slug && !plates.has(mesh)) || (owner.part.slug === "feet" && owner.carrier?.part.slug === slug);
       });
       const bounds = projectedBounds(subject, camera);
       const failures = new Set(), anchors = [];
