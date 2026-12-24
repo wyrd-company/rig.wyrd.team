@@ -26,7 +26,7 @@ for (const [kind, { path, heading }] of Object.entries(ADDRESSES)) {
     // A part and a wire open in the panel; a level and a landing are the page.
     expect(s.panel).toBe(kind === "part" || kind === "wire");
     expect((await stageOf(page)).stage).toBe("live");
-    if (kind === "level") await expect(page.locator(".callout")).toHaveCount(7);
+    if (kind === "level") await expect(page.locator(".callout")).toHaveCount(6);
   });
 }
 
@@ -187,12 +187,12 @@ for (const via of VIAS) {
     await page.goto(ADDRESSES.level.path);
     await ready(page);
     const before = await historyLength(page);
-    for (const part of ["menagerie-crane", "toha-template", "identity-keys"]) await activate(page, `#callout-${part}`, via);
+    for (const part of ["menagerie-crane", "group-connection-strip", "identity-keys"]) await activate(page, `#callout-${part}`, via);
     await shown(page, `${P}/parts/identity-keys/`);
     await page.waitForTimeout(1200);
     const s = await shot(page);
     expect(s.url).toBe(`${P}/parts/identity-keys/`);
-    expect(s.heading).toBe("Identity keys");
+    expect(s.heading).toBe("Identity keypad");
     expect(await page.locator("article[data-words]").evaluateAll((as) => as.map((a) => a.getAttribute("data-address")))).toEqual([
       ADDRESSES.level.path, `${P}/parts/identity-keys/`,
     ]);
@@ -341,7 +341,7 @@ test("WebGL refused at load: the picture-only stage, all else unchanged", async 
   await ready(page);
   expect(await stageOf(page)).toEqual({ stage: "frames-desk", stages: 1 });
   await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
-  await expect(page.locator(".callout")).toHaveCount(7);
+  await expect(page.locator(".callout")).toHaveCount(6);
   await activate(page, "#callout-cabin", "keyboard");
   await shown(page, `${P}/parts/cabin/`);
   expect((await shot(page)).focus).toBe("part-cabin-heading");
