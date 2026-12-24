@@ -39,23 +39,34 @@ export function bolts(parent, points, size, paint, normal, { laid = false } = {}
   return laid ? flat(mesh) : mesh;
 }
 
-/** A vent: a frame that stands proud by 4 cm, with slats that slope down and out. */
+/** A vent: a raised frame, and slats in it that slope down and out. 24 triangles
+ * and 4 a slat. The slats run into the frame's sides and into the surface, so
+ * that no end of one is drawn, and the lowest lip is behind the frame. */
 export function louvre(parent, w, h, count, paint, x, y, z) {
-  const g = group(parent, x, y, z), proud = 0.04, margin = 0.12 * Math.min(w, h);
-  box(g, w, h, proud + SUNK, paint, 0, 0, (proud - SUNK) / 2);
-  const a = w / 2 - margin, pitch = (h - 2 * margin) / count;
-  const corners = Array.from({ length: count }, (_, i) => {
-    const top = h / 2 - margin - i * pitch, foot = top - 0.85 * pitch;
-    const [l, r] = [-a, a].map(side => [V(side, top, 0), V(side, foot, proud + pitch / 2), V(side, foot, 0)]);
+  const bar = 0.12 * Math.min(w, h), proud = 0.07, lip = 0.05;
+  const quad = (a, b, c, d) => [a, b, c, a, c, d];
+  const ring = (inset, depth) => [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+    .map(([sx, sy]) => V(sx * (w / 2 - inset), sy * (h / 2 - inset), depth));
+  const [outer, inner, outerFoot, innerFoot] = [ring(0, proud), ring(bar, proud), ring(0, -SUNK), ring(bar, -SUNK)];
+  const frame = [0, 1, 2, 3].flatMap(i => {
+    const j = (i + 1) % 4;
     return [
-      l[0], l[1], r[1], l[0], r[1], r[0],
-      l[1], l[2], r[2], l[1], r[2], r[1],
-      l[2], l[0], r[0], l[2], r[0], r[2],
-      l[0], l[2], l[1], r[0], r[1], r[2],
+      ...quad(outer[i], outer[j], inner[j], inner[i]),
+      ...quad(outerFoot[i], outerFoot[j], outer[j], outer[i]),
+      ...quad(innerFoot[j], innerFoot[i], inner[i], inner[j]),
+    ];
+  });
+  const side = (w - bar) / 2, pitch = (h - 1.5 * bar) / count;
+  const slats = Array.from({ length: count }, (_, i) => {
+    const foot = h / 2 - bar - (i + 1) * pitch;
+    // Each comes out of the surface level with the lip above it.
+    const top = foot + pitch * (lip + SUNK) / lip;
+    return [
+      ...quad(V(-side, top, -SUNK), V(-side, foot, lip), V(side, foot, lip), V(side, top, -SUNK)),
+      ...quad(V(-side, foot, lip), V(-side, foot, -SUNK), V(side, foot, -SUNK), V(side, foot, lip)),
     ];
   }).flat();
-  add(g, facets(corners), paint);
-  return g;
+  return add(parent, facets([...frame, ...slats]), paint, x, y, z);
 }
 
 /** A door that stands proud by 5 cm, hung on the left, with its ironwork. */

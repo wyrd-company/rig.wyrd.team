@@ -19,7 +19,7 @@ test("each shape has the triangles it is allowed", () => {
   const points = [[0, 0, 0], [1, 0, 0], [2, 0, 0]];
   assert.equal(triangles(p => bolts(p, points, 0.2, C.dark, [0, 1, 0])), 3 * 16);
   assert.equal(triangles(p => bolts(p, points, 0.1, C.dark, [0, 1, 0], { laid: true })), 3 * 4);
-  assert.equal(triangles(p => louvre(p, 0.8, 0.6, 5, C.bone, 0, 0, 0)), 12 + 5 * 8);
+  assert.equal(triangles(p => louvre(p, 0.8, 0.6, 5, C.bone, 0, 0, 0)), 24 + 5 * 4);
   assert.equal(triangles(p => hatch(p, 0.7, 0.9, C.bone, 0, 0, 0)), 48);
   assert.deepEqual([3, 4, 5].map(n => triangles(p => handwheel(p, 0.5, n, C.brass, 0, 0, 0))), [300, 308, 316]);
 });
