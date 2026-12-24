@@ -121,7 +121,7 @@ test("with no source marked public, no built file holds a repository's address, 
   // The checks agree.
   const run = checkDist(distNone, NONE);
   expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout).toContain("0 links out shown, 0 of 6 sources public, 0 non-public addresses held");
+  expect(run.stdout).toContain("0 links out shown, 0 of 7 sources public, 0 non-public addresses held");
 });
 
 test("with one source marked public, its links are links, and no other source's address is in any page", () => {
@@ -198,7 +198,7 @@ test("check-rig lists the outside addresses by source with a count, names a sour
   const run = spawnSync("node", [join(root, "scripts/check-rig.mjs"), "--links", NONE], { encoding: "utf8" });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout).toContain("226 addresses outside the site in the notes, 0 of 7 listed sources marked public");
-  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 43], ["Dev Containers", 29], ["Workspace Ansible", 23], ["Workflows", 6]] as const)
+  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 44], ["Dev Containers", 29], ["Workspace Ansible", 24], ["Workflows", 6], ["Kiroshi", 1]] as const)
     expect(run.stdout).toContain(`${name}: ${count} (`);
   // A list that lacks Workflows: its six addresses are named, and not failed, since they are shown as text.
   const lacking = join(work, "check-rig-lacking.yml");
@@ -309,9 +309,9 @@ test("a link that may not be shown is its words, and words that are themselves t
 test("with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header", () => {
   const unlisted = readLinks(UNLISTED);
   expect(unlisted.find((s) => s.slug === "workflows")).toBeUndefined();
-  expect(unlisted.length).toBe(5);
+  expect(unlisted.length).toBe(6);
   const addresses = linksOf("https://github.com/wyrd-company/workflows");
-  expect(addresses.length).toBe(7);
+  expect(addresses.length).toBe(6);
   let files = 0, json = 0;
   for (const f of walk(distUnlisted)) {
     if (!/\.(html|json|xml|txt|svg|js|css|webmanifest|map)$|_headers$/.test(f)) continue;
@@ -335,7 +335,7 @@ test("with a source the list does not name, none of its addresses is in any buil
       kept += 1;
     }
   }
-  expect(kept).toBe(7);
+  expect(kept).toBe(6);
   // Its plates keep the name and revision as words, and its source rows are not links.
   const index = plateIndex(distUnlisted);
   for (const [slug, p] of Object.entries(parts))
