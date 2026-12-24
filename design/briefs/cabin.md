@@ -107,6 +107,8 @@ Antigravity's source blends its colours with blurs. The drawing cuts the mark in
 
 A lit screen is obsidian with an edge round it in `#D97757` for Claude, `#6F86FF` for Codex, `#4288FF` for Antigravity and `#F6F6F6` for Pi. A dim mark is `#4d566b` on the same screen. Before step 11 there is no screen: the mark is bone on its unit's paint, and on Codex's bone unit it is iron. A mark is 0.30 to 0.32 across on a unit 0.76 by 0.45.
 
+No body may name a colour by its value. So the build adds these to the `colors` block at the head of `DESIGN.md`, as tokens that start with `mark-`, and generates `src/proof/tokens.js` from it again.
+
 At the size the drawings show it, a mark is about 43 pixels across in the desk's whole view and 18 in the phone's. The design lead read them so: all four are clear in the nearer views; Codex's prompt is nearly lost in the phone's whole view. No one else was asked.
 
 ## The leads and the sockets
