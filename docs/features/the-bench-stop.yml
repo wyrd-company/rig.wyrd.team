@@ -198,3 +198,27 @@ rules:
           - when: the picture is drawn
           - then: lettering painted under the tools is drawn only if it can be read at this size
           - and: no tool is called out
+  - rule: In the site the racks open from here
+    description: >-
+      The bench is the stop with the most to choose from: forty tools, four landmarks and four hoists. In the site each can be opened, and most are too small to name. `docs/features/the-climb.yml` has what stands round every stop.
+    scenarios:
+      a-rack-opens-its-own-view:
+        steps:
+          - given: the bench stop, live or from frames
+          - when: the visitor chooses a rack, by its callout or, on the live stage, by its posts, its rail or its shelf
+          - then: the rack's own view opens, with its tools tagged
+      a-tool-in-the-picture:
+        description: A tool is about 25 pixels wide here, so a press can miss it.
+        steps:
+          - given: the bench stop on the live stage
+          - when: the visitor presses a tool
+          - then: that tool opens, in its rack's view
+          - but: a press between two tools is a press on what stands behind them, as `docs/features/a-part-up-close.yml` says of any press
+      the-names-in-a-narrow-window:
+        description: At 1024 pixels the agent tools' full name covered the Beholder's platform.
+        steps:
+          - given: the bench stop on the desk in a window less than 1024 pixels wide
+          - when: its callouts are laid out
+          - then: the racks carry the short names a phone's tags carry
+          - and: at 1024 pixels and wider they carry their full names, and none covers a landmark, another callout or what stands round the picture
+          - but: a callout that has no such place at some width takes its short name there, and is listed in the plate only if that has none either
