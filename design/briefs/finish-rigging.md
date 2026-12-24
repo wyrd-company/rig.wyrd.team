@@ -1,37 +1,37 @@
 ---
 level: rigging
 allowances:
-  mast: 5500
-  landing-frame: 2900
-  landing-own: 2900
-  landing-prove: 2300
-  landing-review: 2300
-  landing-merge: 2300
-  operators-and-agents: 6600
-  kaizen-locker: 600
-  plumb-line: 600
-  skills-repository: 900
-  instruction-pennants: 300
-  pennant-core: 220
-  pennant-harness: 220
-  pennant-workspace: 220
-  pennant-repository: 220
-  lantern-lines: 1800
-  workspace-overlay: 2500
-  project-overlays: 3800
-  lantern-designing: 180
-  lantern-task-authoring: 180
-  lantern-task-ownership: 180
-  lantern-epic-planning: 180
-  lantern-epic-orchestration: 180
-  lantern-executing: 180
-  lantern-boat: 180
-  lantern-public-assets: 180
-  lantern-reporting: 180
-  lantern-review: 180
-  lantern-standards: 180
-  lantern-upstream: 180
-  lantern-contact: 180
+  mast: 4400
+  landing-frame: 2650
+  landing-own: 2500
+  landing-prove: 2400
+  landing-review: 2400
+  landing-merge: 2400
+  operators-and-agents: 7800
+  kaizen-locker: 400
+  plumb-line: 400
+  skills-repository: 1350
+  instruction-pennants: 350
+  pennant-core: 350
+  pennant-harness: 350
+  pennant-workspace: 350
+  pennant-repository: 350
+  lantern-lines: 1750
+  workspace-overlay: 3000
+  project-overlays: 3000
+  lantern-designing: 280
+  lantern-task-authoring: 280
+  lantern-task-ownership: 280
+  lantern-epic-planning: 280
+  lantern-epic-orchestration: 280
+  lantern-executing: 280
+  lantern-boat: 280
+  lantern-public-assets: 280
+  lantern-reporting: 280
+  lantern-review: 280
+  lantern-standards: 280
+  lantern-upstream: 280
+  lantern-contact: 280
 ---
 
 # Finish brief: the rigging
@@ -50,20 +50,41 @@ So the figures lead, then what they leave behind, then the lanterns. The mast, t
 
 ## Where each part is seen
 
-Measured on the scene at `b23a6c6`. A size is the side of a square with the area of the box round the part, in pixels. A metre at a landing's own stop is 140 to 167 pixels on the desk and 91 to 98 on a phone.
+Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own name for it, and the part's size there: the side of a square with the area of the box round the part, in pixels. The overlay rings and the lines are each all thirteen together. A metre at a landing's own stop is 140 to 167 pixels on the desk and 91 to 98 on a phone, so a figure stands about 255 pixels tall.
 
-| Part | Nearest painted view, desk | Nearest painted view, phone | Nearest view of any kind, desk |
-|---|---|---|---|
-| Landings | Each its own stop: Frame 531, Own 433, Prove 403, Review 620, Merge 522 | 316, 279, 263, 362, 336 | Frame, in the Seek light's view, 626 in line. The others the same as in paint |
-| Figures | Prove's stop, 183. One stands about 255 pixels tall | Prove's stop, 119 | The same |
-| Kaizen locker | Frame's stop, 253 | 127 | The same |
-| Plumb line | Review's stop, 298, nearly all of it line | 263 | The same |
-| Pennants | Merge's stop, 242 each | 155 | The same |
-| Masthead light, `skills-repository` | Merge's stop, 137 | 88 | The same |
-| Lanterns | Own's: task ownership 128, task authoring 125, epic orchestration 70, epic planning 59. Designing 107, boat 94, standards 73, review 57, executing 40, reporting 24, public assets 19, contact 18, upstream 16 | At most 100, designing | Epic planning 195, in the Beholder's view |
-| Mast | The skills wire 387, the mast stop 334 | 544 | Prove's stop, 1,246, in the paler paint of what carries the landing |
-| Overlay rings | The skills wire: project 294, workspace 225, all thirteen together | 354, 278 | 1,304 and 908, in line |
-| Lantern lines | The mast stop, 948 | 1,045 | Prove's stop, 1,346, in line |
+| Part | Desk, in paint | Desk, any | Phone, in paint | Phone, any |
+|---|---|---|---|---|
+| `landing-frame` | `Frame` 531 | `part-seek` 626 | `Frame` 316 | `part-beholder` 470 |
+| `landing-own` | `Own` 433 | the same | `Own` 279 | the same |
+| `landing-prove` | `Prove` 403 | the same | `Prove` 263 | the same |
+| `landing-review` | `Review` 620 | the same | `Review` 362 | the same |
+| `landing-merge` | `Merge` 522 | the same | `Merge` 336 | the same |
+| `operators-and-agents` | `Prove` 183 | the same | `Prove` 119 | `part-beholder` 164 |
+| `kaizen-locker` | `Frame` 253 | the same | `Frame` 127 | the same |
+| `plumb-line` | `Review` 298 | the same | `Review` 263 | `part-treeTop` 290 |
+| `instruction-pennants` | `Merge` 233 | the same | `Merge` 149 | the same |
+| `pennant-core` | `Merge` 242 | the same | `Merge` 155 | the same |
+| `pennant-harness` | `Merge` 241 | the same | `Merge` 155 | the same |
+| `pennant-workspace` | `Merge` 241 | the same | `Merge` 155 | the same |
+| `pennant-repository` | `Merge` 242 | the same | `Merge` 155 | `Review` 188 |
+| `skills-repository` | `Merge` 137 | the same | `Merge` 88 | the same |
+| `lantern-designing` | `Frame` 107 | the same | `Frame` 100 | `part-beholder` 109 |
+| `lantern-task-authoring` | `Own` 125 | the same | `Own` 81 | the same |
+| `lantern-task-ownership` | `Own` 128 | the same | `mast` 22 | `part-seek` 39 |
+| `lantern-epic-planning` | `Own` 59 | `part-beholder` 195 | `Own` 38 | `part-beholder` 172 |
+| `lantern-epic-orchestration` | `Own` 70 | the same | `mast` 21 | `Frame` 34 |
+| `lantern-executing` | `Prove` 40 | the same | `Prove` 26 | `Own` 43 |
+| `lantern-boat` | `Prove` 94 | the same | `Prove` 61 | the same |
+| `lantern-public-assets` | `Prove` 19 | `Own` 103 | `mast` 20 | `Own` 67 |
+| `lantern-reporting` | `Prove` 24 | the same | `mast` 21 | `Own` 69 |
+| `lantern-review` | `Review` 57 | the same | `Review` 33 | the same |
+| `lantern-standards` | `Review` 73 | the same | `Review` 42 | the same |
+| `lantern-upstream` | `mast` 16 | `part-beholder` 119 | `mast` 19 | `part-beholder` 105 |
+| `lantern-contact` | `mast` 18 | `Prove` 144 | `mast` 22 | `part-xolotl` 25 |
+| `mast` | `wire-skills` 387 | `Prove` 1,246 | `wire-skills` 544 | `Prove` 932 |
+| `workspace-overlay` | `wire-skills` 225 | `Own` 908 | `wire-skills` 278 | `part-deckHorn` 463 |
+| `project-overlays` | `wire-skills` 294 | `part-seek` 1,304 | `wire-skills` 354 | `part-seek` 951 |
+| `lantern-lines` | `mast` 948 | `Prove` 1,346 | `mast` 1,045 | the same |
 
 - **Only the landings are ever large in paint**, and only at their own stops.
 - **The mast and the ladder stand behind every landing at a quarter of their paint.** What is modelled on them is seen five times over, close, behind the thing the visitor came for. Keep them plain.
@@ -129,13 +150,13 @@ What differs is what stands on them:
 | **Kaizen locker** | A box, 1.2 by 1.7 by 1 m | A cabinet of the same size on an iron plinth, with an iron lid that slopes to the front. Two doors with louvres and a brass knob each. Above them a bone flap with a slot, and a folded note half in it: observations are left here. On one side hang the lamp trimmer's shears, in brass: it trims the lanterns. The doors are on the side the Frame stop sees |
 | **Lanterns**, all thirteen | A lit cup | The lantern on the container's Skills unit: six lit panes between iron ribs, wider at the bottom, an iron base, a sloped cap and a ring. It hangs from its line by the ring. All alike: they are one kind of thing, and their places tell them apart |
 | **Lantern lines** | Square ropes, brass cubes | The ropes stay as they are. The thirteen brass blocks at the turn become pulley blocks: two cheeks and a wheel. A small iron saddle where each rope crosses the long yard |
-| **Workspace overlay** | Thirteen rings of twelve sides | The same rings in brass, 18 sides round and 6 across, on the same places |
-| **Project overlays** | The same rings, lower down | Told from the others by shape: each is a pair of thinner rings, 8 cm apart, joined by three pins |
-| **Plumb line** | A square bar and a cone of 12 sides | A brass bob turned in 28 sides: a cap, a waist, a long point with an iron tip. A thin line, 4 cm. At the rail, a clamp with a small reel |
+| **Workspace overlay** | Thirteen rings of twelve sides | The same rings in brass, 22 sides round and 5 across, on the same places |
+| **Project overlays** | The same rings, lower down | Told from the others by shape: each is thinner, 24 sides round and 4 across, and a small square tag hangs from it on a short bar. A project has a name, and the shared ones above do not |
+| **Plumb line** | A square bar and a cone of 12 sides | A brass bob turned in 14 sides: a cap, a waist, a long point with an iron tip. A thin line, 4 cm. At the rail, a clamp with a small reel |
 | **Pennants** | Four flat shapes that lie into each other, so that each shows through the next | Four of cloth, each 0.8 m deep where it is widest so that **none touches the next**. A gentle wave along the length, a stitched hem, two rings on the pole. On core one bar, on harness two, on workspace three, on repository four: the order in which an agent reads them. The bars are iron on bone and mustard, bone on oxide and teal |
 | **Their pole**, `instruction-pennants` | A bar and two arms | The same, round, with a cap, a pulley at the top and a cleat at the foot, and the cord between them |
 | **Masthead light** | A cup of ten sides | A small light house: an iron foot, a gallery with a rail, a lit drum of 28 sides behind five iron ribs, and a brass dome with a ball on it. No taller than 1.6 m from the foot's underside |
-| **Mast** | Six sides from foot to top, square yards, a block for a foot | A round mast, 32 sides, tapered as now, with an iron band every 4 m. Yards that are round and thinner toward their ends, each held by a cross clamp. A foot in two steps with eight bolts. **The ladder stays as it is.** Only its two side pieces are joined where they now show a step at each tread |
+| **Mast** | Six sides from foot to top, square yards, a block for a foot | A round mast, 26 sides, tapered as now, with an iron band every 4 m. Yards that are round, 16 sides, and thinner toward their ends, each held by a cross clamp. A foot in two steps with eight bolts. **The ladder keeps its line and its treads.** Each of its two side pieces becomes one strip from foot to top, where today it is a hundred short bars that show a step at each tread |
 
 The masthead light's panes are the skills repository, which every lantern's line starts from. It should look like the largest of the lanterns' family and not like a cup on a pole.
 
@@ -161,7 +182,7 @@ Besides what `finish-rules.md` keeps for every part. Points are in the part's ow
 
 ## What piece 05 builds, in order
 
-1. The agent and the operator, side by side, at the size of Own's stop. The coat and the visor have to be told from each other in black at 119 pixels, which is the largest a phone shows a figure. Do not go on until they are.
+1. The agent and the operator, side by side, at the size of Own's stop. The coat and the visor have to be told from each other in black at the size a phone shows a figure at Own, about 165 pixels tall. Do not go on until they are.
 2. The reviewer and the holder of authority.
 3. All of them on their landings, turned as above. Look at all five stops, desk and phone.
 4. The landing at Own: rail, tub, bracket.
