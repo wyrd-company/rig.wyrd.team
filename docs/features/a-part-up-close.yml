@@ -119,7 +119,7 @@ rules:
         steps:
           - given: any part open on the desk, in a window from 1024 by 640
           - when: the camera is at rest
-          - then: the plate reaches from under the three modes to the foot of the window
+          - then: the plate's paper goes from the top of the window to its foot, with the three modes standing on it and the plate's own words beginning under them
           - and: the part's marker, or the middle of a part in its own view, is left of it
           - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level, or the ground for one of the five lights
           - and: the stop's names and sentence are put away while the plate is open
