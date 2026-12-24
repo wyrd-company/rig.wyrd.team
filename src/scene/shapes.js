@@ -2,7 +2,6 @@
 // lists them with their triangles. Those that are fixed to a surface face +z,
 // with x, y, z on that surface.
 import { BufferGeometry, LatheGeometry, Quaternion, Vector2 } from "three";
-import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { C, V, add, box, cyl, flat, group } from "./levels/cabins/cast.js";
 
@@ -15,25 +14,6 @@ function facets(corners) {
   const geometry = new BufferGeometry().setFromPoints(corners);
   geometry.computeVertexNormals();
   return geometry;
-}
-
-/** A box with a lit strip along its hard edges, 28 triangles. An edge is cut
- * where a face named in `line` ("top", "front" or "side", each with its
- * opposite) meets one that is not. The named face gives up 6 to the other's
- * 10, which is `cut` in metres, and so keeps the ink line.
- *
- * Name the faces turned away from the nearest view. The edge between two named
- * faces stays sharp: whichever of them carried its line, the outline would be
- * drawn twice from square-on or from level. */
-export function block(parent, w, h, d, paint, x, y, z, { cut, line = ["top", "side"] }) {
-  const half = [w / 2, h / 2, d / 2], named = ["side", "top", "front"].map(face => line.includes(face));
-  const corners = [];
-  for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1])
-    for (const own of named) {
-      const given = own ? 0.6 * cut : cut;
-      corners.push(V(...[sx, sy, sz].map((sign, i) => sign * (half[i] - (named[i] === own ? 0 : given)))));
-    }
-  return add(parent, new ConvexGeometry(corners), paint, x, y, z);
 }
 
 /** Hex heads in one mesh, `size` across the flats, that stand on the surface at
