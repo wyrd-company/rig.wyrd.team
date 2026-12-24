@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Vector3 } from "three";
+import { Box3, Raycaster, Vector3 } from "three";
+import cameras from "../../views/cameras.scene.js";
 import { assemble, location } from "../../assembly.js";
 import { readSceneParts } from "../../parts.node.js";
 import { surveyed } from "../../fittings.js";
@@ -72,6 +73,38 @@ test("one floor, bracket and rail meet the spiral the same way at all five landi
     assert.ok(Math.abs(arrival.z) < 1e-7 && gap >= 0.1 && gap < 0.2, name);
     assert.equal(flush[0] === treads.at(-1), name === "merge");
   }
+});
+
+test("the lantern falls and yards leave Own’s figure and Merge’s bracket in view", () => {
+  const model = surveyedRigging();
+  const { views } = definitions({ cameras });
+  const first = slug => model.instances.get(slug)[0];
+  const lines = first("lantern-lines").frame;
+  const yards = first("mast").joints;
+  const falls = lines.children.filter(node => node.isMesh && node.visible);
+  const obstacles = [yards.get("long-yard"), yards.get("upper-yard"), ...falls];
+  const figure = model.instances.get("operators-and-agents").find(copy => copy.carrier === first("landing-own"));
+  const bounds = new Box3().setFromObject(figure.frame, true);
+  const centre = bounds.getCenter(new Vector3());
+  const bracket = first("landing-merge").joints.get("bracket");
+
+  // An anchor can stay visible while a rope crosses the rest of the coat.
+  // Sample at less than half a rope’s width, stopping the ray at the subject.
+  function check(key, a, b) {
+    const steps = Math.ceil(a.distanceTo(b) / 0.04);
+    for (const set of ["desk", "phone"]) {
+      const eye = new Vector3(...views.get(key)[set].eye);
+      for (let i = 0; i <= steps; i++) {
+        const point = a.clone().lerp(b, i / steps);
+        const ray = new Raycaster(eye, point.clone().sub(eye).normalize(), 0, eye.distanceTo(point));
+        assert.equal(ray.intersectObjects(obstacles, false).length, 0, key + " " + set + " at " + point.toArray());
+      }
+    }
+  }
+  check("Own", centre.clone().setY(bounds.min.y), centre.clone().setY(bounds.max.y));
+  // Follow the strut from beyond its buried mast end to under the floor.
+  const half = bracket.geometry.parameters.depth / 2;
+  check("Merge", bracket.localToWorld(new Vector3(0, 0, -half + 0.5)), bracket.localToWorld(new Vector3(0, 0, half)));
 });
 
 test("a fitted deck carries the mast and each lower line reaches its own cabin fitting across poses", () => {

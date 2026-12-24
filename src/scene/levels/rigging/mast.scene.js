@@ -28,8 +28,8 @@ function mast({ frame, joint }) {
   const top = 64.64 - deck;
   cyl(frame, 0.28, 0.75, top, 6, C.dark, 0, top / 2, 0);
   box(frame, 2.2, 0.6, 2.2, C.dark, 0, 0.3, 0);
-  box(frame, 0.3, 0.3, 15, C.dark, 0, yardHeight - deck, 0);
-  box(frame, 0.26, 0.26, 9, C.dark, 0, 60 - deck, 0);
+  joint("long-yard", box(frame, 0.3, 0.3, 15, C.dark, 0, yardHeight - deck, 0));
+  joint("upper-yard", box(frame, 0.26, 0.26, 9, C.dark, 0, 60 - deck, 0));
   const ladder = new Group(), treads = new Group();
   frame.add(ladder);
   joint("ladder", ladder);
@@ -70,7 +70,7 @@ const landing = {
   shadow({ frame }) { platform(frame); },
   build({ frame, part, joint }) {
     joint("floor", platform(frame));
-    beam(frame, V(-reach, -1.55, 0), V(0.55, -0.21, 0), 0.2, 0.2, C.dark);
+    joint("bracket", beam(frame, V(-reach, -1.55, 0), V(0.55, -0.21, 0), 0.2, 0.2, C.dark));
     for (const [i, { a, point }] of rim.entries()) {
       const post = box(frame, 0.08, handrail, 0.14, C.dark, point.x, handrail / 2, point.z);
       post.rotation.y = -a;
