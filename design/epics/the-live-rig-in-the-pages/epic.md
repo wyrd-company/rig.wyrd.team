@@ -32,37 +32,38 @@ Most of the design exists, and the riskiest parts were proven as spikes. What is
 
 ## Pattern
 
-**Project**, with the riskiest thing early. Two things could undo this stage. One is technical: the live behaviour sits in the inspection page's script and has to move behind the interface without changing what the operator accepted. That is piece 02, first. The other is the feel of climbing by scroll, which nobody has judged by hand. That is asked before any of it is built, on the proof, and again as soon as the site can do it.
+**Project**, with the riskiest thing early. Two things could undo this stage. One is technical: the live behaviour sits in the inspection page's script and has to move behind the interface without changing what the operator accepted. That is piece 02a, first. The other is the feel of climbing by scroll, which nobody has judged by hand. That is asked before any of it is built, on the proof, and again as soon as the site can do it.
 
 Three things are shaped by the epics before it:
 
-- **The design comes first, as its own piece.** Piece 01 writes one feature document for each view that has none.
-- **The contract is its own piece.** Piece 02 ends when the inspection page itself runs on the new live stage. Then there is one copy of the behaviour, and the operator's accepted motion can be compared before and after.
-- **One file, one writer.** `src/rig/tour.ts` holds everything over the picture. Piece 03 splits it by view before anyone adds to it.
+- **The design comes first**, in pieces 01a to 01g: one feature document for each view that has none, each group a piece of its own, so that nothing waits for a document it does not read.
+- **The contract is its own piece, in two steps.** Piece 02a ends when the inspection page itself runs on the new live stage. Then there is one copy of the behaviour, and the operator's accepted motion can be compared before and after. Piece 02b gives the live stage to the site's desk, and settles once how a view adds its events and its controls.
+- **One file, one writer.** `src/rig/tour.ts` holds everything over the picture, and `src/rig/the-rig.ts` everything that changes the state. Pieces 03a and 02b open both up before any view is built, so the views do not meet in them.
 
 Two checkpoints: `10-the-site-assembled` and `11-the-site-checked`.
 
-The graph:
+The graph. Each view's piece also waits for its own feature document, which the table names:
 
 ```text
-01 the feature documents ─────┬──────────────────────────┐
-02 the live stage ──┬─────────┼─ 04 loading, and what    │
-                    │         │   happens without it ────┼───────────────┐
-03 the tour split,  ├─ 05 the climb by scroll ───────────┼─ 08 arrival ──┤
-   and the furniture│         │   │                      │   and night    │
-                    │         │   └ the operator's       │   walk         ├─ 10 the site ── 11 the site ── the operator's
-                    │         │     first climb          │               │     assembled     checked       acceptance
-                    ├─ 06 parts, legs and racks ─────────┼─ 09 the ───────┤
-                    └─ 07 wires and the workspace ───────┘   manifest     │
-                                                                          ┘
+02a the live stage ─┬─ 02b live in the site, ─┬─ 03b the furniture ── 05 the climb ─┬─ 05a its tuning ──┐
+03a the tour split ─┘   and how a view joins  │                          by scroll  │  (only if asked)  │
+                                              │                                     └─ 08 arrival and ──┤
+                                              ├─ 04 loading, and what happens without it ──┘ night walk │
+                                              ├─ 06 parts, legs and racks ── 09 the manifest ───────────┤
+                                              └─ 07 wires and the workspace ────────────────────────────┤
+                                                                                                        │
+   ┌────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   └─ 10 the site assembled ── 11 the site checked ── the operator's acceptance ── 12 what they send back (only if any)
 ```
 
 The order of work:
 
-1. Pieces 01, 02 and 03 together. Piece 02 needs no feature document that is not already written: it moves behaviour that exists. Piece 03 needs piece 01's `the-climb` before its furniture, and not before its split.
-2. Pieces 04, 05, 06 and 07 side by side, once 02 and 03 have merged and each one's document has. They write different files.
-3. Piece 08 after 04 and 05, since arrival is what loading hands over to and the walk stops when the climb starts. Piece 09 after 06, since choosing a row flies to a part.
-4. Piece 10 alone, then 11 alone, then the operator's acceptance.
+1. Pieces 01a, 02a and 03a together. None waits for another: 02a moves behaviour that exists, and 03a changes nothing seen. The other documents follow 01a, in the order of their letters.
+2. Piece 02b, alone in `src/rig/` once 02a and 03a have merged.
+3. Pieces 03b, 04, 06 and 07 side by side, then 05 after 03b.
+4. The operator's first climb, once 05 has merged. Piece 05a only if they ask for a change.
+5. Piece 08 after 04 and 05, since arrival is what loading hands over to and the walk stops when the climb starts. Piece 09 after 06, since choosing a row flies to a part.
+6. Piece 10 alone, then 11 alone, then the operator's acceptance. The acceptance is the epic's own and no piece's: 11 closes on its checks. Piece 12 runs only if something is sent back.
 
 How many at once: up to four here. With the parts being finished at the same time, seven across the two epics is the most the design lead can review well, and all of them share one queue for builds and browsers.
 
@@ -70,20 +71,20 @@ How many at once: up to four here. With the parts being finished at the same tim
 
 This epic and `design/epics/the-parts-finished/` can run at the same time. The roadmap says finishing a level does not touch how the scene is mounted, and that holds for the files, with these points to watch:
 
-- **The lock on the pictures.** `frames.lock.json` covers `src/scene/stage.js`, `camera.js`, `motion-paths.js`, and `routes.ts`, `shots.ts` and `frame-fit.ts` in `src/rig/`. `checkpoint.js` and its helpers, and the rest of `src/rig/`, are not in it. So a piece here that keeps to new files and `src/rig/` leaves the pictures as they are. One that has to change a locked file renders both sets, shows that no picture changed, and commits the lock.
+- **The lock on the pictures.** The list under `sources` in `frames.lock.json` says which files a picture depends on. Of the files this epic is near, it holds `src/scene/stage.js`, `camera.js` and `motion-paths.js`; `routes.ts`, `shots.ts`, `frame-fit.ts`, `close-views.ts` and `kinds.ts` in `src/rig/`; what a picture uses in `src/scene/views/` and `src/scene/wires/`; the parts list; and the colours in `DESIGN.md`. It does not hold `checkpoint.js` and its helpers, or the host, the tour, the navigator and the element. A piece here that has to change a locked file renders both sets, shows that no picture changed, and commits the lock.
 - **No camera is added or moved here**, so what counts as a part's nearest view stays as stage 3 is judging it. If the live window shows a part nearer than any still does, the design lead is told, and stage 3's table takes the view in.
-- **The weight of the script.** Finished bodies are code. The 450 kB is shared by both epics: piece 04 reports what is left, and piece 11 measures it again with stage 3's bodies if they have merged.
-- **Whichever epic closes second** merges the default branch into itself and renders both sets before its last checkpoint.
+- **The weight of the script.** Finished bodies are code. The 450 kB is shared by both epics. Piece 04 reports what is left.
+- **Whichever epic closes second** checks the two together, since the other is closed by then. Before its last checkpoint it merges the default branch into itself, renders both sets, runs piece 04's weight check, and has the site's front page climbed on the Radeon 610M. If this epic is the second, that is piece 10's. If the script is over 450 kB, 10 asks for one more piece, which splits the bodies by level so that the level a page opens on is fetched first, and 11 waits for it.
 
 ## What the operator decided
 
-- **The Rig's element is a plain custom element**, not a framework component. Decided 2026-12-24. `the-scene.yml`, `the-element-and-the-stack`, already describes it and gives the reason; piece 01 records the decision there.
+- **The Rig's element is a plain custom element**, not a framework component. Decided 2026-12-24. `the-scene.yml`, `the-element-and-the-stack`, describes it, gives the reason and records the decision.
 - **The pace of a flight, the 40 degree arc of a drag, and the container's twelve steps** were accepted on the inspection page. They move into the site unchanged.
 - **Three modes, in the words of the design**: Climb, Wires and Manifest.
 
 ## Target branch
 
-`epic/the-live-rig-in-the-pages`, cut from the default branch once the Rig holds together has merged there. Each child integrates into it by pull request. Pieces 01 and 02 may start from the head of `epic/the-rig-holds-together` before that merge. If the last checkpoint sends back a fix to the inspection page, piece 02 merges it in.
+`epic/the-live-rig-in-the-pages`, cut from the default branch once the Rig holds together has merged there. Each child integrates into it by pull request. The feature documents, 02a and 03a may start from the head of `epic/the-rig-holds-together` before that merge. If the last checkpoint sends back a fix to the inspection page, piece 02a merges it in.
 
 ## Authority
 
@@ -91,66 +92,68 @@ As in the epics before it, unless the operator says otherwise: the orchestrator 
 
 ## Acceptance
 
-1. The bar's four items, each by its check, on the merged epic branch, in piece 11.
+1. The bar's first, third and fourth items, each by its check, on the merged epic branch, in piece 11.
 2. An independent reading of the result against `issue.md`, by a reviewer that built none of it, who uses the site with a keyboard only and with a screen reader's view of the page.
-3. The operator uses the site as a visitor would, by the scenario in `issue.md`, on their own laptop. It closes the epic.
+3. The operator uses the site as a visitor would, by the scenario in `issue.md`, on their own laptop. It is the bar's second item, it follows piece 11, and it closes the epic. What they send back goes to piece 12.
 
-One earlier point where the operator can accept part of the work: **the first climb**, after piece 05.
+One earlier point where the operator can accept part of the work: **the first climb**, after piece 05. What it asks for goes to piece 05a.
 
 ## The pieces
 
-| # | Piece | Executor | Reviewer | Depends on | Done when |
-|---|---|---|---|---|---|
-| 01 | The feature documents, one per view | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | none | The nine documents listed below are written, each with scenarios a test can run and the callouts, controls and states of its view. The six that exist say what changes when the site, and not the inspection page, is where they are seen |
-| 02 | The live stage | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | none | A live stage meets the `Stage` interface. The behaviour in `checkpoint.js` has moved into it, and the inspection page runs on it with every one of its tests passing. The host gives it to a desk window with WebGL 2, and frames to the rest. The operator's accepted motion is unchanged, shown by the same script run before and after |
-| 03 | The tour split, and the furniture | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01's `the-climb`, for the furniture | First, as a change of its own that alters nothing seen: `tour.ts` is one module per view. Then the Rig fills the window, with the wordmark, the three modes, the altimeter, the level's names and the wire legend placed as `DESIGN.md`, Layout, says, each a real link or button. It works over frames, so it does not wait for 02 |
-| 04 | Loading, and what happens without it | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01, 02 | The picture and words paint first; the script comes when the browser is idle; the live Rig fades in over the picture with no jump; the status line says so. WebGL refused, the context lost, a window resized across a threshold and reduced data each end where `the-host` says, at the same place. A check on the strict build holds the three weights |
-| 05 | The climb by scroll | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01, 02, 03 | On the desk the page scrolls natively and the camera follows it through the ten stops, pausing at each. The altimeter, the address and the callouts keep up. Back returns to the height it left. With reduced motion the stops change without flight |
-| 06 | Parts, legs and racks | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01, 02, 03 | A part is chosen in the picture, by its callout or by keyboard; the camera flies there; its plate opens clear of it; closing returns. A drag turns the view with the callouts following. A leg's pods and a rack's tools are named. Every part of the parts list can be reached this way |
-| 07 | Wires and the workspace | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01, 02, 03 | A wire chosen from the legend is traced in the live Rig with its steps beside it. The container opens, plays, pauses and takes any step, from its panel in the page. Both do what they do on the inspection page, at the site's own addresses |
-| 08 | The arrival and the night walk | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 04, 05 | The Rig walks its last steps in and plants its feet. Left alone at the ground, night falls and it sets off; anything the visitor does brings it back; one control stands it still, and says so. With reduced motion there is no walk |
-| 09 | The manifest | Claude Opus 5.6, `medium` | Claude Opus 5.6, `high` | 06 | Opening it lifts the four levels apart with their wires attached. Every part is listed and can be filtered. Choosing one puts the Rig together and flies to it |
-| 10 | Checkpoint: the site assembled | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 04 to 09 | One strict build does all of it. The suites run over both stages in Chromium, and the site's suite in Firefox and WebKit. The scenario in `issue.md` is recorded end to end. The design lead has used it, live, from the ground to the masthead |
-| 11 | Checkpoint: the site checked | Claude Opus 5.6, `high` | Claude Opus 5.6, `xhigh` | 10 | The bar's four items each pass, the second by the operator's hand |
+| # | Piece | Executor | Reviewer | Depends on | May write | Done when |
+|---|---|---|---|---|---|---|
+| 01a | The climb: `the-climb.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | none | `docs/features/` | The ten stops as one scroll: where it pauses, the altimeter, the modes, the level's names, and what a wheel, a trackpad, a key and a link each do. Every rule has a scenario a test can run. `moving-between-places` says what changes when it is seen in the site |
+| 01b | Loading: `while-the-rig-loads.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | The picture first, the live Rig's arrival over it, and each way it can fail, with scenarios as in 01a |
+| 01c | The stops: `the-legs-stop.yml`, `the-cabins-stop.yml`, `the-mast-stop.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | What each shows and names, as short as `the-bench-stop.yml`. That document and `the-landing-stops` say what changes in the site |
+| 01d | Up close: `a-part-up-close.yml`, `a-leg-or-a-rack.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | Choosing a part, its view, its plate, the turn and the way back; a leg from the side with its pods named; a rack with its tools tagged |
+| 01e | The wires and the workspace in the site | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | `a-traced-wire` and `the-workspace-opens` say where their controls stand in the page and what the address does. No rule the operator accepted changes |
+| 01f | The ground: `the-ground-and-the-night.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | The arrival, night falling, the walk, and standing it still |
+| 01g | The manifest: `the-manifest.yml` | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | The Rig lifted apart, the list and its filter |
+| 02a | The live stage, under the inspection page | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | none | New files `src/scene/live/`; `src/scene/checkpoint.js`, `checkpoint-steps.js`, `picture-fade.js`, `pace.js`; `tests/scene/` | A live stage meets the `Stage` interface of `the-scene.yml`. The behaviour in `checkpoint.js` has moved into it, one module each for flights, the turn, the container and the pulse. The inspection page runs on it with every one of its tests passing unchanged. A committed script measures the same flights, turn, container sequence and pulse before and after, and they agree |
+| 02b | Live in the site, and how a view joins | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 02a, 03a | `src/rig/the-rig.ts`, `host.ts`, `stage.ts`, `Page.astro`; new `src/rig/load.ts`, `src/rig/state.ts` | The host gives the live stage to a desk window with WebGL 2 and frames to the rest, and the site's suites pass over both. `reduce` handles every event the design names: go, turn, walk, stand still and filter, each with a test. A view adds its controls from its own module, and the container's player no longer asks which stage it is on. The idle script's loading is in `load.ts`. After this piece no view needs to write `the-rig.ts` or `Page.astro` |
+| 03a | The tour split | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | none | `src/rig/tour.ts`, new `src/rig/views/` | `tour.ts` is one module for each view: callouts, a part's plate, wires, the workspace, the manifest, the climb and the ground. Nothing seen changes: the site's suites pass with no test edited, and the built pages are the same but for the script |
+| 03b | The furniture | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01a, 02b | `src/rig/Page.astro`, `src/rig/rig.css`, `src/rig/views/climb` | On the desk the Rig fills the window. The wordmark, the three modes, the altimeter, the level's names and the wire legend stand where `DESIGN.md`, Layout, says, each a real link or button, over both stages. At 1,024 pixels wide nothing covers anything else |
+| 04 | Loading, and what happens without it | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01b, 02b | `src/rig/load.ts`, `src/rig/host.ts`, `src/rig/frames-stage.ts`; `tests/site/container-steps.spec.ts` and new specs; the weight check under `scripts/` | The picture and words paint first; the live Rig fades in over the picture with no jump; the status line says so. WebGL refused, the context lost, a window resized across a threshold and reduced data each end where `the-host` says, at the same place. A check on the strict build holds the three weights. Issue 68 is closed by its own two conditions: the fetch test counts requests at the server and passes in all three engines, and in WebKit each picture is fetched once |
+| 05 | The climb by scroll | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a, 01c, 03b | `src/rig/views/climb`, `src/rig/navigator.ts`, the live stage's flights | On the desk the page scrolls natively and the camera follows it through the ten stops, pausing at each. The altimeter, the address and the callouts keep up. Back returns to the height it left. With reduced motion the stops change without flight. Every scenario of `the-climb` passes |
+| 05a | The climb, tuned | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 05 and the first climb, only if a change is asked for | As 05 | Each thing the operator said is answered in `the-climb` by the design lead and built. They have tried it again, or said they need not |
+| 06 | Parts, legs and racks | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01c, 01d, 02b | `src/rig/views/` for callouts and plates, the live stage's turn | A part is chosen in the picture, by its callout or by keyboard; the camera flies there; its plate opens clear of it; closing returns. A drag turns the view with the callouts following. A leg's pods and a rack's tools are named. Every part of the parts list can be reached this way, shown by a test over the whole list |
+| 07 | Wires and the workspace | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01e, 02b | `src/rig/views/` for wires and the workspace, `src/rig/step-player.ts`, the live stage's container and pulse | A wire is traced in the live Rig with its steps beside it. The container opens, plays, pauses and takes any step, from its panel in the page. 02a's script gives the same figures at the site's addresses as on the inspection page. The label that starts the agents again at step 11 says what it does |
+| 08 | The arrival and the night walk | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01f, 04, 05 | `src/rig/views/ground`, a new module of the live stage; `src/scene/stage.js` only as the table below says | The Rig walks its last steps in and plants its feet. Left alone at the ground, night falls and it sets off; anything the visitor does brings it back; one control stands it still, and says so. With reduced motion there is no walk. Every scenario of `the-ground-and-the-night` passes |
+| 09 | The manifest | Claude Opus 5.6, `medium` | Claude Opus 5.6, `high` | 01g, 06 | `src/rig/views/manifest` | Opening it lifts the four levels apart with their wires attached. Every part is listed and can be filtered. Choosing one puts the Rig together and flies to it. Every scenario of `the-manifest` passes |
+| 10 | Checkpoint: the site assembled | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 04, 05, 05a if it ran, 06 to 09 | Anything a repair needs | One strict build does all of it. The site's suite passes over both stages in Chromium, and in Firefox and WebKit. The scenario in `issue.md` is recorded end to end. The design lead has used it, live, from the ground to the masthead. If this epic closes second, the checks under "Beside stage 3" are run |
+| 11 | Checkpoint: the site checked | Claude Opus 5.6, `high` | Claude Opus 5.6, `xhigh` | 10 | `tests/results/`, `design/proof/benchmark/` | The bar's first, third and fourth items pass at one named commit, and the build for the operator is served. It does not wait for their acceptance |
+| 12 | What the operator sends back | As the view's piece | As the view's piece | 11 and the acceptance, only if anything is sent back | As the view's piece | Each point is closed in the view it belongs to, the checks of 11 it touches pass again, and the operator has seen it |
+
+Every piece from 03b on also writes the specs for its own view under `tests/site/`. No piece writes a body, a camera or a wire.
 
 Why these executors and reviewers:
 
-- **Claude Opus 5.6 throughout**, at the operator's word. `xhigh` for the live stage, which everything stands on, for the climb, where the feel is decided, and for the checkpoint where the branches meet. `medium` for the manifest, whose lifting apart is built and whose list is specified.
+- **Claude Opus 5.6 throughout**, at the operator's word. `xhigh` for the live stage and its place in the site, which everything stands on, for the climb, where the feel is decided, and for the checkpoint where the branches meet. `medium` for the manifest, whose lifting apart is built and whose list is specified.
 - **A reviewer is always a fresh thread that built none of it.** Its brief gives the issue, the feature document and the pull request, and not the executor's opinion of the result.
 - **The design lead judges what is seen and felt**: every piece with something on screen is used by them, live, before it merges.
-- **What is lost** is a reader from another provider. The scenarios are tests, which helps. When another provider's allowance returns, piece 11's reviewer is the first place to use it, then piece 02's result, which can be read after it has merged.
+- **What is lost** is a reader from another provider. The scenarios are tests, which helps. When another provider's allowance returns, piece 11's reviewer is the first place to use it, then piece 02a's result, which can be read after it has merged.
 
-## The feature documents piece 01 writes
+## The feature documents
 
-Each is delivered when it is ready, in this order, so that the first pieces are not held up.
+Nine are written and five are revised, in pieces 01a to 01g. The order is the order in which they are read, so the first builders are not held up. `joints-and-fittings` needs no change.
 
-| Document | View | Read by |
-|---|---|---|
-| `the-climb.yml` | The ten stops as one scroll: where it pauses, the altimeter, the modes, the level's names, what a wheel, a trackpad, a key and a link each do | 03, 05 |
-| `while-the-rig-loads.yml` | The picture first, the live Rig's arrival over it, and each way it can fail | 04 |
-| `a-part-up-close.yml` | Choosing a part, its view, its plate, the turn, and the way back | 06 |
-| `a-leg-or-a-rack.yml` | A leg from the side with its pods named; a rack with its tools tagged | 06 |
-| `the-legs-stop.yml`, `the-cabins-stop.yml`, `the-mast-stop.yml` | What each of these stops shows and names. As short as `the-bench-stop.yml` | 05, 06 |
-| `the-ground-and-the-night.yml` | The arrival, night falling, the walk, and standing it still | 08 |
-| `the-manifest.yml` | The Rig lifted apart, the list and its filter | 09 |
-
-The six that exist are revised only where they name the inspection page: `a-traced-wire`, `joints-and-fittings`, `moving-between-places`, `the-bench-stop`, `the-landing-stops` and `the-workspace-opens`.
-
-One question they must settle: a flight takes its time from the distance it covers, and a scroll takes its pace from the visitor's hand. `the-climb` says where one gives way to the other, as when a visitor clicks the altimeter and then scrolls.
+One question `the-climb` must settle: a flight takes its time from the distance it covers, and a scroll takes its pace from the visitor's hand. It says where one gives way to the other, as when a visitor clicks the altimeter and then scrolls.
 
 ## Files more than one piece writes
 
 | File | Pieces | Rule |
 |---|---|---|
-| `src/scene/checkpoint.js`, `checkpoint-steps.js`, `picture-fade.js`, `pace.js` | 02 | 02 alone. After it, the inspection page only holds its list of views, its pace controls and the benchmark |
-| The live stage's own files | 02, then by view | 02 leaves one module each for flights, the turn, the container and the pulse. 05 writes the first, 06 the second, 07 the last two |
-| `src/rig/tour.ts` | 03 | 03 splits it, then each later piece writes its own view's module |
-| `src/rig/host.ts` | 02, 04 | In sequence |
-| `src/rig/the-rig.ts` | 02, 04, 05, 08 | 02 first, then 04 and 05, then 08. Of 04 and 05, the second to be ready merges the first in |
+| `src/scene/checkpoint.js`, `checkpoint-steps.js`, `picture-fade.js`, `pace.js` | 02a | 02a alone. After it, the inspection page holds only its list of views, its pace controls and the benchmark. Stage 3's piece 08 changes one value, the buffer's cap, wherever 02a has put it |
+| The live stage's modules, `src/scene/live/` | 02a, then one each | 05 writes flights, 06 the turn, 07 the container and the pulse, 08 a new one for the walk |
+| `src/rig/tour.ts` and `src/rig/views/` | 03a, then one view each | As the "May write" column says |
+| `src/rig/the-rig.ts`, `state.ts`, `stage.ts` | 02b | 02b alone. A view that finds it needs an event or a hook that is not there reports it, and the orchestrator has 02b's executor add it as a change of its own |
+| `src/rig/Page.astro` | 02b, then 03b | In sequence |
+| `src/rig/rig.css` | 03b | 03b alone. A later piece adds its view's styles in a file of its own |
+| `src/rig/host.ts` | 02b, then 04 | In sequence |
+| `src/rig/frames-stage.ts`, `tests/site/container-steps.spec.ts` | 04 | 04 alone, for issue 68. 07 adds the live container's scenarios as a spec of its own |
 | `src/rig/navigator.ts` | 05 | 05 alone |
-| `src/rig/Page.astro`, `src/rig/rig.css` | 03 | 03 alone. A later piece adds its view's styles in a file of its own |
-| `src/scene/stage.js`, `camera.js`, `motion-paths.js` | 02, 08 | Only if they must. Each is in the lock on the pictures, as "Beside stage 3" says. Stage 3's horizon piece may also need `stage.js` for the night: the orchestrator of whichever comes second is told |
-| `src/scene/levels/`, `src/scene/views/cameras.scene.js` | None | Stage 3's |
+| `src/scene/stage.js`, `camera.js`, `motion-paths.js` | 02a, then 08 | Only if they must. Each is in the lock on the pictures, as "Beside stage 3" says. Stage 3's horizon piece may also need `stage.js` for the night: the orchestrator of whichever comes second is told |
+| `src/scene/levels/`, `src/scene/views/`, `src/scene/wires/` | None | Stage 3's, or nobody's |
 | Anything | 10 | Alone, after everything before it has merged |
 
 ## Review
@@ -158,17 +161,17 @@ One question they must settle: a flight takes its time from the distance it cove
 - **A piece is reviewed on the strict build**, with the epic head merged in, and not on the development server alone.
 - **Two fix rounds on one rule, then the rule goes back to the design lead.**
 - **Motion is judged live, on the page's own clock.** A stepped clock or a set of stills may find a fault. It is never what says a move is right.
-- **The scripted check for motion** that the design lead has used by hand, which steps through a flight and measures it, is committed in piece 02 beside the scene's tests, since every piece after it needs one.
+- **The scripted check for motion** that the design lead has used by hand, which steps through a flight and measures it, is committed in piece 02a beside the scene's tests, since every piece after it needs one.
 
 ## What this needs from the last checkpoint
 
-Pieces 01 and 02 can start without it. Asked of checkpoint 14 of the Rig holds together:
+The feature documents, 02a and 03a can start without it. Asked of checkpoint 14 of the Rig holds together:
 
 | Needed | For | If it differs from what is expected |
 |---|---|---|
-| The suites' results on the inspection page at the fixed head | Piece 02, whose proof is that the same tests pass before and after | A test that fails there is fixed in the old epic, and not carried into the move |
+| The suites' results on the inspection page at the fixed head | Piece 02a, whose proof is that the same tests pass before and after | A test that fails there is fixed in the old epic, and not carried into the move |
 | The Radeon 610M's reading | The room left for the page's own work over the scene | If the container's step 11 is over, the buffer's cap is lowered first, and the live stage takes the lower cap |
-| What the operator says of the motion at acceptance | Pieces 02 and 05 | A changed pace is one line of values, and is taken in whenever it comes |
+| What the operator says of the motion at acceptance | Pieces 02a and 05 | A changed pace is one line of values, and is taken in whenever it comes |
 
 It does not need the phone check, which gates stage 5.
 
@@ -179,7 +182,8 @@ It does not need the phone check, which gates stage 5.
 | The live scene mounted in the site's pages | This epic |
 | The Radeon's pause as the Rig first appears, now in a page that is also loading | 04, measured on the production build |
 | "Walk on", the label that starts the agents again at the container's step 11, reads oddly | 07 |
-| At 1,024 pixels wide the long label of the agent tools' rack covers the Beholder's platform | 06 |
+| At 1,024 pixels wide the long label of the agent tools' rack covers the Beholder's platform | 03b for what stands round the view, 06 for the callout |
+| Pictures fetched twice in WebKit, and a fetch test that misreads Firefox's cache: [issue 68](https://github.com/wyrd-company/rig.wyrd.team/issues/68) | 04 |
 | Numbered marks for a place's callouts on the reading page's still | Not here: the look of the pages, stage 6 |
 
 ## What is left out, and where it goes
@@ -187,7 +191,7 @@ It does not need the phone check, which gates stage 5.
 | Left out | Goes to | Why |
 |---|---|---|
 | The phone's climb by scroll | Stage 5 | It is made from frames, and waits on the phone check. Piece 05's split of scroll from camera is written so that stage 5 can put a cross-fade where the desk has a flight |
-| The look of the reading page, the notes and a part's page | Stage 6, which can start once piece 03 has merged | This epic places what stands over the Rig, in the look `DESIGN.md` already sets, and leaves the written page as it is |
+| The look of the reading page, the notes and a part's page | Stage 6, which can start once piece 03b has merged | This epic places what stands over the Rig, in the look `DESIGN.md` already sets, and leaves the written page as it is |
 | New words | Nowhere | The copy has them. A control that needs a word it does not have is reported to the design lead |
 | Sound, and a story told across the whole Rig | Nowhere | `docs/concepts/the-rig.yml`, `exclusions` |
 
@@ -198,7 +202,7 @@ It does not need the phone check, which gates stage 5.
 | Climbing by scroll fights the hand | The operator tries the proof's climb before piece 05 starts, and the site's own as soon as 05 has merged. If it fails, the altimeter and the keys still climb by flight, and the scroll is redesigned without holding up 06 or 07 |
 | The move of the live behaviour changes what was accepted | The inspection page runs on the moved code, and one script measures the same flights, turn, sequence and pulse on both sides |
 | The first paint waits for the Rig | The script is a separate chunk, asked for when idle. The check on the strict build fails if the page's own weight passes 150 kB |
-| The script passes 450 kB as the parts are finished | 04 reports the figure and what is left. If it is passed, bodies are split by level and the level the page opened on comes first, which `loading` already describes |
+| The script passes 450 kB as the parts are finished | 04 reports the figure and what is left. Whichever epic closes second measures it with both in, and has the bodies split by level if it is over |
 | The page and the scene together cost more than the scene alone | 10 reads the site's own page on the Radeon 610M, and not only the inspection page. Blurs and large see-through panels over the canvas are not used |
 | Two ways to be at a place, by scroll and by address, disagree | One function changes the state, `reduce`. The navigation suite runs over the live stage, with Back, Forward, reload and choices made faster than pages arrive |
 | Stage 3 changes the pictures under a test | A test here names parts and places, and compares no picture |
@@ -208,10 +212,10 @@ It does not need the phone check, which gates stage 5.
 | When | Piece | Asked for | What it gates |
 |---|---|---|---|
 | As soon as they have five minutes; it can be with the last epic's acceptance | Before 05 | Scroll the proof's climb, at `/proof/` on the inspection build, from the ground to the masthead and back, on their own trackpad. Where does it fight you? Judge the feel, and not the look, which is older than the Rig is now. The design lead expects the pauses at the stops to be the question | Nothing is stopped. The answer goes into `the-climb` if it comes before 05 starts, and into the next look if not |
-| The climb is in the site | 05 | The first climb: the same, on the real pages | The tuning of the pauses, before 10 |
-| The site is checked | 11 | Acceptance: the scenario in `issue.md` on their own laptop, by trackpad and by wheel, and a phone to see that it is as it was | The epic's close |
+| The climb is in the site | After 05 | The first climb: the same, on the real pages | Piece 05a, if they ask for a change. Nothing else waits |
+| The site is checked | After 11 | Acceptance: the scenario in `issue.md` on their own laptop, by trackpad and by wheel, and a phone to see that it is as it was | The epic's close, and piece 12 if anything is sent back |
 
-The last two can share a sitting with stage 3's if the two epics are at the same point: the first climb beside the first sitting on the samples, and this acceptance beside that one.
+The first climb can share a sitting with stage 3's five samples, if the two epics are at the same point. The acceptance is a sitting of its own.
 
 ## What the orchestrator runs
 
@@ -219,4 +223,4 @@ The benchmark on the Radeon 610M, through an agent on that machine, by the steps
 
 ## Before work starts
 
-Nothing for pieces 01, 02 and 03's split. The rest starts when the Rig holds together is accepted and on the default branch.
+Nothing for the feature documents, 02a and 03a. The rest starts when the Rig holds together is accepted and on the default branch.
