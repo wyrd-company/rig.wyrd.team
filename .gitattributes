@@ -1,0 +1,3 @@
+# Benchmark reports are kept word for word as the page printed them, and its
+# tables have trailing tabs and spaces.
+design/proof/benchmark/*.txt -whitespace

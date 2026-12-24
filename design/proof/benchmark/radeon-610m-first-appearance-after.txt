@@ -1,0 +1,124 @@
+Benchmark matrix · 5 runs × 42 s
+
+Ink: contour · MSAA: 4 samples · Reduced motion: false
+Renderer: ANGLE (AMD, AMD Radeon 610M (radeonsi raphael_mendocino ACO), OpenGL ES 3.2)
+Part index: skipped (0 Hz)
+Build: e525a7fe00ad
+Buffer: 3840 × 2039 pixels · 7.830 MP · device DPR 1 (run 1, 2)
+Buffer: 3361 × 1784 pixels · 5.996 MP · device DPR 1 (run 3)
+Buffer: 2744 × 1457 pixels · 3.998 MP · device DPR 1 (run 4)
+Buffer: 1940 × 1030 pixels · 1.998 MP · device DPR 1 (run 5)
+
+Frame intervals in ms · P95 is the 95th percentile
+A gap exceeds both 750 ms and 5 times the median of up to 9 preceding accepted intervals. After 10 consecutive gaps, a continued slowdown establishes a new pace and its frames are retained.
+Gaps are excluded from frame statistics. A phase is extended by the full gap. Focus loss alone keeps all frames.
+The first four intervals are compared with their three peers. Start-up is timed from navigation (or a configuration change) to the first draw after any start-up gaps.
+Caps in MP · window uses the full window buffer
+Run	Load	Cap 	Used  	Disturbance	arrival	    	climb	    	xolotl	    	events	    	cabin	    	mast	
+   	    	    	      	           	Mean   	P95 	Mean 	P95 	Mean  	P95 	Mean  	P95 	Mean 	P95 	Mean	P95
+1  	1   	none	window	none       	16.7   	16.7	18.7 	33.3	16.9  	16.8	16.7  	16.7	23.3 	33.4	16.9	16.8
+2  	1   	8   	window	none       	16.7   	16.8	18.3 	33.3	16.9  	16.8	16.7  	16.7	23.3 	33.4	16.9	16.8
+3  	1   	6   	6     	none       	16.7   	16.7	16.7 	16.8	16.7  	16.7	16.7  	16.7	18.8 	33.4	16.7	16.8
+4  	1   	4   	4     	none       	16.7   	16.7	16.7 	16.8	16.7  	16.7	16.7  	16.7	16.7 	16.8	16.7	16.7
+5  	1   	2   	2     	none       	16.7   	16.7	16.7 	16.8	16.7  	16.7	16.7  	16.8	16.7 	16.7	16.7	16.7
+
+Phase details · total and pass peaks in triangles / draw calls, measured independently
+Run 1 · load 1 · cap none
+Gaps in run: 0 · Start-up: 928.5 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	With index (triangles)	Without index (triangles)	paint       	shadow      	ink        	wires    	index	Index draws
+arrival	360      	6.000       	0   	—               	16.8      	357682 / 1204	—                     	357682                   	152329 / 451	140519 / 381	60238 / 342	4596 / 30	0 / 0	0
+climb  	590      	11.017      	0   	—               	33.4      	357738 / 1204	—                     	357738                   	152329 / 451	140519 / 381	63442 / 342	4596 / 30	0 / 0	0
+xolotl 	355      	6.000       	0   	—               	33.4      	335956 / 1026	—                     	335956                   	141129 / 389	129403 / 330	60980 / 279	4592 / 28	0 / 0	0
+events 	420      	7.000       	0   	—               	16.8      	213021 / 700 	—                     	213021                   	150979 / 386	0 / 0       	62802 / 285	984 / 29 	0 / 0	0
+cabin  	257      	6.000       	0   	—               	33.4      	357544 / 1075	—                     	357544                   	151697 / 399	139753 / 352	61794 / 300	4584 / 24	0 / 0	0
+mast   	355      	6.000       	0   	—               	33.4      	275084 / 849 	—                     	275084                   	113407 / 320	109147 / 288	48002 / 224	4536 / 25	0 / 0	0
+Run 2 · load 1 · cap 8
+Gaps in run: 0 · Start-up: 65.5 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	With index (triangles)	Without index (triangles)	paint       	shadow      	ink        	wires    	index	Index draws
+arrival	361      	6.017       	0   	—               	16.8      	357682 / 1204	—                     	357682                   	152329 / 451	140519 / 381	60238 / 342	4596 / 30	0 / 0	0
+climb  	602      	11.000      	0   	—               	33.4      	357738 / 1204	—                     	357738                   	152329 / 451	140519 / 381	63438 / 342	4596 / 30	0 / 0	0
+xolotl 	356      	6.000       	0   	—               	33.3      	336408 / 1026	—                     	336408                   	141129 / 389	129619 / 330	61176 / 279	4592 / 28	0 / 0	0
+events 	420      	7.000       	0   	—               	16.8      	213017 / 700 	—                     	213017                   	150979 / 386	0 / 0       	62812 / 285	984 / 29 	0 / 0	0
+cabin  	257      	6.000       	0   	—               	33.5      	357580 / 1075	—                     	357580                   	151697 / 399	139753 / 352	61794 / 300	4584 / 24	0 / 0	0
+mast   	355      	6.000       	0   	—               	33.4      	275084 / 847 	—                     	275084                   	113407 / 319	109147 / 287	48002 / 228	4536 / 25	0 / 0	0
+Run 3 · load 1 · cap 6
+Gaps in run: 0 · Start-up: 65.0 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	With index (triangles)	Without index (triangles)	paint       	shadow      	ink        	wires    	index	Index draws
+arrival	361      	6.016       	0   	—               	16.8      	357682 / 1204	—                     	357682                   	152329 / 451	140519 / 381	60238 / 342	4596 / 30	0 / 0	0
+climb  	660      	11.000      	0   	—               	16.8      	357738 / 1204	—                     	357738                   	152329 / 451	140519 / 381	63442 / 342	4596 / 30	0 / 0	0
+xolotl 	360      	6.000       	0   	—               	16.8      	336408 / 1026	—                     	336408                   	141129 / 389	129619 / 330	61176 / 279	4592 / 28	0 / 0	0
+events 	420      	7.000       	0   	—               	16.8      	213021 / 700 	—                     	213021                   	150979 / 386	0 / 0       	62812 / 285	984 / 29 	0 / 0	0
+cabin  	319      	6.000       	0   	—               	33.5      	357580 / 1075	—                     	357580                   	151697 / 399	139753 / 352	61794 / 300	4584 / 24	0 / 0	0
+mast   	359      	6.000       	0   	—               	33.4      	275084 / 849 	—                     	275084                   	113407 / 320	109147 / 288	48002 / 228	4536 / 25	0 / 0	0
+Run 4 · load 1 · cap 4
+Gaps in run: 0 · Start-up: 65.5 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	With index (triangles)	Without index (triangles)	paint       	shadow      	ink        	wires    	index	Index draws
+arrival	361      	6.016       	0   	—               	16.8      	357682 / 1204	—                     	357682                   	152329 / 451	140519 / 381	60238 / 342	4596 / 30	0 / 0	0
+climb  	660      	11.000      	0   	—               	16.8      	357738 / 1204	—                     	357738                   	152329 / 451	140519 / 381	63442 / 342	4596 / 30	0 / 0	0
+xolotl 	360      	6.000       	0   	—               	16.8      	336408 / 1026	—                     	336408                   	141129 / 389	129619 / 330	61176 / 279	4592 / 28	0 / 0	0
+events 	420      	7.000       	0   	—               	16.8      	213017 / 700 	—                     	213017                   	150979 / 386	0 / 0       	62812 / 285	984 / 29 	0 / 0	0
+cabin  	360      	6.000       	0   	—               	16.8      	357580 / 1075	—                     	357580                   	151697 / 399	139753 / 352	61794 / 300	4584 / 24	0 / 0	0
+mast   	360      	6.000       	0   	—               	16.8      	275084 / 849 	—                     	275084                   	113407 / 320	109147 / 288	48002 / 228	4536 / 25	0 / 0	0
+Run 5 · load 1 · cap 2
+Gaps in run: 0 · Start-up: 48.9 ms · Start-up gaps: 0
+Phase  	Intervals	Measured (s)	Gaps	Gap lengths (ms)	Worst (ms)	Total        	With index (triangles)	Without index (triangles)	paint       	shadow      	ink        	wires    	index	Index draws
+arrival	361      	6.016       	0   	—               	16.8      	357682 / 1204	—                     	357682                   	152329 / 451	140519 / 381	60238 / 342	4596 / 30	0 / 0	0
+climb  	660      	11.000      	0   	—               	16.8      	357738 / 1204	—                     	357738                   	152329 / 451	140519 / 381	63442 / 342	4596 / 30	0 / 0	0
+xolotl 	360      	6.000       	0   	—               	16.8      	336408 / 1026	—                     	336408                   	141129 / 389	129619 / 330	61176 / 279	4592 / 28	0 / 0	0
+events 	420      	7.000       	0   	—               	16.8      	213017 / 700 	—                     	213017                   	150979 / 386	0 / 0       	62812 / 285	984 / 29 	0 / 0	0
+cabin  	360      	6.000       	0   	—               	16.8      	357580 / 1075	—                     	357580                   	151697 / 399	139753 / 352	61794 / 300	4584 / 24	0 / 0	0
+mast   	360      	6.000       	0   	—               	16.8      	275084 / 849 	—                     	275084                   	113407 / 320	109147 / 288	48002 / 228	4536 / 25	0 / 0	0
+
+First frame ends when the opening picture is submitted. Times start at navigation or cap change.
+Submission is elapsed time in draw and any index submission, excluding async readback and gaps. GPU time and display time are unknown.
+Long frames include gaps and interrupted starts. At is the animation timestamp from the start of the run, before any gap adjustment.
+Run 1 · window 3840 × 2039 CSS pixels · first frame 891.8 ms
+Opening intervals (ms) · 16.8, 16.7, 16.6, 16.7
+Phase	Submit mean (ms)	Submit P95 (ms)	Peak calls with index	Peak calls without index
+arrival	6.0	8.6	—	1204
+climb	10.7	14.7	—	1204
+xolotl	3.4	9.7	—	1026
+events	5.5	12.2	—	700
+cabin	5.4	12.6	—	1075
+mast	5.4	9.3	—	849
+Frames over 50 ms · 0
+Run 2 · window 3840 × 2039 CSS pixels · first frame 33.9 ms
+Opening intervals (ms) · 16.6, 16.7, 16.7, 16.6
+Phase	Submit mean (ms)	Submit P95 (ms)	Peak calls with index	Peak calls without index
+arrival	6.3	9.2	—	1204
+climb	10.1	12.1	—	1204
+xolotl	3.2	8.9	—	1026
+events	5.4	11.5	—	700
+cabin	5.5	11.8	—	1075
+mast	5.1	8.6	—	847
+Frames over 50 ms · 0
+Run 3 · window 3840 × 2039 CSS pixels · first frame 37.8 ms
+Opening intervals (ms) · 16.6, 16.7, 16.6, 16.7
+Phase	Submit mean (ms)	Submit P95 (ms)	Peak calls with index	Peak calls without index
+arrival	6.1	8.5	—	1204
+climb	11.0	14.1	—	1204
+xolotl	3.4	9.1	—	1026
+events	5.4	11.7	—	700
+cabin	5.4	12.8	—	1075
+mast	4.9	9.5	—	849
+Frames over 50 ms · 0
+Run 4 · window 3840 × 2039 CSS pixels · first frame 38.8 ms
+Opening intervals (ms) · 16.6, 16.7, 16.6, 16.8
+Phase	Submit mean (ms)	Submit P95 (ms)	Peak calls with index	Peak calls without index
+arrival	5.6	6.7	—	1204
+climb	9.9	12.0	—	1204
+xolotl	3.7	8.7	—	1026
+events	4.9	10.2	—	700
+cabin	5.8	11.2	—	1075
+mast	4.5	9.5	—	849
+Frames over 50 ms · 0
+Run 5 · window 3840 × 2039 CSS pixels · first frame 19.3 ms
+Opening intervals (ms) · 16.6, 16.7, 16.7, 16.6
+Phase	Submit mean (ms)	Submit P95 (ms)	Peak calls with index	Peak calls without index
+arrival	5.5	7.0	—	1204
+climb	9.6	12.3	—	1204
+xolotl	3.4	8.1	—	1026
+events	5.0	10.7	—	700
+cabin	4.7	10.6	—	1075
+mast	4.6	8.3	—	849
+Frames over 50 ms · 0
