@@ -215,7 +215,6 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   function change(next) {
     state = { ...state, ...next };
     loop.change();
-    name();
   }
   /** `picked` is a step chosen from the list, which plays. Any other way to a
    * step holds it at its end. */
@@ -224,6 +223,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     if (stepOf(stage.view) && !stepOf(view)) steps.leave();
     if (picked && stepOf(view)) stage.container.pick(stepOf(view));
     change({ place: at(view), yaw: 0 });
+    name();
   }
   function move(direction) {
     const i = Math.max(0, STOPS.indexOf(stage.view));

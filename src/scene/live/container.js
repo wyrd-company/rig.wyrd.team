@@ -67,8 +67,8 @@ export function containerView() {
       player.hold(LAST);
       return step >= INSIDE ? opened(step) : null;
     },
-    /** The picture sets off for another place, a step or not. */
-    leaving() { besideFrom = beside; },
+    /** A flight sets off, to a step or away from one. */
+    setOff() { besideFrom = beside; },
     /** Makes room for the list, or gives its place back, along `share` of the
      * flight. Says whether the picture stands somewhere else for it. */
     makeRoom(step, share) {

@@ -87,7 +87,7 @@ export function createLiveStage(canvas, parts, {
       geometryTo.from(closing ?? rest);
     } else if (emptied(view) || emptied(goal)) keep();
     if (!reduced) flights.leave(set, view, pace(), turn.drawn);
-    container.leaving();
+    container.setOff();
     turn.stand();
     pulse.stop();
     goal = view;
