@@ -97,6 +97,6 @@ rules:
         steps:
           - given: the cabins stop at 1280 by 800, live or from frames
           - when: the names, the sentence, the plate's control and the wire legend are laid out
-          - then: they stand at the bottom left, below the overlay deck's rail, over sand and the pale line of the legs
-          - and: none covers the deck or Wyrwood's trunk
+          - then: they stand in the low block that `docs/features/the-climb.yml` gives, over sand and the pale line of the legs
+          - and: it begins just below the overlay deck, whose lower edge is at about 602 pixels, and ends left of Wyrwood's trunk
           - and: they keep the paper halo `DESIGN.md` asks for, since line drawing is behind them here

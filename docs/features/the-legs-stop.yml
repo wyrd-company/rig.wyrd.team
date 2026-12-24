@@ -59,14 +59,14 @@ rules:
           - given: the legs stop
           - when: the visitor looks for a pod's name
           - then: no pod is called out, since a pod is too small to name at this size
-          - and: choosing its leg shows its pods named in a row
+          - and: on the desk choosing its leg shows its pods named in a row, and on a phone each pod has its own page
   - rule: What can be chosen here
     scenarios:
       a-leg-or-its-callout:
         steps:
           - given: the legs stop on the live stage
           - when: the visitor chooses a leg in the picture or by its callout, with a pointer or a key
-          - then: the leg's own view opens, from the side
+          - then: on the desk the leg's own view opens, from the side
           - and: over the frames stage the callout does the same, and the picture itself cannot be pressed
       a-pod-in-the-picture:
         steps:
@@ -80,16 +80,17 @@ rules:
           - then: nothing moves, and no light in the picture changes
   - rule: The words keep off the feet
     description: >-
-      Leg 02's foot begins three tenths of the way across the desk's picture, low down. The level's names and sentence stand at the bottom left, so this is the stop where they are closest to the Rig.
+      Leg 02's foot begins three tenths of the way across the desk's picture, low down. The level's names and sentence stand at the bottom left, so this is the stop where they are closest to the Rig. They take the column's shape, which `docs/features/the-climb.yml` gives.
     scenarios:
       the-names-stand-left-of-leg-02:
         steps:
           - given: the legs stop at 1280 by 800, live or from frames
           - when: the names, the sentence, the plate's control and the wire legend are laid out
-          - then: they stand over sand, and none covers a foot
-          - and: the level's name takes two lines where one would reach the foot
+          - then: the column stands over sand, from 40 to 340 pixels across, and the first foot begins at about 363
+          - and: the level's name is on two lines, `Legs and` and `keel`
       in-a-narrower-window:
         steps:
           - given: the legs stop in a window from 1024 pixels wide
           - when: the picture is fitted to it
-          - then: the names still cover no foot, and where the picture's edge cuts a leg off, that leg's callout is not shown and the leg is in the plate's list
+          - then: the picture stands further right, as the climb says, and the words still cover no foot
+          - and: where the window's edge cuts a leg off, that leg's callout is not shown and the leg is in the plate's list

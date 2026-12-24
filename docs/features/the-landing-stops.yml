@@ -289,9 +289,10 @@ rules:
       own-has-all-five-on-the-desk:
         description: Two of Own's lanterns are outside the phone's frame.
         steps:
-          - given: the Own stop on the desk, live or from frames
+          - given: the Own stop on the desk, live or from frames, in a window of 1280 by 800
           - when: its callouts are laid out
           - then: all five are shown, as the scenario for Own above says
+          - but: at 1024 by 768 the epic orchestration lantern is outside the picture, and any lantern that is so is found in the plate
       merge-is-the-end:
         steps:
           - given: the Merge stop on the desk

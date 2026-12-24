@@ -213,7 +213,7 @@ rules:
           - given: the bench stop on the live stage
           - when: the visitor presses a tool
           - then: that tool opens, in its rack's view
-          - but: a press between two tools opens the rack, and never the wrong tool
+          - but: a press between two tools is a press on what stands behind them, as `docs/features/a-part-up-close.yml` says of any press
       the-names-in-a-narrow-window:
         description: At 1024 pixels the agent tools' full name covered the Beholder's platform.
         steps:

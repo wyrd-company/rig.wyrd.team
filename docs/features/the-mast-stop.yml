@@ -60,7 +60,7 @@ rules:
         steps:
           - given: the mast stop on the desk, live or from frames
           - when: its callouts are laid out
-          - then: they name those seven, each on open sky beside its part
+          - then: they name those seven, each on open sky or ground beside its part
           - and: the callout for the landings stands at Frame, the lowest, and reads `The landings`
           - and: no leader crosses the mast
       the-phone-names-five:
@@ -73,7 +73,7 @@ rules:
         steps:
           - given: the thirteen lanterns, about 20 pixels each at this stop
           - when: the callouts are laid out
-          - then: none is named, and the callout of the lantern lines leads to where they are listed
+          - then: none is named here, since each is named at the landing it hangs behind, or in the manifest
   - rule: What can be chosen here
     scenarios:
       the-landings-callout-climbs-on:
@@ -98,4 +98,4 @@ rules:
         steps:
           - given: the mast stop at 1280 by 800, live or from frames
           - when: the names, the sentence, the plate's control and the wire legend are laid out
-          - then: they stand at the bottom left, and none covers a lantern line, a landing or the mast
+          - then: they stand in the column that `docs/features/the-climb.yml` gives, and none covers a lantern line, a landing or the mast
