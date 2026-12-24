@@ -4,7 +4,6 @@ export default function install({ defineRoute }) {
   defineRoute("credentials", {
     hosts: {
       "openbao-vault.out": ["openbao-vault#1"],
-      "identity-keys.in": ["key-automation-app#0", "key-automation-app#1"],
     },
     cables: [
       // Lead the controller branch round the back post and down to the host agent.
@@ -17,7 +16,7 @@ export default function install({ defineRoute }) {
         { at: "menagerie-crane", fitting: "in", offset: [-0.969, -15.144, 2.561], foot: [-0.95, -15.144, 2.34] },
         { at: "wyrwood-agent", fitting: "in" },
       ],
-      // Climb the front post to the cab, then leave by its other side for the key rail.
+      // Climb the front post to the cab, then leave by its other side for the roots.
       [
         { at: "wyrwood", fitting: "out" },
         { at: "cabin-rack", fitting: "mount", offset: [-11.998, 9.819, -6.654], foot: [-12.55, 9.819, -6.55] },

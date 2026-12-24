@@ -7,7 +7,7 @@ export const phoneCallouts: Readonly<Record<string, readonly string[] | undefine
     "leg-04-menagerie",
     "leg-05-workstation",
   ],
-  cabins: ["menagerie-crane", "toha-template", "new-cabin", "cabin", "wyrwood"],
+  cabins: ["menagerie-crane", "new-cabin", "cabin", "group-connection-strip", "wyrwood"],
   rigging: ["skills-repository", "landing-frame", "plumb-line", "lantern-lines", "operators-and-agents"],
   workbench: [
     "rack-plan-build-release",

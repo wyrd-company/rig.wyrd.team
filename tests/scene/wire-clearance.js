@@ -60,10 +60,10 @@ export function verifyWireHosts(spans) {
 // A rigid translation preserves even a hanging cable's clearance.
 export function sharedMotion(g, m, coordinate) {
   if (g.a.group !== m.group || g.b.group !== m.group) return false;
-  if (!g.wire || coordinate !== "stride" || typeof m.group === "symbol") return true;
+  if (!g.cable || coordinate !== "stride" || typeof m.group === "symbol") return true;
   // A short span between two pins on the same limb stays straight under
   // every rotation. Longer free spans may change slope or direction of sag.
-  return Boolean(g.wire.start.carrier) || g.wire.from.sag === 0 ||
+  return Boolean(g.cable.start.carrier) || g.cable.from.sag === 0 ||
     g.a.base.position.distanceTo(g.b.base.position) <= 2;
 }
 

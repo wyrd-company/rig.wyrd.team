@@ -3,7 +3,7 @@ import { defaultBodies, defaultPlacements, fittingNames } from "./defaults.js";
 
 const kindOwner = {
   leg: "legs-and-keel", pod: "legs-and-keel", light: "horizon",
-  group: "cabins", module: "cabins", crate: "cabins", key: "cabins",
+  group: "cabins", module: "cabins", key: "cabins",
   rack: "workbench", tool: "workbench", hoist: "workbench", extension: "workbench",
   landing: "rigging", lantern: "rigging", pennant: "rigging",
 };

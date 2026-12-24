@@ -1,6 +1,6 @@
 // Motion bounds in world metres per unit of a canonical path.
 import { Vector3 } from "three";
-import { rest } from "../../src/scene/motion-paths.js";
+import { pathPose, rest } from "../../src/scene/motion-paths.js";
 import { location } from "../../src/scene/fittings.js";
 import { localFrame, spanProfile } from "./clearance-distance.js";
 
@@ -53,11 +53,11 @@ export function walkingJoints(model) {
   return joints;
 }
 
-// Along apart and cabin every fitted span changes its endpoint difference
+// Along apart and the container's steps every fitted span changes its endpoint difference
 // vertically in the span parent's frame. Its two end faces rotate together.
 // For d=(x,y,z), shortest-arc quaternion q=normalize(-y,x,0,|d|+z).
 // Thus angular speed <= 2*|y'|/sqrt(|d|*(|d|+z)).
-export function sectionFactor(model, spans, coordinate) {
+export function sectionFactor(model, spans, path) {
   function directions() {
     return spans.flatMap(({ slug, name, from, to }) =>
       model.instances.get(slug).map(instance => {
@@ -70,16 +70,13 @@ export function sectionFactor(model, spans, coordinate) {
   }
   model.pose(rest);
   const initial = directions();
-  model.pose({ ...rest, [coordinate]: 1 });
+  model.pose(pathPose(path, path.stops.at(-1) === rest.container.step ? path.stops[0] : path.stops.at(-1)));
   let factor = 0;
   for (const [i, { name, d: b }] of directions().entries()) {
     const { d: a, radius } = initial[i];
     if (Math.hypot(a.x - b.x, a.z - b.z) > 1e-7)
       throw Error(name + " needs a lateral span velocity bound");
     if (Math.abs(a.y - b.y) < 1e-8) continue;
-    // Retracting crate ties remain vertical. Their keyed cross-section keeps
-    // its orientation throughout the exposed length.
-    if (Math.hypot(a.x, a.z) < 1e-7) continue;
     const y = a.y * b.y < 0 ? 0 : Math.min(Math.abs(a.y), Math.abs(b.y));
     const length = Math.hypot(a.x, y, a.z);
     const spin = Math.abs(a.x) < 1e-12 ? 1 / length : 2 / Math.sqrt(length * (length + a.z));

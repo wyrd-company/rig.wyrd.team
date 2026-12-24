@@ -4,7 +4,7 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { colors } from "../proof/tokens.js";
 import { inspectRoutes, stepWaypoint } from "./routes.js";
-import { location } from "./assembly.js";
+import { location, shown } from "./assembly.js";
 import { defaultBodies } from "./defaults.js";
 import { centreline, divisions } from "./wires/span.js";
 import { makeTrace } from "./wires/trace.js";
@@ -28,6 +28,11 @@ export function makeCables(model, defs) {
     if (!point) throw Error("Missing named point " + (wp.open ?? wp.ground));
     return point.isVector3 ? point.clone() : new T.Vector3(...point);
   }
+  // A run ends at a rack or a root only while that is in its place.
+  const drawn = wp => {
+    const name = wp.at ?? wp.open, instance = name && model.instances.get(name)?.[0];
+    return !instance || shown(instance, wp.fitting);
+  };
   const { ready } = inspectRoutes(defs, model.entries);
   for (const [name, route] of ready) {
     const color = new T.Color(colors["wire-" + name]);
@@ -97,11 +102,12 @@ export function makeCables(model, defs) {
       marker.renderOrder = 1;
       scene.add(marker);
       pins.add(index);
-      const [run, point] = route.steps[n];
+      const [run, point] = Array.isArray(route.steps[n]) ? route.steps[n] : [];
       const cable = cables[run - 1];
       const step = {
         projectRoute(camera) {
           const projected = [];
+          if (!cable || !cable.waypoints.every(drawn)) return projected;
           const pin = cable.pins[point - 1];
           const delta = point === cable.pins.length ? -1 : 1;
           for (let i = pin + delta; cable.points[i]; i += delta) {
@@ -121,15 +127,30 @@ export function makeCables(model, defs) {
       steps.set(name + "/" + (n + 1), step);
       return step;
     });
-    runs.push({ cables, ends, name, pulse, trace });
+    const inside = route.steps.filter(step => step.reached === "inside");
+    const arrivals = [
+      ...route.cables.flatMap(([wp], run) => wp.lights ? [{ wp, run }] : []),
+      ...inside.map(wp => ({ wp, run: route.cables.length })),
+    ].map(arrival => {
+      const mesh = new T.Mesh(bead, new T.MeshBasicMaterial({ color, toneMapped: false }));
+      mesh.scale.setScalar(0.13);
+      scene.add(mesh);
+      return { ...arrival, mesh };
+    });
+    runs.push({ cables, ends, name, pulse, arrivals, trace });
   }
 
   function draw(pose, camera, height, still = false) {
-    for (const { cables, ends, name, pulse, trace } of runs) {
+    for (const { cables, ends, name, pulse, arrivals, trace } of runs) {
       const active = pose.focus?.wire === name;
       let length = 0;
+      const paths = [];
       for (const cable of cables) {
         const { line, waypoints, preview } = cable;
+        cable.start = length;
+        line.visible = false;
+        if (!waypoints.every(drawn)) continue;
+        paths.push(cable);
         const knots = waypoints.map(resolve);
         const points = [knots[0]], pins = [0];
         for (let i = 1; i < knots.length; ++i) {
@@ -152,9 +173,9 @@ export function makeCables(model, defs) {
         instanceStart.data.needsUpdate = true;
         line.geometry.instanceCount = points.length - 1;
       }
-      trace(active, cables, resolve, height, still);
+      trace(active, paths, resolve, height, still);
       for (const [i, end] of ends.entries()) {
-        end.marker.visible = end.index.visible = active;
+        end.marker.visible = end.index.visible = active && drawn(end.wp);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
         const z = -end.marker.position
@@ -171,11 +192,18 @@ export function makeCables(model, defs) {
         end.marker.scale.setScalar(radius);
         end.index.scale.copy(end.marker.scale);
       }
-      pulse.visible = active && pose.pulse != null;
+      pulse.visible = active && length > 0 && pose.pulse != null;
+      // Where a run ends and the next starts inside, that end lights as the
+      // pulse gets there. With no pulse in the picture the whole route is lit.
+      for (const { mesh, wp, run } of arrivals) {
+        const start = run === cables.length ? 1 : cables[run].start / length;
+        mesh.visible = active && drawn(wp) && (pose.pulse == null || pose.pulse >= start - 1e-6);
+        mesh.position.copy(resolve(wp));
+      }
       if (pulse.visible) {
         let distance = T.MathUtils.clamp(pose.pulse, 0, 1) * length;
-        pulse.position.copy(cables.at(-1).points.at(-1));
-        follow: for (const { points } of cables) {
+        pulse.position.copy(paths.at(-1).points.at(-1));
+        follow: for (const { points } of paths) {
           for (let i = 1; i < points.length; ++i) {
             const a = points[i - 1], b = points[i], span = a.distanceTo(b);
             if (span && distance <= span) {

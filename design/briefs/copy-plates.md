@@ -1,5 +1,7 @@
 # Brief: a plate for every part
 
+> This brief is done. Its names for what a cabin carries, Caddy door and Trowel dish among them, no longer hold: the workspace container's parts and names are in `design/copy/copy.yml` and `docs/concepts/cabins.yml`.
+
 You are writing the words for every part of a website's central object, a machine called the Rig, to a voice and a pattern that are already set. The site is a tour of how Wyrd Company develops software. The result comes back to the design lead, who checks it. Do the work yourself; do not hand parts of it to other agents.
 
 ## The goal

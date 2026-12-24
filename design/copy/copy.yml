@@ -77,14 +77,14 @@ levels:
         name: "Menagerie crane"
         line: "Creates, binds, keys and manages workspace containers"
         source: "docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#how-a-workspace-gets-credentials"
-      toha-template:
-        name: "Toha template"
-        line: "Renders devcontainer.json, config.yml and workspace instructions"
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
       new-cabin:
         name: "New cabin"
-        line: "Opens to set out Features in start order"
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
+        line: "Opens in 12 steps, from template to running"
+        source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/devcontainers.md#features-in-the-workspace-template"
+      group-connection-strip:
+        name: "Connection strip"
+        line: "Sockets for Caddy, SSH, T3 Code, Xolotl and telemetry"
+        source: "docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/homelab.md#events-and-telemetry"
       cabin:
         name: "Cabin"
         line: "Long-running Dev Container holding related projects and repositories"
@@ -93,12 +93,8 @@ levels:
         name: "Wyrwood"
         line: "Supplies each bound cabin Vault and SSH sockets"
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials"
-      crates:
-        name: "The crates"
-        line: "Host-backed files, state, shared mounts and bare repositories"
-        source: "docs/foundation/workspaces.md#what-persists"
       identity-keys:
-        name: "Identity keys"
+        name: "Identity keypad"
         line: "Operator Git key, harness App and automation App"
         source: "docs/foundation/development.md#worktrees-and-github-identity"
 
@@ -337,9 +333,9 @@ wires:
         title: "Overlay deck"
         line: "Caddy gate crosses the shared overlay network to reach the workspace container."
         source: "docs/foundation/homelab.md#how-a-browser-reaches-a-workspace"
-      - part: "caddy-door"
-        title: "Caddy door"
-        line: "Routes T3 Code directly, wildcards to Caddy door and Dagu via client certificate."
+      - part: "caddy-socket"
+        title: "Caddy socket"
+        line: "Takes wildcard hosts and the Dagu route; T3 Code's host has its own socket."
         source: "docs/foundation/homelab.md#how-a-browser-reaches-a-workspace"
 
   credentials:
@@ -365,14 +361,14 @@ wires:
         line: "Bind-mounted Vault and SSH agent sockets enforce the container binding's policy."
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials"
       - part: "identity-keys"
-        title: "Identity keys"
+        title: "Identity keypad"
         line: "bao reads secrets, gh shim mints Transit-signed App tokens and git commits as operator."
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/development.md#worktrees-and-github-identity"
 
   events:
     name: "Events"
     title: "What a push to main sets off"
-    sentence: "Signed GitHub webhooks ride NATS JetStream to each cabin, where Trowel dish queues sequential Dagu updates for matching repositories."
+    sentence: "Signed GitHub webhooks ride NATS JetStream to each cabin, where Trowel queues sequential Dagu updates for matching repositories."
     source: "docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes"
     steps:
       - part: "horizon-github"
@@ -387,10 +383,10 @@ wires:
         title: "NATS trunk"
         line: "NATS JetStream carries published GitHub events round the keel to every cabin."
         source: "docs/foundation/homelab.md#events-and-telemetry"
-      - part: "trowel-dish"
-        title: "Trowel dish"
-        line: "The cabin's Trowel dish selects events for its configured repositories."
-        source: "docs/foundation/development.md#updates-from-git-pushes"
+      - part: "trowel-unit"
+        title: "Trowel unit"
+        line: "Inside the cabin, Trowel takes its repositories' events from NATS outside."
+        source: "docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes"
       - part: "dagu"
         title: "Dagu"
         line: "Checks the default-branch ref and queues update jobs on a shared queue."
@@ -420,10 +416,10 @@ wires:
     sentence: "Configured harnesses send model and tool traffic through Xolotl, which exports each exchange to NATS and ClickHouse."
     source: "docs/foundation/development.md (intro); docs/foundation/homelab.md#events-and-telemetry"
     steps:
-      - part: "group-agent-sessions"
-        title: "Agent sessions"
-        line: "A configured harness retrieves its Xolotl client key through the Vault socket."
-        source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials"
+      - part: "t3-code"
+        title: "T3 Code"
+        line: "Configured Claude, Codex and Antigravity sessions leave the cabin by the Xolotl socket."
+        source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/workspaces.md#added-after-the-survey"
       - part: "xolotl"
         title: "Xolotl"
         line: "The figurehead at the prow acts as model and tool gateway."
@@ -476,7 +472,7 @@ wires:
         source: "docs/foundation/skills.md#how-skills-reach-agents"
       - part: "workspace-overlay"
         title: "Workspace overlay ring"
-        line: "Host-backed workspace skill overlay mounted at /skills."
+        line: "Host-backed workspace skill overlay, appended onto the base."
         source: "docs/foundation/skills.md#how-skills-reach-agents"
       - part: "project-overlays"
         title: "Project overlay rings"
@@ -486,10 +482,11 @@ wires:
         title: "skills sync"
         line: "Calls the builder, checks merged files in staging and switches the symlink atomically."
         source: "docs/foundation/skills.md#how-skills-reach-agents"
-      - part: "group-agent-sessions"
-        title: "Agent sessions"
+      - part: "skills-unit"
+        title: "Skills unit"
         line: "Published at ~/.agents/skills for Codex and Pi, with per-skill links from ~/.claude/skills."
         source: "docs/foundation/skills.md#how-skills-reach-agents"
+        # Controls.
 
 plates:
   # ---------------------------------------------------------------------------
@@ -579,7 +576,7 @@ plates:
     sentence: "A gate bolted to leg 01; Caddy gate reads workspace Docker labels across hosts and routes browser traffic across the overlay deck."
     what_it_is: "Shared edge ingress manager running Caddy over the shared overlay network."
     carried_by: "Leg 01, the core services role, by role."
-    wired_to: "Ingress wire, Pocket ID, workers' Docker socket proxies, overlay deck and Caddy door."
+    wired_to: "Ingress wire, Pocket ID, workers' Docker socket proxies, overlay deck and Caddy socket."
     source_repo:
       - "Homelab · 819ab74"
     source: "docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#how-a-browser-reaches-a-workspace"
@@ -631,7 +628,7 @@ plates:
     sentence: "A banded drum bolted to leg 02; it drives the NATS trunk carrying GitHub webhooks and Xolotl model exchanges."
     what_it_is: "NATS JetStream server hosting streams for repository webhooks and model exchanges."
     carried_by: "Leg 02, the shared services role, by role."
-    wired_to: "NATS trunk, Trowel pod, Xolotl, ClickHouse and each cabin's Trowel dish."
+    wired_to: "NATS trunk, Trowel pod, Xolotl, ClickHouse and each cabin's Trowel unit."
     source_repo:
       - "Homelab · 819ab74"
     source: "docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#events-and-telemetry"
@@ -844,7 +841,7 @@ plates:
     sentence: "The ring pipe running round the keel; NATS JetStream carries published GitHub webhooks to cabins and Xolotl model exchanges to ClickHouse."
     what_it_is: "NATS JetStream message backbone for GitHub events and model exchanges."
     carried_by: "Leaves the NATS pod on leg 02 and rings the keel."
-    wired_to: "Trowel pod, Xolotl, ClickHouse xolotl.exchanges and each cabin's Trowel dish."
+    wired_to: "Trowel pod, Xolotl, ClickHouse xolotl.exchanges and each cabin's Trowel unit."
     source_repo:
       - "Homelab · 819ab74"
     source: "docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#events-and-telemetry"
@@ -949,7 +946,7 @@ plates:
     sentence: "The floor beneath the cabin rack; the shared Docker overlay network lets Caddy gate reach every workspace container across hosts."
     what_it_is: "Shared Docker overlay network connecting edge ingress to workspace containers across hosts."
     carried_by: "Rests atop the keel between level 01 and the cabin rack."
-    wired_to: "Ingress wire between Caddy gate on leg 01 and each cabin's Caddy door."
+    wired_to: "Ingress wire between Caddy gate on leg 01 and each cabin's connection strip."
     source_repo:
       - "Homelab · 819ab74"
       - "Workspace template · 26e3067"
@@ -974,10 +971,10 @@ plates:
     kind: structure
     kicker: "Level 02 · Workspace"
     name: "Cabin"
-    sentence: "A container-sized box with lit windows; each long-running Dev Container holds projects and repositories for one product or theme."
+    sentence: "A shipping container with lit windows; each long-running Dev Container holds projects and repositories for one product or theme."
     what_it_is: "Long-running Dev Container pairing Docker with host-backed files under the shared vscode account."
     carried_by: "Cabin rack on level 02; provisioned and managed by the Menagerie crane."
-    wired_to: "All 6 wires meet here: Caddy door, Wyrwood roots, Trowel dish, harnesses, skills, telemetry."
+    wired_to: "Connection strip with sockets for Caddy, SSH, T3 Code, Xolotl and telemetry; 2 Wyrwood roots."
     source_repo:
       - "Workspace template · 26e3067"
       - "Workspace Ansible · f0893d0"
@@ -989,61 +986,93 @@ plates:
     kind: structure
     kicker: "Level 02 · Startup sequence"
     name: "New cabin"
-    sentence: "The cabin hanging from the Menagerie crane's hook; it opens to set out its modules in Define, Provision, Build, Configure, Serve order."
+    sentence: "The container on the Menagerie crane's lifting bar; its side lowers, a frame and six racks go in, and it closes with its windows lit."
     what_it_is: "Workspace startup lifecycle from Toha definition through Menagerie provisioning, image build, Ansible and services."
-    carried_by: "Suspended from the Menagerie crane's jib over the cabin rack."
-    wired_to: "Registry line, Toha template, Menagerie crane, cabin shell, 6 cabin machines, crates and wire ends."
+    carried_by: "Hangs from the Menagerie crane's lifting bar in front of the cabin rack."
+    wired_to: "Registry line, Toha template, Menagerie crane, Devcontainer frame, Connection strip and 6 racks."
     source_repo:
       - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
       - "Workspace Ansible · f0893d0"
       - "Homelab · 819ab74"
-    source: "docs/foundation/workspaces.md#how-a-workspace-starts"
+    source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/devcontainers.md#features-in-the-workspace-template"
     steps:
-      - title: "Define"
-        line: "Toha renders devcontainer.json, config.yml and workspace instructions from organisation, network, SDK and Docker choices."
+      - group: "Container"
+        title: "Closed"
+        line: "A workspace is one long-running container for a product or theme."
+        source: "docs/foundation/workspaces.md (intro)"
+      - group: "Container"
+        title: "Toha workspace template"
+        line: "Toha renders devcontainer.json, config.yml and workspace instructions from an interview."
         source: "docs/foundation/workspaces.md#how-a-workspace-starts"
-      - title: "Provision"
-        line: "Menagerie issues the Xolotl key and establishes the Wyrwood binding before starting the container."
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
-      - title: "Build"
-        line: "The definition layers shared and workspace-specific Features onto Wyrd's Ubuntu resolute base image."
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
-      - title: "Configure"
-        line: "s6-overlay runs ansible-setup; the playbook applies root-owned settings and invokes chezmoi as vscode."
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
-      - title: "Serve"
-        line: "T3 Code, Dagu, Caddy and Vector start after Ansible setup succeeds."
-        source: "docs/foundation/workspaces.md#how-a-workspace-starts"
+      - group: "Frame"
+        title: "Devcontainer"
+        line: "Wyrd's Ubuntu resolute image, with s6-overlay as PID 1, carries the Features."
+        source: "docs/foundation/devcontainers.md#base-image-and-startup; docs/foundation/workspaces.md#how-a-workspace-starts"
+      - group: "Racks"
+        title: "T3 Code"
+        line: "Operators direct Claude, Codex, Antigravity and Pi through T3 Code; Kiroshi adds plugins."
+        source: "docs/foundation/workspaces.md (intro); docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#added-after-the-survey"
+      - group: "Racks"
+        title: "Automation"
+        line: "Trowel consumes repository events from NATS and queues Dagu jobs; Vector runs beside them."
+        source: "docs/foundation/homelab.md#events-and-telemetry; docs/foundation/devcontainers.md#features-in-the-workspace-template"
+      - group: "Racks"
+        title: "Setup"
+        line: "Ansible applies root-owned settings and runs chezmoi as vscode; Features install at build."
+        source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/devcontainers.md#base-image-and-startup"
+      - group: "Racks"
+        title: "Toolchain"
+        line: "Homebrew and Node are the baseline; Docker and other languages are chosen per workspace."
+        source: "docs/foundation/devcontainers.md#features-in-the-workspace-template"
+      - group: "Racks"
+        title: "Projects"
+        line: "Host-backed project files, tasks, shared memory and skill overlays survive a rebuild."
+        source: "docs/foundation/workspaces.md#what-persists; docs/foundation/workspaces.md#added-after-the-survey"
+      - group: "Racks"
+        title: "Repos"
+        line: "Bare clones, their worktrees, service state and Menagerie's Git backup survive too."
+        source: "docs/foundation/workspaces.md#what-persists"
+      - group: "Credentials"
+        title: "Wyrwood"
+        line: "Menagerie binds the container before first start; Vault and SSH sockets enforce its policy."
+        source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials"
+      - group: "Running"
+        title: "Power"
+        line: "T3 Code, Dagu, Caddy and Vector start; a push arrives from outside through NATS."
+        source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/homelab.md#events-and-telemetry"
+      - group: "Running"
+        title: "Running"
+        line: "The side closes and the workspace runs on; edge ingress routes browsers to it."
+        source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/homelab.md#how-a-browser-reaches-a-workspace"
 
-  cabin-shell:
+  devcontainer-frame:
     level: "02"
     kind: structure
     kicker: "Level 02 · Base image"
-    name: "Cabin shell"
-    sentence: "The steel shell lifted off an opened cabin; Wyrd's Ubuntu resolute image runs s6-overlay as PID 1 under vscode."
-    what_it_is: "Ubuntu 26.04 LTS resolute Dev Container base image with s6-overlay PID 1 and vscode account."
-    carried_by: "Outer shell of every cabin; published from the devcontainers repository to GHCR."
-    wired_to: "Registry line, workspace template overrideCommand: false setting and s6-overlay service Features."
+    name: "Devcontainer frame"
+    sentence: "The frame that rolls into an opened container and takes six racks; Wyrd's Ubuntu resolute image starts s6-overlay as PID 1 and provides the vscode account."
+    what_it_is: "Ubuntu 26.04 LTS resolute Dev Container base image; s6-overlay is PID 1, vscode the shared account."
+    carried_by: "Inside every cabin; published from the devcontainers repository to GHCR."
+    wired_to: "Registry line, workspace template overrideCommand: false setting and the S6 card on every rack."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#base-image-and-startup; docs/foundation/workspaces.md#how-a-workspace-starts"
 
-  configuration-owners:
+  group-connection-strip:
     level: "02"
-    kind: structure
-    kicker: "Level 02 · Ownership layers"
-    name: "Configuration owners"
-    sentence: "Three colours of fitting inside a cabin separating template definition, root-owned Ansible settings and user-owned chezmoi configuration, plus fork overlays."
-    what_it_is: "Three configuration layers: workspace template definition, root-owned Ansible playbook and user-owned chezmoi dotfiles."
-    carried_by: "Marked across fittings inside every cabin on level 02."
-    wired_to: "Toha template, Ansible Feature, chezmoi Feature and fork overlays under fork/."
+    kind: group
+    kicker: "Level 02 · Connections"
+    name: "Connection strip"
+    sentence: "The panel beside the side that lowers; sockets for Caddy, SSH, T3 Code, Xolotl and telemetry connect a workspace to the outside."
+    what_it_is: "Outside connections of a workspace: ingress, SSH, T3 Code, the Xolotl gateway and telemetry."
+    carried_by: "Fixed to each cabin beside the side that lowers."
+    wired_to: "Ingress, credentials, model exchanges and telemetry wires, through 5 sockets and the 2 Wyrwood roots."
     source_repo:
       - "Workspace template · 26e3067"
-      - "Workspace Ansible · f0893d0"
-      - "Workspace dotfiles · e8098e5"
-    source: "docs/foundation/workspaces.md#where-configuration-belongs"
+      - "Homelab · 819ab74"
+    source: "docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/homelab.md#events-and-telemetry; docs/foundation/workspaces.md (intro)"
 
   registry-line:
     level: "02"
@@ -1052,37 +1081,22 @@ plates:
     name: "Registry line"
     sentence: "A fixed supply line from the container registry light carrying tested images, Features and templates, each a versioned release unit."
     what_it_is: "CI-tested publication of versioned images, Features and templates from devcontainers to GHCR."
-    carried_by: "Runs from the container registry light to the new cabin."
-    wired_to: "Container registry light, New cabin Build stage, Intentional release tags and Actions workflows."
+    carried_by: "Runs from the container registry light to the Menagerie crane's lifting bar."
+    wired_to: "Container registry light, Devcontainer frame, Intentional release tags and Actions workflows."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md (intro); docs/foundation/devcontainers.md#tests-and-publication; docs/foundation/README.md#how-the-pieces-fit"
 
-  crates:
+  backup:
     level: "02"
-    kind: structure
-    kicker: "Level 02 · Persistent storage"
-    name: "The crates"
-    sentence: "Slung beneath each cabin, 4 crates hold the files, state, shared mounts and bare repositories that survive container rebuilds."
-    what_it_is: "Host-backed workspace/, state/, shared mounts including Mnemonic and bare repos under /repos."
-    carried_by: "Slung beneath each cabin on the host; tagged with Menagerie's Git backup."
-    wired_to: "T3 Code, Dagu, kanban-md, mnemonic MCP and Menagerie backup tag."
-    source_repo:
-      - "Workspace template · 26e3067"
-      - "Workspace Ansible · f0893d0"
-      - "Homelab · 819ab74"
-    source: "docs/foundation/workspaces.md#what-persists"
-
-  menagerie-backup:
-    level: "02"
-    kind: structure
-    kicker: "Level 02 · Backup tag"
-    name: "Menagerie backup tag"
-    sentence: "A tag fastened to a cabin's crates; Menagerie's workspace Git backup tracks workspace definitions, workspace files and skill overlays."
+    kind: module
+    kicker: "Level 02 · Repos unit"
+    name: "Backup"
+    sentence: "The tape reels in each cabin's Repos rack; Menagerie's workspace Git backup tracks workspace definitions, workspace files and skill overlays."
     what_it_is: "Menagerie workspace Git backup tracking workspace definitions, workspace files and skill overlays."
-    carried_by: "Fastened to the crates slung beneath each cabin; backed up by Menagerie."
-    wired_to: "Menagerie crane, Workspace crate and workspace skill overlay at /skills."
+    carried_by: "Each cabin's Repos rack; backed up by Menagerie."
+    wired_to: "Menagerie crane, Projects rack and Workspace overlay ring."
     source_repo:
       - "Homelab · 819ab74"
       - "Workspace template · 26e3067"
@@ -1091,11 +1105,11 @@ plates:
   identity-keys:
     level: "02"
     kind: structure
-    kicker: "Level 02 · Key rack"
-    name: "Identity keys"
-    sentence: "Three keys hanging by each Caddy door separating operator Git commits, harness GitHub App calls and automation App jobs."
+    kicker: "Level 02 · Keypad"
+    name: "Identity keypad"
+    sentence: "A keypad on each cabin's connection strip; its lit key stands for 3 identities: operator Git commits, harness GitHub App calls and automation App jobs."
     what_it_is: "Three session identities: thread operator for Git, harness App for gh and automation App."
-    carried_by: "Mounted beside each cabin's Caddy door on level 02."
+    carried_by: "Each cabin's connection strip, below the Wyrwood roots."
     wired_to: "Credentials wire, Wyrwood roots, git shim, gh shim, Ansible and Dagu."
     source_repo:
       - "Workspace Ansible · f0893d0"
@@ -1107,9 +1121,9 @@ plates:
     kind: structure
     kicker: "Level 02 · Wire end"
     name: "Wyrwood roots"
-    sentence: "Two roots entering each cabin's side: a bind-mounted Vault socket and an SSH agent socket scoped to the container binding."
+    sentence: "Two roots plugged into each cabin's connection strip: a bind-mounted Vault socket and an SSH agent socket scoped to the container binding."
     what_it_is: "Bind-mounted Vault socket and Transit-backed SSH agent socket enforcing container policy bindings."
-    carried_by: "Enter each cabin's side from the host's Wyrwood agent."
+    carried_by: "Enter each cabin's connection strip from the host's Wyrwood agent."
     wired_to: "Credentials wire, OpenBao vault, bao, git shim and gh vault-agent-app-token."
     source_repo:
       - "Workspace template · 26e3067"
@@ -1121,9 +1135,9 @@ plates:
     kind: structure
     kicker: "Level 02 · Wire end"
     name: "Loose end"
-    sentence: "An unplugged amber cable hanging below the Caddy door; the checked-in workspace collector has a local receiver and a nop exporter."
+    sentence: "An unplugged amber cable hanging from the Telemetry socket; the checked-in workspace collector has a local receiver and a nop exporter."
     what_it_is: "Unconnected workspace telemetry output whose checked-in collector template configures a nop exporter."
-    carried_by: "Hangs unplugged beneath each cabin's Caddy door on level 02."
+    carried_by: "Hangs unplugged from each cabin's connection strip on level 02."
     wired_to: "Telemetry wire; not connected to leg 02's OpenTelemetry gateway in checked-in templates."
     source_repo:
       - "Workspace Ansible · f0893d0"
@@ -1135,10 +1149,10 @@ plates:
     kind: landmark
     kicker: "Level 02 · Crane"
     name: "Menagerie crane"
-    sentence: "The crane over the cabin rack; it creates and manages workspace containers, sets Wyrwood bindings and issues Xolotl keys before first start."
+    sentence: "The crane with menagerie on its lifting bar; it creates and manages workspace containers, sets Wyrwood bindings and issues Xolotl keys before first start."
     what_it_is: "Ansible-managed Compose service that provisions, manages and backs up development workspaces."
     carried_by: "Leg 04's role runs it; tower on the overlay deck. Leg 05 carries the Menagerie pod."
-    wired_to: "Toha template, New cabin, Wyrwood bindings, Xolotl keys and Menagerie backup tag."
+    wired_to: "Toha template, New cabin, Wyrwood bindings, Xolotl keys and Backup."
     source_repo:
       - "Homelab · 819ab74"
       - "Workspace template · 26e3067"
@@ -1147,12 +1161,12 @@ plates:
   toha-template:
     level: "02"
     kind: landmark
-    kicker: "Level 02 · Stencil board"
+    kicker: "Level 02 · Template"
     name: "Toha template"
-    sentence: "The stencil board on the Menagerie crane's tower; it renders devcontainer.json, config.yml and workspace instructions from an interview."
+    sentence: "The words on an empty container's back wall; Toha renders devcontainer.json, config.yml and workspace instructions from an interview."
     what_it_is: "Toha workspace template rendering container definition, settings and instructions from an interview."
-    carried_by: "Mounted on the Menagerie crane tower on level 02."
-    wired_to: "New cabin Define stage, toha CLI, Workspace pennant and Feature selections."
+    carried_by: "Painted inside the new cabin; its stencil is the Template unit in Setup."
+    wired_to: "New cabin, toha CLI, Workspace pennant and Feature selections."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/devcontainers.md (intro)"
@@ -1170,47 +1184,45 @@ plates:
       - "Homelab · 819ab74"
     source: "docs/foundation/homelab.md (intro); docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#how-a-workspace-gets-credentials"
 
-  group-setup-access:
+  group-setup:
     level: "02"
     kind: group
-    kicker: "Level 02 · Cabin machine"
-    name: "Setup and access"
-    sentence: "A cabin machine carrying Ansible, chezmoi, SSHD, the Caddy door and Caddy Header Auth to configure each workspace and handle ingress and SSH."
-    what_it_is: "Workspace Features for Ansible setup, chezmoi dotfiles, SSH access, Caddy proxy and Caddy Header Auth."
-    carried_by: "Inside each cabin on level 02; selected in the workspace template."
-    wired_to: "Ingress wire at the Caddy door, bench deck hoists via chezmoi and events wire updates."
+    kicker: "Level 02 · Rack"
+    name: "Setup"
+    sentence: "The rack that makes a container a workspace: the Toha template's stencil, a tray of Features, Ansible and chezmoi."
+    what_it_is: "Template definition, root-owned Ansible settings and user-owned chezmoi settings, plus Features installed at build."
+    carried_by: "Inside each cabin's devcontainer frame on level 02."
+    wired_to: "Toha template, bench deck hoists via chezmoi and fork overlays under fork/."
     source_repo:
       - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
       - "Workspace Ansible · f0893d0"
       - "Workspace dotfiles · e8098e5"
-    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/tools.md#how-tools-are-installed; docs/foundation/development.md#updates-from-git-pushes"
+    source: "docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/tools.md#how-tools-are-installed"
 
-  group-agent-sessions:
+  features:
     level: "02"
-    kind: group
-    kicker: "Level 02 · Cabin machine"
-    name: "Agent sessions"
-    sentence: "A cabin machine fitted with T3 Code Server and 5 harness CLIs: Codex, Claude Code, Grok, Antigravity and Pi."
-    what_it_is: "Workspace Features for T3 Code Server plus Codex, Claude Code, Grok, Antigravity and Pi CLIs."
-    carried_by: "Inside each cabin on level 02; selected in the workspace template."
-    wired_to: "Model exchanges wire to Xolotl, skills wire from skills sync, Caddy gate and State crate."
+    kind: module
+    kicker: "Level 02 · Setup unit"
+    name: "Features"
+    sentence: "A tray of plug-in modules in the Setup rack, for the Dev Container Features a workspace definition selects."
+    what_it_is: "Installable units selected in devcontainer.json, whose installers run at image build."
+    carried_by: "Each cabin's Setup rack; carries Caddy Header Auth and the Local build Feature."
+    wired_to: "Registry line and Devcontainer frame."
     source_repo:
-      - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
-      - "Workspace Ansible · f0893d0"
-      - "Workspace dotfiles · e8098e5"
-    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md (intro); docs/foundation/workspaces.md#what-persists; docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/skills.md#how-skills-reach-agents"
+      - "Workspace template · 26e3067"
+    source: "docs/foundation/devcontainers.md (intro); docs/foundation/devcontainers.md#base-image-and-startup; docs/foundation/devcontainers.md#features-in-the-workspace-template"
 
-  group-workflows-events:
+  group-automation:
     level: "02"
     kind: group
-    kicker: "Level 02 · Cabin machine"
-    name: "Workflows and events"
-    sentence: "A cabin machine carrying Dagu, Vector, the OpenTelemetry Collector and the Trowel dish for workspace workflows, relays and local telemetry."
+    kicker: "Level 02 · Rack"
+    name: "Automation"
+    sentence: "The rack that runs work on its own: the NATS unit, the Trowel unit, Dagu and Vector, with the OpenTelemetry Collector's funnel on Vector."
     what_it_is: "Workspace Features for Dagu workflows, Vector, OpenTelemetry Collector and the Trowel event consumer."
-    carried_by: "Inside each cabin on level 02; selected in the workspace template."
-    wired_to: "Events wire via Trowel dish and Dagu, Caddy door, Wyrwood roots and telemetry loose end."
+    carried_by: "Inside each cabin's devcontainer frame on level 02."
+    wired_to: "Events wire inside the rack, Caddy socket, Wyrwood roots and telemetry loose end."
     source_repo:
       - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
@@ -1218,55 +1230,56 @@ plates:
       - "Workflows · 682adaa"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes"
 
-  group-toolchains:
+  nats-unit:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · Automation unit"
+    name: "NATS unit"
+    sentence: "The unit where repository events enter a cabin's Automation rack; the workspace's Trowel consumes them from NATS JetStream outside."
+    what_it_is: "Workspace subscription to the repository events published on NATS JetStream."
+    carried_by: "Each cabin's Automation rack, beneath the Trowel unit."
+    wired_to: "NATS trunk and Trowel unit; no cable runs from the trunk to the rack."
+    source_repo:
+      - "Workspace Ansible · f0893d0"
+      - "Homelab · 819ab74"
+    source: "docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes"
+
+  group-toolchain:
     level: "02"
     kind: group
-    kicker: "Level 02 · Cabin machine"
-    name: "Toolchains"
-    sentence: "A cabin machine carrying baseline Homebrew and Node modules alongside optional SDKs such as Go, Rust, Python, .NET, Bun, Dart and Flutter."
-    what_it_is: "Baseline Homebrew and Node Features plus optional language SDKs chosen in the Toha interview."
-    carried_by: "Inside each cabin on level 02; selected in the workspace template."
-    wired_to: "Homebrew hoist on the bench deck and Toha template SDK selections."
+    kicker: "Level 02 · Rack"
+    name: "Toolchain"
+    sentence: "The rack of build tools and languages: Docker, Homebrew, Node and the languages chosen in the Toha interview."
+    what_it_is: "Baseline Homebrew and Node Features plus Docker and optional language SDKs chosen in Toha."
+    carried_by: "Inside each cabin's devcontainer frame on level 02."
+    wired_to: "Homebrew hoist on the bench deck and Toha template SDK and Docker choices."
     source_repo:
       - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/tools.md#how-tools-are-installed"
 
-  group-docker:
+  docker:
     level: "02"
-    kind: group
-    kicker: "Level 02 · Cabin machine"
+    kind: module
+    kicker: "Level 02 · Toolchain unit"
     name: "Docker"
-    sentence: "An optional cabin machine fitted with Docker-in-Docker, Docker-outside-of-Docker or neither, as chosen during the Toha workspace interview."
+    sentence: "An optional unit in the Toolchain rack; the Toha workspace interview chooses Docker-in-Docker, Docker-outside-of-Docker or neither."
     what_it_is: "Optional workspace Docker choice: internal Docker-in-Docker daemon, host Docker-outside-of-Docker daemon or no Docker tooling."
-    carried_by: "Inside a cabin on level 02 when Docker support is chosen in Toha."
+    carried_by: "Each cabin's Toolchain rack when Docker support is chosen in Toha."
     wired_to: "Toha template Docker choice and, with Docker-outside-of-Docker, the cabin host's Docker daemon."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/workspaces.md#what-persists"
 
-  group-local-build:
-    level: "02"
-    kind: group
-    kicker: "Level 02 · Cabin machine"
-    name: "Local build"
-    sentence: "A cabin machine holding the workspace-local Feature for prerequisites, mount parent directories and executable build scripts from scripts.d."
-    what_it_is: "Workspace-local Feature group running prerequisites, mount directory setup and /etc/devcontainer/local/scripts.d/ scripts at build."
-    carried_by: "Inside each cabin on level 02; shipped with the workspace definition."
-    wired_to: "Local build Feature and the New cabin Build stage."
-    source_repo:
-      - "Workspace template · 26e3067"
-    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/workspaces.md#where-configuration-belongs"
-
   ansible-feature:
     level: "02"
     kind: module
-    kicker: "Level 02 · Setup module"
+    kicker: "Level 02 · Setup unit"
     name: "Ansible"
-    sentence: "A setup module inside each cabin; it installs ansible-sync and runs ansible-setup on start to apply root settings and chezmoi."
+    sentence: "A unit in each cabin's Setup rack; it installs ansible-sync and runs ansible-setup on start to apply root settings and chezmoi."
     what_it_is: "Dev Container Feature installing ansible-sync and registering the s6-overlay ansible-setup startup job."
-    carried_by: "Each cabin's Setup and access group; runs via s6-overlay on startup."
-    wired_to: "chezmoi, T3 Code, Dagu, Caddy door, Vector, automation App and events wire."
+    carried_by: "Each cabin's Setup rack; runs via s6-overlay on startup."
+    wired_to: "chezmoi, T3 Code, Dagu, Caddy socket, Vector, automation App and events wire."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace Ansible · f0893d0"
@@ -1276,11 +1289,11 @@ plates:
   chezmoi:
     level: "02"
     kind: module
-    kicker: "Level 02 · Setup module"
+    kicker: "Level 02 · Setup unit"
     name: "chezmoi"
-    sentence: "A setup module inside each cabin; it applies shared vscode settings, merges modify templates and drives all 4 bench hoists."
+    sentence: "A unit in each cabin's Setup rack; it applies shared vscode settings, merges modify templates and drives all 4 bench hoists."
     what_it_is: "Dev Container Feature managing vscode home-directory settings, package hooks and modify templates."
-    carried_by: "Each cabin's Setup and access group; invoked as vscode by Ansible."
+    carried_by: "Each cabin's Setup rack; invoked as vscode by Ansible."
     wired_to: "All 4 hoists on the bench deck, skills sync and events wire updates."
     source_repo:
       - "Workspace dotfiles · e8098e5"
@@ -1291,23 +1304,23 @@ plates:
   sshd:
     level: "02"
     kind: module
-    kicker: "Level 02 · Setup module"
+    kicker: "Level 02 · Connection"
     name: "SSHD"
-    sentence: "An access module inside each cabin; it supplies SSH access using the same shared vscode account and home configuration."
+    sentence: "The SSH socket on each cabin's connection strip; it supplies SSH access using the same shared vscode account and home configuration."
     what_it_is: "Dev Container Feature providing SSH access under the shared vscode account."
-    carried_by: "Each cabin's Setup and access group; installed at image build."
+    carried_by: "Each cabin's connection strip; installed at image build."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md (intro)"
 
-  caddy-door:
+  caddy-socket:
     level: "02"
     kind: module
-    kicker: "Level 02 · Setup module"
-    name: "Caddy door"
-    sentence: "Each cabin's door; workspace Caddy routes wildcard subdomains to development servers and verifies Caddy gate's client certificate before forwarding to Dagu."
+    kicker: "Level 02 · Connection"
+    name: "Caddy socket"
+    sentence: "The first socket on each cabin's connection strip; workspace Caddy routes wildcard subdomains to development servers and verifies Caddy gate's client certificate before forwarding to Dagu."
     what_it_is: "Workspace Caddy proxy handling subdomain routes and client-certificate verification for loopback Dagu."
-    carried_by: "Each cabin's Setup and access group; started by s6-overlay after ansible-setup."
+    carried_by: "Each cabin's connection strip; started by s6-overlay after ansible-setup."
     wired_to: "Ingress wire, Caddy gate across the overlay deck, loopback Dagu and dev servers."
     source_repo:
       - "Dev Containers · 091251c"
@@ -1320,35 +1333,48 @@ plates:
     kind: module
     kicker: "Level 02 · Setup module"
     name: "Caddy Header Auth"
-    sentence: "A setup module inside each cabin; the workspace template selects Caddy Header Auth alongside Caddy in its Setup and access group."
-    carried_by: "Each cabin's Setup and access group; installed at image build."
+    sentence: "A module in each cabin's Features tray; the workspace template selects Caddy Header Auth alongside Caddy."
+    carried_by: "Features tray in each cabin's Setup rack; installed at image build."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template"
 
   t3-code:
     level: "02"
-    kind: module
-    kicker: "Level 02 · Session module"
+    kind: group
+    kicker: "Level 02 · Rack"
     name: "T3 Code"
-    sentence: "The session server inside each cabin; operators direct coding agents through it, and Git commits inherit the operator registered to its thread."
+    sentence: "The rack that holds the session server; operators direct Claude, Codex, Antigravity and Pi through it, and Git commits inherit the thread's registered operator."
     what_it_is: "Session server where operators manage projects and direct coding-agent harnesses."
-    carried_by: "Each cabin's Agent sessions group; started by s6-overlay after ansible-setup."
-    wired_to: "Caddy gate, harnesses, State crate userdata, t3c and Deck or Dagu wakes."
+    carried_by: "Inside each cabin's devcontainer frame; started by s6-overlay after ansible-setup."
+    wired_to: "Its own socket, straight from Caddy gate; Xolotl socket, State, t3c and Deck or Dagu wakes."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace template · 26e3067"
       - "Workspace dotfiles · e8098e5"
-    source: "docs/foundation/workspaces.md (intro); docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/development.md#worktrees-and-github-identity"
+    source: "docs/foundation/workspaces.md (intro); docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/development.md#worktrees-and-github-identity; docs/foundation/devcontainers.md#features-in-the-workspace-template"
+
+  kiroshi:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · T3 Code unit"
+    name: "Kiroshi"
+    sentence: "The unit with the wide screen at the top of the T3 Code rack; Kiroshi brings a team's tools into T3 Code Desktop through plugins."
+    what_it_is: "Custom T3 Code user interface that adds a team's tools through plugins."
+    carried_by: "T3 Code rack, above the 4 agents."
+    wired_to: "T3 Code."
+    source_repo:
+      - "Kiroshi · b0ca068"
+    source: "docs/foundation/workspaces.md#added-after-the-survey"
 
   codex-cli:
     level: "02"
     kind: module
-    kicker: "Level 02 · Session module"
+    kicker: "Level 02 · T3 Code unit"
     name: "Codex CLI"
     sentence: "A coding-agent harness inside each cabin; it reads skills from ~/.agents/skills and retrieves Xolotl keys via Ansible's system MCP helper."
     what_it_is: "Coding-agent CLI Feature configured with system MCP Xolotl access and shared skills."
-    carried_by: "Each cabin's Agent sessions group; installed at image build."
+    carried_by: "Each cabin's T3 Code rack; installed at image build."
     wired_to: "T3 Code, Xolotl via Wyrwood roots and skills wire at ~/.agents/skills."
     source_repo:
       - "Workspace template · 26e3067"
@@ -1359,11 +1385,11 @@ plates:
   claude-code-cli:
     level: "02"
     kind: module
-    kicker: "Level 02 · Session module"
+    kicker: "Level 02 · T3 Code unit"
     name: "Claude Code CLI"
     sentence: "A coding-agent harness inside each cabin; chezmoi merges its MCP file for Xolotl and links its skills from ~/.claude/skills."
     what_it_is: "Coding-agent CLI Feature using chezmoi-merged user MCP config and linked skills."
-    carried_by: "Each cabin's Agent sessions group; installed at image build."
+    carried_by: "Each cabin's T3 Code rack; installed at image build."
     wired_to: "T3 Code, Xolotl via Wyrwood roots and skills wire via ~/.claude/skills links."
     source_repo:
       - "Workspace template · 26e3067"
@@ -1371,39 +1397,28 @@ plates:
       - "Workspace Ansible · f0893d0"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/skills.md#how-skills-reach-agents"
 
-  grok-cli:
-    level: "02"
-    kind: module
-    kicker: "Level 02 · Session module"
-    name: "Grok CLI"
-    sentence: "A coding-agent harness inside each cabin; the workspace template selects Grok CLI in its Agent sessions group."
-    what_it_is: "Coding-agent CLI Feature selected in the workspace template's Agent sessions group."
-    carried_by: "Each cabin's Agent sessions group; installed at image build."
-    source_repo:
-      - "Workspace template · 26e3067"
-    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/tools.md (intro)"
-
   antigravity-cli:
     level: "02"
     kind: module
-    kicker: "Level 02 · Session module"
+    kicker: "Level 02 · T3 Code unit"
     name: "Antigravity CLI"
-    sentence: "A coding-agent harness inside each cabin; the workspace template selects Antigravity CLI in its Agent sessions group."
-    what_it_is: "Coding-agent CLI Feature selected in the workspace template's Agent sessions group."
-    carried_by: "Each cabin's Agent sessions group; installed at image build."
+    sentence: "A coding-agent harness inside each cabin; where the workspace's bridge is on, Antigravity sessions T3 Code runs reach models through Xolotl's HTTPS forward proxy."
+    what_it_is: "Coding-agent CLI Feature; sessions run by T3 Code can use Xolotl's HTTPS forward proxy."
+    carried_by: "Each cabin's T3 Code rack; installed at image build."
+    wired_to: "T3 Code, and Xolotl's forward proxy when the bridge is on."
     source_repo:
-      - "Workspace template · 26e3067"
-    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/tools.md (intro)"
+      - "Workspace template · cdadf03"
+    source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#added-after-the-survey"
 
   pi:
     level: "02"
     kind: module
-    kicker: "Level 02 · Session module"
+    kicker: "Level 02 · T3 Code unit"
     name: "Pi"
     sentence: "A coding-agent harness inside each cabin; dotfiles publish the merged skills directory at ~/.agents/skills for Codex and Pi."
     what_it_is: "Coding-agent CLI Feature reading published skills from ~/.agents/skills."
-    carried_by: "Each cabin's Agent sessions group; installed at image build."
-    wired_to: "Skills wire via ~/.agents/skills."
+    carried_by: "Each cabin's T3 Code rack; installed at image build."
+    wired_to: "Skills unit via ~/.agents/skills."
     source_repo:
       - "Workspace template · 26e3067"
       - "Workspace dotfiles · e8098e5"
@@ -1412,12 +1427,12 @@ plates:
   dagu:
     level: "02"
     kind: module
-    kicker: "Level 02 · Workflow module"
+    kicker: "Level 02 · Automation unit"
     name: "Dagu"
-    sentence: "The workflow runner inside each cabin; it runs scheduled, on-demand and event-driven workflows on loopback behind the Caddy door."
+    sentence: "The workflow runner inside each cabin; it runs scheduled, on-demand and event-driven workflows on loopback behind the Caddy socket."
     what_it_is: "Dev Container Feature executing scheduled, manual and event-triggered workspace workflows."
-    carried_by: "Each cabin's Workflows and events group; started by s6-overlay after ansible-setup."
-    wired_to: "Caddy door behind Pocket ID, Trowel dish, automation App, Repos crate and T3 Code."
+    carried_by: "Each cabin's Automation rack; started by s6-overlay after ansible-setup."
+    wired_to: "Caddy socket behind Pocket ID, Trowel unit, automation App, Clones and T3 Code."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace template · 26e3067"
@@ -1428,11 +1443,11 @@ plates:
   vector:
     level: "02"
     kind: module
-    kicker: "Level 02 · Workflow module"
+    kicker: "Level 02 · Automation unit"
     name: "Vector"
-    sentence: "A workflow module inside each cabin using a polling watcher, preserving running config on bad reloads and reading secrets via bao-secret."
+    sentence: "A unit in each cabin's Automation rack using a polling watcher, preserving running config on bad reloads and reading secrets via bao-secret."
     what_it_is: "Dev Container Feature running Vector with polling reload and bao-secret credential support."
-    carried_by: "Each cabin's Workflows and events group; started by s6-overlay after ansible-setup."
+    carried_by: "Each cabin's Automation rack; started by s6-overlay after ansible-setup."
     wired_to: "Base image's bao-secret helper over the cabin's Wyrwood Vault socket."
     source_repo:
       - "Dev Containers · 091251c"
@@ -1442,27 +1457,27 @@ plates:
   otel-collector:
     level: "02"
     kind: module
-    kicker: "Level 02 · Workflow module"
+    kicker: "Level 02 · Automation unit"
     name: "OpenTelemetry Collector"
-    sentence: "A telemetry module inside each cabin whose checked-in template holds a local receiver and nop exporter, supporting OpenBao Agent secret files."
+    sentence: "The funnel on Vector in each cabin's Automation rack; its checked-in template holds a local receiver and nop exporter, supporting OpenBao Agent secret files."
     what_it_is: "Dev Container Feature for OpenTelemetry Collector with local receiver and nop exporter template."
-    carried_by: "Each cabin's Workflows and events group; configured by Workspace Ansible."
-    wired_to: "Loose end below the Caddy door; not connected to leg 02 in checked-in templates."
+    carried_by: "Each cabin's Automation rack; configured by Workspace Ansible."
+    wired_to: "Loose end at the Telemetry socket; not connected to leg 02 in checked-in templates."
     source_repo:
       - "Workspace Ansible · f0893d0"
       - "Workspace template · 26e3067"
       - "Dev Containers · 091251c"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/homelab.md#events-and-telemetry"
 
-  trowel-dish:
+  trowel-unit:
     level: "02"
     kind: module
-    kicker: "Level 02 · Workflow module"
-    name: "Trowel dish"
-    sentence: "A receiver dish on each cabin's roof; Trowel dish consumes matching NATS events and queues sequential Dagu update jobs."
+    kicker: "Level 02 · Automation unit"
+    name: "Trowel unit"
+    sentence: "The relay in each cabin's Automation rack; it consumes matching NATS events and queues sequential Dagu update jobs."
     what_it_is: "Trowel Dev Container Feature consuming NATS repository events and enqueuing Dagu jobs."
-    carried_by: "Each cabin's Workflows and events group; installed from the Trowel project Feature."
-    wired_to: "Events wire, NATS trunk, Dagu shared update queue and fork-sync relays."
+    carried_by: "Each cabin's Automation rack; installed from the Trowel project Feature."
+    wired_to: "Events wire, NATS unit, Dagu shared update queue and fork-sync relays."
     source_repo:
       - "Workspace Ansible · f0893d0"
       - "Workspace template · 26e3067"
@@ -1472,11 +1487,11 @@ plates:
   homebrew-feature:
     level: "02"
     kind: module
-    kicker: "Level 02 · Toolchain module"
+    kicker: "Level 02 · Toolchain unit"
     name: "Homebrew Feature"
-    sentence: "A baseline toolchain module inside each cabin; it supplies brew so chezmoi can stock tools from the workspace Brewfile."
+    sentence: "A tank in each cabin's Toolchain rack; it supplies brew so chezmoi can stock tools from the workspace Brewfile."
     what_it_is: "Dev Container Feature installing Homebrew for workspace Brewfile package provisioning."
-    carried_by: "Each cabin's Toolchains group; installed at image build."
+    carried_by: "Each cabin's Toolchain rack; installed at image build."
     wired_to: "Homebrew hoist on the bench deck and chezmoi's Brewfile apply hook."
     source_repo:
       - "Dev Containers · 091251c"
@@ -1487,11 +1502,11 @@ plates:
   node-feature:
     level: "02"
     kind: module
-    kicker: "Level 02 · Toolchain module"
+    kicker: "Level 02 · Toolchain unit"
     name: "Node Feature"
-    sentence: "A baseline toolchain module inside each cabin selected alongside Homebrew in the workspace template."
+    sentence: "A tank in each cabin's Toolchain rack, selected alongside Homebrew in the workspace template."
     what_it_is: "Baseline Node toolchain Dev Container Feature selected in the workspace template."
-    carried_by: "Each cabin's Toolchains group; installed at image build."
+    carried_by: "Each cabin's Toolchain rack; installed at image build."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template"
@@ -1499,11 +1514,11 @@ plates:
   optional-toolchains:
     level: "02"
     kind: module
-    kicker: "Level 02 · Toolchain modules"
-    name: "Optional toolchains"
-    sentence: "Optional language modules bolted into a cabin when chosen in the Toha interview, including Go, Rust, Python, .NET, Bun, Dart and Flutter."
+    kicker: "Level 02 · Toolchain unit"
+    name: "Languages"
+    sentence: "Optional language modules in each cabin's Toolchain rack, chosen in the Toha interview, including Go, Rust, Python, .NET, Bun, Dart and Flutter."
     what_it_is: "Optional SDK Dev Container Features such as Go, Rust, Python, .NET, Bun, Dart and Flutter."
-    carried_by: "Each cabin's Toolchains group; selected during the Toha workspace interview."
+    carried_by: "Each cabin's Toolchain rack; selected during the Toha workspace interview."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts"
@@ -1511,11 +1526,11 @@ plates:
   docker-in-docker:
     level: "02"
     kind: module
-    kicker: "Level 02 · Docker module"
+    kicker: "Level 02 · Docker choice"
     name: "Docker-in-Docker"
     sentence: "An optional Docker module inside a cabin that keeps both the Docker daemon and bind-mount paths inside the workspace container."
     what_it_is: "Optional Dev Container Feature running an isolated Docker daemon inside the workspace container."
-    carried_by: "Each cabin's Docker group when chosen during the Toha workspace interview."
+    carried_by: "Docker unit when chosen during the Toha workspace interview."
     wired_to: "No shared service; runs an internal daemon inside the workspace container."
     source_repo:
       - "Workspace template · 26e3067"
@@ -1524,11 +1539,11 @@ plates:
   docker-outside-of-docker:
     level: "02"
     kind: module
-    kicker: "Level 02 · Docker module"
+    kicker: "Level 02 · Docker choice"
     name: "Docker-outside-of-Docker"
     sentence: "An optional Docker module connecting a cabin to the host daemon while mirroring its Compose directory at the host path."
     what_it_is: "Optional Dev Container Feature using the host Docker daemon with mirrored Compose paths."
-    carried_by: "Each cabin's Docker group when chosen during the Toha workspace interview."
+    carried_by: "Docker unit when chosen during the Toha workspace interview."
     wired_to: "Host Docker daemon on the cabin's Docker host."
     source_repo:
       - "Workspace template · 26e3067"
@@ -1540,75 +1555,146 @@ plates:
     kicker: "Level 02 · Local module"
     name: "Local build Feature"
     sentence: "A module shipped with each workspace definition; it installs prerequisites, prepares home-mount parent directories and runs executable scripts from scripts.d."
-    what_it_is: "Workspace-local Feature installing prerequisites, mount parent directories and /etc/devcontainer/local/scripts.d/ scripts."
-    carried_by: "Each cabin's Local build group; shipped inside the workspace definition."
-    wired_to: "New cabin Build stage and workspace-local system package build scripts."
+    what_it_is: "Workspace-local Feature installing prerequisites, mount parent directories and the workspace's own build scripts."
+    carried_by: "Features tray in each cabin's Setup rack; shipped inside the workspace definition."
+    wired_to: "Features tray and workspace-local system package build scripts."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/workspaces.md#where-configuration-belongs"
 
-  crate-workspace:
+  group-projects:
     level: "02"
-    kind: crate
-    kicker: "Level 02 · Crate"
-    name: "Workspace crate"
-    sentence: "A host-backed crate slung under each cabin holding the project files and repositories visible under /workspace across rebuilds."
-    what_it_is: "Host-backed workspace/ store holding project files and repositories mounted at /workspace."
-    carried_by: "Slung beneath each cabin on the host; tracked by Menagerie's Git backup."
-    wired_to: "Cabin checkouts, project skill overlays in each project's `.skills` folder and Menagerie backup tag."
+    kind: group
+    kicker: "Level 02 · Rack · kept on rebuild"
+    name: "Projects"
+    sentence: "A strapped rack of project files that survive a container rebuild: tasks, memory, references and skills."
+    what_it_is: "Host-backed store holding the workspace's project files and repositories."
+    carried_by: "Inside each cabin's devcontainer frame; project files are tracked by Menagerie's Git backup."
+    wired_to: "Project skill overlays in each project's `.skills` folder, Clones and Backup."
     source_repo:
       - "Workspace template · 26e3067"
-    source: "docs/foundation/workspaces.md#what-persists; docs/foundation/skills.md#how-skills-reach-agents"
+      - "Workspace Ansible · 7a465de"
+    source: "docs/foundation/workspaces.md#what-persists; docs/foundation/skills.md#how-skills-reach-agents; docs/foundation/workspaces.md#added-after-the-survey"
 
-  crate-state:
+  tasks:
     level: "02"
-    kind: crate
-    kicker: "Level 02 · Crate"
-    name: "State crate"
-    sentence: "A host-backed crate slung under each cabin carrying mutable service state: T3 Code userdata, scratch, worktrees, operator registrations and Dagu state."
-    what_it_is: "Host-backed state/ store holding T3 Code userdata, scratch, worktrees, Git registrations and Dagu state."
-    carried_by: "Slung beneath each cabin on the host; survives container rebuilds."
+    kind: module
+    kicker: "Level 02 · Projects unit"
+    name: "Tasks"
+    sentence: "The board in each cabin's Projects rack: the workspace's own task board and each project's tasks folder."
+    what_it_is: "Git-backed task boards for the workspace, and a tasks folder for each project."
+    carried_by: "Each cabin's Projects rack."
+    wired_to: "kanban-md, Clones and Task authoring and Task ownership lanterns."
+    source_repo:
+      - "Workspace template · 26e3067"
+      - "Workspace Ansible · 7a465de"
+    source: "docs/foundation/workspaces.md#what-persists; docs/foundation/workspaces.md#added-after-the-survey"
+
+  state:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · Repos unit"
+    name: "State"
+    sentence: "The dials in each cabin's Repos rack: T3 Code userdata, scratch, worktrees, operator registrations and Dagu state, kept through a rebuild."
+    what_it_is: "Host-backed store holding T3 Code userdata, scratch, worktrees, Git registrations and Dagu state."
+    carried_by: "Each cabin's Repos rack; survives container rebuilds."
     wired_to: "T3 Code, Dagu and git shim operator registrations."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/workspaces.md#what-persists"
 
-  crate-shared-mounts:
+  memory:
     level: "02"
-    kind: crate
-    kicker: "Level 02 · Crate"
-    name: "Shared mounts crate"
-    sentence: "A host-wide crate slung beneath each cabin carrying selected package and browser caches, CA certificates and the shared Mnemonic vault."
+    kind: module
+    kicker: "Level 02 · Projects unit"
+    name: "Memory"
+    sentence: "The drawers in each cabin's Projects rack: the organisation's shared Mnemonic vault, mounted host-wide with package and browser caches and CA certificates."
     what_it_is: "Host-wide shared mounts supplying package and browser caches, CA certificates and the Mnemonic vault."
-    carried_by: "Slung beneath each cabin from host-wide shared bind sources."
+    carried_by: "Each cabin's Projects rack, from host-wide shared bind sources."
     wired_to: "mnemonic MCP server and cabin package and browser caches."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/workspaces.md#what-persists"
 
-  crate-repos:
+  references:
     level: "02"
-    kind: crate
-    kicker: "Level 02 · Crate"
-    name: "Repos crate"
-    sentence: "A crate of bare Git repositories under /repos backing the workspace's /tasks and /workflows/local branch plus shared /workflows/main definitions."
-    what_it_is: "Bare Git clones under /repos backing /tasks, /workflows/local and shared /workflows/main worktrees."
-    carried_by: "Slung beneath each cabin; provisioned by the workspace Ansible playbook."
-    wired_to: "Dagu workflow definitions, kanban-md task boards in /tasks and events wire updates."
+    kind: module
+    kicker: "Level 02 · Projects unit"
+    name: "References"
+    sentence: "The books in each cabin's Projects rack; a project's references folder keeps design and dependency knowledge beside its repositories."
+    what_it_is: "Project folder for design or dependency knowledge and evaluation."
+    carried_by: "Each cabin's Projects rack."
+    source_repo:
+      - "Workspace Ansible · 7a465de"
+    source: "docs/foundation/workspaces.md#added-after-the-survey"
+
+  skills-unit:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · Projects unit"
+    name: "Skills unit"
+    sentence: "The lantern in each cabin's Projects rack; agents inside read the merged skills that skills sync publishes from the base and overlays."
+    what_it_is: "Published skills at ~/.agents/skills, merged from the base, workspace and project overlays."
+    carried_by: "Each cabin's Projects rack."
+    wired_to: "Skills wire, skills sync, Codex CLI, Pi and Claude Code CLI's links."
+    source_repo:
+      - "Workspace dotfiles · e8098e5"
+      - "Skills · 262b508"
+      - "Workspace template · 26e3067"
+    source: "docs/foundation/skills.md#how-skills-reach-agents"
+
+  group-repos:
+    level: "02"
+    kind: group
+    kicker: "Level 02 · Rack · kept on rebuild"
+    name: "Repos"
+    sentence: "A strapped rack of Git and service state that survives a container rebuild: clones, worktrees, state and backup."
+    what_it_is: "Bare clones, their worktrees, host-backed service state and Menagerie's workspace Git backup."
+    carried_by: "Inside each cabin's devcontainer frame on level 02."
+    wired_to: "Git shim, T3 Code, Dagu and Menagerie crane."
+    source_repo:
+      - "Workspace template · 26e3067"
+      - "Workspace Ansible · f0893d0"
+      - "Homelab · 819ab74"
+    source: "docs/foundation/workspaces.md#what-persists"
+
+  clones:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · Repos unit"
+    name: "Clones"
+    sentence: "Drums of bare Git repositories backing the workspace's own task and workflow branches and the workflow definitions every workspace shares."
+    what_it_is: "Bare Git clones behind the worktrees for tasks, the workspace's workflows and the shared workflows."
+    carried_by: "Each cabin's Repos rack; provisioned by the workspace Ansible playbook."
+    wired_to: "Dagu workflow definitions, kanban-md task boards and events wire updates."
     source_repo:
       - "Workspace template · 26e3067"
       - "Workspace Ansible · f0893d0"
       - "Workflows · 682adaa"
     source: "docs/foundation/workspaces.md#what-persists; docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/development.md#updates-from-git-pushes"
 
+  worktrees:
+    level: "02"
+    kind: module
+    kicker: "Level 02 · Repos unit"
+    name: "Worktrees"
+    sentence: "Branching lines in each cabin's Repos rack: tasks, the workspace's workflows and the shared workflows, checked out from the clones, and T3 Code's worktrees."
+    what_it_is: "Git worktrees for tasks and workflows, and those T3 Code keeps in its state."
+    carried_by: "Each cabin's Repos rack."
+    wired_to: "Clones, State and T3 Code."
+    source_repo:
+      - "Workspace template · 26e3067"
+      - "Workspace Ansible · f0893d0"
+    source: "docs/foundation/workspaces.md#what-persists"
+
   key-operator:
     level: "02"
     kind: key
     kicker: "Level 02 · Identity key"
     name: "Operator key"
-    sentence: "The first key by the Caddy door; Git commits and pushes run as the human operator registered to the T3 Code thread."
+    sentence: "The first identity behind the keypad's key; Git commits and pushes run as the human operator registered to the T3 Code thread."
     what_it_is: "Human operator Git identity selected by the git shim via the forwarded SSH socket."
-    carried_by: "Key rack beside each cabin's Caddy door on level 02."
+    carried_by: "Identity keypad on each cabin's connection strip."
     wired_to: "git shim, T3 Code thread registration, Wyrwood SSH socket and GitHub light."
     source_repo:
       - "Workspace dotfiles · e8098e5"
@@ -1619,9 +1705,9 @@ plates:
     kind: key
     kicker: "Level 02 · Identity key"
     name: "Harness App key"
-    sentence: "The second key by the Caddy door; agent gh calls authenticate as the harness's GitHub App using OpenBao Transit-signed tokens."
+    sentence: "The second identity behind the keypad's key; agent gh calls authenticate as the harness's GitHub App using OpenBao Transit-signed tokens."
     what_it_is: "GitHub App identity for harness gh calls, minted through OpenBao Transit JWT signing."
-    carried_by: "Key rack beside each cabin's Caddy door on level 02."
+    carried_by: "Identity keypad on each cabin's connection strip."
     wired_to: "gh shim, gh vault-agent-app-token, OpenBao vault via Wyrwood and GitHub light."
     source_repo:
       - "Workspace Ansible · f0893d0"
@@ -1633,9 +1719,9 @@ plates:
     kind: key
     kicker: "Level 02 · Identity key"
     name: "Automation App key"
-    sentence: "The third key by the Caddy door; Ansible checkout setup and Dagu repository jobs authenticate as the organisation's automation App."
+    sentence: "The third identity behind the keypad's key; Ansible checkout setup and Dagu repository jobs authenticate as the organisation's automation App."
     what_it_is: "Organisation automation GitHub App used by Ansible checkout setup and Dagu repository jobs."
-    carried_by: "Key rack beside each cabin's Caddy door on level 02."
+    carried_by: "Identity keypad on each cabin's connection strip."
     wired_to: "Ansible checkout setup, Dagu repository operations and GitHub light."
     source_repo:
       - "Workspace Ansible · f0893d0"
@@ -1771,7 +1857,7 @@ plates:
     sentence: "A tool rack holding 4 commands installed directly into ~/.local/bin by dotfiles: git shim, gh shim, ledger and skills sync."
     what_it_is: "Four dotfiles commands in ~/.local/bin handling Git identity, GitHub Apps, ledger and skills."
     carried_by: "Bench deck on level 03; installed directly under ~/.local/bin by chezmoi."
-    wired_to: "Wyrwood roots, Identity keys, Skate store and the skills wire."
+    wired_to: "Wyrwood roots, Identity keypad, Skate store and the skills wire."
     source_repo:
       - "Workspace dotfiles · e8098e5"
     source: "docs/foundation/tools.md#workspace-commands"
@@ -1875,7 +1961,7 @@ plates:
     sentence: "A tool on the planning rack; it manages Markdown task boards, claims, activity logs and handoffs so another executor can resume work."
     what_it_is: "CLI for Markdown task boards, deliverables, claims, activity logs and handoffs."
     carried_by: "Planning, build and release tool rack; installed from the Brewfile by Homebrew."
-    wired_to: "No shared service; writes boards in /tasks and repos for the Own landing."
+    wired_to: "No shared service; writes the boards in Tasks and for the Own landing."
     source_repo:
       - "Workspace dotfiles · e8098e5"
     source: "docs/foundation/tools.md#planning-build-and-release; docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/workspaces.md#what-persists"
@@ -2029,7 +2115,7 @@ plates:
     sentence: "A tool on the agent tools rack providing the mnemonic MCP server for Markdown-based, Git-backed agent memory."
     what_it_is: "MCP server (@danielmarbach/mnemonic-mcp) for Markdown-based, Git-backed project and shared memory."
     carried_by: "Agent tools, search and communication tool rack; installed globally by npm via chezmoi."
-    wired_to: "Shared mounts crate (organisation Mnemonic vault), Kaizen locker and Dagu memory pushes."
+    wired_to: "Memory (organisation Mnemonic vault), Kaizen locker and Dagu memory pushes."
     source_repo:
       - "Workspace dotfiles · e8098e5"
     source: "docs/foundation/tools.md#agent-tools-search-and-communication; docs/foundation/workspaces.md#what-persists; docs/foundation/development.md#updates-from-git-pushes"
@@ -2297,7 +2383,7 @@ plates:
     sentence: "A workspace command on the fifth rack; it selects the T3 Code thread's registered human operator for commits and pushes."
     what_it_is: "Dotfiles git wrapper selecting the thread's registered human operator and SSH identity."
     carried_by: "Workspace commands tool rack; installed directly under ~/.local/bin by chezmoi."
-    wired_to: "Operator key, T3 Code registrations in State crate, Wyrwood SSH socket and GitHub light."
+    wired_to: "Operator key, T3 Code registrations in State, Wyrwood SSH socket and GitHub light."
     source_repo:
       - "Workspace dotfiles · e8098e5"
     source: "docs/foundation/tools.md#workspace-commands; docs/foundation/development.md#worktrees-and-github-identity"
@@ -2431,9 +2517,9 @@ plates:
     kind: structure
     kicker: "Level 04 · Rigging lines"
     name: "Lantern lines"
-    sentence: "Lines running from the masthead down through workspace and project overlay rings to each cabin's roof, carrying the merged skills."
+    sentence: "Lines running from the masthead down through workspace and project overlay rings to the cabins on the rack, carrying the lanterns."
     what_it_is: "Skills publication pipeline merging the base repository with workspace and project overlays."
-    carried_by: "Run from the Skills repository at the masthead down to every cabin."
+    carried_by: "Run from the Skills repository at the masthead down to the cabin rack."
     wired_to: "Skills wire, Skills repository, Workspace overlay ring, Project overlay rings and skills sync."
     source_repo:
       - "Skills · 262b508"
@@ -2446,10 +2532,10 @@ plates:
     kind: structure
     kicker: "Level 04 · Overlay ring"
     name: "Workspace overlay ring"
-    sentence: "A ring on the lantern lines carrying /skills, the host-backed workspace overlay appended onto the base skills repository."
-    what_it_is: "Host-backed workspace skill overlay mounted at /skills and scoped to its named workspace."
+    sentence: "A ring on the lantern lines carrying the host-backed workspace skill overlay, which is appended onto the base skills repository."
+    what_it_is: "Host-backed workspace skill overlay, scoped to its named workspace."
     carried_by: "Threaded onto the lantern lines between the Skills repository and Project overlay rings."
-    wired_to: "Skills wire, skills sync, Menagerie backup tag and Project overlay rings."
+    wired_to: "Skills wire, skills sync, Backup and Project overlay rings."
     source_repo:
       - "Workspace template · 26e3067"
       - "Skills · 262b508"
@@ -2462,8 +2548,8 @@ plates:
     name: "Project overlay rings"
     sentence: "Rings below the workspace ring merging each project's `.skills` folder in project-path order, each contribution headed with its project scope."
     what_it_is: "Project skill overlays in each project's `.skills` folder merged in project-path order with scope headings."
-    carried_by: "Threaded onto the lantern lines above each cabin's roof."
-    wired_to: "Skills wire, Workspace crate, skills sync and cabin harness skill views."
+    carried_by: "Threaded onto the lantern lines above the cabin rack."
+    wired_to: "Skills wire, Projects rack, skills sync and cabin harness skill views."
     source_repo:
       - "Workspace dotfiles · e8098e5"
       - "Skills · 262b508"
@@ -2560,7 +2646,7 @@ plates:
     sentence: "A board landing at 42 m where work receives a GitHub issue, a kanban-md task with a finish line and a pull request."
     what_it_is: "Work ownership step linking GitHub issues, kanban-md task contracts, claims and pull requests."
     carried_by: "Mast spiral ladder at 42 m on level 04; agent acts here."
-    wired_to: "kanban-md, Repos crate /tasks and Task authoring, Task ownership and Epic lanterns."
+    wired_to: "kanban-md, Tasks and Task authoring, Task ownership and Epic lanterns."
     source_repo:
       - "Skills · 262b508"
     source: "docs/foundation/development.md#how-a-change-moves-from-goal-to-merge; docs/foundation/development.md#how-multi-task-work-is-coordinated"
@@ -2808,7 +2894,7 @@ plates:
     sentence: "An instruction pennant generated by the Toha workspace template to give agents context across a workspace's projects."
     what_it_is: "Workspace-wide AGENTS.md instructions rendered by the Toha workspace template."
     carried_by: "Below the masthead on level 04; rendered into workspace/AGENTS.md by Toha."
-    wired_to: "Toha template, Workspace crate and cabin coding-agent harnesses."
+    wired_to: "Toha template, Projects rack and cabin coding-agent harnesses."
     source_repo:
       - "Workspace template · 26e3067"
     source: "docs/foundation/development.md#instructions-skills-and-records; docs/foundation/workspaces.md#how-a-workspace-starts"
@@ -2821,7 +2907,7 @@ plates:
     sentence: "The lowest instruction pennant; each repository checkout carries its own AGENTS.md, which takes precedence over overlays and the shared baseline."
     what_it_is: "Repository-local AGENTS.md rules taking highest precedence over skill overlays and shared baseline."
     carried_by: "Below the masthead on level 04; lives inside each repository checkout."
-    wired_to: "Workspace crate checkouts and Standards lantern precedence rules."
+    wired_to: "Repository checkouts in the Projects rack and Standards lantern precedence rules."
     source_repo:
       - "Skills · 262b508"
       - "Workspace dotfiles · e8098e5"
@@ -2865,12 +2951,18 @@ controls:
   link_copied:
     label: "Link copied"
     source: "docs/concepts/the-rig.yml#addresses"
-  open_cabin:
-    label: "Open cabin"
-    source: "docs/concepts/the-rig.yml#open-a-cabin"
-  close_cabin:
-    label: "Close cabin"
-    source: "docs/concepts/the-rig.yml#open-a-cabin"
+  play_steps:
+    label: "Play the steps"
+    source: "docs/features/the-workspace-opens.yml"
+  pause_steps:
+    label: "Pause"
+    source: "docs/features/the-workspace-opens.yml"
+  resume_steps:
+    label: "Carry on"
+    source: "docs/features/the-workspace-opens.yml"
+  replay_steps:
+    label: "Play again"
+    source: "docs/features/the-workspace-opens.yml"
   clear_filter:
     label: "Clear filter"
     source: "docs/concepts/the-rig.yml#manifest"

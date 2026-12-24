@@ -31,7 +31,17 @@ export function sampleFaces(stencil) {
       api.placePart(name, ({ frame }) => frame.position.set(x, 8, z));
       api.defineBody(name, {
         ...defaultBodies.structure, shadow: undefined,
-        build: () => [new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshStandardMaterial({ color }))],
+        build: () => {
+          const face = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshStandardMaterial({ color }));
+          if (name !== "near") return [face];
+          // A second sheet behind the first and a coincident copy exercise
+          // both depth rejection and the once-only stencil mark.
+          const last = face.clone();
+          last.material = new T.MeshStandardMaterial({ color: 0xc25c38 });
+          const back = face.clone();
+          back.position.z = -0.4;
+          return [face, last, back];
+        },
       });
     }
   }]);
@@ -49,12 +59,15 @@ export function sampleFaces(stencil) {
     look.resize(128, 96, false);
     const dpr = canvas.width / 128;
     const empty = new T.Scene();
-    function draw(focus, carriers) {
+    function draw(focus, carriers, night = 0) {
       look.weights[0] = Number(focus === null);
       look.focusParts(focus, carriers);
-      look.draw(0, 0, empty, false);
+      look.draw(0, night, empty, false);
       const at = (x, y = 48) => Array.from(pixels(gl, x * dpr, y * dpr).slice(0, 3));
-      return { sky: at(5, 84), paper: at(36), far: at(56), overlap: at(64) };
+      return {
+        sky: at(5, 84), paper: at(36), far: at(56), overlap: at(64),
+        overSky: at(64, 55), overGround: at(64, 41),
+      };
     }
     // Compare the same straight edge with ink on and off. At DPR 4 even
     // the hairline has a fully covered pixel. Integrating coverage measures
@@ -76,11 +89,23 @@ export function sampleFaces(stencil) {
     const near = [batches.index.names.indexOf("near")];
     batches.objects[0].visible = batches.strokes[0].visible = false;
     const carrier = draw([], far), carrierStroke = profile([], far);
-    batches.objects[1].visible = batches.strokes[1].visible = false;
-    const backdrop = draw([]);
-    batches.objects[0].visible = batches.objects[1].visible = true;
+    const nearerFocus = draw(["near"], far);
+    const mixes = [0, 1].map(night => {
+      const painted = draw(null, [], night);
+      const stacked = draw([], near, night);
+      for (const mesh of batches.objects) mesh.visible = false;
+      const backdrop = draw([], [], night);
+      for (const mesh of batches.objects.slice(1)) mesh.visible = true;
+      return { painted, stacked, backdrop };
+    });
+    // Tie two separate batches as well as the triangles within "near".
+    const other = batches.objects[1];
+    other.matrix.setPosition(0, 8, 2);
+    other.matrixWorldNeedsUpdate = true;
+    const tiedBatches = { painted: draw(null), stacked: draw([], [...far, ...near]) };
+    batches.sync();
     return {
-      carrier, carrierStroke, backdrop,
+      carrier, carrierStroke, nearerFocus, mixes, tiedBatches,
       crossing: draw(["paper", "far"], near), crossingStroke: profile(["paper"], far),
       bits: gl.getParameter(gl.STENCIL_BITS),
       painted: draw(null), nearFocused: draw(["paper", "near"]), context: draw(["paper"]),
@@ -142,8 +167,10 @@ export function sampleSupports(parts) {
       // two pixels of its axis. Ignore points off screen or behind us.
       return (a, b, feed = false) => {
         let visible = 0, hits = 0;
-        for (let step = 1; step < 200; step++) {
-          const p = a.clone().lerp(b, step / 200).project(cam);
+        // The container's views show only the last metre and a half of the feed.
+        const points = feed ? 1000 : 200;
+        for (let step = 1; step < points; step++) {
+          const p = a.clone().lerp(b, step / points).project(cam);
           const x = Math.floor((1 + p.x) * width / 2), y = Math.floor((1 + p.y) * height / 2);
           if (Math.abs(p.z) > 1 || x < 2 || x >= width - 2 || y < 2 || y >= height - 2) continue;
           visible++;
@@ -167,15 +194,19 @@ export function sampleSupports(parts) {
         return sample(at(y - 3, radius, angle), at(y + 3, radius, angle));
       });
       const ladder = [];
-      for (let rung = 35; rung < 64.8; rung += 0.45) {
-        if (Math.abs(rung - y) > 3) continue;
-        const angle = (rung - heights[0]) * 0.49;
-        ladder.push(sample(at(rung, 1.22, angle), at(rung, 2.1, angle)));
+      for (const tread of body("mast").joints.get("treads").children) {
+        tread.geometry.computeBoundingBox();
+        const bounds = tread.geometry.boundingBox;
+        const centre = bounds.getCenter(new T.Vector3());
+        if (Math.abs(tread.localToWorld(centre.clone()).y - y) > 3) continue;
+        const inner = tread.localToWorld(centre.clone().setZ(bounds.min.z));
+        const outer = tread.localToWorld(centre.clone().setZ(bounds.max.z));
+        ladder.push(sample(inner, outer));
       }
       results[key] = { post: Math.max(...post.map(s => s.hits)), ladder: Math.max(...ladder.map(s => s.hits)) };
     }
-    for (let i = 1; i <= 5; i++) {
-      const key = "cabin-step-" + i, sample = compare(key);
+    for (const i of [1, 5, 9, 11, 12]) {
+      const key = "container-step-" + i, sample = compare(key);
       const span = (slug, name, feed) => {
         const joint = body(slug).joints.get(name);
         return sample(joint.localToWorld(new T.Vector3(0, 0, -0.5)), joint.localToWorld(new T.Vector3(0, 0, 0.5)), feed);
@@ -217,7 +248,7 @@ export function sampleSupports(parts) {
 
 // Three horizontal squares cast at x = -1, 0 and 1, with clear sand
 // between their paint and shadows. Read each alone and both overlaps.
-export function sampleShadows() {
+export function sampleShadows(stencil) {
   const parts = {
     other: { kind: "structure" },
     base: { kind: "structure" },
@@ -242,10 +273,13 @@ export function sampleShadows() {
     }
   }]);
   function sample(list) {
-    const canvas = document.createElement("canvas"), stage = createScene(canvas, list, defs);
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2", { antialias: true, stencil });
+    const stage = createScene(canvas, list, defs);
     try {
       stage.resize(wholeBox({ width: 160, height: 100 }));
-      const gl = canvas.getContext("webgl2");
+      if ((gl.getParameter(gl.STENCIL_BITS) > 0) !== stencil)
+        throw Error("Expected shadow fixture with stencil=" + stencil);
       function read(focus, elapsed) {
         stage.drawPose({ camera: "sand", focus }, elapsed);
         return [66, 75, 80, 85, 94].map(x => Array.from(pixels(gl, x, 50).slice(0, 3)));

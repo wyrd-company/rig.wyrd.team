@@ -5,7 +5,7 @@
 // checks the marker is at that point of the picture (or, for a part the
 // sheet covers, at the clear area's edge toward it). And `fixFrom` is the
 // only code that reads a record's entry.
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ready, settledOn, shotOf, stage } from "./helpers.ts";
@@ -112,4 +112,75 @@ test("fixFrom is the only code that reads a record's entry", () => {
     });
   }
   expect(offenders).toEqual([]);
+});
+
+test("a part arrow shows paper and ink on light and dark ground", async ({ page }) => {
+  const path = "/parts/horizon-github/";
+  await page.goto(path);
+  await ready(page);
+  await settledOn(page, await shotOf(page, path));
+  await checkArrowPaint(page, page.locator(".callouts"));
+});
+
+test.describe("without script", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a part arrow shows paper and ink on light and dark ground", async ({ page, browser }, info) => {
+    const set = info.project.name.endsWith("-phone") ? "phone" : "desk";
+    await page.goto("/parts/horizon-github/");
+    // Firefox stalls on image.decode() with script disabled. Decode only the
+    // screenshot in a blank page, keeping the reading page script-free.
+    const decoder = await browser.newPage({ javaScriptEnabled: true });
+    try {
+      await checkArrowPaint(decoder, page.locator(`figure .marks[data-set="${set}"]`));
+    } finally {
+      await decoder.close();
+    }
+  });
+});
+
+async function checkArrowPaint(decoder: Page, layer: Locator) {
+  const arrow = layer.locator(".edge-marker:not(.step-marker)");
+  await expect(arrow).toBeVisible();
+  // Keep the real marker at the edge and replace only the picture behind it.
+  for (const ground of ["#fff", "#000"]) {
+    await layer.evaluate((el, color) => { el.style.background = color; }, ground);
+    const png = await arrow.screenshot({ scale: "css" });
+    const paint = await decoder.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const count = (r: number, g: number, b: number) => {
+        let n = 0;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) n++;
+        return n;
+      };
+      return { paper: count(246, 236, 212), ink: count(28, 26, 48) };
+    }, "data:image/png;base64," + png.toString("base64"));
+    expect.soft(paint.paper, `paper on ${ground}`).toBeGreaterThan(3);
+    expect.soft(paint.ink, `ink on ${ground}`).toBeGreaterThan(12);
+  }
+}
+
+test("a part arrow needs a leader only when pushed aside, independently of its neighbour", async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith("-phone"));
+  // A window at which both pairs collide in the phone pictures as they are now.
+  await page.setViewportSize({ width: 360, height: 440 });
+  for (const [part, atEdge, withLeader] of [
+    ["horizon-discord", "horizon-discord", "deck-pod"],
+    ["horizon-models", "xolotl", "horizon-models"],
+  ] as const) {
+    const path = `/parts/${part}/`;
+    await page.goto(path);
+    await ready(page);
+    await settledOn(page, await shotOf(page, path));
+    await expect(page.locator(`#marker-${atEdge}.edge-marker`)).toBeVisible();
+    await expect(page.locator(`#leader-marker-${atEdge}`)).toBeHidden();
+    await expect(page.locator(`#leader-marker-${withLeader}`)).toBeVisible();
+  }
 });

@@ -1,5 +1,5 @@
 // Question 6: the links out. The site is public, and the notes and plates cite
-// six repositories nobody has yet said may be linked. As
+// seven repositories nobody has yet said may be linked. As
 // docs/technical-designs/content-and-pages.yml, `links-out`, gives it, an
 // address outside the site is shown as a link only where it is under a source
 // `src/content/rig/links.yml` marks public, and otherwise as its text, with
@@ -43,7 +43,7 @@ const textOf = (dist: string, f: string) => readFileSync(join(dist, f), "utf8").
 const htmlFiles = (dist: string) => walk(dist).filter((f) => f.endsWith(".html"));
 const checkDist = (dist: string, links: string) => spawnSync("node", [join(root, "scripts/check-dist.mjs"), dist, "--links", links], { encoding: "utf8" });
 
-/** The six repositories as the notes give them, owner and name, and nothing
+/** The seven repositories as the notes give them, owner and name, and nothing
  * the lists say: what a search of the built site is made with. */
 const REPOSITORIES = [...new Set(addressesIn([...markdown.values()].join("\n")).map((a) => /^https:\/\/github\.com\/[^/]+\/[^/]+/i.exec(a)![0].toLowerCase()))];
 /** The outside addresses of one source's notes' links, as each note has them. */
@@ -83,14 +83,14 @@ test.beforeAll(() => {
 });
 test.afterAll(() => rmSync(work, { recursive: true, force: true }));
 
-test("the list names the six repositories the notes cite and the plates' source rows name", () => {
-  expect(REPOSITORIES.length).toBe(6);
+test("the list names the seven repositories the notes cite and the plates' source rows name", () => {
+  expect(REPOSITORIES.length).toBe(7);
   for (const r of REPOSITORIES) expect(sourceOf(listed, r), `${r} is not in links.yml`).not.toBeNull();
   const rowNames = new Set(Object.values(parts).flatMap((p) => p.source_repo.map((r) => r.split(" · ")[0])));
   // Homelab is a row's name only: its repository is not public, so it has no address to list.
   rowNames.delete("Homelab");
   for (const name of rowNames) expect(listed.map((s) => s.name), `${name} is not in links.yml`).toContain(name);
-  expect(addressesIn([...markdown.values()].join("\n")).length).toBe(223);
+  expect(addressesIn([...markdown.values()].join("\n")).length).toBe(227);
 });
 
 test("with no source marked public, no built file holds a repository's address, and the notes read whole", () => {
@@ -101,7 +101,7 @@ test("with no source marked public, no built file holds a repository's address, 
   }
   // No link in any page leaves the site.
   for (const f of htmlFiles(distNone)) expect(readFileSync(join(distNone, f), "utf8"), f).not.toMatch(/\s(?:href|src)="(?:https?:)?\/\//);
-  // Every one of the 223 links is its words: the text of each is in its note's page.
+  // Every one of the 227 links is its words: the text of each is in its note's page.
   let checked = 0;
   for (const [id, md] of markdown) {
     const page = fold(wordsOf(readFileSync(join(distNone, id === "readme" ? "notes/index.html" : `notes/${id}/index.html`), "utf8")));
@@ -110,10 +110,10 @@ test("with no source marked public, no built file holds a repository's address, 
       checked += 1;
     }
   }
-  expect(checked).toBe(223);
+  expect(checked).toBe(227);
   // The plates keep their repository's name and revision, as words.
   const index = plateIndex(distNone);
-  expect(index.size).toBe(173);
+  expect(index.size).toBe(177);
   for (const [slug, p] of Object.entries(parts)) {
     const html = readFileSync(join(distNone, index.get(slug)!), "utf8");
     for (const r of p.source_repo) expect(html, `${slug}: ${r}`).toContain(`<li>${r}</li>`);
@@ -121,7 +121,7 @@ test("with no source marked public, no built file holds a repository's address, 
   // The checks agree.
   const run = checkDist(distNone, NONE);
   expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout).toContain("0 links out shown, 0 of 6 sources public, 0 non-public addresses held");
+  expect(run.stdout).toContain("0 links out shown, 0 of 7 sources public, 0 non-public addresses held");
 });
 
 test("with one source marked public, its links are links, and no other source's address is in any page", () => {
@@ -157,7 +157,7 @@ test("with one source marked public, its links are links, and no other source's 
       if (link) rows += 1;
     }
   }
-  expect(rows).toBe(28);
+  expect(rows).toBe(29);
   // The build's own check passed with this list; with the shipped default (or any list that does not mark Skills) it must refuse the same dist.
   const refused = checkDist(distSkills, NONE);
   expect(refused.status).toBe(1);
@@ -197,8 +197,8 @@ test("check-dist refuses an address left in a comment, a link, a script or a sou
 test("check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public", () => {
   const run = spawnSync("node", [join(root, "scripts/check-rig.mjs"), "--links", NONE], { encoding: "utf8" });
   expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout).toContain("223 addresses outside the site in the notes, 0 of 6 listed sources marked public");
-  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 43], ["Dev Containers", 29], ["Workspace Ansible", 23], ["Workflows", 6]] as const)
+  expect(run.stdout).toContain("227 addresses outside the site in the notes, 0 of 7 listed sources marked public");
+  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 45], ["Dev Containers", 29], ["Workspace Ansible", 24], ["Workflows", 6], ["Kiroshi", 1]] as const)
     expect(run.stdout).toContain(`${name}: ${count} (`);
   // A list that lacks Workflows: its six addresses are named, and not failed, since they are shown as text.
   const lacking = join(work, "check-rig-lacking.yml");
@@ -309,7 +309,7 @@ test("a link that may not be shown is its words, and words that are themselves t
 test("with a source the list does not name, none of its addresses is in any built file: not in a link, a word, a data file or a header", () => {
   const unlisted = readLinks(UNLISTED);
   expect(unlisted.find((s) => s.slug === "workflows")).toBeUndefined();
-  expect(unlisted.length).toBe(5);
+  expect(unlisted.length).toBe(6);
   const addresses = linksOf("https://github.com/wyrd-company/workflows");
   expect(addresses.length).toBe(6);
   let files = 0, json = 0;

@@ -1,6 +1,7 @@
 import { places } from "../../proof/places.js";
 import { phoneCameras } from "../../proof/shots.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
+import { containerCameras, containerView } from "../levels/cabins/cameras.js";
 
 function camera(eye, target, fov, width, focal) {
   return { eye, target, fov, width, focal };
@@ -31,45 +32,37 @@ export default function install({ defineView }) {
   stop("ground", phoneFromProof("ground", 83, [0.5, 0.46]));
   // Across the feet from the far quarter, both horizon lines have their near fittings in view.
   stop("legs",
-    camera([-68.9, 118.1, -257], [0, 16, 0], 8, 79, [0.5, 0.46]),
-    camera([31.7, 12.4, -110.5], [0, 16, 0], 59, 70, [0.66, 0.42]));
+    camera([-45.2, 131.9, -256.4], [0, 16, 0], 8, 77, [0.482, 0.46]),
+    camera([31, 11.8, -115.8], [0, 16, 0], 8, 115, [0.56, 0.55]));
   stop("cabins",
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 31, [0.5, 0.45]),
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 48, [0.54, 0.45]));
   stop("bench",
     camera([-10.28, 47.36, -12.74], [-5.5, 45.8, 1.8], 1, 45.5, [0.665, 0.45]),
-    camera([-9.6, 45.6, -9.8], [-2.5, 36.8, 0], 4, 58, [0.57, 0.332]));
+    { ...camera([-9.6, 45.6, -9.8], [-2.5, 36.8, 0], 4, 58, [0.57, 0.332]), turn: { dragLeft: 15, dragRight: 40 } });
   stop("mast",
-    camera([47.5, 53, 33.3], [1, 50.3, 0], 38, 22, [0.5, 0.48]),
-    camera([20.8, 51.3, -54.5], [1, 50.3, 0], 38, 22, [0.5, 0.48]));
+    camera([-10.29, 42, -64.01], [1, 50, 0], 2, 22, [0.4, 0.48]),
+    camera([-10.29, 42, -64.01], [1, 50, 0], 2, 66, [0.5, 0.48]));
 
-  // Follow the ladder around the mast. Frame each rail by its width at the target.
+  // Follow the ladder around the mast. Keep the floor near the middle as the horizon drops.
   stop("Frame",
-    camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 8.6, [0.5, 0.48]),
-    camera([7.1, 37.7, 5.5], [4.62, 37.64, 0], 2, 10, [0.5, 0.48]));
+    camera([6.39, 39.9, 5.86], [5.71, 37.7, 1.92], 2, 8, [0.5, 0.48]),
+    camera([5.36, 39.7, 13.91], [5.71, 37.7, 1.92], 2, 12, [0.5, 0.48]));
   stop("Own",
-    camera([-36.1, 41.9, -8.9], [0.34, 42.64, 1.54], 1, 7.7, [0.5, 0.48]),
-    camera([-36.2, 42, -8.9], [0.34, 42.64, 1.54], 1, 12.7, [0.645, 0.44]));
+    camera([-23.8, 43.55, -7.09], [-1.78, 42.7, 0.37], 2, 8, [0.41, 0.48]),
+    { ...camera([-23.8, 43.55, -7.09], [-1.78, 42.7, 0.37], 2, 12.7, [0.59, 0.48]), turn: { dragLeft: 5, dragRight: 0 } });
   stop("Prove",
-    camera([9.9, 46.7, -7.6], [2.65, 47.64, -2.38], 2, 6.5, [0.5, 0.48]),
-    camera([3.6, 47.2, -6.7], [2.65, 47.64, -2.38], 2, 13.4, [0.5, 0.48]));
+    camera([9, 48.1, -6.6], [5.3, 47.7, -2.53], 2, 8, [0.48, 0.48]),
+    camera([7.57, 48.1, -6.42], [5.3, 47.7, -2.53], 2, 12, [0.5, 0.46]));
   stop("Review",
-    camera([-10.7, 49.2, 42.1], [2.23, 53.64, 2.42], 2, 6.5, [0.5, 0.48]),
-    camera([9.3, 51.6, 7.6], [2.23, 53.64, 2.42], 2, 10, [0.5, 0.48]));
+    camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 8, [0.46, 0.48]),
+    camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 11.5, [0.5, 0.48]));
   stop("Merge",
-    camera([3, 56, -26.1], [3.87, 61.64, -1.75], 2, 7.5, [0.5, 0.48]),
-    camera([9.3, 57.6, 14.9], [3.87, 61.64, -1.75], 2, 12.7, [0.5, 0.48]));
+    camera([3.1, 60.6, 42], [4.54, 61.7, -3.25], 2, 8.1, [0.66, 0.48]),
+    camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]));
 
-  // Hold the camera still through the five stages so the separation of
-  // shell, modules and crates accounts for all the motion in the picture.
-  const cabin = {
-    desk: { ...deskFromProof("cabin"), far: places.cabin.far },
-    phone: {
-      ...camera(places.cabin.eye, places.cabin.target, places.cabin.fov, places.cabin.width, [0.5, 0.5]),
-      far: places.cabin.far,
-    },
-  };
-  for (let step = 1; step <= 5; step++) defineView("cabin-step-" + step, cabin);
+  // The workspace container's twelve steps, each where its telling stands.
+  for (const [i, view] of containerCameras.entries()) defineView("container-step-" + (i + 1), view);
 
   // Read the muzzle from below so the sky clears its silhouette.
   const head = places.xolotl.target;
@@ -83,12 +76,21 @@ export default function install({ defineView }) {
       desk: camera([2, 44, 32], [-6.5, 35.8, 3], 72, 16, [0.5, 0.56]),
       phone: camera([-9.8, 52, 24], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
     },
-    "menagerie-crane": close([15, 45, -43], [-10, 39, -8], 43, 23),
+    // The upright view stands off until the crane's load is in it from end to end.
+    // Both are low enough for the lifting bar to hide where the root leads change to line drawing.
+    "menagerie-crane": {
+      desk: camera([15, 41.5, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
+      phone: camera([15, 41.5, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
+    },
     beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
     "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
     "seek-light": close([13, 39, 8], [3, 37, 6], 38, 6.5),
-    "toha-template": close([-10, 27.5, -14], [-13, 27.5, -6.7], 31, 6.4),
+    // The words on the empty container's back wall.
+    "toha-template": {
+      desk: containerView([0.72, 1.7, -1.6], 7, 7, 12.6, [0.47, 0.5]),
+      phone: containerView([0.72, 1.7, -1.6], 7, 9, 11.4, [0.5, 0.42]),
+    },
   };
   for (const [slug, view] of Object.entries(landmarks)) {
     defineView(CLOSE_VIEWS.desk[slug], view);

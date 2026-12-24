@@ -13,11 +13,13 @@ Feature installers run at image build. Runtime Features register services with s
 | Purpose | Selected Features |
 | --- | --- |
 | Setup and access | Ansible, chezmoi, SSHD, Caddy and Caddy Header Auth |
-| Agent sessions | T3 Code Server, Codex CLI, Claude Code CLI, Grok CLI, Antigravity CLI and Pi |
+| Agent sessions | T3 Code Server, Codex CLI, Claude Code CLI, Antigravity CLI and Pi |
 | Workflows and events | Dagu, Vector, OpenTelemetry Collector and the Trowel Feature from the Trowel project |
 | Toolchains | Homebrew and Node, with optional Features such as Go, Rust, Python, .NET, Bun, Dart and Flutter |
 | Docker | Optional Docker-in-Docker or Docker-outside-of-Docker |
 | Local build | A Feature shipped with the workspace definition for local prerequisites and build scripts |
+
+The survey of 2026-12-01 also found Grok CLI selected among the agent sessions. [Grok CLI, after the survey](workspaces.md#added-after-the-survey)
 
 [Selected Features](https://github.com/wyrd-company/workspace-template/blob/26e30674b3a8651e10dd9d8438b10db932da1c00/template/.devcontainer/devcontainer.json#L5-L69) · [Local build Feature](https://github.com/wyrd-company/workspace-template/blob/26e30674b3a8651e10dd9d8438b10db932da1c00/docs/devcontainers.md#L40-L46) · [Wyrd's published catalog](https://github.com/wyrd-company/devcontainers/blob/091251c328a20f47332d5c537cefc574e1ecfca2/README.md#L23-L51)
 

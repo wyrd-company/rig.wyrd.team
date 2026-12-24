@@ -3,6 +3,7 @@ import { wholeBox } from "../../rig/frame-fit.ts";
 import { assemble, location } from "../assembly.js";
 import { placeCamera } from "../camera.js";
 import { scene, standing } from "../index.js";
+import { geometryForShot } from "../motion-paths.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
 
 // Use the same ownership boundary as the stage's paint and pick batches.
@@ -97,7 +98,7 @@ export function measureCloseViews(parts) {
         rows.push({ set, slug, status: "failed", failures: ["body not registered"] });
         continue;
       }
-      const pose = { ...standing, set, camera: view, cabin: slug === "new-cabin" ? 1 : 0 };
+      const pose = { ...standing, set, camera: view, ...geometryForShot(view) };
       model.pose(pose);
       const camera = new PerspectiveCamera(32, 1, 0.5, 2400);
       placeCamera(camera, scene.views, pose, wholeBox({ width, height }));

@@ -46,7 +46,17 @@ try {
   };
   const draw = (pose, width, height) =>
     page.evaluate(
-      ({ pose, width, height }) => {
+      async ({ pose, width, height }) => {
+        // Level surveys need to see behind the subject, even on phones.
+        // Draw a fixed test orbit without changing the visitor's yaw limits.
+        if (pose.yaw) {
+          const { scene } = await import("/src/scene/index.js");
+          const { cameraOrbit } = await import("/src/scene/camera.js");
+          const orbit = cameraOrbit(scene.views, pose.set, pose.camera);
+          orbit.az += pose.yaw;
+          pose.camera = { from: orbit, to: orbit, t: 0 };
+          pose.yaw = 0;
+        }
         stage.resize({
           width,
           height,
@@ -115,7 +125,7 @@ try {
       "horizon-github",
       "trowel-pod",
       "nats-trunk",
-      "trowel-dish",
+      "trowel-unit",
       "dagu",
     ].entries()) {
       const key = "events/" + (i + 1);
@@ -137,7 +147,7 @@ try {
   await open("?line");
   const linePose = { camera: "line", focus: { parts: ["registry-line"] } };
   const closed = await capture("registry-line-closed", linePose, 960, 600);
-  const opened = await capture("registry-line-open", { ...linePose, cabin: 1 }, 960, 600);
+  const opened = await capture("registry-line-open", { ...linePose, container: { step: 11 } }, 960, 600);
   for (const result of [closed, opened]) expectPick(result, "registry-line");
   assert.ok(opened.fixes["registry-line"].y < closed.fixes["registry-line"].y);
   assert.deepEqual(opened.fixes["horizon-registry"], closed.fixes["horizon-registry"]);

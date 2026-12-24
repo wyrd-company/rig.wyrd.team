@@ -41,6 +41,13 @@ function binding(instance, name, child, visited = new Set()) {
     (typeof point === "string" ? "joint " + point : "fitting " + name));
 }
 
+const drawn = node => {
+  for (let n = node; n; n = n.parent) if (!n.visible) return false;
+  return true;
+};
+/** Whether what holds a fitting, or the anchor, is drawn in this pose. */
+export const shown = (instance, name) => drawn(binding(instance, name).node);
+
 export function location(instance, name, offset) {
   const { node, point } = binding(instance, name);
   const local = point.clone();

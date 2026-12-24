@@ -9,7 +9,7 @@ description: >-
 properties:
   bench-deck: >-
     The open deck above the cabin rack, railed, with the mast rising from its
-    centre.
+    centre. One corner is cut back, where the crane's tower rises past it.
   hoists: >-
     Four hoists at the bench deck's edge, one for each installer that stocks the
     bench: Homebrew, which runs `brew bundle` from the workspace Brewfile;

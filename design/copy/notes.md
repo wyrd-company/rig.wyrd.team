@@ -20,11 +20,11 @@
   - `pod` (18): `swarm-manager`, `caddy-gate`, `pocket-id`, `wyrwood-controller`, `actions-runner`, `nats`, `trowel-pod`, `deck-pod`, `seek-pod`, `clickhouse`, `otel-gateway`, `grafana`, `postgresql`, `arcane-agent`, `docker-socket-proxy`, `wyrwood-agent`, `menagerie-pod`, `docker-agent-project`
   - `structure` (5): `feet`, `keel`, `owner-marks`, `openbao-vault`, `nats-trunk`
   - `landmark` (1): `xolotl`
-- **Level 02 (43):**
-  - `structure` (12): `overlay-deck`, `cabin-rack`, `cabin`, `new-cabin`, `cabin-shell`, `configuration-owners`, `registry-line`, `crates`, `menagerie-backup`, `identity-keys`, `wyrwood-roots`, `telemetry-loose-end`
+- **Level 02 (53):**
+  - `structure` (9): `overlay-deck`, `cabin-rack`, `cabin`, `new-cabin`, `devcontainer-frame`, `registry-line`, `identity-keys`, `wyrwood-roots`, `telemetry-loose-end`
   - `landmark` (3): `menagerie-crane`, `toha-template`, `wyrwood`
-  - `module` (21): `ansible-feature`, `chezmoi`, `sshd`, `caddy-door`, `caddy-header-auth`, `t3-code`, `codex-cli`, `claude-code-cli`, `grok-cli`, `antigravity-cli`, `pi`, `dagu`, `vector`, `otel-collector`, `trowel-dish`, `homebrew-feature`, `node-feature`, `optional-toolchains`, `docker-in-docker`, `docker-outside-of-docker`, `local-build-feature`
-  - `crate` (4): `crate-workspace`, `crate-state`, `crate-shared-mounts`, `crate-repos`
+  - `group` (7): `group-connection-strip`, `t3-code`, `group-automation`, `group-setup`, `group-toolchain`, `group-projects`, `group-repos`
+  - `module` (31): `caddy-socket`, `sshd`, `kiroshi`, `claude-code-cli`, `codex-cli`, `antigravity-cli`, `pi`, `nats-unit`, `trowel-unit`, `dagu`, `vector`, `otel-collector`, `features`, `caddy-header-auth`, `local-build-feature`, `ansible-feature`, `chezmoi`, `docker`, `docker-in-docker`, `docker-outside-of-docker`, `homebrew-feature`, `node-feature`, `optional-toolchains`, `tasks`, `memory`, `references`, `skills-unit`, `clones`, `worktrees`, `state`, `backup`
   - `key` (3): `key-operator`, `key-harness-app`, `key-automation-app`
 - **Level 03 (59):**
   - `structure` (1): `bench-deck`
@@ -67,8 +67,7 @@ Where `docs/foundation/` says too little to write a truthful row without guessin
 - `arcane-agent` (Level 01): notes state Arcane manages sandbox Compose projects on workers, but name no upstream or downstream connections.
 - `owner-marks` (Level 01): visual ownership stencils on levels 01 and 02, not a live connection.
 - `sshd` (Level 02): notes confirm SSH uses the shared `vscode` account, but document no shared ingress or wire to SSHD.
-- `grok-cli` (Level 02): named in `devcontainers.md` as an Agent sessions coding-agent CLI; `skills.md` and `workspaces.md` are silent on where it reads skills or Xolotl keys.
-- `antigravity-cli` (Level 02): same as `grok-cli`; silent in `skills.md` and `workspaces.md`.
+- `antigravity-cli` (Level 02): named in `devcontainers.md` as an Agent sessions coding-agent CLI; silent in `skills.md` and `workspaces.md`. Superseded on 2026-12-23: `workspaces.md`, "Added after the survey", documents its route through Xolotl, and its plate has the row.
 - `node-feature` (Level 02): named only as a baseline Toolchain Feature in `devcontainers.md`; notes do not tie it explicitly to the npm hoist or any service.
 - `optional-toolchains` (Level 02): optional SDK selections named only in `devcontainers.md` and `workspaces.md#how-a-workspace-starts`.
 - `ntfy` (Level 03): `tools.md` says it talks to an ntfy server, but `homelab.md` names no homelab ntfy service.
@@ -123,7 +122,7 @@ None. All 7 new plates (`group-setup-access`, `group-agent-sessions`, `group-wor
 1. **Cloudflare R2 details (`horizon-r2`).** `docs/foundation/tools.md#evidence-and-publishing` states only that workspace dotfiles configure `awscli` for Cloudflare R2 asset and archive buckets. It does not name bucket identifiers, URLs, credentials paths or whether `public-assets` uploads directly to R2. `horizon-r2` states only what `tools.md` holds.
 2. **Xolotl key storage vs. retrieval (`wires.yml#model-exchanges` step 1).** `docs/concepts/wires.yml` says "where a harness holds the Xolotl client key Menagerie issued", whereas `docs/foundation/homelab.md#how-a-workspace-gets-credentials` specifies that the generated workspace receives the key's address and harness helpers retrieve its value through the Vault socket when needed. The wire step follows `homelab.md`.
 3. **Unattributed Dev Container Features (`source_repo`).** `docs/foundation/devcontainers.md` links `wyrd-company/devcontainers/src/features/` specifically for Ansible, Caddy, T3 Code Server, Dagu, Vector and Homebrew (plus `AGENTS.md` for OpenTelemetry Collector). For SSHD, Caddy Header Auth, Grok CLI, Antigravity CLI, Node, optional toolchains and the Docker Features, the notes only establish selection in `workspace-template`, not which registry publishes the Feature itself; `sshd` was moved from `Dev Containers · 091251c` to `Workspace template · 26e3067` accordingly.
-4. **Unwired harnesses and setup modules inside new `group` plates.** Within `group-agent-sessions`, `docs/foundation/` remains silent on Xolotl and skills wiring for `Grok CLI` and `Antigravity CLI`; the wire steps remain scoped to configured harnesses (`model-exchanges`) and Codex, Pi and `~/.claude/skills` (`skills`). Within `group-setup-access`, `Caddy Header Auth` remains unsourced beyond its name in the `devcontainers.md` table.
+4. **Unwired harnesses and setup modules inside new `group` plates.** Within `group-agent-sessions`, `docs/foundation/` remains silent on Xolotl and skills wiring for `Grok CLI` and `Antigravity CLI`; the wire steps remain scoped to configured harnesses (`model-exchanges`) and Codex, Pi and `~/.claude/skills` (`skills`). Within `group-setup-access`, `Caddy Header Auth` remains unsourced beyond its name in the `devcontainers.md` table. Superseded for Antigravity on 2026-12-23: the wiring is in `workspaces.md`, "Added after the survey". Grok's plate goes.
 
 ### Questions for the design lead
 
@@ -152,3 +151,14 @@ Added all seven items to `design/copy/copy.yml` (`173 plates, 467 source referen
 
 1. **Placeholder syntax in `controls` patterns.** Are `{name}`, `{rig_name}` and `{stack_name}` the placeholder form you want for `carried_by`, `climb_up`, `climb_down` and `on_level`, and should `climb_up`/`climb_down` take a level's `rig_name` (`Climb up: Cabins`) or its joined name (`Climb up: Cabins · Workspaces`)?
 2. **`design/copy/check.mjs` coverage.** `check.mjs` validates every new `source` reference and enforces limits on `states` and `controls`, but does not yet check length limits on `ground`, `page_not_found`, `wires.events.table_headings` or `plates.new-cabin.steps`. Should `check.mjs` be extended, or will `scripts/check-rig.mjs` take over those checks?
+
+## The workspace container, 2026-12-23
+
+The words for the container that replaced the earlier cabin waited in a file of their own until its bodies were built, and were then merged into `copy.yml` and `src/content/relations.yml`. The parts list went from 173 plates to 177.
+
+- **Level 02 goes from 49 plates to 53:** 9 `structure`, 3 `landmark`, 7 `group`, 31 `module` and 3 `key`. No plate is a `crate` any more.
+- **Four facts come from after the survey** and rest on `docs/foundation/workspaces.md`, "Added after the survey": Antigravity's route through Xolotl, the folders of a project, what Kiroshi is, and why Grok is not shown.
+- **Kiroshi's plate says what it is and not that a workspace has it,** because nothing read shows a workspace installing it.
+- **Pi's plate does not mention Xolotl,** for the same reason.
+- **`references` has no `wired_to`:** the project template says what the folder is for, and names no connection.
+- **Step 10 says that Menagerie binds the container before its first start.** The twelve steps are told in the operator's order, which plugs the roots in after the racks, and the words must not make that a claim about the stack.

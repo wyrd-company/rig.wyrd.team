@@ -20,7 +20,7 @@ Serves the issue drafted in `design/epics/the-rig-holds-together/issue.md`, "Don
 - The fifth condition is held at the desk's size with script off by the spec piece 10 adds: for each of the ten places, the words list every callout as a link with its caption. Its output is given.
 - The check of solids that must stay apart and joints that must meet passes with no case waiting, and its inventory is given beside the points of `issue.md` each case answers. The points the inventory marks as judged by eye are listed with the picture each was judged from.
 - The site's suite, the navigation spike's suite and the proof's interaction suite pass in Chromium here. The site's suite is also run in Firefox and WebKit on a sandbox; if a sandbox cannot be had, the reply says so and what was tried.
-- A side-by-side of the cabin's five steps and Xolotl, now and as in `design/proof/accepted/`, for each frame set.
+- A side-by-side of Xolotl, now and as in `design/proof/accepted/`, and of the workspace container's twelve steps, now and as in the approved drawings `design/briefs/cabin.md` links, for each frame set.
 - A table of every point in `issue.md`, "The operator's critique, point by point": the piece that answered it, and the view on the inspection page where it can be seen, by the name the page lists it under. Each named view is shown to open on the served inspection build. A point with no view on the page is a failure of this checkpoint.
 - The strict site build and the inspection build are both served for the operator, at desk and phone size, and the reply gives the addresses to the orchestrator.
 - A search of the strict build finds no address under a source that `src/content/rig/links.yml` does not mark public.
@@ -88,7 +88,7 @@ GPT-6.2 Sol at `xhigh` reads the result against `issue.md`, independently of thi
 
 The operator's acceptance closes the epic. The operator is given the two served builds and the table of critique points, and is asked for:
 
-1. A walk of the live scene on the inspection page, point by point down that table, including a drag to turn at the bench and at Own that stops at its arc. With it the operator accepts the closed cabin's new picture, which changes because the critique asked for it.
+1. A walk of the live scene on the inspection page, point by point down that table, including a drag to turn at the bench and at Own that stops at its arc. With it the operator accepts the workspace container: one play of its twelve steps, a pause, a step picked from the list, and the agents at work with the side down.
 2. A look at the stills on the strict build, at phone size.
 3. On a physical phone, a look at the small arrowhead inside a step's edge marker.
 4. If it has not been made, the check owed from the first milestone: whether the 780-pixel pictures are sharp enough on an iPhone and on an Android phone. The answer does not gate this epic. It is recorded in `design/README.md` by the design lead as the input the plan for the phone's climb waits on.

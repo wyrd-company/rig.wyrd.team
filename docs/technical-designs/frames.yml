@@ -39,10 +39,7 @@ design-challenges:
     in the same look. A frame is therefore a drawing made by the live
     stage, not a rendering made beside it.
   a-frame-for-every-address: >-
-    There are 185 Rig addresses, 33 steps within them, and a few dozen
-    pictures. Each address and step has to resolve to one picture in each
-    frame set, with its thing findable in it, and that has to be checked,
-    not hoped.
+    There are 189 Rig addresses, 40 steps within them, and a few dozen pictures. Each address and step has to resolve to one picture in each frame set, with its thing findable in it, and that has to be checked, not hoped.
   a-picture-a-finger-can-use: >-
     A frame carries where each part is and whether it can be seen, by the
     same definition the live stage uses, so the tour sets tags and markers
@@ -76,16 +73,16 @@ proposed-design:
     the stage interface in `the-scene`, shows those pictures and answers
     where parts are from their records.
   installing-a-staged-render: |-
-    Start with the accepted catalog, including the frozen proof’s alternate widths and flight. Copy its assets to a staging directory. On the first install, copy the frozen index there as proof-index.json. Keep this file on subsequent installs so the original proof can still select its accepted pictures and fittings at every width. Run `node scripts/frames.mjs --out STAGE`. Merge the staged index over the accepted index by key, keeping the entries the renderer did not replace. Run `node scripts/check-frames.mjs --frames STAGE`. After this passes, run `node scripts/install-frames.mjs STAGE`. It copies all assets referenced by either catalog, installs the frozen proof-index.json into public/frames, then atomically replaces index.json with the merged catalog. Keep the accepted catalog in service if validation fails.
+    Start with the accepted catalog, including the frozen proof’s alternate widths and flight. Copy its assets to a staging directory. On the first install, copy the frozen index there as proof-index.json. Keep this file on subsequent installs so the original proof can still select its accepted pictures and fittings at every width. Run `node scripts/frames.mjs --out STAGE`. Merge the staged index over the accepted index by key, keeping the entries the renderer did not replace. Where a part has left the parts list or changed its slug, the staged index stands alone instead, since an older record still names the part and the content check fails on it. The proof keeps its own pictures through proof-index.json. Run `node scripts/check-frames.mjs --frames STAGE`. After this passes, run `node scripts/install-frames.mjs STAGE`. It copies all assets referenced by either catalog, installs the frozen proof-index.json into public/frames, then atomically replaces index.json with the merged catalog. Keep the accepted catalog in service if validation fails.
   shots: |
     ```ts
     type FrameSet = "desk" | "phone";          // 1920 x 1200, and 780 x 1688 (390 x 844 at 2x)
 
     type Shot = {
-      key: string;                             // "climb-2", "cabin-step-3", "wire-events", "part-xolotl"
+      key: string;                             // "climb-2", "container-step-3", "wire-events", "part-xolotl"
       set: FrameSet;
       width: number;                           // part of a picture's identity: "climb-2.phone.780.<hash>.webp"
-      pose: Pose;                              // as in the-scene: camera, focus, cabin, pulse
+      pose: Pose;                              // as in the-scene: camera, focus, container, pulse
     };
     ```
 
@@ -95,12 +92,12 @@ proposed-design:
     | Shots | Desk | Phone |
     |---|---:|---:|
     | The climb's ten stops: the ground, four levels, five landings | 10 | 10 |
-    | The opened cabin, one for each step of its opening | 5 | 5 |
+    | The workspace container, one for each of its twelve steps | 12 | 12 |
     | A close view of each landmark | 8 | 8 |
     | A close view of each leg and each tool rack | 10 | 0 |
     | Each wire, its route lit on the blueprint | 6 | 6 |
     | The manifest, pulled apart | 1 | 1 |
-    | Total | 40 | 30 |
+    | Total | 47 | 37 |
 
     The fifth landing, Merge, is at the masthead: the climb has ten stops
     and no eleventh. A view carries one camera for each set, since an
@@ -110,6 +107,8 @@ proposed-design:
     This inventory is the design's and has not been rendered. The spike's
     renderer wrote 38 desk shots and 35 phone shots, the five horizon
     views among them.
+
+    The workspace container's page opens on the picture of step 12, the container closed and running, so with script and without it the page starts from the same picture. Its phone cameras, and which steps come nearer, are in `design/briefs/cabin.md`. The twelve are not stops of the climb, and none counts toward the climb's limit. `the-containers-step-pictures` says when one may be fetched. In a wire's shot the container is at step 11.
 
     The phone set is 780 pixels wide. The spike rendered it at 780 and at
     1170: at 1170 the set is over its limit and one picture is over the
@@ -138,7 +137,7 @@ proposed-design:
 
     `DESIGN.md` says which markers carry a name, the four places a name may stand, what it is for a place to fit, and how far apart markers keep. A part's marker carries its name. A step's disc carries its numeral, and its name only when the step is chosen or its marker is an edge marker, so a wire's picture carries a few names at most and its step list is the key to the rest. The placement tries at most four places for each name and searches no further, so its result depends only on the picture's box, the clear area, the chosen step and, while the sheet is being moved, the place each name already has. Its work is bounded by the number of names, at four places each, and does not grow with the picture's size, so it may run on every change of the sheet's height. An edge marker's direction is drawn on the marker itself and takes no place.
 
-    The site suite holds each of the 218 destinations to the rule in both sets, at the desk's size and at a phone's with the sheet risen, by measuring the markers and names the built page lays out. Every marker is inside the clear area and 8px from every other. Every name shown is wholly inside the clear area and 2px from every marker and every other name. A name is left out only where none of its four places fits, which the check works out for itself from the measured boxes, and an unchosen step that is not an edge marker shows no name. Every edge marker shows its direction on itself, whatever names are shown, and no name carries an arrow. A name left out for want of room is not a failure. The suite measures the script-off overlay of each of the 185 addresses in the same way; with script off no step is chosen, so a wire's still names only its edge markers. Over a sweep of the sheet's heights a name changes place only where the place it has stops fitting.
+    The site suite holds each of the 229 destinations to the rule in both sets, at the desk's size and at a phone's with the sheet risen, by measuring the markers and names the built page lays out. Every marker is inside the clear area and 8px from every other. Every name shown is wholly inside the clear area and 2px from every marker and every other name. A name is left out only where none of its four places fits, which the check works out for itself from the measured boxes, and an unchosen step that is not an edge marker shows no name. Every edge marker shows its direction on itself, whatever names are shown, and no name carries an arrow. A name left out for want of room is not a failure. The suite measures the script-off overlay of each of the 189 addresses in the same way; with script off no step is chosen, so a wire's still names only its edge markers. Over a sweep of the sheet's heights a name changes place only where the place it has stops fitting.
 
     A shot is chosen in two stages. The first is a list of candidate
     shots, from the data alone, with no picture read:
@@ -148,11 +147,11 @@ proposed-design:
     | The ground, a level, a landing | Its stop on the climb | None |
     | A wire, with or without a step | The wire's shot | Each step, as `<wire>/<n>`, in order; the chosen step's is filled |
     | The manifest | The manifest's shot | None |
-    | The new cabin | The cabin's shot for the step in the address; the last step's where none is given | None |
+    | The new cabin | The container's shot for the step in the address; step 12's where none is given | None |
     | A horizon light | The candidates of the part its line reaches, its `reaches` in the relations data | That part, then the light |
     | Any other part | Its own close view, if this set has one; then the close view of each part that carries it, nearest first, following `on`, and `also_on` after it; then its level's stop | The part |
 
-    A fitting carried by a closed cabin also tries the five existing opening steps after its carriers’ close views and before its level stop, starting with the fully open cabin. These are the pictures of the shared interior. Each candidate must show the fitting at its own recorded anchor under the ordinary visibility rule.
+    A part carried by a cabin also tries the container's steps after its carriers’ close views and before its level stop. Step 11, where everything is in and lit, comes first, then the step at which its own rack goes in, then the rest from 10 down. These are the pictures of the shared interior. Each candidate must show the fitting at its own recorded anchor under the ordinary visibility rule.
 
     The second stage reads the records, and takes the first candidate in
     which every mark can be drawn, not the first in which one of them
@@ -172,14 +171,9 @@ proposed-design:
     shortened as views are added. A picture existing for an address is
     not the test; the suite asserts the strict result.
 
-    The check resolves every one of the 185 Rig addresses and every step
-    fragment, 28 on the wires and 5 on the cabin, in both frame sets,
-    against the accepted frames, each time the site is built. It also
-    fails when a place's callout is not seen in that place's own shot:
-    the proof's legs view names the Caddy gate, and the part index shows
-    it covered there.
+    The check resolves every one of the 189 Rig addresses and every step fragment, 28 on the wires and 12 on the container, in both frame sets, against the accepted frames, each time the site is built. It also fails when a place's callout is not seen in that place's own shot: the proof's legs view names the Caddy gate, and the part index shows it covered there.
 
-    On the desk that holds for every callout of every place. On a phone a place may declare the callouts it shows as tags, five at most. The scene's views module exports that table beside the table of close views, and the check holds each declared callout to be one of the place's own. A place that declares none shows all of its callouts as tags. Five places declare a subset: the legs their five legs, the cabins and the mast the five callouts their level's sentence turns on, the bench its five racks, and Own its figure with the task authoring and epic planning lanterns. No place shows more than five tags on a phone, and the site suite holds every place to that count with script and without it. The callouts a phone does not show as tags are listed with their captions and links behind the control that says how many more parts the view holds, with script and without it. Choosing the tags does not loosen the check: every callout of a place, shown as a tag or listed, is still held to be seen in the place's phone shot, so the bench's Boat and Beholder are checked as its racks are. The one exception is a callout recorded as outside the phone frame. That record is a list of its own, apart from the table of tags, and a callout on it is seen instead in the picture its part has in the phone set by the milestone's fourth condition. Today it holds two callouts, Own's task ownership and epic orchestration lanterns, as `own-on-phone` records.
+    On the desk that holds for every callout of every place. On a phone a place may declare the callouts it shows as tags, five at most. The scene's views module exports that table beside the table of close views, and the check holds each declared callout to be one of the place's own. A place that declares none shows all of its callouts as tags. Five places declare a subset: the legs their five legs, the mast the five callouts its level's sentence turns on, the cabins the Menagerie crane, the new cabin, a cabin on the rack, the connection strip and Wyrwood, the bench its five racks, and Own its figure with the task authoring and epic planning lanterns. No place shows more than five tags on a phone, and the site suite holds every place to that count with script and without it. The callouts a phone does not show as tags are listed with their captions and links behind the control that says how many more parts the view holds, with script and without it. Choosing the tags does not loosen the check: every callout of a place, shown as a tag or listed, is still held to be seen in the place's phone shot, so the bench's Boat and Beholder are checked as its racks are. The one exception is a callout recorded as outside the phone frame. That record is a list of its own, apart from the table of tags, and a callout on it is seen instead in the picture its part has in the phone set by the milestone's fourth condition. Today it holds two callouts, Own's task ownership and epic orchestration lanterns, as `own-on-phone` records.
 
     A wire's step is marked at its fitting, the waypoint of the wire's
     route in `the-scene`, and not at its part's own anchor. In a wire's
@@ -334,10 +328,10 @@ proposed-design:
     | What a phone transfers | Limit | How it is reached |
     |---|---|---|
     | The first view, cold, until it can be used | 350 kB | Page, style, fonts, script, data and record within 200 kB; one picture |
-    | Each further view | 160 kB | One picture, its record, and its page of words |
+    | Each further view | 160 kB | One picture, its record, and its page of words; for the container's page, `the-containers-step-pictures` says which of its step pictures count |
     | The whole climb, ten stops | 1.8 MB | The sum of the two above: 350 kB and nine further views |
     | One phone picture | 150 kB | Enforced by the renderer |
-    | The phone set, 30 pictures | 3.5 MB | Enforced by the renderer |
+    | The phone set, 37 pictures | 3.5 MB | Enforced by the renderer |
     | A flight, if clips are adopted | 200 kB | Nine add 1.8 MB to the climb |
 
     What counts, so that the limits can be checked:
@@ -404,22 +398,18 @@ proposed-design:
     set's size hold about 16 MB of memory. The time a physical phone
     takes to decode one is not yet measured; the spike's check page reads
     it.
+  the-containers-step-pictures: |
+    One rule covers the page and the stage: a step's picture is fetched when it is about to be seen, and never before.
+
+    - **On the container's own page,** the list of steps carries each step's picture, and a picture is fetched when its item is scrolled into view, by the browser's own lazy loading. The page as it opens fetches the picture of step 12 and no other, apart from one the browser counts as near enough to the window to start on. With script off this does not hold: the HTML standard lets a browser defer a picture only while scripting is on, so a page read with script off fetches all twelve as it opens. That is accepted as the price of telling the story without script, and counted apart, as below.
+    - **In the frames stage,** a step's picture is fetched when that step is picked, or as the step before it is shown while the sequence plays. It is the same file the list uses, so a picture already fetched is not fetched again.
+    - **Anywhere else,** which is every stop of the climb, every other part's page and the plate while its list is not open, none is fetched.
+
+    The rule is not "only when a step is picked", which would be simpler, because a page read with script off has nothing to pick: its list would be twelve lines of text beside one picture of a closed box, and the page has to tell the same story without script. A reader who scrolls to a step is asking to see it as much as one who picks it.
+
+    Each of the twelve is held to the limit on one picture. The 160 kB of the view is for the page as it opens. The picture at its top is step 12's, the same file as the last item in the list, so it is fetched once and always counts toward the 160 kB. The other eleven are used only by the list and never count toward it: not one that scrolling brings, and not the eleven a page read with script off fetches at once. Everything else the page fetches as it opens counts. The suite checks four things with an empty cache: a walk of the whole climb fetches none of the twelve; the container's page, opened with script on and not scrolled, fetches step 12's picture once and no more than 160 kB in all, leaving out only any of the other eleven the browser starts on early; one play from the first step to the last fetches each of the twelve once; and the page opened with script off fetches each of the twelve once, each inside the limit on one picture, and no more than 160 kB in all leaving out the other eleven.
   stills-for-pages: >-
-    `Page.astro` reads the records at build. For an address it emits the
-    picture `shotFor` gives in each set as one `picture` element, with the
-    phone and desk files, their sizes, and the page's highest fetch
-    priority. For each of `shotFor`'s marks it places an ink marker over
-    the picture at the recorded position, or at the picture's edge for a
-    mark that is out, so a page read with script off shows where its
-    thing is. With script off the picture is shown whole, at its own
-    proportions, so the recorded fractions place a marker exactly. A page
-    built ahead of time cannot choose a picture from a fragment, so two
-    pages are built to need no choice. A wire's page shows the wire's one
-    picture with every step's marker numbered, which is right whichever
-    step the address names. The new cabin's page shows the cabin fully
-    open, and each step in its list carries its own small picture, loaded
-    when it is scrolled to, so the step an address names shows the cabin
-    as it stands at that step.
+    `Page.astro` reads the records at build. For an address it emits the picture `shotFor` gives in each set as one `picture` element, with the phone and desk files, their sizes, and the page's highest fetch priority. For each of `shotFor`'s marks it places an ink marker over the picture at the recorded position, or at the picture's edge for a mark that is out, so a page read with script off shows where its thing is. With script off the picture is shown whole, at its own proportions, so the recorded fractions place a marker exactly. A page built ahead of time cannot choose a picture from a fragment, so two pages are built to need no choice. A wire's page shows the wire's one picture with every step's marker numbered, which is right whichever step the address names. The new cabin's page shows the container closed and running, and each step in its list, under its five headings, carries that step's picture, fetched as `the-containers-step-pictures` says, so the step an address names shows the container as it stands at that step.
   accepted-frames: |
     Frames are not committed and are not rebuilt by a deployment. What is
     committed is `frames.lock.json`:

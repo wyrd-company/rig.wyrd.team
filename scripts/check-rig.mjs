@@ -128,8 +128,10 @@ for (const [name, route] of defs.routes) {
     const point = stepWaypoint(route, i + 1);
     if ((point?.at ?? point?.ground ?? point?.open) !== at || (at === "visitor" && point?.ground !== at))
       problems.push(`${name}/${i + 1} needs a waypoint at ${at}`);
-    if (point && stepWaypoint(route, i)) {
-      const [cable, index] = route.steps[i], [lastCable, lastIndex] = route.steps[i - 1];
+    const [cable, index] = Array.isArray(route.steps[i]) ? route.steps[i] : [];
+    const before = route.steps[i - 1];
+    if (point && before && cable) {
+      const [lastCable, lastIndex] = Array.isArray(before) ? before : [Infinity];
       if (cable < lastCable || (cable === lastCable && index <= lastIndex))
         problems.push(`${name}/${i + 1} must follow the preceding step along the cables`);
     }

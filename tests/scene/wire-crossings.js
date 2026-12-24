@@ -7,7 +7,7 @@ export function excessiveBends(route) {
   const failures = [];
   for (const [index, cable] of route.cables.entries()) {
     const boundaries = new Set([1, cable.length]);
-    for (const [c, n] of route.steps) if (c === index + 1) boundaries.add(n);
+    for (const step of route.steps) if (step[0] === index + 1) boundaries.add(step[1]);
     const pins = [...boundaries].sort((a, b) => a - b);
     for (let i = 1; i < pins.length; i++) {
       const bends = pins[i] - pins[i - 1] - 1;

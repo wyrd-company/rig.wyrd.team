@@ -5,10 +5,9 @@ export default function install({ definePoint, defineRoute }) {
   defineRoute("ingress", {
     hosts: {
       "caddy-gate.in": ["caddy-gate#5", "caddy-gate#6"],
-      "caddy-door.in": ["caddy-door#0", "caddy-door#4"],
     },
     cables: [
-      // The toe and knee clamps follow leg 01. The last two leads ride with the door.
+      // Rise outside the infrastructure leg, then cross the overlay deck and rise to the container's strip.
       [
         { ground: "visitor" },
         { at: "leg-01-infra", fitting: "foot", offset: [4.7015, 1.7, 2.02499], foot: [3.9277, 0.7, 2.6619] },
@@ -18,12 +17,13 @@ export default function install({ definePoint, defineRoute }) {
         { at: "pocket-id", fitting: "in" },
         { at: "xolotl", fitting: "in", offset: [-2.28769, 8.71012, -4.335], foot: [-1.4734, 4.516, 0.1639] },
         { at: "overlay-deck", fitting: "in" },
-        { at: "caddy-door", fitting: "in", offset: [-2.88, -4.98, 2.06], foot: [-0.445, -1.935, -0.045] },
-        { at: "caddy-door", fitting: "in", offset: [-0.69545, -0.14, 0.95457], foot: [-0.3041, -0.3491, 0.04] },
+        { at: "caddy-socket", fitting: "in", offset: [0.43, -8.33, -4.11] },
+        { at: "caddy-socket", fitting: "in", offset: [-0.29, -3.43, 1.36] },
+        { at: "caddy-socket", fitting: "in", offset: [0, 0, 0.6] },
         cabinPorts.ingress.waypoint,
       ],
     ],
-    steps: [[1, 1], [1, 4], [1, 6], [1, 8], [1, 11]],
+    steps: [[1, 1], [1, 4], [1, 6], [1, 8], [1, 12]],
     cabin: cabinPorts.ingress.step,
   });
 }

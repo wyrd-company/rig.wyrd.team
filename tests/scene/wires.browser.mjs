@@ -21,21 +21,22 @@ export async function captureWires(capture) {
       console.log("Wire view " + wire + " awaits " + missing.join(", "));
       continue;
     }
-    const pose = { camera, set: "desk", focus: { wire, step: null }, ground: "blueprint", pulse: null };
+    const pose = { camera, set: "desk", focus: { wire, step: null }, ground: "blueprint", container: { step: 11 }, pulse: null };
     const desk = await capture(camera, pose, 1280, 800);
     const phone = await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
     if (wire === "model-exchanges")
       await capture("model-cheek", { ...pose, camera: "model-cheek" }, 1280, 800);
-    // The preview fittings use different positions until the cabin is installed.
-    if (wire === "events" && entries.has("cabin-shell")) {
+    if (wire === "events" && entries.has("t3-code")) {
       const ends = [4, 5].map(n => {
         const hit = phone.read[wire + "/" + n];
         assert.equal(hit.where.seen, "seen", steps[n - 1].at);
         assert.equal(hit.picked, steps[n - 1].at);
         return hit.where;
       });
-      // Stock step markers are 30 px across. Keep both clickable discs distinct.
-      assert.ok(Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) >= 30);
+      // They are neighbours in one rack. The page moves their 30 px discs apart
+      // on leaders, which the site suite measures, and needs two distinct points.
+      const apart = Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y);
+      assert.ok(apart >= 8, "the two units are " + apart.toFixed(1) + " px apart");
     }
     for (const [set, frame] of Object.entries({ desk, phone })) {
       let seen = 0;
