@@ -196,7 +196,7 @@ test("script off: the legs, cabins and mast keep five tags and disclose the othe
     const disclosure = page.locator("[data-phone-callouts]");
     await disclosure.getByText("2 more here", { exact: true }).filter({ visible: true }).click();
     expect(await disclosure.getByRole("link").allTextContents()).toEqual(names);
-    const parts = await page.locator(".callout-list a").evaluateAll(els => els.map(a => a.getAttribute("href")));
+    const parts = await page.locator("[data-callout-list] a").evaluateAll(els => els.map(a => a.getAttribute("href")));
     const links = await tags.or(disclosure.getByRole("link")).evaluateAll(els => els.map(a => a.getAttribute("href")));
     expect(links.sort(), address).toEqual(parts.sort());
   }
