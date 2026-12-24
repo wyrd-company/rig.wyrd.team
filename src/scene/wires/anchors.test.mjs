@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PerspectiveCamera, Vector3 } from "three";
+import { LessEqualDepth, PerspectiveCamera, Vector3 } from "three";
+import { makeCables } from "../cables.js";
+import { centreline } from "./span.js";
+import { withoutPixels } from "../../../tests/scene/paintless.js";
 import { rest } from "../motion-paths.js";
 import { placeCamera } from "../camera.js";
 import { endpoint, obstacles, prepared, waypointShown } from "../../../tests/scene/clearance.js";
@@ -9,9 +12,7 @@ import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
 
 async function assembly(t) {
-  const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
-  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
-  t.after(() => { delete globalThis.document; });
+  withoutPixels(t);
   const defs = await sceneDefinitions();
   const { model, ready } = prepared(readSceneParts(), defs);
   return { model, ready, defs };
@@ -55,4 +56,62 @@ test("the phone sheet leaves the Credentials ends and the close exchange fitting
   check("credentials", ready.get("credentials").cables.flatMap(run => [run[0], run.at(-1)]));
   const [request, voice, record] = ready.get("model-exchanges").cables;
   check("model-exchanges", [request.at(-1), voice[0], record[1], record.at(-1)]);
+});
+
+test("Events changes runs at NATS and Skills lights the rack without crossing the gap", async t => {
+  const { model, ready, defs } = await assembly(t);
+  model.pose({ ...rest, container: { step: 11 } });
+  const camera = new PerspectiveCamera(), cables = makeCables(model, defs);
+  t.after(() => cables.dispose());
+  const at = wp => endpoint(model, defs, wp).position;
+  function length(run) {
+    let metres = 0;
+    for (let i = 1; i < run.length; i++) {
+      const a = run[i - 1], b = run[i], points = centreline(at(a), at(b), a, b);
+      for (let j = 1; j < points.length; j++) metres += points[j - 1].distanceTo(points[j]);
+    }
+    return metres;
+  }
+  for (const wire of ["events", "skills"]) {
+    const route = ready.get(wire), [outside, inside] = route.cables;
+    const arrival = at(inside?.[0] ?? route.steps.at(-1));
+    const threshold = length(outside) / route.cables.map(length).reduce((a, b) => a + b);
+    const draw = pulse => cables.draw({ focus: { wire }, pulse }, camera, 844);
+    draw(threshold - 0.0001);
+    const lamp = cables.scene.children.find(o => o.position.distanceTo(arrival) < 1e-8 && o.renderOrder === 0);
+    assert.equal(lamp.visible, false, wire);
+    draw(threshold - 1e-9);
+    const head = cables.scene.children.find(o => o.visible && o.renderOrder === 2);
+    assert.ok(head.position.distanceTo(at(outside.at(-1))) < 1e-6, wire);
+    draw(threshold);
+    assert.equal(lamp.visible, true, wire);
+    if (inside) {
+      draw(threshold + 1e-8);
+      assert.ok(head.position.distanceTo(arrival) < 1e-5);
+    } else {
+      const step = cables.steps.get("skills/5");
+      assert.deepEqual(step.projectRoute(camera), []);
+      assert.ok(step.marker.position.distanceTo(arrival) < 1e-8);
+    }
+  }
+});
+
+test("the strip takes a traced cable only once its socket is ready, except for the loose lead", async t => {
+  const { model, defs } = await assembly(t);
+  const camera = new PerspectiveCamera(), cables = makeCables(model, defs);
+  t.after(() => cables.dispose());
+  for (const step of [10, 11, 1]) {
+    model.pose({ ...rest, container: { step } });
+    for (const wire of ["ingress", "telemetry", "model-exchanges"]) {
+      cables.draw({ focus: { wire }, pulse: null }, camera, 844);
+      const jacket = cables.scene.children.find(o => o.isInstancedMesh && o.visible && o.material.depthFunc === LessEqualDepth && o.material.isShaderMaterial);
+      const expected = cables.ready.get(wire).cables.filter((_, i) => step === 11 || wire === "telemetry" || i > 0);
+      let count = 0;
+      for (const run of expected) for (let i = 1; i < run.length; i++) {
+        const a = run[i - 1], b = run[i];
+        count += centreline(endpoint(model, defs, a).position, endpoint(model, defs, b).position, a, b).length - 1;
+      }
+      assert.equal(jacket.count, count, wire + " at " + step);
+    }
+  }
 });
