@@ -133,7 +133,7 @@ rules:
         description: A visitor who picks step 8 wants the Projects rack, not the seven steps before it.
         steps:
           - given: the container at any step
-          - when: the visitor picks another step
+          - when: the visitor picks another step from 2 to 12; picking "Closed" is `picking-the-first-step-shows-it`
           - then: the picture cross-fades to the end of the step before the one picked, in `focus-change`'s time
           - and: the picked step plays once and holds
           - but: the step that follows the one being held plays at once, with no cross-fade, since the picture is already where it starts
@@ -195,7 +195,7 @@ rules:
       one-at-a-time-rests:
         steps:
           - given: the working stage has begun
-          - when: 1.1 to 1.8 seconds have passed since a screen last changed
+          - when: 1.1 to 1.8 seconds have passed since a screen last changed, or, when no screen has changed since the working stage began (as when the side comes down from step 12 with all four already on), since it began
           - then: one of the four, picked at random and not the one that rested last, goes dim for 1.1 to 1.6 seconds and comes on again
           - and: this repeats for as long as the container is at step 11 with its side down
       they-hold-still-when-asked:
