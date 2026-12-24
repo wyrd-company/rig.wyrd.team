@@ -72,8 +72,15 @@ export function phoneTagBox(fix: Fix, offset: readonly [number, number] | Spot, 
   tops.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
   for (const top of tops) {
     if (top < area.top || top + height > area.bottom) continue;
-    if (occupied.every(r => left >= r.right + 2 || left + width <= r.left - 2 || top >= r.bottom + 2 || top + height <= r.top - 2))
+    if (occupied.every(r => left >= r.right + 2 || left + width <= r.left - 2 || top >= r.bottom + 2 || top + height <= r.top - 2)) {
+      // Cropping can clamp an authored tag back onto its fitting. Keep
+      // the chosen place or list the part, without trying new positions.
+      if ("x" in offset) {
+        const gap = Math.hypot(fix.x - clamp(fix.x, left, left + width), fix.y - clamp(fix.y, top, top + height));
+        if (width > area.right - area.left - 4 || gap < (area.right - area.left) * 0.025) return null;
+      }
       return new DOMRect(left, top, width, height);
+    }
   }
-  return new DOMRect(left, preferred, width, height);
+  return "x" in offset ? null : new DOMRect(left, preferred, width, height);
 }

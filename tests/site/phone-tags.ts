@@ -50,7 +50,7 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 }
 
 export const tagViewports = {
-  phone: [[320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
+  phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
   desk: [[1280, 800]],
 } as const;
 
@@ -124,6 +124,26 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
             if (landing) fittings.set(c.address, { x: bounds.x + fix.x, y: bounds.y + fix.y });
             return true;
           });
+        }
+        // On these short crops the fixed place lands on the fitting itself.
+        const blocked = !staged ? undefined
+          : slug === "rigging" && width === 320 && height === 440 ? "landing-frame"
+          : slug === "rigging" && width === 390 && height === 568 ? "skills-repository"
+          : slug === "merge" && width === 472 && height === 500 ? "skills-repository"
+          : undefined;
+        if (blocked) {
+          expected = expected.filter(c => c.part !== blocked);
+          const listed = callouts.filter(c => c.part === blocked || (subset && !subset.includes(c.part)));
+          const more = page.locator("button.more-button:visible");
+          await expect(more).toHaveText(`${listed.length} more here`);
+          await more.press("Enter");
+          const sheet = page.locator("dialog[open]");
+          await expect(sheet.getByRole("link").first()).toBeFocused();
+          expect(await sheet.locator("li:visible").evaluateAll(rows => rows.map(row => [
+            row.querySelector("a")?.getAttribute("href"), row.querySelector(".caption")?.textContent,
+          ]))).toEqual(listed.map(c => [c.address, c.line]));
+          await page.keyboard.press("Escape");
+          await expect(sheet).toHaveCount(0);
         }
         const boxes = await links.evaluateAll(els => els.map(el => ({
           id: el.id, href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
