@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LessEqualDepth, PerspectiveCamera, Vector3 } from "three";
+import { Color, LessEqualDepth, PerspectiveCamera, Vector3 } from "three";
+import { colors } from "../../proof/tokens.js";
 import { makeCables } from "../cables.js";
 import { centreline } from "./span.js";
 import { withoutPixels } from "../../../tests/scene/paintless.js";
@@ -37,6 +38,19 @@ test("the same casting holds each fairlead as the Rig walks, opens and separates
       mounts.set(wp, candidates.map(m => m.node));
     }
   }
+});
+
+test("the Ingress brackets have blueprint arms and brass retaining rings", async t => {
+  const { model, ready, defs } = await assembly(t);
+  model.pose({ ...rest, container: { step: 11 } });
+  const cables = makeCables(model, defs);
+  t.after(() => cables.dispose());
+  cables.draw({ focus: { wire: "ingress" } }, new PerspectiveCamera(), 844);
+  const [lead] = ready.get("ingress").cables;
+  const count = token => cables.scene.children.find(mesh =>
+    mesh.visible && mesh.isInstancedMesh && mesh.material.color?.equals(new Color(colors[token])))?.count;
+  assert.equal(count("blueprint-line"), lead.filter(pin => pin.foot).length);
+  assert.equal(count("rig-brass"), 2 * (lead.length - 1));
 });
 
 test("the phone sheet leaves the Credentials ends and the close exchange fittings in view", async t => {

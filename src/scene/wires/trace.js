@@ -83,7 +83,8 @@ export function makeTrace(scene, color, route) {
   buried.material.addEventListener("dispose", () => backdrop.value?.dispose());
   const sleeve = new T.CylinderGeometry(1, 1, 1, 12);
   const collars = batch(sleeve, new T.MeshBasicMaterial({ color: colors["rig-bone"] }), 2 * size, 0);
-  const hardware = batch(sleeve, new T.MeshBasicMaterial({ color: colors["rig-brass"] }), 3 * size, 0);
+  const rings = batch(sleeve, new T.MeshBasicMaterial({ color: colors["rig-brass"] }), 2 * size, 0);
+  const arms = batch(sleeve, new T.MeshBasicMaterial({ color: colors["blueprint-line"] }), size, 0);
   const axis = new T.Vector3(), pose = new T.Object3D();
 
   function put(mesh, a, b, width) {
@@ -98,7 +99,7 @@ export function makeTrace(scene, color, route) {
   }
 
   return function draw(active, cables, resolve, height, still = false) {
-    for (const mesh of [visible, buried, collars, hardware]) {
+    for (const mesh of [visible, buried, collars, rings, arms]) {
       mesh.visible = active;
       mesh.count = 0;
     }
@@ -107,12 +108,12 @@ export function makeTrace(scene, color, route) {
       for (let i = 1; i < points.length; ++i) put(visible, points[i - 1], points[i], 1);
       for (const [i, wp] of waypoints.entries()) {
         const p = points[pins[i]];
-        if (wp.foot) put(hardware, resolve({ ...wp, offset: wp.foot }), p, 0.065);
+        if (wp.foot) put(arms, resolve({ ...wp, offset: wp.foot }), p, 0.065);
         // Each incoming lead has its own ferrule, aligned with the mouth.
         for (const next of [points[pins[i] - 1], points[pins[i] + 1]]) {
           if (!next) continue;
           const tip = next.clone().sub(p).setLength(0.22).add(p);
-          put(hardware, p, tip, 0.135);
+          put(rings, p, tip, 0.135);
           put(collars, p.clone().lerp(tip, 0.65), tip, 0.15);
         }
       }
@@ -121,6 +122,6 @@ export function makeTrace(scene, color, route) {
     framePixels = still;
     minimum.value = still ? 5 : 2;
     scaleHeight.value = height;
-    for (const mesh of [visible, collars, hardware]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [visible, collars, rings, arms]) mesh.instanceMatrix.needsUpdate = true;
   };
 }
