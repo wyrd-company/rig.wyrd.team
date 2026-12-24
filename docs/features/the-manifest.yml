@@ -1,0 +1,173 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  apart: number
+  parts-listed: number
+  filter: string
+  rows-shown: number
+  marked: string
+  seconds: number
+background:
+  description: >-
+    The manifest is the third of the site's modes. The Rig stands with its four levels lifted off one another and their wires stretched between them, and beside it is a list of every part there is. It is for a visitor who knows what they are looking for, or who wants to see how much there is. `docs/concepts/the-rig.yml` says what it is, and the list is the page `/manifest/`, which any visitor can read without the Rig.
+
+
+    The desk, the frames stage, the plate's place and what stands round the picture are as `docs/features/the-climb.yml` and `docs/features/a-part-up-close.yml` say. How far the levels part, and how fast, was accepted on the inspection page and is not changed: they part in 2 seconds and come together in 1.
+  steps:
+    - given: a page of the site on the desk, with script on and the Rig ready
+    - and: the visitor has not asked for reduced motion
+rules:
+  - rule: Opening it lifts the Rig apart, whole
+    scenarios:
+      from-anywhere:
+        steps:
+          - given: any stop, part or wire
+          - when: the visitor chooses Manifest among the modes, or any link to it
+          - then: the camera flies to the manifest's view, and the four levels part while it does
+          - and: the panel with the list opens at the right at once, and can be used before the levels have stopped
+          - and: Manifest is marked as the current mode, and no level on the altimeter is
+      everything-is-in-the-picture:
+        steps:
+          - given: the manifest open on the desk, in a window from 1024 by 640
+          - when: the levels have come to rest
+          - then: all four levels are seen left of the panel, one above another in the order they are climbed, with a gap between each two
+          - and: the wires and the lantern lines still join what they join
+          - and: every level is in its paint, and nothing is line
+          - but: the lights on the horizon may be outside the picture
+      an-open-container-closes-first:
+        steps:
+          - given: the container open, or a wire traced
+          - when: the visitor chooses Manifest
+          - then: the container's side closes before the levels begin to part, while the camera is already on its way
+      the-view-does-not-turn:
+        steps:
+          - given: the manifest open
+          - when: the visitor drags on the Rig or presses a side arrow
+          - then: the view does not turn, as `docs/features/moving-between-places.yml` says of a view with no one subject
+  - rule: Every part is in the list, under its level
+    scenarios:
+      the-list:
+        steps:
+          - given: the manifest's panel
+          - when: it is read from top to bottom
+          - then: it has the title, the sentence, the field that filters, and then five groups, which are Legs and keel, Cabins, Workbench, Rigging and Horizon
+          - and: each level's heading has its two names, and Horizon its one
+          - and: every part of the parts list is there once, by its own name, as a link to its address, in the parts list's own order
+          - and: a landing is in it as well, and leads to its stop
+      the-heading-stays:
+        steps:
+          - given: the list scrolled in the panel
+          - when: a group longer than the panel is passing
+          - then: the field and that group's heading stay in sight at the head of the panel
+      with-script-off:
+        steps:
+          - given: a browser with script turned off
+          - when: the page `/manifest/` is opened
+          - then: the same list is there, whole, with its picture and without the field
+  - rule: The filter narrows the list as it is typed
+    description: >-
+      Someone who types `nats` wants the three places it is in, and someone who types `leg 02` wants what stands there. So the filter looks at more than a part's name, and it never guesses. All the words have to be in one place, because `leg` in one and `02` in another would bring in the Menagerie crane, which stands on Leg 04 at level 02.
+    scenarios:
+      what-it-looks-at:
+        steps:
+          - given: something typed in the field, `Filter parts`
+          - when: the list is narrowed
+          - then: a part stays when all the words typed are in its name, or all in the line over its name on its plate, or all in the name of one part that carries it, or all in one of its level's two names
+          - and: what carries it is the part it stands on, or each of them where it stands on several, and not what carries that in turn
+          - and: so `leg 02` leaves Leg 02 and the eleven parts on it, `nats` the three places it is in, and `cabins` every part of that level
+          - and: capitals, accents and the order of the words make no difference
+          - and: it follows each letter within a tenth of a second
+      groups-with-nothing-left:
+        steps:
+          - given: a filter that leaves some groups with no part
+          - when: the list is shown
+          - then: their headings are gone too, and the rest keep their order
+      nothing-matches:
+        steps:
+          - given: a filter that no part matches
+          - when: the list is shown
+          - then: "it reads `No parts match that filter. Clear the filter to list every part on the Rig.`, with the control `Clear filter`"
+      clearing-it:
+        steps:
+          - given: something typed in the field
+          - when: the visitor presses Escape in it, or `Clear filter`
+          - then: the field is empty, the whole list is back, and focus is in the field
+          - but: Escape with the field empty closes the manifest
+      said-to-a-screen-reader:
+        steps:
+          - given: a visitor using a screen reader
+          - when: they have stopped typing for half a second
+          - then: the number of parts left is announced once, as a number
+      the-picture-stays-as-it-is:
+        steps:
+          - given: the Rig lifted apart
+          - when: the filter changes
+          - then: nothing on the Rig moves or changes its paint
+  - rule: A row and its part point to each other
+    description: >-
+      The list is long and the parts are small. Marking the one a visitor is on joins the two halves of the window.
+    scenarios:
+      the-row-that-is-pointed-at:
+        steps:
+          - given: the levels at rest
+          - when: the pointer rests on a row, or the keyboard's focus is on it
+          - then: a marker with the part's name stands on the part in the picture, by the rule for markers in `DESIGN.md`
+          - and: where the part is behind something, the marker is on the nearest thing that carries it and is seen, with that thing's name
+          - and: where nothing that carries it is seen either, as for Leg 05 and the Docker agent on it, the marker is at the part's own place with its own name, although something stands in front of it
+          - and: where it is outside the picture, it is an edge marker
+          - and: one part is marked at a time, and none when no row is pointed at or focused
+          - and: with the pointer on one row and focus on another, the one that changed last is marked, and when the pointer leaves the list it is the focused one
+      a-part-pressed-in-the-picture:
+        steps:
+          - given: the live stage, with the levels at rest
+          - when: the visitor presses a part
+          - then: it is chosen, as from its row
+          - but: while the levels are moving a press does nothing
+  - rule: Choosing a part puts the Rig together and goes to it
+    scenarios:
+      a-row-is-chosen:
+        steps:
+          - given: the manifest open
+          - when: the visitor chooses a row
+          - then: the levels come together in 1 second while the camera is already flying to the part
+          - and: the part's plate takes the panel's place, and the rest is as for any part that is opened
+      before-the-levels-have-parted:
+        steps:
+          - given: the levels still parting
+          - when: the visitor chooses a row
+          - then: they turn back from where they are, and the camera sets off at once
+      back-to-the-list:
+        description: The entry in the history has to hold the filter and the list's place, beside what the site's navigator keeps there today.
+        steps:
+          - given: a part opened from a row
+          - when: the visitor closes it or presses Back
+          - then: the levels part again, and the list is as it was left, with the same filter, the same place in it, and focus on that row
+      the-filter-is-not-in-the-address:
+        steps:
+          - given: a filter typed in the field
+          - when: the page's address is read, copied or loaded again
+          - then: it is `/manifest/`, and typing has added nothing to the history
+          - and: a page loaded again keeps the filter, and one opened from a copied address has none
+      closing:
+        steps:
+          - given: the manifest open
+          - when: the visitor presses `Close manifest`, or chooses Climb
+          - then: the levels come together and the visitor is where they were before it
+          - but: a manifest opened from its own address closes to the ground
+  - rule: With reduced motion, over frames and on a phone
+    scenarios:
+      reduced-motion:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they open or leave the manifest
+          - then: the picture cross-fades between the Rig together and the Rig apart, and no level is seen to move
+      over-the-frames-stage:
+        steps:
+          - given: the frames stage on the desk
+          - when: the manifest is opened
+          - then: its picture is shown with the same panel, the same filter and the same markers, from the picture's record
+          - and: a press on the picture chooses nothing
+      on-a-phone:
+        steps:
+          - given: a phone
+          - when: the page `/manifest/` is opened
+          - then: it is as today, its picture and under it the whole list, with no field
