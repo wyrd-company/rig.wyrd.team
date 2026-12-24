@@ -1,5 +1,6 @@
 // The inspection page uses the same cameras, focus, renderer and motion
 // paths as the catalog. The normal site continues to ship its baked frames.
+import { bufferCap } from "./buffer-cap.js";
 import { pace } from "./pace.js";
 import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc, viewOrbit } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
@@ -125,7 +126,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   // How far the picture has moved over for the list of steps, from 0 to 1.
   let beside = 0, besideFrom = 0;
   let resizes = 0;
-  let set, cap = 6, moving = false, scheduled = false, last = 0;
+  let set, cap = bufferCap, moving = false, scheduled = false, last = 0;
   // The workspace container, while one of its steps is the view.
   const steps = bench ? null : containerSteps(root, { reduced, go, changed });
   const player = steps?.player;
