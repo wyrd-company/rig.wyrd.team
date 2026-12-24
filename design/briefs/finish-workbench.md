@@ -165,6 +165,7 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 | Plate | The outline given for it, 0.12 m thick, in the one paint given. Sharp edges |
 | Holes | Cut right through |
 | Raised pieces | Laid on the front, 0.04 m proud, each in the paint given. Two or three kinds on each tool, and no more |
+| Light | The paint named `window` is only paint here. One plate is lit, the lantern of `skills-sync`, because the skills wire arrives in it |
 | Hanger | A hook in iron that goes over the rail, as now. It runs down behind the plate until it is behind solid plate, which for `uv` is 14 cm below the middle. The square in `opencode` is held by it |
 | Tag | The bone tag with the painted name, where it is, 0.22 m out from the rail. Nothing on a plate comes further out than 0.12 m, **so no tool can stand over its own name** |
 
@@ -194,11 +195,11 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 |---|---|
 | `deck-horn` | The horn itself, from the side |
 | `ntfy` | A bell with its clapper showing |
-| `opencode` | Two square brackets that face each other, joined at the foot, with a lit square between |
+| `opencode` | Two square brackets that face each other, joined at the foot, with a pale square between |
 | `skate` | An ice skate: a boot with two laces, on a blade |
 | `agent-browser` | A window with one tab, a bar across it and a pointer |
 | `mnemonic-mcp` | A string tied in a bow, so as not to forget |
-| `t3c` | A hand control: a lit strip, four buttons and an aerial |
+| `t3c` | A hand control: a pale strip, four buttons and an aerial |
 | `discli` | Two speech blocks that overlap, their points turned opposite ways |
 | `seek-light` | A lamp and the beam it throws |
 
@@ -210,7 +211,7 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 | `awscli` | A bucket with a rim and two hoops. Its brass socket stays where it is |
 | `freeze` | A snowflake of six arms |
 | `gifsicle` | An ice on a stick with a bite out of it |
-| `glow` | A lamp bulb, lit, with its wire |
+| `glow` | A lamp bulb with its wire |
 | `imagemagick` | A wizard's hat with a bent tip, a band and a star |
 | `vhs` | A tape cassette: a blank label and two reels |
 | `postplan` | A paper dart, folded |
