@@ -118,7 +118,9 @@ test("the container on the inspection page", async t => {
     const idle = await play.innerText();
     await page.locator("a[href='#step-11']").click();
     await until(() => document.querySelector("[data-play]").textContent === "Pause", "it plays");
-    await page.waitForFunction(text => document.querySelector("[data-play]").textContent !== "Pause", idle, { timeout: 60_000 })
+    // A frame moves the play on by a tenth of a second at most, so a busy machine
+    // with a software renderer needs minutes for its twenty seconds.
+    await page.waitForFunction(text => document.querySelector("[data-play]").textContent !== "Pause", idle, { timeout: 240_000 })
       .catch(() => assert.fail("it plays to its end"));
     assert.equal(await step(), 11);
     assert.deepEqual(errors, []);
