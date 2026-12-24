@@ -1,82 +1,40 @@
 // The tour: the page furniture over the stage. It puts words where the place
 // says they go, lays out callouts and markers from `where()`, lights a step,
 // and owns the panel and the status line. It never touches history; the
-// navigator does.
+// navigator does. What is a view's own is in that view's module, in `views/`.
 //
 // Over the frames stage it shows no tags while the stage is unsettled: a
 // tag is never laid over a picture that is not its own. When the stage
 // settles failed, the status line gives the failed state's message with a
 // link that loads the address in full.
 
-import { placeMarkers, placeNames, clamp, type NamePlace } from "./marker-layout.ts";
-import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "./phone-tag-layout.ts";
-import { edgeSide } from "./frame-fit.ts";
 import type { Place, Routes } from "./routes.ts";
-import { LEVELS, LANDINGS, spike, frameOf } from "./routes.ts";
+import { spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice } from "./host.ts";
-import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
-import { stepOf, markLabel } from "./shots.ts";
+import { CABIN } from "./shots.ts";
+import { Layer } from "./views/layer.ts";
+import { Callouts } from "./views/callouts.ts";
+import { Markers } from "./views/markers.ts";
+import { More } from "./views/more.ts";
+import type { RigData, View } from "./views/view.ts";
+import { ground } from "./views/ground.ts";
+import { climb } from "./views/climb.ts";
+import { plate } from "./views/plate.ts";
+import { workspace } from "./views/workspace.ts";
+import { wire } from "./views/wires.ts";
+import { manifest } from "./views/manifest.ts";
 
-// Offsets in picture widths from the measured fitting to open space.
-const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
-  workbench: {
-    "rack-plan-build-release": [-0.19, 0.04],
-    "rack-agents-search-comms": [0.16, -0.035],
-    "rack-evidence-publishing": [-0.09, -0.06],
-    "rack-shell-data-infra": [-0.17, 0.01],
-    "rack-workspace-commands": [0.02, -0.05],
-    boat: [0.14, 0.065],
-    beholder: [0.13, 0],
-  },
-  frame: {
-    "operators-and-agents": [-0.14, -0.13],
-    "lantern-designing": [0.17, 0.02],
-    "kaizen-locker": [0.03, 0.09],
-  },
-  own: {
-    "operators-and-agents": [-0.16, -0.13],
-    "lantern-task-authoring": [0, 0.09],
-    "lantern-task-ownership": [0, -0.09],
-    "lantern-epic-planning": [0.08, -0.09],
-    "lantern-epic-orchestration": [0.02, 0.09],
-  },
-  merge: {
-    "operators-and-agents": [0.14, -0.14],
-    "instruction-pennants": [0, 0.09],
-    "skills-repository": [0.17, 0.01],
-  },
-  prove: {
-    "operators-and-agents": [-0.13, -0.17],
-    "lantern-executing": [-0.17, 0],
-    "lantern-boat": [0.11, -0.05],
-    "lantern-public-assets": [0.21, 0.13],
-    "lantern-reporting": [0.19, 0.02],
-  },
-};
+export type { RigData };
 
-export type RigData = {
-  build: string;
-  parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
-  places: Record<string, { address: string; callouts: { part: string; text: string; phoneText?: string; line: string; address: string }[] }>;
-  wires: Record<string, { name: string; address: string; steps: string[] }>;
-  states: Record<string, string>;
-  controls: Record<string, string>;
-} & Partial<FramesData>;
-
-/** Where a place's words go: the page's own column, or the panel. */
-export const slotOf = (place: Place) => (place.at === "climb" ? "page" : "panel");
-
-export function placeSlug(place: Place): string | null {
-  if (place.at !== "climb") return null;
-  const s = Math.round(place.station);
-  if (s === 0) return "ground";
-  if (s >= 1 && s <= 4) return LEVELS[s - 1];
-  if (s >= 5 && s <= 9) return LANDINGS[s - 5];
-  return null;
+function viewOf(place: Place, routes: Routes): View {
+  switch (place.at) {
+    case "climb": return Math.round(place.station) === 0 ? ground : climb(place.station);
+    case "part": return place.part === CABIN ? workspace(place.step) : plate;
+    case "wire": return wire(place.step, routes);
+    case "manifest": return manifest;
+  }
 }
-
-type Tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement;
 
 export class Tour {
   readonly read: HTMLElement;
@@ -84,12 +42,13 @@ export class Tour {
   readonly panel: HTMLElement;
   readonly panelBody: HTMLElement;
   readonly status: HTMLElement;
-  private callouts: HTMLElement;
+  private layer: Layer;
+  private callouts: Callouts;
+  private markers: Markers;
+  private more: More;
   private place: Place | null = null;
-  private more: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
-  private moreHadFocus = false;
+  private view: View | null = null;
   onMore: (open: boolean) => void = () => {};
-  private previousNames = new Map<string, NamePlace>();
   private stillOverlays: Element[] | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
@@ -102,9 +61,10 @@ export class Tour {
   constructor(private data: RigData, private host: () => StageHost, private routes: Routes = spike) {
     this.read = document.querySelector("[data-read]")!;
     this.frame = document.querySelector("[data-frame]")!;
-    this.callouts = document.createElement("div");
-    this.callouts.className = "callouts";
-    this.frame.append(this.callouts);
+    this.layer = new Layer(this.frame);
+    this.more = new More(this.frame, (open) => this.onMore(open));
+    this.callouts = new Callouts(this.layer, this.more, data);
+    this.markers = new Markers(this.layer, data);
 
     this.panel = document.createElement("aside");
     this.panel.className = "panel";
@@ -131,54 +91,40 @@ export class Tour {
 
   /** The words element now shown for the address, if any. */
   current(): HTMLElement | null {
-    if (!this.place) return null;
-    const slot = slotOf(this.place) === "page" ? this.read : this.panelBody;
+    if (!this.view) return null;
+    const slot = this.view.close ? this.panelBody : this.read;
     return slot.querySelector("article[data-words]");
+  }
+
+  private go(place: Place): View {
+    this.place = place;
+    return (this.view = viewOf(place, this.routes));
   }
 
   /** Puts a place's words in place, in one step. */
   show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
     this.stillOverlays = stillOverlays;
-    this.setMore(false);
-    if (this.more) {
-      // The previous article can still be read behind a part's panel.
-      const { home, button, dialog } = this.more;
-      const details = home.querySelector("details")!;
-      this.listBlockedTags(new Set());
-      details.append(dialog.querySelector("ul")!);
-      details.hidden = button.hidden;
-      button.hidden = true;
-      home.append(button);
-      this.more = null;
-      this.moreHadFocus = false;
-    }
-    this.place = place;
-    if (slotOf(place) === "page") {
+    this.more.leave();
+    const view = this.go(place);
+    if (!view.close) {
       this.read.replaceChildren(article);
       this.closePanel();
     } else {
-      const type = (article as HTMLElement).dataset.type ?? "part";
-      this.panel.dataset.type = type;
-      const close = this.panel.querySelector<HTMLButtonElement>("#rig-close")!;
-      close.textContent = type === "wire" ? this.label("close_panel")
-        : type === "manifest" ? this.label("close_manifest") : this.label("close_plate");
+      this.panel.dataset.type = (article as HTMLElement).dataset.type ?? "part";
+      this.panel.querySelector<HTMLButtonElement>("#rig-close")!.textContent = this.data.controls[view.close];
       this.panel.setAttribute("aria-labelledby", article.getAttribute("aria-labelledby") ?? "");
       this.panelBody.replaceChildren(article);
       this.panel.scrollTop = 0;
       this.panel.hidden = false;
       document.documentElement.classList.add("rig-panel");
     }
-    this.prepareMore(article);
+    this.more.take(article);
     this.light(place);
     this.pictureFailed = false;
     this.say("");
     // The panel changed the clear area: the host lays the stage out again,
     // which shows the place and lays out the tags.
     this.host().resize();
-  }
-
-  private label(key: string) {
-    return this.data.controls[key];
   }
 
   closePanel() {
@@ -189,8 +135,7 @@ export class Tour {
 
   /** Lights the step the place names, and no other. */
   light(place: Place) {
-    this.place = place;
-    const step = place.at === "climb" || place.at === "manifest" ? null : place.step;
+    const { step } = this.go(place);
     const words = this.current();
     for (const li of words?.querySelectorAll("ol.steps > li") ?? []) li.removeAttribute("aria-current");
     if (step) words?.querySelector(`#step-${step}`)?.setAttribute("aria-current", "step");
@@ -201,302 +146,38 @@ export class Tour {
     return this.current()?.querySelector<HTMLElement>("h1[tabindex]") ?? null;
   }
 
-  /** Upgrade the reading page's disclosure using the same list of plain links. */
-  private prepareMore(article: Element) {
-    const narrow = article.querySelector<HTMLDetailsElement>(".narrow-callouts");
-    if (narrow) narrow.querySelector("summary")!.onclick = event => {
-      event.preventDefault();
-      this.onMore(!narrow.open);
-    };
-    const home = article.querySelector<HTMLElement>("[data-phone-callouts]");
-    const dialog = home?.querySelector("dialog");
-    if (!home || !dialog?.showModal) return;
-    const details = home.querySelector("details")!;
-    const button = home.querySelector<HTMLButtonElement>(".more-button")!;
-    const list = details.querySelector("ul")!;
-    const first = list.querySelector("li:not([hidden]) a");
-    first?.setAttribute("autofocus", "");
-    dialog.append(list);
-    details.hidden = true;
-    button.hidden = !first;
-    // A layout that hides the focused invoker drops focus without moving it,
-    // so remember that it held focus until the reader moves on.
-    button.onfocus = () => { this.moreHadFocus = true; };
-    button.onblur = event => {
-      if (event.relatedTarget || button.getClientRects().length) this.moreHadFocus = false;
-    };
-    button.onclick = () => {
-      button.focus({ preventScroll: true });
-      this.onMore(true);
-    };
-    dialog.querySelector("button")!.onclick = () => this.onMore(false);
-    dialog.oncancel = event => {
-      event.preventDefault();
-      this.onMore(false);
-    };
-    this.more = { home, button, dialog };
-  }
-
-  /** Open the sheet only where its invoker is visible. Report its actual state. */
+  /** Opens or closes the parts not tagged here. Reports whether they are open. */
   setMore(open: boolean): boolean {
-    const narrow = this.current()?.querySelector<HTMLDetailsElement>(".narrow-callouts");
-    if (narrow) {
-      narrow.open = open && !!narrow.getClientRects().length;
-      if (narrow.open) return true;
-    }
-    if (!this.more) return false;
-    const { button, dialog } = this.more;
-    if (open && !dialog.open && button.getClientRects().length) dialog.showModal();
-    if (!open && dialog.open) {
-      dialog.close();
-      dialog.querySelector('[role="status"]')!.replaceChildren();
-    }
-    button.setAttribute("aria-expanded", String(dialog.open));
-    return dialog.open;
-  }
-
-  /** The fixed overflow and any tags crowded out by the crop share one sheet. */
-  private listBlockedTags(blocked: Set<string>) {
-    if (!this.more) return;
-    const { button, dialog } = this.more;
-    const tags = dialog.querySelectorAll<HTMLElement>("li[data-tag]");
-    if (!tags.length) return;
-    for (const row of tags) row.hidden = !blocked.has(row.dataset.tag!);
-    const links = dialog.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) a");
-    dialog.querySelector("[autofocus]")?.removeAttribute("autofocus");
-    if (links.length) links[0].autofocus = true;
-    button.hidden = !links.length;
-    button.textContent = `${links.length} more here`;
-  }
-
-  /** Only the invoker moves between the reading page and the phone picture.
-   * The dialog and its focused link keep their place through a rotation. */
-  private dockMore(phone: boolean) {
-    if (!this.more) return;
-    const { home, button, dialog } = this.more;
-    const parent = phone ? this.frame : home;
-    const active = document.activeElement;
-    const focused = active === button || (this.moreHadFocus && (!active || active === document.body));
-    if (!focused) this.moreHadFocus = false;
-    if (button.parentElement !== parent) parent.append(button);
-    if (focused && (document.activeElement !== button || !button.getClientRects().length)) {
-      const shown = button.getClientRects().length ? button : this.heading();
-      if (shown !== button) this.moreHadFocus = false;
-      shown?.focus({ preventScroll: true });
-    }
-    if (dialog.open && !button.getClientRects().length) {
-      this.setMore(false);
-      this.onMore(false);
-    }
+    return this.more.set(open);
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
-   * without a stage, and none while the stage is unsettled. A tag keeps its
-   * element across layouts, so focus on it survives a stage being replaced. */
+   * without a stage, and none while the stage is unsettled. */
   layout(sheetMoving = false) {
     const host = this.host();
     const stage = host.stage;
-    const slug = this.place ? placeSlug(this.place) : null;
+    const { place, view } = this;
+    const stop = view?.stop ?? null;
     const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
-    if (!phone && this.more) this.listBlockedTags(new Set());
-    this.dockMore(phone);
-    const home = phone && slug ? this.current()?.querySelector<HTMLElement>("[data-phone-callouts]") : null;
-    const primary = home?.dataset.phoneCallouts?.split(" ");
-    const list = slug ? (this.data.places[slug]?.callouts ?? []) : [];
-    if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(list.map((c) => c.part));
+    if (!phone) this.more.list(new Set());
+    this.more.dock(phone);
+    if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(this.callouts.at(stop).map((c) => c.part));
     let settled = true;
     let failed = false;
-    if (stage && this.place) {
-      const r = stage.show({ place: this.place, yaw: 0, walking: false, reducedMotion: false }, 0);
+    if (stage && place) {
+      const r = stage.show({ place, yaw: 0, walking: false, reducedMotion: false }, 0);
       settled = r.settled;
       failed = !!r.failed;
     }
-    const keep = new Set<string>();
-    const tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => {
-      keep.add(id);
-      let el = this.callouts.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
-      if (!el) {
-        el = make();
-        el.id = id;
-        this.callouts.append(el);
-      }
-      return el;
-    };
-    this.callouts.toggleAttribute("data-veiled", !settled || failed);
-    this.callouts.toggleAttribute("data-landing-tags", !!(phone && slug && landingTagSpots[slug]));
-    if (stage && settled && !failed) {
-      const blocked = new Set<string>();
-      const occupied: DOMRect[] = [];
-      const offsets = slug ? (phone ? phoneTagOffsets : deskOffsets)[slug] : undefined;
-      // The full rack names reach across the shelves on a narrow desk.
-      const shortNames = phone || (slug === "workbench" && matchMedia("(width < 1024px)").matches);
-      // Only a permanent More button occupies the corner on every crop.
-      if (phone && offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
-        const more = this.more.button.getBoundingClientRect();
-        const layer = this.callouts.getBoundingClientRect();
-        occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
-      }
-      for (const c of list) {
-        if (primary && !primary.includes(c.part)) continue;
-        const fix = stage.where(c.part);
-        if (!fix || fix.seen !== "seen") continue;
-        const label = shortNames && c.phoneText ? c.phoneText : c.text;
-        const a = tag(`callout-${c.part}`, () => {
-          const a = document.createElement("a");
-          a.className = "callout";
-          a.href = c.address;
-          return a;
-        });
-        if (a.textContent !== label) a.textContent = label;
-        if (a.title !== c.line) a.title = c.line;
-        a.style.left = `${fix.x}px`;
-        a.style.top = `${fix.y}px`;
-        const offset = offsets?.[c.part];
-        a.toggleAttribute("data-angled", !!offset);
-        if (stage instanceof FramesStage && offset) {
-          const box = phoneTagBox(fix, offset, stage.clearArea(), a.getBoundingClientRect(), occupied);
-          if (!box) {
-            blocked.add(c.part);
-            keep.delete(a.id);
-            continue;
-          }
-          occupied.push(box);
-          a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
-          // On a narrow bench the labels span the rack ends. Fan the
-          // outer leaders past the hoists and eye.
-          const outside = phone && slug === "workbench" && (fix.y < box.top || fix.y > box.bottom);
-          const toX = outside && c.part === "rack-plan-build-release" ? box.left + 8
-            : outside && c.part === "rack-agents-search-comms" ? box.right - 8
-            : clamp(fix.x, box.left, box.right);
-          this.leader(tag, a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
-        } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
-      }
-      if (phone && slug && landingTagSpots[slug]) {
-        this.listBlockedTags(blocked);
-        if (this.more?.dialog.open && this.more.button.hidden) {
-          this.setMore(false);
-          this.onMore(false);
-        }
-      }
-      if (stage instanceof FramesStage && this.place) this.layoutMarks(stage, tag, sheetMoving);
-    }
-    // A focused tag that is going away hands focus to the heading; the
-    // navigator returns it when the stage settles.
-    for (const el of [...this.callouts.children]) if (!keep.has(el.id)) el.remove();
+    const drawn = settled && !failed;
+    this.layer.root.toggleAttribute("data-veiled", !drawn);
+    this.layer.begin();
+    this.callouts.layout(drawn ? stage : null, stop, phone);
+    if (drawn && stage instanceof FramesStage && view) this.markers.layout(stage, view.pin, sheetMoving);
+    this.layer.sweep();
     if (stage instanceof FramesStage) this.reportPicture(settled, failed);
     if (!stage) this.stillForPlace();
     else if (this.routes === spike) this.spikeStill();
-  }
-
-  /** Keep labels clickable where several visible fittings share a few pixels.
-   * The vertical leader still ends at the measured position on the part. */
-  private placeLabel(label: HTMLElement, x: number, y: number, occupied: DOMRect[]) {
-    const width = label.offsetWidth, height = label.offsetHeight;
-    const left = Math.max(0, Math.min(this.callouts.clientWidth - width, x - width / 2));
-    const limit = this.callouts.clientHeight;
-    for (let gap = 10; gap <= limit; gap += height + 3) {
-      for (const below of [false, true]) {
-        const top = below ? y + gap : y - gap - height;
-        if (top < 0 || top + height > limit) continue;
-        const box = new DOMRect(left, top, width, height);
-        if (occupied.some(b => b.left < box.right + 2 && box.left < b.right + 2 && b.top < box.bottom + 2 && box.top < b.bottom + 2)) continue;
-        occupied.push(box);
-        label.style.transform = `translate(${left - x}px, ${top - y}px)`;
-        label.style.setProperty("--pin", `${x - left}px`);
-        label.style.setProperty("--leader", `${gap}px`);
-        label.toggleAttribute("data-below", below);
-        return;
-      }
-    }
-  }
-
-  private leader(tag: Tag, id: string, x: number, y: number, toX: number, toY: number) {
-    const line = tag(`leader-${id}`, () => {
-      const el = document.createElement("span");
-      el.className = "picture-leader";
-      el.setAttribute("aria-hidden", "true");
-      return el;
-    });
-    line.style.left = `${x}px`;
-    line.style.top = `${y}px`;
-    line.style.width = `${Math.hypot(toX - x, toY - y)}px`;
-    line.style.transform = `rotate(${Math.atan2(toY - y, toX - x)}rad)`;
-  }
-
-  /** The marks `shotFor` gives the address: a marker on each that is seen,
-   * an edge marker toward each that is out; a wire's are its steps, each
-   * placed from the record's entry for that step (its fitting), as numbered
-   * links to the steps, the chosen one filled. */
-  private layoutMarks(stage: FramesStage, tag: Tag, sheetMoving: boolean) {
-    const place = this.place!;
-    const { marks, filled } = stage.shownMarks();
-    const area = stage.clearArea();
-
-    const visible = marks.flatMap((name, i) => {
-      const fix = stage.where(name);
-      if (!fix || fix.seen === "covered") return [];
-      const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
-      const [x, y] = fix.seen === "off" ? fix.edge! : [fix.x, fix.y];
-      const step = place.at === "wire" ? stepOf(name) : null;
-      const id = step ? `marker-step-${step.n}` : `marker-${name}`;
-      const el = tag(id, () => {
-        const pin = document.createElement(step ? "a" : "span");
-        pin.className = step ? "marker step-marker" : "marker";
-        if (step) pin.append(String(step.n));
-        const caption = document.createElement("span");
-        caption.className = "marker-label";
-        const head = document.createElement("span");
-        head.className = "marker-head";
-        head.setAttribute("aria-hidden", "true");
-        pin.append(caption, head);
-        return pin;
-      });
-      if (step) {
-        // Reuse the focused link even if the next picture shows another wire.
-        const href = this.routes.addressOf({ wire: step.wire }, `step-${step.n}`);
-        const a = el as HTMLAnchorElement;
-        if (a.getAttribute("href") !== href) a.href = href;
-        a.setAttribute("aria-label", `Step ${step.n}: ${label}`);
-        el.classList.toggle("filled", filled === i);
-      }
-      if (fix.edge) el.dataset.direction = edgeSide(fix, area)!;
-      else delete el.dataset.direction;
-      el.dataset.mark = name;
-      el.dataset.seen = fix.seen;
-      el.classList.toggle("edge-marker", fix.seen === "off");
-      const caption = el.firstElementChild as HTMLElement;
-      if (caption.textContent !== label) caption.textContent = label;
-      el.hidden = false;
-      caption.hidden = false;
-      return [{ el, caption, x, y, edge: !!fix.edge, step: !!step, chosen: filled === i }];
-    });
-    // Finish all DOM writes before reading the intrinsic sizes.
-    const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
-      text: m.caption.getBoundingClientRect() }));
-    const positions = placeMarkers(sizes, area);
-    const names = placeNames(positions.map(p => p.pin), sizes, area,
-      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
-    this.previousNames.clear();
-    visible.forEach(({ el, caption, x, y }, i) => {
-      el.hidden = !positions[i];
-      if (el.hidden) return;
-      const { pin } = positions[i];
-      el.style.left = `${pin.left + pin.width / 2}px`;
-      el.style.top = `${pin.top + pin.height / 2}px`;
-      const name = names[i];
-      caption.hidden = !name;
-      if (name) {
-        this.previousNames.set(el.id, name);
-        caption.style.left = `${name.box.left - pin.left}px`;
-        caption.style.top = `${name.box.top - pin.top}px`;
-      }
-      // A part arrow touches its target unless another marker pushed it aside.
-      const { dx, dy } = positions[i];
-      if ((!visible[i].edge || visible[i].step || dx || dy)
-        && Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
-        this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
-      }
-    });
   }
 
   /** The status line follows the stage: the failed message and a link that
@@ -542,7 +223,7 @@ export class Tour {
       this.stillOverlays = null;
     }
     for (const layer of this.frame.querySelectorAll<HTMLElement>(".marks")) {
-      const chosen = this.place.at === "wire" ? this.place.step : null;
+      const chosen = this.view?.pin?.numbered ? this.view.step : null;
       layer.dataset.chosen = String(chosen ?? "");
       for (const pin of layer.querySelectorAll(".step-marker"))
         pin.classList.toggle("filled", !!chosen && pin.getAttribute("href") === `#step-${chosen}`);
@@ -572,8 +253,8 @@ export class Tour {
   /** The status line: words, and optionally a link. With none, it says
    * what it knows about the stage. */
   say(text: string, link?: { href: string; text: string }) {
-    const sheet = this.more?.dialog;
-    const status = sheet?.open ? sheet.querySelector<HTMLElement>('[role="status"]')! : this.status;
+    const sheet = this.more.open;
+    const status = sheet?.querySelector<HTMLElement>('[role="status"]') ?? this.status;
     status.replaceChildren(text || this.stageNote);
     if (link) {
       const a = document.createElement("a");
@@ -581,7 +262,7 @@ export class Tour {
       a.textContent = link.text;
       a.dataset.rigIgnore = "";
       status.append(" ", a);
-      if (sheet?.open) a.focus();
+      if (sheet) a.focus();
     }
   }
 }
