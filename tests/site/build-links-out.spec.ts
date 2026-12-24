@@ -90,7 +90,7 @@ test("the list names the seven repositories the notes cite and the plates' sourc
   // Homelab is a row's name only: its repository is not public, so it has no address to list.
   rowNames.delete("Homelab");
   for (const name of rowNames) expect(listed.map((s) => s.name), `${name} is not in links.yml`).toContain(name);
-  expect(addressesIn([...markdown.values()].join("\n")).length).toBe(227);
+  expect(addressesIn([...markdown.values()].join("\n")).length).toBe(228);
 });
 
 test("with no source marked public, no built file holds a repository's address, and the notes read whole", () => {
@@ -101,7 +101,7 @@ test("with no source marked public, no built file holds a repository's address, 
   }
   // No link in any page leaves the site.
   for (const f of htmlFiles(distNone)) expect(readFileSync(join(distNone, f), "utf8"), f).not.toMatch(/\s(?:href|src)="(?:https?:)?\/\//);
-  // Every one of the 227 links is its words: the text of each is in its note's page.
+  // Every one of the 228 links is its words: the text of each is in its note's page.
   let checked = 0;
   for (const [id, md] of markdown) {
     const page = fold(wordsOf(readFileSync(join(distNone, id === "readme" ? "notes/index.html" : `notes/${id}/index.html`), "utf8")));
@@ -110,7 +110,7 @@ test("with no source marked public, no built file holds a repository's address, 
       checked += 1;
     }
   }
-  expect(checked).toBe(227);
+  expect(checked).toBe(228);
   // The plates keep their repository's name and revision, as words.
   const index = plateIndex(distNone);
   expect(index.size).toBe(177);
@@ -197,8 +197,8 @@ test("check-dist refuses an address left in a comment, a link, a script or a sou
 test("check-rig lists the outside addresses by source with a count, names a source the list lacks, and fails on a docs address that is not public", () => {
   const run = spawnSync("node", [join(root, "scripts/check-rig.mjs"), "--links", NONE], { encoding: "utf8" });
   expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout).toContain("227 addresses outside the site in the notes, 0 of 7 listed sources marked public");
-  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 45], ["Dev Containers", 29], ["Workspace Ansible", 24], ["Workflows", 6], ["Kiroshi", 1]] as const)
+  expect(run.stdout).toContain("228 addresses outside the site in the notes, 0 of 7 listed sources marked public");
+  for (const [name, count] of [["Workspace dotfiles", 77], ["Skills", 45], ["Workspace template", 46], ["Dev Containers", 29], ["Workspace Ansible", 24], ["Workflows", 6], ["Kiroshi", 1]] as const)
     expect(run.stdout).toContain(`${name}: ${count} (`);
   // A list that lacks Workflows: its six addresses are named, and not failed, since they are shown as text.
   const lacking = join(work, "check-rig-lacking.yml");
