@@ -57,8 +57,7 @@ properties:
     send to it.
   skills: >-
     Lantern yellow. How a way of working reaches an agent. Steps: the skills
-    repository at the masthead, cloned as the base; the workspace overlay ring
-    at `/skills`; the project overlay rings from each project's `.skills` folder, in
+    repository at the masthead, cloned as the base; the workspace overlay ring; the project overlay rings from each project's `.skills` folder, in
     project-path order; `skills sync` on the bench, whose builder checks the
     merged files in a staging directory and switches its output in one step, and where the cable ends;
     the Skills unit in the workspace's Projects rack, a lantern, where the harnesses read

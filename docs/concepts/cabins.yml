@@ -32,9 +32,9 @@ properties:
   rack-toolchain: >-
     What code is built with: Docker, Homebrew, Node and Languages. Docker is one of three choices, Docker-in-Docker, Docker-outside-of-Docker or none. Languages are optional Features such as Go, Rust, Python, .NET, Bun, Dart and Flutter.
   rack-projects: >-
-    What a project keeps, in host-backed `workspace/`: Tasks, Memory, References and Skills. Memory is the organisation's Mnemonic vault, one of the host-wide shared mounts. The rack wears two straps, because what is in it is still there when the workspace is rebuilt.
+    What a project keeps, on the host: Tasks, Memory, References and Skills. Memory is the organisation's Mnemonic vault, one of the host-wide shared mounts. The rack wears two straps, because what is in it is still there when the workspace is rebuilt.
   rack-repos: >-
-    What Git and the services keep: Clones, the bare repositories under `/repos`; Worktrees, the checkouts they back; State, host-backed `state/`; and Backup, Menagerie's workspace Git backup. It wears the same two straps.
+    What Git and the services keep: Clones, the bare repositories; Worktrees, the checkouts they back; State, what the services keep; and Backup, Menagerie's workspace Git backup. It wears the same two straps.
   connection-strip: >-
     The panel beside the side that lowers, on the outside and always in view. It shows only what connects a workspace to the outside. Two root sockets stand at its head, the keypad under them, and under that five named sockets: Caddy, for web traffic coming in; SSH; T3 Code; Xolotl, which the agents' model traffic leaves by; and Telemetry. Events and skills are not on it: a workspace fetches both for itself, as `docs/features/a-traced-wire.yml` says.
   start-order: >-

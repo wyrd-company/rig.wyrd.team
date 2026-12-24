@@ -193,7 +193,7 @@ plates_new:
     kicker: "Level 02 · Rack · kept on rebuild"
     name: "Projects"
     sentence: "A strapped rack of project files that survive a container rebuild: tasks, memory, references and skills."
-    what_it_is: "Host-backed workspace/ store holding project files and repositories mounted at /workspace."
+    what_it_is: "Host-backed store holding the workspace's project files and repositories."
     carried_by: "Inside each cabin's devcontainer frame; project files are tracked by Menagerie's Git backup."
     wired_to: "Project skill overlays in each project's `.skills` folder, Clones and Backup."
     source_repo:
@@ -205,7 +205,7 @@ plates_new:
     kind: module
     kicker: "Level 02 · Projects unit"
     name: "Tasks"
-    sentence: "The board in each cabin's Projects rack: the workspace's task board at /tasks and each project's own tasks folder."
+    sentence: "The board in each cabin's Projects rack: the workspace's own task board and each project's tasks folder."
     what_it_is: "Git-backed task boards for the workspace, and a tasks folder for each project."
     carried_by: "Each cabin's Projects rack."
     wired_to: "kanban-md, Clones and Task authoring and Task ownership lanterns."
@@ -256,7 +256,7 @@ plates_new:
     kicker: "Level 02 · Rack · kept on rebuild"
     name: "Repos"
     sentence: "A strapped rack of Git and service state that survives a container rebuild: clones, worktrees, state and backup."
-    what_it_is: "Bare clones under /repos, their worktrees, host-backed state/ and Menagerie's workspace Git backup."
+    what_it_is: "Bare clones, their worktrees, host-backed service state and Menagerie's workspace Git backup."
     carried_by: "Inside each cabin's devcontainer frame on level 02."
     wired_to: "Git shim, T3 Code, Dagu and Menagerie crane."
     source_repo:
@@ -269,10 +269,10 @@ plates_new:
     kind: module
     kicker: "Level 02 · Repos unit"
     name: "Clones"
-    sentence: "Drums of bare Git repositories under /repos backing the workspace's /tasks and /workflows/local branch plus shared /workflows/main definitions."
-    what_it_is: "Bare Git clones under /repos backing /tasks, /workflows/local and shared /workflows/main worktrees."
+    sentence: "Drums of bare Git repositories backing the workspace's own task and workflow branches and the workflow definitions every workspace shares."
+    what_it_is: "Bare Git clones behind the worktrees for tasks, the workspace's workflows and the shared workflows."
     carried_by: "Each cabin's Repos rack; provisioned by the workspace Ansible playbook."
-    wired_to: "Dagu workflow definitions, kanban-md task boards in /tasks and events wire updates."
+    wired_to: "Dagu workflow definitions, kanban-md task boards and events wire updates."
     source_repo:
       - "Workspace template · 26e3067"
       - "Workspace Ansible · f0893d0"
@@ -283,8 +283,8 @@ plates_new:
     kind: module
     kicker: "Level 02 · Repos unit"
     name: "Worktrees"
-    sentence: "Branching lines in each cabin's Repos rack: /tasks, /workflows/local and /workflows/main checked out from the clones, and T3 Code's worktrees."
-    what_it_is: "Git worktrees for tasks and workflows, and those T3 Code keeps under state/."
+    sentence: "Branching lines in each cabin's Repos rack: tasks, the workspace's workflows and the shared workflows, checked out from the clones, and T3 Code's worktrees."
+    what_it_is: "Git worktrees for tasks and workflows, and those T3 Code keeps in its state."
     carried_by: "Each cabin's Repos rack."
     wired_to: "Clones, State and T3 Code."
     source_repo:
@@ -297,7 +297,7 @@ plates_new:
     kicker: "Level 02 · Repos unit"
     name: "State"
     sentence: "The dials in each cabin's Repos rack: T3 Code userdata, scratch, worktrees, operator registrations and Dagu state, kept through a rebuild."
-    what_it_is: "Host-backed state/ store holding T3 Code userdata, scratch, worktrees, Git registrations and Dagu state."
+    what_it_is: "Host-backed store holding T3 Code userdata, scratch, worktrees, Git registrations and Dagu state."
     carried_by: "Each cabin's Repos rack; survives container rebuilds."
     wired_to: "T3 Code, Dagu and git shim operator registrations."
     source_repo:
@@ -311,7 +311,7 @@ plates_new:
     sentence: "The tape reels in each cabin's Repos rack; Menagerie's workspace Git backup tracks workspace definitions, workspace files and skill overlays."
     what_it_is: "Menagerie workspace Git backup tracking workspace definitions, workspace files and skill overlays."
     carried_by: "Each cabin's Repos rack; backed up by Menagerie."
-    wired_to: "Menagerie crane, Projects rack and workspace skill overlay at /skills."
+    wired_to: "Menagerie crane, Projects rack and Workspace overlay ring."
     source_repo:
       - "Homelab · 819ab74"
       - "Workspace template · 26e3067"
@@ -415,6 +415,7 @@ plates_changed:
     sentence: "A module in each cabin's Features tray; the workspace template selects Caddy Header Auth alongside Caddy."
     carried_by: "Features tray in each cabin's Setup rack; installed at image build."
   local-build-feature:
+    what_it_is: "Workspace-local Feature installing prerequisites, mount parent directories and the workspace's own build scripts."
     carried_by: "Features tray in each cabin's Setup rack; shipped inside the workspace definition."
     wired_to: "Features tray and workspace-local system package build scripts."
   codex-cli:
@@ -488,7 +489,11 @@ plates_changed:
     wired_to: "Memory (organisation Mnemonic vault), Kaizen locker and Dagu memory pushes."
   git-shim:
     wired_to: "Operator key, T3 Code registrations in State, Wyrwood SSH socket and GitHub light."
+  kanban-md:
+    wired_to: "No shared service; writes the boards in Tasks and for the Own landing."
   workspace-overlay:
+    sentence: "A ring on the lantern lines carrying the host-backed workspace skill overlay, which is appended onto the base skills repository."
+    what_it_is: "Host-backed workspace skill overlay, scoped to its named workspace."
     wired_to: "Skills wire, skills sync, Backup and Project overlay rings."
   project-overlays:
     wired_to: "Skills wire, Projects rack, skills sync and cabin harness skill views."
@@ -546,6 +551,11 @@ wires:
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/workspaces.md#added-after-the-survey"
   skills:
     steps:
+      "2":
+        part: "workspace-overlay"
+        title: "Workspace overlay ring"
+        line: "Host-backed workspace skill overlay, appended onto the base."
+        source: "docs/foundation/skills.md#how-skills-reach-agents"
       "5":
         part: "skills-unit"
         title: "Skills unit"
