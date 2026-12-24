@@ -127,6 +127,40 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
+  await t.test("a picked step starts to move only when the picture before it has faded in", async () => {
+    const { page, errors } = await open("#step-12");
+    await page.waitForTimeout(800);
+    // Every frame's pose, with how much of the old picture still lies over it.
+    const seen = await page.evaluate(() => new Promise(resolve => {
+      const root = document.querySelector("[data-container]"), seen = [];
+      document.querySelector("a[href='#step-5']").click();
+      requestAnimationFrame(function look() {
+        const over = document.querySelector("canvas.fade");
+        seen.push([Number(root.dataset.container), over ? Number(getComputedStyle(over).opacity) : 0]);
+        if (root.dataset.container === "5.000" || seen.length > 2000) resolve(seen);
+        else requestAnimationFrame(look);
+      });
+    }));
+    assert.ok(seen.some(([at, over]) => at === 4 && over > 0.5), "the end of step 4 fades in");
+    for (const [at, over] of seen) if (at > 4 && at < 12) assert.ok(over < 0.01, `at ${at} the old picture is still ${over} there`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("a pointer reaches every step and both controls at the sizes a desk has", async () => {
+    for (const [width, height] of [[1280, 800], [1100, 720], [760, 480]]) {
+      const { page } = await open("#step-11", { viewport: { width, height } });
+      const missed = await page.evaluate(() => [...document.querySelectorAll("[data-steps] a, [data-steps] button")].filter(node => {
+        if (!node.checkVisibility()) return false;
+        node.scrollIntoView({ block: "nearest" });
+        const box = node.getBoundingClientRect(), at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return !node.contains(at);
+      }).map(node => node.textContent));
+      assert.deepEqual(missed, [], `at ${width} by ${height}`);
+      await page.close();
+    }
+  });
+
   await t.test("a wire opens the side, and leaving closes it", async () => {
     const { page, step, goTo, until } = await open();
     await goTo("cabins");
