@@ -23,7 +23,7 @@ properties:
     its own engine and the workers' socket proxies; Pocket ID on leg 01, where
     the Dagu route asks for a login and an edge authorisation policy; the
     overlay deck, the shared overlay edge Caddy crosses to reach the
-    container; the Caddy socket on the workspace's connection strip, where a wildcard subdomain goes on to a development server, and the Dagu route arrives with a client certificate that is verified before it is forwarded to loopback Dagu. The T3 Code host goes to its server by the T3 Code socket beside it.
+    container; the Caddy socket on the workspace's connection strip, where a wildcard subdomain goes on to a development server, and the Dagu route arrives with a client certificate that is verified before it is forwarded to loopback Dagu. The T3 Code host does not pass the workspace's Caddy: the gate sends it straight to the T3 Code server, by the T3 Code socket below. The wire is traced to the Caddy socket, and that step's line names the other.
   credentials: >-
     Green. How a workspace gets a secret. Steps: the OpenBao vault; the
     Wyrwood controller on leg 01 and the Wyrwood agent on the cabin's host;

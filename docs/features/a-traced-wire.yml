@@ -66,7 +66,7 @@ rules:
 
       | Wire | Its cable's end at the workspace | What lights inside, and at which step |
       |---|---|---|
-      | Ingress | The Caddy socket, step 5 | Nothing |
+      | Ingress | The Caddy socket, step 5. The T3 Code socket takes a second route, straight from the gate to the T3 Code server, which that step's line names and no cable shows | Nothing |
       | Credentials | The two root sockets, step 4, then the keypad below them, step 5 | Nothing |
       | Events | None. The cable ends in its fitting on the NATS trunk, step 3 | The Trowel unit, step 4, and Dagu, step 5, on the lead that starts at the NATS unit |
       | Model exchanges | The Xolotl socket. The cable starts at the T3 Code rack, step 1, on one lead with three branches, from Claude, Codex and Antigravity | Nothing further |

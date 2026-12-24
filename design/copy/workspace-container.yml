@@ -74,7 +74,7 @@ plates_new:
     sentence: "The rack that holds the session server; operators direct Claude, Codex, Antigravity and Pi through it, and Git commits inherit the thread's registered operator."
     what_it_is: "Session server where operators manage projects and direct coding-agent harnesses."
     carried_by: "Inside each cabin's devcontainer frame; started by s6-overlay after ansible-setup."
-    wired_to: "T3 Code socket, Xolotl socket, Caddy gate, State, t3c and Deck or Dagu wakes."
+    wired_to: "Its own socket, straight from Caddy gate; Xolotl socket, State, t3c and Deck or Dagu wakes."
     source_repo:
       - "Dev Containers · 091251c"
       - "Workspace template · 26e3067"
@@ -532,7 +532,7 @@ wires:
       "5":
         part: "caddy-socket"
         title: "Caddy socket"
-        line: "Routes T3 Code to its own socket, wildcards here and Dagu by client certificate."
+        line: "Takes wildcard hosts and the Dagu route; T3 Code's host has its own socket."
         source: "docs/foundation/homelab.md#how-a-browser-reaches-a-workspace"
   events:
     sentence: "Signed GitHub webhooks ride NATS JetStream to each cabin, where Trowel queues sequential Dagu updates for matching repositories."
