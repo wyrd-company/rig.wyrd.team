@@ -158,7 +158,7 @@ The words for the container that replaced the earlier cabin waited in a file of 
 
 - **Level 02 goes from 49 plates to 53:** 9 `structure`, 3 `landmark`, 7 `group`, 31 `module` and 3 `key`. No plate is a `crate` any more.
 - **Four facts come from after the survey** and rest on `docs/foundation/workspaces.md`, "Added after the survey": Antigravity's route through Xolotl, the folders of a project, what Kiroshi is, and why Grok is not shown.
-- **Kiroshi's plate says what it is and not that a workspace has it,** because nothing read shows a workspace installing it.
+- **Kiroshi's plate says what it is and not that a workspace has it,** because the workspace template installs its Agent only when the interview enables it (since 2026-12-24; see `docs/foundation/workspaces.md`).
 - **Pi's plate does not mention Xolotl,** for the same reason.
 - **`references` has no `wired_to`:** the project template says what the folder is for, and names no connection.
 - **Step 10 says that Menagerie binds the container before its first start.** The twelve steps are told in the operator's order, which plugs the roots in after the racks, and the words must not make that a claim about the stack.
