@@ -5,7 +5,7 @@
 | Executor | GPT-6.2 Astra, `high` |
 | Complexity | normal |
 | Risk | normal |
-| Depends on | 01, 02 |
+| Depends on | 01, 02, 05e |
 | May write | `src/scene/levels/workbench/**`; in `src/scene/views/cameras.scene.js`, the entries for the bench stop, the five racks' close views and the bench's landmarks' close views only |
 
 ## Goal
