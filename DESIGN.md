@@ -326,7 +326,7 @@ Corners are square: callouts, plates, panels, buttons and the altimeter's ticks.
 
 The Rig is built from engineered forms: box beams, drums, tanks, plates and lattice. Each landmark is recognisable from its black silhouette alone.
 
-A part is finished when, at the nearest view any part of the site gives of it:
+A part is finished when, at the nearest view any part of the site gives of it, these hold. Where a view draws a part only in line, its outline is judged there and its faces are not.
 
 - **No facet shows on a curve.** A drum, tank, dish or sphere has a smooth silhouette and smooth tone steps.
 - **No large face is bare.** No unbroken flat face covers more than a tenth of the frame without a seam, a fixing, a vent, lettering or wear drawn on it.
