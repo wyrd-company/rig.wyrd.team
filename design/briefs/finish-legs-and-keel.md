@@ -1,35 +1,35 @@
 ---
 level: legs-and-keel
 allowances:
-  leg-01-infra: 4400
-  leg-02-worker: 4600
-  leg-03-postgres: 4400
-  leg-04-menagerie: 4400
-  leg-05-workstation: 4400
-  feet: 4500
-  keel: 2400
-  nats-trunk: 7200
-  openbao-vault: 6600
-  owner-marks: 300
+  leg-01-infra: 3250
+  leg-02-worker: 3500
+  leg-03-postgres: 3150
+  leg-04-menagerie: 3950
+  leg-05-workstation: 4500
+  feet: 5500
+  keel: 1600
+  nats-trunk: 11250
+  openbao-vault: 4000
+  owner-marks: 150
   xolotl: 26148
-  swarm-manager: 900
-  caddy-gate: 900
-  pocket-id: 900
-  wyrwood-controller: 1000
-  actions-runner: 1100
-  nats: 1700
-  trowel-pod: 1200
-  deck-pod: 1200
-  seek-pod: 1200
-  clickhouse: 1600
-  otel-gateway: 1000
-  grafana: 800
+  swarm-manager: 450
+  caddy-gate: 200
+  pocket-id: 700
+  wyrwood-controller: 1050
+  actions-runner: 800
+  nats: 1400
+  trowel-pod: 1100
+  deck-pod: 1150
+  seek-pod: 700
+  clickhouse: 1500
+  otel-gateway: 700
+  grafana: 300
   arcane-agent: 1200
   docker-socket-proxy: 300
-  postgresql: 1600
-  wyrwood-agent: 1500
-  menagerie-pod: 1000
-  docker-agent-project: 900
+  postgresql: 2100
+  wyrwood-agent: 2550
+  menagerie-pod: 350
+  docker-agent-project: 400
 ---
 
 # Finish brief: legs and keel
@@ -40,7 +40,7 @@ Piece 03 builds leg 03, its tank, the host agent and the foot. Piece 09 builds t
 
 Two drawings go with this. They fix the outlines and what stands where, and not the finished detail:
 
-- [Leg 03 from the side, with the girder, the bevel and the foot](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-leg-03.png)
+- [Leg 03 from the side, with the girder, the bevel and the foot](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-leg-03-r2.png)
 - [The eighteen pods, by outline](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-pods.png)
 
 ## What the level is for
@@ -49,44 +49,63 @@ Five legs, five kinds of host. A visitor meets the legs first and from below, an
 
 ## Where each part is seen
 
-Measured on the scene at `b23a6c6`. A size is the side of a square with the area of the box round the part, in pixels.
+Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own name for it, and the part's size there: the side of a square with the area of the box round the part, in pixels.
 
-| Part | Nearest painted view, desk | Nearest view of any kind, desk | Painted on a phone, at most |
-|---|---|---|---|
-| Legs 01 to 05 | Its own view: 970, 1,290, 1,162, 1,138, 1,142 | The same | 309 |
-| Feet | Leg 03's view, 285 | The same | 72 |
-| Pods on leg 02 | Leg 02's view: Grafana 408, Deck 394, Seek 390, Arcane agent 390, ClickHouse 387, Trowel 340, NATS 333, OpenTelemetry gateway 301, the proxy 87 | The same | 149, the Trowel pod on the events wire |
-| PostgreSQL | Leg 03's view, 378 | The same | 54 |
-| Pods on leg 01 | Leg 01's view: Swarm manager 252, Wyrwood controller 210, Caddy gate 205, Actions runner 193, Pocket ID 189 | The same | 62 |
-| Pods on leg 05 | Leg 05's view: Menagerie 283, Docker agent project 257 | The same | None |
-| Wyrwood agent | Leg 03's view, 132 | The same | 84 |
-| Keel | The legs stop, 292 | The telemetry wire, 882, in line | 233 |
-| NATS trunk | The events wire, 575 | The telemetry wire, 843, in line | 408 |
-| OpenBao vault | The credentials wire, 205 | The telemetry wire, 317, in line | 122 |
-| Owner marks | The legs stop, 35 | The cabins stop, 80, in line | 25 |
+| Part | Desk, in paint | Desk, any | Phone, in paint | Phone, any |
+|---|---|---|---|---|
+| `leg-01-infra` | `leg01` 970 | the same | `wire-ingress` 309 | the same |
+| `leg-02-worker` | `leg02` 1,290 | the same | `legs` 275 | `wire-model-exchanges` 616 |
+| `leg-03-postgres` | `leg03` 1,162 | the same | `manifest` 271 | `wire-credentials` 572 |
+| `leg-04-menagerie` | `leg04` 1,138 | the same | `legs` 272 | `part-crane` 494 |
+| `leg-05-workstation` | `leg05` 1,142 | the same | `legs` 166 | `Prove` 234 |
+| `feet` | `leg03` 285 | the same | `legs` 72 | `wire-ingress` 204 |
+| `swarm-manager` | `leg01` 252 | the same | `legs` 39 | `wire-model-exchanges` 144 |
+| `caddy-gate` | `leg01` 205 | the same | `wire-ingress` 62 | `wire-model-exchanges` 154 |
+| `pocket-id` | `leg01` 189 | the same | `wire-ingress` 50 | `wire-telemetry` 69 |
+| `wyrwood-controller` | `leg01` 210 | the same | `legs` 37 | `wire-telemetry` 70 |
+| `actions-runner` | `leg01` 193 | the same | `manifest` 37 | `wire-model-exchanges` 133 |
+| `nats` | `leg02` 333 | the same | `legs` 49 | `part-beholder` 199 |
+| `trowel-pod` | `leg02` 340 | the same | `wire-events` 149 | the same |
+| `deck-pod` | `leg02` 394 | the same | `legs` 46 | `part-beholder` 220 |
+| `seek-pod` | `leg02` 390 | the same | `legs` 50 | `wire-telemetry` 150 |
+| `clickhouse` | `leg02` 387 | the same | `wire-telemetry` 147 | the same |
+| `otel-gateway` | `leg02` 301 | the same | `wire-telemetry` 112 | `part-beholder` 220 |
+| `grafana` | `leg02` 408 | the same | `ground` 41 | `part-beholder` 170 |
+| `postgresql` | `leg03` 378 | the same | `legs` 54 | `container-step-7` 520 |
+| `arcane-agent` | `leg02` 390 | the same | `legs` 46 | `container-step-7` 243 |
+| `docker-socket-proxy` | `leg02` 87 | the same | `legs` 8 | `wire-model-exchanges` 38 |
+| `wyrwood-agent` | `leg03` 132 | the same | `wire-credentials` 84 | `wire-ingress` 105 |
+| `menagerie-pod` | `leg05` 283 | the same | none | `part-treeTop` 106 |
+| `docker-agent-project` | `leg05` 257 | the same | none | `bench` 124 |
+| `keel` | `legs` 292 | `wire-telemetry` 882 | `manifest` 233 | `Frame` 751 |
+| `nats-trunk` | `wire-events` 575 | `wire-telemetry` 843 | `wire-events` 408 | `part-crane` 527 |
+| `openbao-vault` | `wire-credentials` 205 | `wire-telemetry` 317 | `wire-credentials` 122 | `part-boat` 287 |
+| `owner-marks` | `legs` 35 | `cabins` 80 | `legs` 25 | `cabins` 59 |
+| `xolotl` | `part-xolotl` 1,010 | the same | `part-xolotl` 745 | the same |
 
 Three things follow:
 
-- **The legs are the only large painted parts here.** The check on bare faces can fail on them alone, and on the trunk.
-- **The keel is never large in paint.** It fills the telemetry wire's picture, but in line drawing. It needs clean edges and very little on it.
+- **The legs, Xolotl and the trunk are the only parts ever large in paint.** The check on bare faces can fail on them alone.
+- **The keel is large only in line.** It fills the telemetry wire's picture and is never painted above 292 pixels, so it is held as a part that is always small.
 - **A phone never shows this level large in paint.** Finish it for the desk.
 
 ## The leg
 
 The same function builds all five, with the role's paint and its device. Piece 03 writes it and turns it on for leg 03. The other four go on calling the proof's until piece 09.
 
-Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip to knee, 27 m from knee to ankle, drums 2.5 m in radius. Leg 05 is the same leg at 0.78 across.
+Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip to knee and 27 m from knee to ankle. Leg 05 is the same leg at 0.78 across. Edges are sharp throughout, but for the shin.
 
 **Bare today:** the girder's side is one flat face of 14.5 by 2.7 m, with one stripe. The knee is a flat disc on a flat disc. The hip stub is a box that ends in the air in the leg's own view. The shin is four flat faces.
 
 | Item | Body | Figures |
 |---|---|---|
 | Hip stub | A cast bracket from the hip drum into the hull, with a flange at its end. In the leg's own view the hull is only line and the end shows through it, so it has to look like an end and not like a cut | As long and as high as now, 4.6 by 2 m, because the hull is above it and the trunk below. Flange 3.0 by 2.0 by 0.3 m, with eight bolts on its far face. The body narrows from 2.8 m wide at the flange to 2.3 at the drum. Two ribs along each side |
-| Girder | Two flange plates with a web set back between them. Six ribs on each side make seven bays. **The bays are the role's paint and the flanges and ribs are bone.** One row of bolts on each flange, seen from the side | Outside 2.3 by 2.7 m, as now. Flanges 0.37 m thick. Web 0.4 m in from the flanges' edges. Ribs 0.2 m thick, 1.8 m apart. Bolts 0.11 m, one every 1.3 m |
+| Girder | Two flange plates with a web set back between them. Six ribs on each side make seven bays. **The bays are the role's paint and the flanges and ribs are bone.** One row of flat bolts on each flange, seen from the side | Outside 2.3 by 2.7 m, as now. Flanges 0.37 m thick. Web 0.4 m in from the flanges' edges. Ribs 0.2 m thick, 1.8 m apart. Bolts 0.11 m, one every 1.3 m |
 | Ram | A barrel, a thinner rod with a collar where it enters, and a clevis with its pin at each end, made fast to the girder's lower flange | Barrel 0.31 m in radius and 5.4 m long, rod 0.16 m, clevises 0.6 by 1.1 m. 24 sides |
-| Hip and knee | Turned drums, 64 sides. From the rim inward: a bevelled edge, one groove, eight bolts, the role's cap standing proud with a step in it, and a brass hub | Bolts on a circle of 1.9 m, 0.26 m across. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now. Hub 0.5 m. The hip has no cap: its ends are iron with the bolts and the hub |
-| Shin | An eight-sided tube, broad on four sides and narrow on the corners. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | Broad faces as wide as now, 1.5 m at the ankle and 3.1 m at the knee across flats; corners cut by a sixth. Collars 0.36 m long at 17.2 and 21.2 m from the knee |
-| Shin plate | The bone plate with the number and the role, bevelled, standing off the shin on five straps, and the block in the role's paint below it as a clamp with two bolts | Plate 2.9 by 10 m and 0.5 m thick, as now. The two painted words keep their size and place. They read at the legs stop, where the role's capitals are about 14 pixels tall |
+| Knee | A turned drum. On each end, from the rim inward: eight bolts, the role's cap standing proud with one step in it, and a brass hub | 2.5 m in radius and 3.3 m wide, as now. 40 sides, and 48 on leg 02. Bolts 0.22 m across on a circle of 2.0 m. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now, stepped at 1.2 m. Hub 0.45 m |
+| Hip | The same drum, smaller, with no cap: iron, eight bolts and a hub on each end | 2.1 m in radius and 2.8 m wide, as now. Bolts on a circle of 1.7 m. Hub 0.45 m |
+| Shin | A tube of eight sides, four broad and four narrow. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | Across the broad faces 2.19 m at the knee and 1.06 m at the ankle, as now. Each corner is cut unevenly, a sixth of the width from the front and back faces and a tenth from the sides, so that a line runs down the edge of each side face. Collars 0.36 m long at 17.2 and 21.2 m from the knee |
+| Shin plate | The bone plate with the number and the role, standing on five straps, and the block in the role's paint below it as a clamp with two bolts | Plate 2.9 by 10 m, from 1.0 to 1.5 m out from the shin's middle, as now. It touches the shin at its upper end and stands 0.17 m off it at its lower, and the straps close that gap. The two painted words keep their size and place. They read at the legs stop, where the role's capitals are about 14 pixels tall |
 
 **The device that tells one leg from the next.** Each is part of the girder or the knee, says something about the role, and joins nothing else:
 
@@ -102,13 +121,22 @@ Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip t
 
 Both are one body on all five legs, so both change on all five when piece 03 merges.
 
-**Foot.** *Bare today:* a seven-sided slab, a ball with visible facets, three plain blocks for toes, and a word bent over a corner. It becomes a round casting, 48 sides: a base 3.9 m in radius that steps in to 3.0 at a height of 1 m, a ring in the role's paint on it, and a ribbed gaiter of three steps up to the ankle in place of the ball. Twelve bolts round the base. Each toe is a block on a brass pin with three tread bars across its top. Leg 05's is at 0.78, as now. **The words `ANSIBLE` and `MENAGERIE` go.** They are cut by the slab's edges and never read.
+**Foot.** *Bare today:* a seven-sided slab, a ball with visible facets, three plain blocks for toes, and a word bent over a corner. It becomes a round casting of 36 sides:
 
-**Wyrwood agent.** *Bare today:* the plain default pod. It becomes a bone cabinet, 2.3 m square as now and 1.7 high under an iron lid, with two round sockets side by side on its front, one leaf green and one lit. They are the two things it gives a cabin: the Vault socket and the SSH agent's. Two roots leave a low collar in the middle of the lid, go over its edge and grip the cabinet's sides. The credentials wire ends on the collar.
+| Item | Radius | Height above the ground |
+|---|---|---|
+| Base | 3.9 m, straight for 0.35 m, then sloping in to 3.0 | 0 to 1.0 m, with twelve flat bolts on the slope |
+| Ring in the role's paint | 2.2 m | 1.0 to 1.5 m |
+| Gaiter, in iron, three steps round the ankle | 0.80, 0.68 and 0.56 m | 1.5 to 2.3 m, 0.27 m a step |
+| Toes, three | Each 2.2 by 1.3 m, on the places they have now | 0 to 0.7 m, each on a brass pin at the base's edge, with two tread bars across its top |
+
+Leg 05's is at 0.78 across and the same heights. **The words `ANSIBLE` and `MENAGERIE` go.** They are cut by the slab's edges and never read.
+
+**Wyrwood agent.** *Bare today:* the plain default pod. It stands where it does now, its middle 2 m from the ankle and its underside at 1.5 m. That is the top of the foot's ring. The ring carries its inner half and an iron shelf the outer, 2.3 by 1.2 m and 0.12 thick with its top at 1.5 m, on two brackets from the base. Its inner face is 0.85 m from the ankle's middle, which is why the gaiter is no wider than 0.80. It becomes a bone cabinet, 2.3 m square as now and 1.7 high under an iron lid, with two round sockets side by side on its front, one leaf green and one lit. They are the two things it gives a cabin: the Vault socket and the SSH agent's. Two roots leave a low collar in the middle of the lid, go over its edge and grip the cabinet's sides. The credentials wire ends on the collar.
 
 ## The pods
 
-A housing on a bracket is the same everywhere: a dark plinth set in, a body with bevelled corners, a lid that overhangs. On the body: a `hatch`, a `louvre`, and the lit windows where they are today, each in a dark frame. **What stands on the housing, or is cut from it, is the service.** `docs/concepts/legs-and-keel.yml` gives the shapes for five kinds and "a plain housing otherwise". These keep to that: the plain ones are still housings, and each has one thing of its own.
+A housing on a bracket is the same everywhere: a dark plinth set in, a body, a lid that overhangs. On the body: a `hatch`, a `louvre`, and the lit windows where they are today, each in a dark frame. **What stands on the housing, or is cut from it, is the service.** `docs/concepts/legs-and-keel.yml` gives the shapes for five kinds and "a plain housing otherwise". These keep to that: the plain ones are still housings, and each has one thing of its own.
 
 **No pod carries its painted name.** Leg 02's have one today, and `OpenTelemetry gateway` cannot be read at any size. The callouts name them. The small brass tabs and the loose hose on leg 02's pods go as well: they are on every pod and mean nothing on any.
 
@@ -134,7 +162,17 @@ Heights are above the bracket, in metres, after each pod's own scale.
 | **Menagerie pod** | A plain box | A small crane on the lid: a post, a jib 2.2 m long with its counterweight, and a hook that holds a crate of 0.5 m. It is the crane on the deck, at work in small |
 | **Docker agent project** | A plain box | An open frame of four posts with a roof, and in it an Arcane agent and a socket proxy, smaller, side by side under one strap. That is what the project is |
 
-**PostgreSQL**, on leg 03. Three discs in teal, bone and teal, 2.0 m in radius and 56 sides. Each has a step 0.08 m deep round its top and bottom rim, and between them is an iron neck 1.75 m in radius and 0.25 high. Four iron tie rods run from the cradle to the top disc, evenly round it, each with a nut on top. A ladder goes up the side that faces the knee: two rails and nine rungs. On top, a bolted cover 0.6 m in radius with eight bolts, and beside it a brass relief valve 0.6 m high. It should look as if it holds more than anything else on the Rig, and never moves.
+**PostgreSQL**, on leg 03, in 40 sides. It should look as if it holds more than anything else on the Rig, and never moves.
+
+| Item | Figures |
+|---|---|
+| Three discs, teal, bone and teal | 2.0 m in radius and 1.175 high, their middles at 0.675, 2.10 and 3.525 m, which are today's. Round the top and bottom of each a lip, 0.1 m high and standing out 0.03 |
+| Two iron necks between them | 1.75 m in radius, 0.25 high |
+| Four iron tie rods, evenly round | 0.07 m in radius, from the cradle to the top disc, just outside the lips, each with a nut on top |
+| Ladder, on the side that faces the knee | Two rails 0.55 m apart, nine rungs |
+| Cover on the top disc | 0.6 m in radius and 0.28 high, 24 sides, eight bolts |
+| Relief valve, brass, beside the cover | 0.6 m high |
+| Cradle | The level plate that is there now, 3.2 by 2.9 by 0.25 m, on two wedges 0.2 m thick that stand on the girder's top flange, one each side of its middle. Two straps, 0.3 m wide and 0.06 thick, go round the girder a metre up and a metre down the slope from the plate's middle |
 
 How ClickHouse and PostgreSQL differ matters, since both are stacked discs: one has bars all round it and a clear top, the other rods, a ladder and a valve.
 
@@ -142,12 +180,19 @@ How ClickHouse and PostgreSQL differ matters, since both are stacked discs: one 
 
 | Part | Bare today | The body it gets |
 |---|---|---|
-| **Keel** | Plain courses and boxes with eight-sided pipes | The same shapes, with bevelled edges on the hull's top course and the hanging box. A row of bolts along the oxide course, one every 2.2 m. Two hatches on each long side of the box, clear of `WYRD`. The two pipes under it get 16 sides, three clips each and capped ends. No more: see the line drawing of it on the telemetry wire |
-| **NATS trunk** | A pipe of 12 sides, one paint, no joints | 16 sides and 160 lengths. Eight flanged joints, one between each two hips or saddles, each two rings with bolts. The saddles' straps get a lug and a bolt on each side. The run of the pipe does not move at all |
-| **OpenBao vault** | A brass ball with a knob | The ball at 56 by 36, with four thin seams from pole to pole and a plate round the lower pole. The plug at the front becomes a vault door: a ring with eight bolts, three spokes and a hub, 1.2 m in radius. The credentials wire leaves from the hub's middle. The ring round the ball gets a bolt over each support |
+| **Keel** | Plain courses and boxes with eight-sided pipes | The same shapes. A row of flat bolts along the oxide course, one every 2.2 m. Two hatches on each long side of the box, clear of `WYRD`. The two pipes under it get 16 sides, three clips each and capped ends. No more: see the line drawing of it on the telemetry wire |
+| **NATS trunk** | A pipe of 12 sides, one paint, no joints | 14 sides, and the 240 lengths it has. Five flanged joints, one between each two legs, each two rings of 18 sides with six flat bolts. The saddles' straps get 18 sides, and a lug with a bolt on each side. The run of the pipe does not move at all, and no joint or lug comes within 0.3 m of a point in the table below |
+| **OpenBao vault** | A brass ball with a knob | The ball at 44 by 30, with four thin seams from pole to pole and a plate round the lower pole. The plug at the front becomes a vault door: a ring with eight bolts, three spokes and a hub, 1.2 m in radius. The credentials wire leaves from the hub's middle. The ring round the ball gets a bolt over each support |
 | **Owner marks** | A strip with three words, 35 pixels wide in paint, that cannot be read | The words go. Three stencilled signs in bone on an iron board, 9 by 1.2 m, on the face of the lower hull where the strip is: a ring for Ansible, a triangle for Arcane and a square for Menagerie. Each is 0.8 m, which is 15 pixels at the legs stop. They are plain shapes and nobody's logo |
 
-The owner marks' plate then has to say which sign is which. That is a change to its sentence in `src/content/rig/parts.yml`, which no piece here writes. Proposed, for the orchestrator to place: "Three signs stencilled on the hull for its owners: a ring for Ansible, a triangle for Arcane, a square for Menagerie." Piece 09 does not merge the signs before the sentence has.
+**The owner marks' words change with them.** The plate has to say which sign is which, and two of its lines no longer fit one board. They are in `design/copy/copy.yml`, under `plates`, `owner-marks`, and `scripts/copy-to-collections.mjs` writes `src/content/rig/parts.yml` from it. That file is generated and not edited. Proposed:
+
+| Line | Words |
+|---|---|
+| `sentence` | "Three stencilled signs for who owns what runs: a ring for Ansible, a triangle for Arcane, a square for Menagerie." |
+| `carried_by` | "Stencilled on a board under the keel." |
+
+The words and the signs change in one pull request, piece 09's, so that neither is wrong in between. The orchestrator adds those two files to what 09 may write.
 
 ## What must not move
 
@@ -167,7 +212,7 @@ Besides what `finish-rules.md` keeps for every part:
 | NATS | (0.6, 2.1, -0.4) | The events wire at the nozzle |
 | ClickHouse | (0.375, 3.05, -0.375), and brackets at (0.33, 3.052, -1.448), (-1.196, 3.052, -0.877) and (0.934, 3.052, 1.154) | Two wires and three brackets, all on the top face. So its cap stays within 0.44 m of the middle |
 | OpenTelemetry gateway | (0, 1.87, 0.15) and (-0.84, 1.783, 1.063) | The telemetry wire, and its bracket at a corner of the lid |
-| NATS trunk | (4, 0.1, -8.8) and (17.27, 0.12, -2.53) | Two wires' ends in the pipe's wall |
+| NATS trunk | (4, 0.1, -8.8), (17.27, 0.12, -2.53) and (17.03, 0.173, -2.919) | Two wires' ends in the pipe's wall, and a bracket of the model exchanges wire on it. With 14 sides in place of 12 the pipe's flats move by a few millimetres, so turn the pipe's section until the bracket's point is on its surface |
 | OpenBao vault | (0, 0, 3.5) | The credentials wire at the hub |
 
 **Names the checks use.** Leg: `hip`, `thigh`, `knee`, `foot`, `shin-plate`. Keel: `underside`, and the ledges. Vault: `sphere`, `ring`, `support-1` to `support-4`, `seat-1` to `seat-4`. Trunk: `trunk`, and every `saddle-`.
@@ -184,9 +229,8 @@ Besides what `finish-rules.md` keeps for every part:
 
 1. `src/scene/shapes.js`, on its own.
 2. The leg's function, on leg 03, with the drums and the girder first. Look at leg 03's own view before going on.
-3. The foot, on all five legs.
-4. The tank and its cradle.
-5. The host agent.
+3. The tank and its cradle.
+4. The foot, on all five legs, and the host agent on it.
 
 ## What would make this wrong
 
