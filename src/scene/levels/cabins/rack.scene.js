@@ -34,7 +34,7 @@ export default function install({ include, defineBody, placePart }) {
     ...hookSeats, hook: hook.clone().add(V(0, -0.4, 0)),
     ...registryFairleads,
   });
-  defineBody("menagerie-crane", { ...derrick, spans: slings });
+  defineBody("menagerie-crane", { ...derrick, spans: slings, fixedTo: "overlay-deck" });
   placePart("menagerie-crane", surveyed(...TOWER));
   include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
   for (const [slug, [build, anchor, placement, fittings]] of Object.entries(fixed)) {

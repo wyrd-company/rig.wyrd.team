@@ -51,7 +51,7 @@ export function solidInventory(model) {
   }
 
   for (const saddle of saddles)
-    add("C11 " + saddle, "apart", { future: "menagerie-crane.plinth" });
+    add("C11 " + saddle, "apart");
 
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];
@@ -79,5 +79,12 @@ export function solidInventory(model) {
   for (const slug of inside) add("C3 " + slug, "apart");
   for (let rod = 0; rod < 4; rod++) for (const end of ["casting", "bar"]) add(`C5 rod-${rod} ${end}`, "meets");
   add("C5 registry-line", "meets");
+  for (const side of ["left", "right"]) {
+    add("C6 " + side, "bears");
+    add("C7 " + side, "bears");
+  }
+  add("C8", "meets");
+  add("C9", "apart");
+  add("C10", "apart");
   return inventory;
 }

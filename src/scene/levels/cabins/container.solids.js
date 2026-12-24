@@ -15,9 +15,7 @@ const side = { body: cabin, piece: "side", pick: ({ joints }) => [joints.get("si
 const lowered = { body: cabin, piece: "side", pick: ({ joints }) => moving.map(name => joints.get(name)).filter(node => node.visible) };
 const still = named(cabin, "shell", "bar", ...rods.map((_, i) => "rod-" + i));
 
-const tower = { body: "menagerie-crane", piece: "tower", pick: ({ frame: root }) =>
-  root.children.filter(node => node.isMesh && node.position.y < 27 && Math.hypot(node.position.x, node.position.z) < 2) };
-const rail = { body: "overlay-deck", piece: "rail", pick: ({ frame: root }) => root.children.filter(node => node.geometry?.type === "BoxGeometry") };
+const tower = { body: "menagerie-crane", piece: "tower" }, rail = { body: "overlay-deck", piece: "rail" };
 /** What stands round the container, by the name its case has. */
 export const neighbours = {
   "cabin-rack": { body: "cabin-rack" }, cabins: { body: "cabin" }, tower, wyrwood: { body: "wyrwood" }, rail, "bench-deck": { body: "bench-deck" },
