@@ -7,12 +7,15 @@
 //   node scripts/frames.mjs --out "$stage"
 //   jq -s '.[0] + .[1]' public/frames/index.json "$stage/index.json" > "$stage/merged.json"
 //   mv "$stage/merged.json" "$stage/index.json"
-//   node scripts/check-frames.mjs --frames "$stage" && node scripts/install-frames.mjs "$stage"
+//   node scripts/check-frames.mjs --frames "$stage" --candidate
+//   # After reviewing the pictures, install the catalogue and commit its lock.
+//   node scripts/install-frames.mjs "$stage" && cp "$stage/frames.lock.json" .
 //
 // The installer publishes the assets, the frozen proof-index.json, then the merged index.json, in that order.
 
 import { build } from "astro";
 import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
+import { frameInputs } from "./frame-lock.mjs";
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -57,6 +60,7 @@ if (options.help) {
   process.exit(0);
 }
 
+const inputs = frameInputs();
 const definitions = await sceneDefinitions();
 const partsList = readSceneParts();
 // Cables draws every ready route, even when the camera clips all its fittings.
@@ -186,7 +190,8 @@ try {
   const overBudget = [];
   const entries = {},
     hashes = {},
-    sizes = [];
+    sizes = [],
+    files = [];
   async function save(name, bytes) {
     await writeFile(join(out, name), bytes);
     hashes[name] = hash(bytes);
@@ -230,6 +235,7 @@ try {
       await save(file, webp);
       await save(metadata, json);
       entries[id] = { file, record: metadata };
+      files.push({ key, set, picture: file, record: metadata, bytes: webp.length });
       sizes.push({
         key,
         set,
@@ -271,6 +277,8 @@ try {
       ) + "\n",
     );
   checkPictureLimits(overBudget);
+  if (frameInputs().inputs !== inputs.inputs) throw Error("Frame inputs changed during capture. Re-render both sets.");
+  await writeFile(join(out, "frames.lock.json"), JSON.stringify({ ...inputs, files }, null, 2) + "\n");
 } finally {
   await browser?.close();
   server?.close();

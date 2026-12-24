@@ -1,4 +1,5 @@
 import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
+import { copyBuildFixture } from "../build-fixture.mjs";
 import { markerSweep, markerViewports } from "./marker-boxes.ts";
 import { phoneOverflow } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
@@ -109,6 +110,7 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
   const work = mkdtempSync(join(process.cwd(), "node_modules/.rigsite/rig-wire-page-"));
   const frames = join(work, "frames"), dist = join(work, "dist");
   try {
+    copyBuildFixture(work);
     cpSync("public/frames", frames, { recursive: true });
     const catalog = JSON.parse(readFileSync(join(frames, "index.json"), "utf8"));
     const item = catalog["wire-events.phone.780"];
@@ -120,7 +122,10 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
     item.record = `wire-events.phone.780.${hash}.json`;
     writeFileSync(join(frames, item.record), json);
     writeFileSync(join(frames, "index.json"), JSON.stringify(catalog));
-    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist]);
+    const lock = JSON.parse(readFileSync(join(work, "frames.lock.json"), "utf8"));
+    lock.files.find((file: { key: string; set: string }) => file.key === "wire-events" && file.set === "phone").record = item.record;
+    writeFileSync(join(work, "frames.lock.json"), JSON.stringify(lock));
+    execFileSync("node", ["scripts/build.mjs", "--frames", frames, "--out", dist], { cwd: work });
     expect(readFileSync(join(dist, "frames", item.record), "utf8")).toBe(json);
     await page.route("**/wires/events/", route => route.fulfill({ path: join(dist, "wires/events/index.html"), contentType: "text/html" }));
     await page.route("**/_astro/*.css", route => route.fulfill({ path: join(dist, new URL(route.request().url()).pathname), contentType: "text/css" }));

@@ -6,9 +6,8 @@
 //
 //   node scripts/check-frames.mjs [--report tests/results/shots.json]
 //
-// The frames are named by public/frames/index.json, which the renderer
-// writes; it stands in for frames.lock.json until a lock exists. Each file
-// it names must be present, and a file whose name carries a hash must match it.
+// The catalogue must match the committed lock. Use --candidate --frames STAGE
+// to check a fresh render against its own lock before installing it.
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -18,6 +17,7 @@ import yaml from "js-yaml";
 import { shotFor, rigAddresses, stepAddresses, calloutProblems, shotKeys, wireShot, unlistedStandins } from "../src/rig/shots.ts";
 import { site } from "../src/rig/routes.ts";
 import { loadFrames } from "../src/rig/frames-store.ts";
+import { checkFrameLock } from "./frame-lock.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -26,6 +26,12 @@ const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) +
 const standins = JSON.parse(readFileSync(join(root, "frames.standins.json"), "utf8"));
 const reportPath = arg("--report", null);
 const framesDir = resolve(arg("--frames", join(root, "public/frames")));
+try {
+  checkFrameLock(framesDir, args.includes("--candidate"));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 const read = (p) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8"));
 const parts = read("parts.yml");
