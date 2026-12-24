@@ -10,7 +10,7 @@ import { phoneCallouts } from "./phone-callouts.ts";
 export const refitSubjects = { phone: { bench: phoneCallouts.workbench } };
 
 const sizes = { desk: [1920, 1200], phone: [780, 1688] };
-const standing = { yaw: 0, focus: null, ground: "dusk", cabin: 0, pulse: null, apart: 0, stride: 0 };
+const standing = { yaw: 0, focus: null, ground: "dusk", container: { step: 12 }, pulse: null, apart: 0, stride: 0 };
 
 // The fractional bounds of the named parts in a shot, as the frame renderer
 // places its camera for the whole picture.

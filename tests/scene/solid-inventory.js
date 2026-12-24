@@ -1,13 +1,12 @@
 // Independent expansion of the-scene.yml, bodies-apart-and-joints-that-meet.
-// Rest is the closed pose. One entry per thing at each required pose.
+// Rest is the closed pose, step zero. One entry per thing at each required pose.
 export const byEye = [
   "03 L2 post orientation, L6 rail gaps, L7 Prove lantern",
   "04 B6 eye ring, rack plates and bench view",
   "05a K5 trunk clearance through a stride",
-  "05b C2 hanging leads",
   "06 W1 Credentials turn, W2 six wire views",
 ];
-export const designWaiting = ["C5 cabin end"];
+export const designWaiting = [];
 
 export function solidInventory(model) {
   const inventory = [];
@@ -54,15 +53,32 @@ export function solidInventory(model) {
   for (const saddle of saddles)
     add("C11 " + saddle, "apart");
 
-  for (let step = 0; step <= 5; step++) {
-    add("C1", "meets", { step });
-    for (const root of ["vault", "ssh"]) {
-      const future = step < 2 ? "wyrwood-roots.cradle-" + root : undefined;
-      add("C2 " + root, future ? "bears" : "meets", { step, future });
-    }
-    add("C3", "apart", { step });
-    add("C4", "apart", { step });
+  // The workspace container. Its poses are its steps, and rest is the twelfth.
+  const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];
+  const inside = [
+    "devcontainer-frame", ...racks,
+    "kiroshi", "claude-code-cli", "codex-cli", "antigravity-cli", "pi",
+    "nats-unit", "trowel-unit", "dagu", "vector", "otel-collector",
+    "features", "ansible-feature", "chezmoi", "caddy-header-auth", "local-build-feature",
+    "docker", "docker-in-docker", "docker-outside-of-docker", "homebrew-feature", "node-feature", "optional-toolchains",
+    "tasks", "memory", "references", "skills-unit", "clones", "worktrees", "state", "backup",
+  ];
+  const round = ["cabin-rack", "cabins", "tower", "wyrwood", "rail", "bench-deck",
+    "swarm-manager", "caddy-gate", "pocket-id", "wyrwood-controller", "actions-runner", "nats", "trowel-pod", "deck-pod", "seek-pod",
+    "clickhouse", "otel-gateway", "grafana", "postgresql", "arcane-agent", "docker-socket-proxy", "wyrwood-agent", "menagerie-pod", "docker-agent-project"];
+  for (let at = 1; at <= 12; at++) {
+    const step = at % 12;
+    if (at >= 3) add("C1 frame", "bears", { step });
+    for (const [i, rack] of racks.entries()) if (at >= 4 + i) add("C1 " + rack, "bears", { step });
+    if (at >= 10) for (const root of ["vault", "ssh"]) add("C2 " + root, "meets", { step });
+    for (const piece of ["container", "side", "strip", "loose end"])
+      for (const neighbour of round) add(`C4 ${piece} ${neighbour}`, "apart", { step, gap: 1 });
+    add("C12", "apart", { step });
   }
+  add("C3 toha-template", "apart", { step: 1 });
+  for (const slug of inside) add("C3 " + slug, "apart");
+  for (let rod = 0; rod < 4; rod++) for (const end of ["casting", "bar"]) add(`C5 rod-${rod} ${end}`, "meets");
+  add("C5 registry-line", "meets");
   for (const side of ["left", "right"]) {
     add("C6 " + side, "bears");
     add("C7 " + side, "bears");

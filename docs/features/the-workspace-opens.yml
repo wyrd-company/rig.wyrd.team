@@ -7,7 +7,7 @@ world-schema:
   seconds: number
 background:
   description: >-
-    The container on the Menagerie crane's hook is one workspace. A visitor can watch it being put together in twelve steps, or pick any step. This document says what a visitor sees and can do. `docs/concepts/cabins.yml` says what each thing is, `design/briefs/cabin.md` says how it is drawn, with its sizes, cameras and pictures, and `design/copy/workspace-container.yml` holds the words. The film at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/workspace-film-r3.mp4 shows the whole sequence; it is evidence of the look and the pace, and where it and this document differ, this document is right.
+    The container on the Menagerie crane's hook is one workspace. A visitor can watch it being put together in twelve steps, or pick any step. This document says what a visitor sees and can do. `docs/concepts/cabins.yml` says what each thing is, `design/briefs/cabin.md` says how it is drawn, with its sizes, cameras and pictures, and `design/copy/copy.yml` holds the words. The film at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/workspace-film-r3.mp4 shows the whole sequence; it is evidence of the look and the pace, and where it and this document differ, this document is right.
   steps:
     - given: the container hangs closed from the crane's lifting bar, in front of the cabin rack
     - and: its steps are numbered from 1 to 12, and a step's number names the picture the step ends in

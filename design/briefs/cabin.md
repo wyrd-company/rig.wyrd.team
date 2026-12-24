@@ -12,7 +12,7 @@ The operator's words about the site: "what is important is that it show how work
 | `docs/concepts/cabins.yml` | What each thing is |
 | `docs/features/joints-and-fittings.yml` | What holds what, what stays clear of what, and where each painted word has to read |
 | `docs/features/a-traced-wire.yml`, "A cable enters the workspace container only by its connection strip" | Where the six wires end |
-| `design/copy/workspace-container.yml` | The words, and the parts that come, go and change their names |
+| `design/copy/copy.yml` | The words, and the parts that come, go and change their names |
 | `docs/technical-designs/the-scene.yml`, `the-pose`, `wires` and rows C1 to C12 of the inventory | The pose's `container`, a step that lights without a cable, and the checked cases |
 
 ## The pictures
@@ -35,7 +35,7 @@ The drawings are not finished work. They hide the wires' cables, their units are
 ## What is fixed
 
 - **The order, the names and the contents** of the twelve steps and the six racks. They are the operator's, except where the table of units says otherwise.
-- **The sizes in the table below**, to about 5 cm, except the turn and the place on the jib, which may move to clear a neighbour as `joints-and-fittings.yml` allows.
+- **The sizes in the table below**, to about 5 cm, except the turn, the height and the place on the jib, which may move to clear a neighbour as `joints-and-fittings.yml` allows.
 - **Four marks and no plaques** for the agents, and a plaque for Kiroshi. A mark that does not read is reported. It is not given a plaque.
 - **The strip's five sockets**, in their order.
 - **Nothing on the roof.**
@@ -44,7 +44,7 @@ The drawings are not finished work. They hide the wires' cables, their units are
 
 ## Sizes
 
-In the container's own axes: `x` runs along it with the connection strip at the negative end, `y` is up from its sill, and `z` comes out of the side that lowers. Its origin was at (-1.82, 29.5, -13.77) in the scene, turned 2.6 radians about the vertical, which leaves it almost side-on to the cabins stop's camera. Metres.
+In the container's own axes: `x` runs along it with the connection strip at the negative end, `y` is up from its sill, and `z` comes out of the side that lowers. Its origin is at (-1.82, 30.9, -13.77) in the scene, 1.40 m higher than the drawings had it, turned 2.6 radians about the vertical, which leaves it almost side-on to the cabins stop's camera. Metres.
 
 | Thing | Size and place |
 |---|---|
@@ -150,7 +150,7 @@ At the size the drawings show it, a mark is about 43 pixels across in the desk's
 - **Telemetry, amber.** Along the frame's sill from Vector to the post, behind it to the Telemetry socket, and out of that as the loose end, which hangs below the container with a bare plug.
 - **Credentials, green.** The two roots, from the tree to their sockets. The key on the keypad is the same green.
 - **Skills has no lead**, and neither do Caddy, SSH and T3 Code inside the container.
-- **Socket lamps** are in their wire's colour: cyan for Caddy, violet for Xolotl, amber for Telemetry. SSH and T3 Code are in window light, since no traced cable ends at either. What each of the five stands for is in `docs/concepts/cabins.yml`, `connection-strip`. They are dark until step 11.
+- **Socket lamps** are in their wire's colour: cyan for Caddy, violet for Xolotl, amber for Telemetry. SSH and T3 Code are in window light, since no traced cable ends at either. What each of the five stands for is in `docs/concepts/cabins.yml`, `connection-strip`. They are dark until step 11, and until then no wire's cable is drawn into the strip, so the only thing plugged into it is the loose telemetry lead.
 
 ## Cameras
 
@@ -198,14 +198,14 @@ Of the time a frame or a rack takes, its outline and paint have about the first 
 
 - **The earlier cabin's body:** its shell and shutter, its six machines, the definition plate, the key rail, the cradle and four crates, the dish and the roof's cleat, and the Toha board on the crane's tower.
 - **The Grok CLI.** The operator said it is on its way out. The build removes the `grok-cli` part, its body, its relations and its plate, and every count of the harnesses goes from five to four. It also changes `docs/foundation/devcontainers.md`, whose table of Features is read on the site's notes page: Grok CLI leaves the Agent sessions row, and a sentence under the table says that the survey of 2026-12-01 found it selected. `docs/foundation/workspaces.md`, "Added after the survey", already records that the workspace template still installed it on 2026-12-23. That passage is brought up to date if the template has dropped it by then.
-- **Parts that become something else** are listed in `design/copy/workspace-container.yml` with their new slugs. The parts list goes from 173 parts to 177.
+- **Parts that become something else**, each with its new slug: `cabin-shell` is `devcontainer-frame`, `caddy-door` is `caddy-socket`, `trowel-dish` is `trowel-unit`, `group-setup-access` is `group-setup`, `group-workflows-events` is `group-automation`, `group-toolchains` is `group-toolchain`, `group-docker` is `docker`, `crate-workspace` is `group-projects`, `crate-shared-mounts` is `memory`, `crate-repos` is `clones`, `crate-state` is `state`, `menagerie-backup` is `backup`. The parts list goes from 173 parts to 177.
 
 ## Open for the build
 
-None of these is decided, and none was checked in the drawings.
+The items marked closed are settled. None of the others is decided, and none was checked in the drawings.
 
-- **Brand usage.** Whether Anthropic, OpenAI, Google and Pi's maker, and NATS, allow their marks to be shown on a public site, in one flat colour, in facets or without a part of their colours. The Codex and Antigravity marks came from a third party's collection and were not compared with their makers' own files. Someone has to answer this before the site is published.
-- **Clearances and solids.** The distances in `joints-and-fittings.yml` were worked out from corners on a plan. No sweep and no solids check has run, and the drawings did not look at the legs, the bench deck or the cables.
+- **Brand usage.** Closed. The question was whether the marks of Anthropic, OpenAI, Google, Pi's maker and NATS may be shown on a public site, in one flat colour, in facets or without a part of their colours. The operator decided on 2026-12-24 that showing the makers' marks this way is fair use: "This qualifies as fair use." The marks stay as built. The Codex and Antigravity marks came from a third party's collection and were not compared with their makers' own files.
+- **Clearances and solids.** Closed. As drawn, the container passed through the PostgreSQL tank on leg 03, which the drawings had not looked at. It was raised 1.40 m, which leaves 1.09 m to the tank and 1.15 m to the bench deck. `joints-and-fittings.yml` has the measured distances, and the solids check and the clearance sweep hold them.
 - **Night.** Not drawn.
 - **The six wires' views.** Not drawn with the container in them. With its side down in the blueprint, the units inside have to be found at their steps' markers, and the pulse has to be followed across the two places where it leaves one cable and appears at a unit.
 - **Balance with the side down.** The side and what stands on it move the weight off the bar's line. Nobody has worked out by how much, or whether the bar should be drawn off centre.
@@ -232,5 +232,5 @@ The exact form of every unit, within the table. How the side, its hinge and its 
 ## When to stop and come back
 
 - A mark cannot be read without its plaque in a view this brief says it reads in.
-- The container cannot clear a neighbour by turning it 5 degrees or moving it along the jib.
+- The container cannot clear a neighbour by raising it on its slings, turning it 5 degrees or moving it along the jib.
 - A document above contradicts another, or the drawings, on something you need in order to go on.

@@ -23,11 +23,17 @@ export type { FrameSet };
 // The keys the frames spike's renderer (scripts/frames.mjs, src/proof/shots.js)
 // writes. The climb's ten stops, in order: the ground, four levels, five landings.
 export const STOPS = ["ground", "legs", "cabins", "bench", "mast", "Frame", "Own", "Prove", "Review", "Merge"] as const;
-export const cabinShot = (step: number) => `cabin-step-${step}`;
+export const containerShot = (step: number) => `container-step-${step}`;
 export const wireShot = (wire: string) => `wire-${wire}`;
 export const MANIFEST = "manifest";
 export const CABIN = "new-cabin";
-export const CABIN_STEPS = 5;
+export const CONTAINER_STEPS = 12;
+/** The step whose picture shows the inside: everything in, lit, the side down. */
+export const INSIDE = 11;
+/** The step at which each rack, and what stands in it, goes in. */
+export const RACK_STEPS: Record<string, number> = {
+  "t3-code": 4, "group-automation": 5, "group-setup": 6, "group-toolchain": 7, "group-projects": 8, "group-repos": 9,
+};
 /** Each set's width: part of a picture's identity. */
 export const WIDTH: Record<FrameSet, number> = { desk: 1920, phone: 780 };
 
@@ -39,8 +45,8 @@ export { CLOSE_VIEWS };
 export function shotKeys(set: FrameSet): string[] {
   return [
     ...STOPS,
-    ...Array.from({ length: CABIN_STEPS }, (_, i) => cabinShot(i + 1)),
-    ...Object.values(CLOSE_VIEWS[set]).filter((k) => !k.startsWith("cabin-step-")),
+    ...Array.from({ length: CONTAINER_STEPS }, (_, i) => containerShot(i + 1)),
+    ...Object.values(CLOSE_VIEWS[set]).filter((k) => !k.startsWith("container-step-")),
     ...["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"].map(wireShot),
     MANIFEST,
   ];
@@ -152,10 +158,14 @@ export function partCandidates(slug: string, set: FrameSet, parts: Record<string
   add(views[slug]);
   const carriers = carriersOf(slug, parts);
   for (const carrier of carriers) add(views[carrier]);
-  // The bank represents closed cabins. Their shared interior is drawn once,
-  // on the crane, and the opening exposes different fittings at each step.
-  if (carriers.includes("cabin"))
-    for (let step = CABIN_STEPS; step >= 1; step--) add(cabinShot(step));
+  // What a cabin carries is drawn once, in the container on the hook. Step 11
+  // has everything in and lit, then comes the step its own rack goes in at.
+  if (carriers.includes("cabin")) {
+    add(containerShot(INSIDE));
+    const rack = [slug, ...carriers].find((s) => RACK_STEPS[s]);
+    if (rack) add(containerShot(RACK_STEPS[rack]));
+    for (let step = INSIDE - 1; step >= 1; step--) add(containerShot(step));
+  }
   add(levelStop(parts[slug]?.level ?? ""));
   return list;
 }
@@ -244,8 +254,8 @@ export function shotFor(address: string, set: FrameSet, data: ShotData): Shot {
       const part = data.parts[place.part];
       if (!part) return fail(STOPS[0], [], "not-an-address", address);
       if (place.part === CABIN) {
-        const step = place.step && place.step <= CABIN_STEPS ? place.step : CABIN_STEPS;
-        return checkMarks(ok(cabinShot(step), []), records[cabinShot(step)]);
+        const step = place.step && place.step <= CONTAINER_STEPS ? place.step : CONTAINER_STEPS;
+        return checkMarks(ok(containerShot(step), []), records[containerShot(step)]);
       }
       if (part.kind === "landing") {
         const i = LANDINGS.indexOf(place.part.replace(/^landing-/, "") as (typeof LANDINGS)[number]);
@@ -259,7 +269,7 @@ export function shotFor(address: string, set: FrameSet, data: ShotData): Shot {
 
 // --- Every address ----------------------------------------------------------------
 
-/** The site's 185 Rig addresses, in order: the climb, the parts that are not
+/** The site's 189 Rig addresses, in order: the climb, the parts that are not
  * landings, the wires, the manifest. */
 export function rigAddresses(data: Pick<ShotData, "parts" | "wires">): string[] {
   return [
@@ -272,12 +282,12 @@ export function rigAddresses(data: Pick<ShotData, "parts" | "wires">): string[] 
   ];
 }
 
-/** Every step fragment: 28 on the wires, 5 on the new cabin. */
+/** Every step fragment: 28 on the wires, 12 on the new cabin. */
 export function stepAddresses(data: Pick<ShotData, "parts" | "wires">): string[] {
   return [
     ...Object.entries(data.wires).flatMap(([wire, steps]) =>
       steps.map((_, i) => site.addressOf({ wire }, `step-${i + 1}`))),
-    ...Array.from({ length: CABIN_STEPS }, (_, i) => site.addressOf({ part: CABIN, kind: "structure" }, `step-${i + 1}`)),
+    ...Array.from({ length: CONTAINER_STEPS }, (_, i) => site.addressOf({ part: CABIN, kind: "structure" }, `step-${i + 1}`)),
   ];
 }
 

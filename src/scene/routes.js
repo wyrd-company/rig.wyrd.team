@@ -1,14 +1,15 @@
 import { missingFitting } from "./fittings.js";
 
-// The cabin assembly exposes six named fittings. The physical end belongs to
-// the part named by the wire's step, so its marker retains that part's ID.
+// The workspace container has six named fittings, one for each wire. The
+// physical end belongs to the part named by the wire's step, so its marker
+// retains that part's ID.
 export const cabinPorts = {
-  ingress: { step: 5, name: "caddy-door", waypoint: { at: "caddy-door", fitting: "in" } },
+  ingress: { step: 5, name: "caddy", waypoint: { at: "caddy-socket", fitting: "in" } },
   credentials: { step: 4, name: "roots", waypoint: { at: "wyrwood-roots", fitting: "in" } },
-  events: { step: 4, name: "roof-dish", waypoint: { at: "trowel-dish", fitting: "in" } },
-  "model-exchanges": { step: 1, name: "harness-out", waypoint: { at: "group-agent-sessions", fitting: "out" } },
+  events: { step: 4, name: "trowel", waypoint: { at: "trowel-unit", fitting: "in" } },
+  "model-exchanges": { step: 1, name: "xolotl", waypoint: { at: "t3-code", fitting: "out" } },
   telemetry: { step: 3, name: "loose-end", waypoint: { open: "telemetry-loose-end", fitting: "out" } },
-  skills: { step: 5, name: "lantern-in", waypoint: { at: "group-agent-sessions", fitting: "in" } },
+  skills: { step: 5, name: "skills", waypoint: { at: "skills-unit", fitting: "in" } },
 };
 
 // Spread these aliases into the new-cabin body's fittings. Each location
@@ -16,8 +17,12 @@ export const cabinPorts = {
 export const cabinFittings = Object.fromEntries(Object.values(cabinPorts).map(({ name, waypoint }) =>
   [name, { at: waypoint.at ?? waypoint.open, fitting: waypoint.fitting }]));
 
+// A step is a waypoint on a cable, or, with `reached: "inside"`, a fitting in
+// the container that no cable reaches.
 export function stepWaypoint(route, step) {
-  const [cable, point] = route.steps[step - 1] ?? [];
+  const at = route.steps[step - 1];
+  if (at?.reached === "inside") return { at: at.at, fitting: at.fitting };
+  const [cable, point] = Array.isArray(at) ? at : [];
   if (!Number.isInteger(cable) || !Number.isInteger(point)) return undefined;
   return route.cables[cable - 1]?.[point - 1];
 }
@@ -32,7 +37,8 @@ export function inspectRoutes(defs, entries) {
       const dependency = missingFitting(entries, { at, fitting });
       if (dependency) missing.add(dependency);
     }
-    for (const wp of route.cables.flat()) {
+    const inside = route.steps.filter(step => step?.reached === "inside");
+    for (const wp of [...route.cables.flat(), ...inside]) {
       if (wp.at) requireFitting(wp.at, wp.fitting);
       else if (!wp.through) {
         const slug = wp.open ?? wp.ground;

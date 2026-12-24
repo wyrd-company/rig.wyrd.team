@@ -8,6 +8,7 @@ import { surveyed } from "../../fittings.js";
 import { definitions } from "../../registry.js";
 import mast from "./mast.scene.js";
 import lanterns from "./lanterns.scene.js";
+import { rest } from "../../motion-paths.js";
 
 const modules = { "./levels/rigging/mast.scene.js": mast, "./levels/rigging/lanterns.scene.js": lanterns };
 const parts = Object.fromEntries(Object.entries(readSceneParts()).filter(([, p]) => p.level === "04"));
@@ -32,7 +33,7 @@ test("the five steps climb from the surveyed foot and the figures stand on every
   assert.equal(model.instances.get("plumb-line")[0].carrier.part.slug, "landing-review");
   const lines = model.instances.get("lantern-lines")[0];
   for (const apart of [0, 0.125, 0.5, 1, 0]) {
-    model.pose({ apart, cabin: 0 });
+    model.pose({ ...rest, apart });
     for (const name of Object.keys(lines.body.spans)) assert.equal(lines.joints.get(name).visible, false, name);
   }
 });
@@ -117,7 +118,7 @@ test("the lantern falls and yards leave Own’s landing and Merge’s bracket in
 });
 
 test("a fitted deck carries the mast and each lower line reaches its own cabin fitting across poses", () => {
-  const external = ["bench-deck", "cabin", "cabin-shell"];
+  const external = ["bench-deck", "cabin"];
   const defs = definitions({ ...modules, fixture({ include, defineBody, placePart }) {
     include(p => external.includes(p.slug));
     for (const slug of external) {
@@ -131,7 +132,6 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
           fittings["roof-" + i + "-lead"] = new Vector3(i + 2.9, 3.45, i % 3);
         }
       }
-      if (slug === "cabin-shell") fittings.lantern = new Vector3(2, 4, 1);
       defineBody(slug, { build() {}, anchor: point, fittings });
       placePart(slug, ({ frame }) => { frame.position.set(6, slug === "bench-deck" ? 40 : 24, 5); frame.rotation.y = 0.7; });
     }
@@ -141,9 +141,9 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
   const first = slug => model.instances.get(slug)[0];
   const same = (a, b) => assert.ok(a.distanceTo(b) < 1e-9);
   const lines = first("lantern-lines");
-  assert.equal(Object.keys(lines.body.spans).length, 27);
+  assert.equal(Object.keys(lines.body.spans).length, 26);
   for (const apart of [0, 0.5, 1, 0]) {
-    model.pose({ apart, cabin: 0 });
+    model.pose({ ...rest, apart });
     const top = location(first("bench-deck"), "mast-foot");
     top.y += 12 * apart;
     same(first("mast").frame.getWorldPosition(new Vector3()), top);
@@ -178,6 +178,5 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
       ends(roof, depart, location(first("cabin"), roof));
     }
     assert.ok(location(first("skills-repository"), "out").distanceTo(location(first("skills-repository"), "lanterns")) > 0.2);
-    ends("slung", location(lines, "slung"), location(first("cabin-shell"), "lantern"));
   }
 });

@@ -62,21 +62,18 @@ cabins:
     - part: menagerie-crane
       line: Creates, binds, keys and manages workspace containers
       source: docs/foundation/homelab.md#hosts-and-workloads; docs/foundation/homelab.md#how-a-workspace-gets-credentials
-    - part: toha-template
-      line: Renders devcontainer.json, config.yml and workspace instructions
-      source: docs/foundation/workspaces.md#how-a-workspace-starts
     - part: new-cabin
-      line: Opens to set out Features in start order
-      source: docs/foundation/workspaces.md#how-a-workspace-starts
+      line: Opens in 12 steps, from template to running
+      source: docs/foundation/workspaces.md#how-a-workspace-starts; docs/foundation/devcontainers.md#features-in-the-workspace-template
+    - part: group-connection-strip
+      line: Sockets for Caddy, SSH, T3 Code, Xolotl and telemetry
+      source: docs/foundation/homelab.md#how-a-browser-reaches-a-workspace; docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/homelab.md#events-and-telemetry
     - part: cabin
       line: Long-running Dev Container holding related projects and repositories
       source: docs/foundation/workspaces.md (intro)
     - part: wyrwood
       line: Supplies each bound cabin Vault and SSH sockets
       source: docs/foundation/homelab.md#how-a-workspace-gets-credentials
-    - part: crates
-      line: Host-backed files, state, shared mounts and bare repositories
-      source: docs/foundation/workspaces.md#what-persists
     - part: identity-keys
       line: Operator Git key, harness App and automation App
       source: docs/foundation/development.md#worktrees-and-github-identity

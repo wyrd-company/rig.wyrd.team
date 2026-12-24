@@ -20,7 +20,7 @@ objective: >-
   visitor somewhere that works.
 background:
   current-design: >-
-    The words exist in `design/copy/copy.yml`: a plate for every part, with the workspace container's waiting beside it in `design/copy/workspace-container.yml` until its bodies are built; four levels, five landings, six wires, one longer reading page (Xolotl's) and the interface's own text, each sentence naming the passage of `docs/foundation/` it rests on. `design/copy/check.mjs` checks the file's limits and sources. The proof in `src/proof/` serves one part's page, `/proof/parts/xolotl/`, with its plate written by hand into `Proof.astro`, and keeps the names of its other parts in three script modules. The repository builds with `pnpm build`, which the deployment action calls directly.
+    The words exist in `design/copy/copy.yml`: a plate for every part; four levels, five landings, six wires, one longer reading page (Xolotl's) and the interface's own text, each sentence naming the passage of `docs/foundation/` it rests on. `design/copy/check.mjs` checks the file's limits and sources. The proof in `src/proof/` serves one part's page, `/proof/parts/xolotl/`, with its plate written by hand into `Proof.astro`, and keeps the names of its other parts in three script modules. The repository builds with `pnpm build`, which the deployment action calls directly.
   problems:
     - The proof's names and words are typed into its scripts, apart from the parts list, so the two can disagree.
     - One part has a page. A page for each part cannot be written by hand.

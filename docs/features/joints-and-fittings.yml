@@ -78,6 +78,8 @@ rules:
           - then: before step 10 neither is drawn, and both sockets are empty
           - and: at step 10 each comes in on its own lead, whose other end is on the tree, and goes into its socket along the socket's line
           - and: from the end of step 10 each plug is in its socket, and at rest both are
+          - and: in every view of the container where the tree is line drawing, the lead goes up behind the lifting bar painted and comes out over it in line drawing, as the slings do, so that no painted lead ends in open air
+          - and: in a view of the tree alone the leads are line drawing for their whole length
       the-loose-end-hangs-from-its-socket:
         steps:
           - given: the telemetry lead at any step
@@ -114,12 +116,12 @@ rules:
           - and: no other lead comes from the strip
   - rule: The container hangs clear of what is round it
     description: >-
-      The container is 12.2 m long, the longer of the two standard lengths, and it hangs almost side-on to the cabins stop. Its lowered side reaches 3.1 m further out. By the drawing's coordinates it is 2.3 m from the cabin rack behind it and 3.8 m from the crane's tower when closed, and with the side down its deck is 7.7 m from the tower. Those are distances between corners on a plan, worked out before anything was built. No check has run on them.
+      The container is 12.2 m long, the longer of the two standard lengths, and it hangs almost side-on to the cabins stop. Its lowered side reaches 3.1 m further out. Measured on the built scene, the closed container is 1.09 m from the PostgreSQL tank under it, 1.15 m from the bench deck, 2.35 m from the cabin rack and 2.59 m from its cabins, and more than 4 m from the crane's tower, Wyrwood and the overlay deck's rail. The lowered side is nearest to the same tank, at 2.93 m. As drawn the container passed through that tank, so it hangs 1.40 m higher than the drawings had it.
     scenarios:
       the-closed-container-clears-its-neighbours:
         steps:
           - given: the container at rest
-          - when: the container, its strip, its loose end and the lifting bar are measured against the cabin rack and its cabins, the crane's tower, Wyrwood and the overlay deck's rail
+          - when: the container, its strip, its loose end and the lifting bar are measured against the cabin rack and its cabins, the crane's tower, Wyrwood, the overlay deck's rail, the pods on the legs and the bench deck
           - then: each gap is at least 1 m
       the-side-comes-down-in-open-air:
         steps:
@@ -131,8 +133,8 @@ rules:
         steps:
           - given: a gap that is under 1 m on the built scene
           - when: the piece puts it right
-          - then: the container is first turned, by up to 5 degrees either way, and then moved along the jib
-          - but: it is not shortened, and where neither move clears it the case goes to the design lead with the distance it misses by
+          - then: the container is first raised on its slings, by as little as clears and never so far that less than 4 m of sling is left, then turned, by up to 5 degrees either way, and then moved along the jib
+          - but: it is not shortened, and where none of the three clears it the case goes to the design lead with the distance it misses by
   - rule: The lifting bar carries the container and the crane's name
     description: >-
       The operator asked for `menagerie` "on the cross bars of the structure holding the workspace", where they will be read with the container. A crane lifts a long container by a spreader, a bar with a rod to each corner, so the name is on that bar. The bar is the crane's in the words, and in the scene it is built in the container's body, so that the two are painted together in every view that shows either. It faces the way the container's long side faces, so the two names are read together.
@@ -151,6 +153,7 @@ rules:
           - when: it is followed to its end
           - then: it is made fast on the lifting bar
           - and: nothing stands on the container's roof and no line lands on it
+          - and: the cabins on the rack have bare roofs too, but for the lantern lines that reach them
       the-tower-carries-no-sign:
         steps:
           - given: the crane's tower

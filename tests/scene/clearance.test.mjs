@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { motionPaths, pathPose } from "../../src/scene/motion-paths.js";
+import { motionPaths, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { pathGeometry } from "./path-geometry.js";
+import { movers } from "../../src/scene/levels/cabins/motion.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { BatchedMesh, BoxGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, CatmullRomCurve3, Float32BufferAttribute, Group, Mesh, InstancedMesh, SkinnedMesh, LatheGeometry, Raycaster, PlaneGeometry, TubeGeometry, Vector2, Vector3 } from "three";
@@ -20,13 +21,13 @@ function canvasFixture(t) {
   t.after(() => { delete globalThis.document; });
 }
 
-test("cables and spans clear the painted geometry at every cabin step and level separation", async t => {
+test("cables and spans clear the painted geometry at every step of the container and level separation", async t => {
   canvasFixture(t);
   const result = clearance(readSceneParts(), await sceneDefinitions());
   t.diagnostic(`${result.parts} parts in ${result.levels.join(", ")}; ${result.wires} wires and ${result.spans} spans`);
   for (const pair of pendingPairs) t.diagnostic(pair.label);
   for (const omission of result.omissions) t.diagnostic("Pending " + omission);
-  const report = [...result.failures].map(([key, poses]) => key + " at [cabin, apart, stride] " + JSON.stringify(poses)).join("\n");
+  const report = [...result.failures].map(([key, poses]) => key + " at [step, apart, stride] " + JSON.stringify(poses)).join("\n");
   assert.equal(result.failures.size, 0, report);
 });
 
@@ -132,6 +133,10 @@ test("a full assembly requires all written wires and declared spans, a draft lis
 });
 
 
+const shownIn = node => {
+  for (let n = node; n; n = n.parent) if (!n.visible) return false;
+  return true;
+};
 test("the sweep uses the same posed paint and joint coordinates as the assembled scene", async t => {
   canvasFixture(t);
   const defs = await sceneDefinitions(), parts = readSceneParts(), callbacks = [];
@@ -141,14 +146,17 @@ test("the sweep uses the same posed paint and joint coordinates as the assembled
   scene.model.world.traverse(n => { if (n.isMesh) order.set(n, order.size); });
   oracle.world.traverse(n => { if (n.isMesh) nodes.push(n); });
   for (const path of Object.values(motionPaths)) {
-    const replay = pathGeometry(scene, defs, callbacks, path.coordinate, []);
-    for (const value of [0, 0.125, 0.515, 0.625, 1]) {
+    const replay = pathGeometry(scene, defs, callbacks, path, movers);
+    const [from, to] = [path.stops[0], path.stops.at(-1)];
+    for (const share of [0, 0.03, 0.125, 0.515, 0.625, 0.8, 0.95, 1]) {
+      const value = from + share * (to - from);
       replay.set(value);
       oracle.pose(pathPose(path, value));
       for (const m of replay.meshes) {
         const actual = m.update(), expected = nodes[order.get(m.node)];
-        assert.equal(actual.visible, expected.visible, m.owner.part.slug);
-        if (expected.visible) {
+        const drawn = path === motionPaths.container ? shownIn(expected) : expected.visible;
+        assert.equal(actual.visible, drawn, m.owner.part.slug);
+        if (drawn) {
           assert.ok(expected.matrixWorld.elements.every((x, i) =>
             Math.abs(x - actual.mesh.matrixWorld.elements[i]) < 1e-8), m.owner.part.slug);
         }
@@ -318,7 +326,7 @@ test("stock views see the exchange fittings and the tank lid within 5 cm of thei
   canvasFixture(t);
   const defs = await sceneDefinitions();
   const { model } = prepared(readSceneParts(), defs);
-  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  model.pose(rest);
   const meshes = obstacles(model);
   const [request, voice, record] = defs.routes.get("model-exchanges").cables;
   const shots = [
@@ -453,7 +461,7 @@ test("the real mouth and lid lose their allowance five micrometres in front of t
   canvasFixture(t);
   const defs = await sceneDefinitions();
   const { model } = prepared(readSceneParts(), defs);
-  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  model.pose(rest);
   const meshes = obstacles(model);
   const eye = new Vector3(...defs.views.get("wire-model-exchanges").phone.eye);
   for (const wp of [{ at: "xolotl", fitting: "out" }, { at: "clickhouse", fitting: "in" }]) {
@@ -489,16 +497,16 @@ test("face precision follows the casting at millimetre and hundred-metre scales 
   }
 });
 
-test("the 22 surveyed roof, hem and fallback pins seat on their closed castings", async t => {
+test("the 21 surveyed roof, hem and fallback pins seat on their closed castings", async t => {
   canvasFixture(t);
   const defs = await sceneDefinitions();
   const { model } = prepared(readSceneParts(), defs);
-  model.pose({ cabin: 0, apart: 0, stride: 0 });
+  model.pose(rest);
   const meshes = obstacles(model);
   const surveyed = new Map([
     ["wyrwood-agent", ["in"]],
     ["cabin", Array.from({ length: 13 }, (_, i) => "roof-" + (i + 1))],
-    ["lantern-lines", [...[3, 4, 5, 6, 9, 11, 13].map(i => "roof-" + i), "slung"]],
+    ["lantern-lines", [3, 4, 5, 6, 9, 11, 13].map(i => "roof-" + i)],
   ]);
   let checked = 0;
   for (const [at, fittings] of surveyed) {
@@ -509,7 +517,7 @@ test("the 22 surveyed roof, hem and fallback pins seat on their closed castings"
       checked++;
     }
   }
-  if (process.env.SCENE_CLEARANCE_STRICT === "1") assert.equal(checked, 22);
+  if (process.env.SCENE_CLEARANCE_STRICT === "1") assert.equal(checked, 21);
   t.diagnostic(checked + " surveyed pins present and seated");
 });
 
@@ -623,31 +631,6 @@ test("a grazing triangle invalidates any one of the three interior probes", () =
     const meshes = obstacles({ world, motion: new Map([[node, socket]]) });
     assert.equal(socketCasting(meshes, { socket, position: new Vector3() }) === node, false, "grazing probe " + i);
   }
-});
-
-test("each released tie eye follows its bin at a fixed offset", async t => {
-  canvasFixture(t);
-  const defs = await sceneDefinitions();
-  const { model, spans } = prepared(readSceneParts(), defs);
-  const ties = spans.filter(s => s.slug === "crates");
-  if (!ties.length) return t.skip("Cabins is absent from this draft");
-  const attached = new Map();
-  for (let k = 0; k <= 128; k++) {
-    model.pose({ cabin: k / 128, apart: 0, stride: 0 });
-    for (const tie of ties) {
-      const pin = endpoint(model, defs, tie.to), bin = pin.socket.joints.get("bin");
-      if (!attached.has(tie.name)) attached.set(tie.name, { soffit: pin.node.position.y });
-      const state = attached.get(tie.name);
-      if (pin.node.position.y >= state.soffit) {
-        assert.equal(state.offset, undefined, tie.name + " returned to its clamp");
-        continue;
-      }
-      const offset = bin.worldToLocal(pin.position.clone());
-      state.offset ??= offset;
-      assert.ok(offset.distanceTo(state.offset) < 1e-12, tie.name + " changed offset after release");
-    }
-  }
-  for (const { offset } of attached.values()) assert.ok(offset);
 });
 
 for (const kind of ["SkinnedMesh", "InstancedMesh", "morph attributes"]) {

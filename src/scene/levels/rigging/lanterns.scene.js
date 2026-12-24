@@ -23,14 +23,10 @@ const falls = bays.map(([name, side, z, descent = z]) => ({
   yard: V(0, yardHeight - head, side < 0 ? -4.8 + z * 0.43 : z + Math.sign(z || 1) * 0.65),
   hem: V((side > 0 ? 8.1 : -16.0) - 2.2, hemHeight - head, descent),
 }));
-// The slung cabin has its own moving roof cleat. The skills wire reads
-// the rings on this fall on its way to the agents inside. Approach the
-// cleat from above even when the lid rises to its fully open position.
-const slung = { name: "slung", to: { at: "cabin-shell", fitting: "lantern" },
-  yard: V(0, yardHeight - head, -6.87), hem: V(-3.9, 39.4 - head, -11.0) };
-falls.push(slung);
+// The skills wire threads the two overlay rings on this fall. None of the
+// lines reaches the container on the crane's hook, which fetches its own skills.
+const threaded = falls.find(fall => fall.name === "roof-12");
 
-// Use the same fraction of the higher slung line for its two overlay rings.
 function atHeight(fall, y) {
   return fall.yard.clone().lerp(fall.hem, (yardHeight - y) / (yardHeight - hemHeight));
 }
@@ -38,30 +34,26 @@ function atHeight(fall, y) {
 const banks = new WeakMap();
 
 function lines() {
-  const anchor = atHeight(slung, 50);
+  const anchor = atHeight(threaded, 48);
   const hems = {}, spans = {};
   for (const { name, hem, to } of falls) {
     hems[name] = hem;
     const start = { at: "lantern-lines", fitting: name };
-    if (to.at === "cabin") {
-      for (const seat of ["-arrive", "-depart"]) hems[name + seat] = name + seat;
-      spans[name + "-drop"] = [start, { at: "lantern-lines", fitting: name + "-arrive" }];
-      spans[name] = [{ at: "lantern-lines", fitting: name + "-depart" }, to];
-    } else {
-      spans[name] = [start, to];
-    }
+    for (const seat of ["-arrive", "-depart"]) hems[name + seat] = name + seat;
+    spans[name + "-drop"] = [start, { at: "lantern-lines", fitting: name + "-arrive" }];
+    spans[name] = [{ at: "lantern-lines", fitting: name + "-depart" }, to];
   }
   const body = structure(({ frame, joint }) => {
     const bank = banks.get(frame);
     for (const { name, side, yard, hem } of falls) {
-      if (side && bank) {
+      if (bank) {
         // Two 85 mm ropes enter separate faces of a brass fairlead. Their
         // buried ends have clear space between them inside this one casting.
         const block = box(frame, 0.36, 0.36, 0.20, C.brass, 0, 0, 0);
         mountAt(block, bank, name + "-lead", "lantern-lines");
         joint(name + "-arrive", block, V(0, 0.13, 0));
         joint(name + "-depart", block, V(-side * 0.13, 0, 0));
-      } else if (side) {
+      } else {
         // Without the bank the return waits for its roof fitting. Keep the
         // corresponding drop reeled in at its hem until the fairlead exists.
         joint(name + "-arrive", frame, hem);
@@ -82,8 +74,10 @@ function lines() {
 
 // The anchor is in the brass rim. The skills wire threads the aperture.
 const rim = new TorusGeometry(0.3, 0.065, 5, 12);
-function rings(y) {
-  const origin = atHeight(slung, y);
+// `seen` is the fall whose ring its callout points at, where the mast stop's two
+// views both see it.
+function rings(y, seen = threaded.name) {
+  const origin = atHeight(threaded, y);
   const body = structure(({ frame }) => {
     for (const fall of falls) {
       const ring = new Mesh(rim, Bm(C.brass));
@@ -91,7 +85,7 @@ function rings(y) {
       ring.rotation.x = Math.PI * 0.35;
       frame.add(ring);
     }
-  }, V(0.3, 0, 0), { in: V(), out: V() });
+  }, atHeight(falls.find(fall => fall.name === seen), y).sub(origin).add(V(0.3, 0, 0)), { in: V(), out: V(), mount: V(0.3, 0, 0) });
   return [body, ({ frame }) => frame.position.copy(origin)];
 }
 
@@ -115,8 +109,8 @@ export default function install({ defineBody, placePart, defineDefault, definePl
       mountAt(frame, carrier, "lanterns", part.slug);
       banks.set(frame, carrier.primary("cabin"));
     }],
-    "workspace-overlay": rings(40.5),
-    "project-overlays": rings(36.7),
+    "workspace-overlay": rings(40.5, "roof-9"),
+    "project-overlays": rings(36.7, "roof-2"),
   };
   for (const [slug, [body, rule]] of Object.entries(structures)) {
     defineBody(slug, body);

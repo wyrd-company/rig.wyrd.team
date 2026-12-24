@@ -1,5 +1,5 @@
-// Question 2: a frame for every address. `shotFor` over all 185 Rig
-// addresses and all 33 steps, in both sets, against the accepted frames:
+// Question 2: a frame for every address. `shotFor` over all 189 Rig
+// addresses and all 40 steps, in both sets, against the accepted frames:
 // how many resolve, and the rest by reason. Then every built page against
 // it: the page's picture is the shot `shotFor` gives its address, in each
 // set. Node only; runs once, in the phone project.
@@ -28,8 +28,8 @@ const addresses = rigAddresses(data);
 const steps = stepAddresses(data);
 
 test("shotFor runs over every address and step in both sets", () => {
-  expect(addresses.length).toBe(185);
-  expect(steps.length).toBe(33);
+  expect(addresses.length).toBe(189);
+  expect(steps.length).toBe(40);
   const summary: Record<string, unknown> = {};
   for (const set of ["phone", "desk"] as const) {
     const unresolved: Record<string, string[]> = {};
@@ -187,8 +187,8 @@ test("shotFor follows the design's rules on known cases", () => {
   // A landmark: its own close view, marked.
   expect(phone("/parts/xolotl/")).toMatchObject({ shot: "part-xolotl", marks: ["xolotl"], problem: null });
   // The new cabin: the step's shot, the last where none is given.
-  expect(phone("/parts/new-cabin/#step-2")).toMatchObject({ shot: "cabin-step-2", marks: [] });
-  expect(phone("/parts/new-cabin/")).toMatchObject({ shot: "cabin-step-5" });
+  expect(phone("/parts/new-cabin/#step-2")).toMatchObject({ shot: "container-step-2", marks: [] });
+  expect(phone("/parts/new-cabin/")).toMatchObject({ shot: "container-step-12" });
   // A wire: its shot, each step marked by step in order, the step filled.
   expect(phone("/wires/events/#step-3")).toMatchObject({ shot: "wire-events", marks: ["events/1", "events/2", "events/3", "events/4", "events/5"], filled: 2 });
   expect(phone("/wires/telemetry/")).toMatchObject({ shot: "wire-telemetry", marks: ["telemetry/1", "telemetry/2", "telemetry/3"], filled: null });
@@ -242,11 +242,11 @@ const wireFixture = (parts: Record<string, [number, number, 0 | 1]>) =>
 test("a cabin fitting must be visible in an opened step or in its level view", () => {
   const hidden = wireRecord({ "key-operator": [0.4, 0.5, 0] });
   const open = { ...hidden, parts: { "key-operator": [0.4, 0.5, 1] as [number, number, 1] } };
-  const phone = Object.fromEntries(["cabins", ...Array.from({ length: 5 }, (_, i) => `cabin-step-${i + 1}`)].map(key => [key, hidden]));
+  const phone = Object.fromEntries(["cabins", ...Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`)].map(key => [key, hidden]));
   const fixture = { parts, wires, records: { desk: {}, phone } };
   expect(shotFor("/parts/key-operator/", "phone", fixture).problem?.reason).toBe("not-seen");
-  phone["cabin-step-3"] = open;
-  expect(shotFor("/parts/key-operator/", "phone", fixture)).toMatchObject({ shot: "cabin-step-3", marks: ["key-operator"], carrier: null, problem: null });
+  phone["container-step-10"] = open;
+  expect(shotFor("/parts/key-operator/", "phone", fixture)).toMatchObject({ shot: "container-step-10", marks: ["key-operator"], carrier: null, problem: null });
 });
 
 test("a wire's marks are its steps, read from the record's entry for each step", () => {
@@ -340,6 +340,6 @@ test("every built page shows the shot shotFor gives its address, in both sets", 
       checked += 1;
     }
   }
-  expect(checked).toBe(370);
-  expect(readdirSync(join(dist, "parts")).length).toBe(168);
+  expect(checked).toBe(378);
+  expect(readdirSync(join(dist, "parts")).length).toBe(172);
 });

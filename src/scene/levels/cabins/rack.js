@@ -1,6 +1,6 @@
 import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
 import { box, beam, C, M, V, figure, glow } from "../../../proof/primitives.js";
-import { outline, roofDish } from "../../../proof/fittings.js";
+import { outline } from "../../../proof/fittings.js";
 
 // The bank reads against the blueprint through its floor sills and long girders.
 // The other surfaces keep their paint; the plate flag omits the extra ink contour.
@@ -106,8 +106,6 @@ export function cabins({ frame }) {
     box(car, 1.2, 0.12, 3.2, C.dark, 4.2, 0.1, 0);
     for (const z of [-1.5, 1.5]) box(car, 0.08, 0.9, 0.08, C.dark, 4.75, 0.55, z);
     box(car, 0.08, 0.08, 3.1, C.dark, 4.75, 1, 0);
-    roofDish(car, -2.6, 3.3, 1);
-    box(car, 0.9, 0.4, 0.9, C.slate, 1.8, 3.6, -0.8);
     if (i === 5 || i === 8) figure(car, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
     outlineOnly(car, [sill]);
   }

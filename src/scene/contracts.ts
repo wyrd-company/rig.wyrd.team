@@ -12,6 +12,19 @@ export type Part = {
   on_unknown?: string;
 };
 export type PartsList = Record<string, Omit<Part, "slug">>;
+/** The workspace on the hook. `{ step: 12 }` is rest: closed, and running. */
+export type Container = {
+  /** 1 to 12. k is step k complete, and k - 0.4 is step k six tenths done. */
+  step: number;
+  /** How far a push has gone from the NATS unit to Dagu, 0 to 1. Past 1 it has arrived, and only Dagu's wheel goes on turning. */
+  push?: number;
+  /** The buttons lit in step 10, two at most, counted 0 to 11 in reading order. */
+  keypad?: number[];
+  /** Claude, Codex, Antigravity, Pi. Left out, all four are on once step 11 is complete. */
+  agents?: [boolean, boolean, boolean, boolean];
+  /** Draws the push as arrows and lit lamps, for a picture. */
+  still?: boolean;
+};
 export type Pose = {
   set: FrameSet;
   camera: string | { from: string; to: string; t: number };
@@ -22,7 +35,7 @@ export type Pose = {
     | { wire: string; step: number | null }
     | null;
   ground: "dusk" | "blueprint" | "night";
-  cabin: number;
+  container: Container;
   pulse: number | null;
   apart: number;
   stride: number;
@@ -66,14 +79,16 @@ export type Placement = (ctx: {
   count: number;
 }) => void;
 export type Waypoint =
-  | { at: string; fitting: string; offset?: [number, number, number] }
+  // `lights` marks a run that starts inside the container, where the pulse appears again.
+  | { at: string; fitting: string; offset?: [number, number, number]; lights?: boolean }
   | { through: Vector3 | [number, number, number] }
   | { ground: string }
   | { open: string; fitting?: string };
 export type Route = {
   cables: Waypoint[][];
   // Cable and waypoint numbers, step numbers and cabin all start at one.
-  steps: [number, number][];
+  // A step inside the container that no cable reaches names its fitting instead.
+  steps: ([number, number] | { at: string; fitting: string; reached: "inside" })[];
   cabin: number;
 };
 type Coordinates = [number, number, number];
@@ -139,6 +154,9 @@ export type SolidCase = { id: string } & (
   | { kind: "clear"; body: string; space: () => Space; allow: SolidThing[] }
 );
 export type SolidInstaller = (context: {
+  /** 1 to 11 for the container's steps, and 0 at rest, where it is at step 12. */
   step: number;
   instance: (slug: string, on?: string) => Instance;
+  /** Every part in the scene. */
+  slugs: string[];
 }) => SolidCase[];

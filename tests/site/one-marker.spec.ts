@@ -169,11 +169,12 @@ async function checkArrowPaint(decoder: Page, layer: Locator) {
 
 test("a part arrow needs a leader only when pushed aside, independently of its neighbour", async ({ page }, info) => {
   test.skip(!info.project.name.endsWith("-phone"));
-  for (const [part, height, atEdge, withLeader] of [
-    ["horizon-discord", 440, "horizon-discord", "deck-pod"],
-    ["horizon-models", 501, "xolotl", "horizon-models"],
+  // A window at which both pairs collide in the phone pictures as they are now.
+  await page.setViewportSize({ width: 360, height: 440 });
+  for (const [part, atEdge, withLeader] of [
+    ["horizon-discord", "horizon-discord", "deck-pod"],
+    ["horizon-models", "xolotl", "horizon-models"],
   ] as const) {
-    await page.setViewportSize({ width: 320, height });
     const path = `/parts/${part}/`;
     await page.goto(path);
     await ready(page);

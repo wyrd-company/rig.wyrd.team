@@ -78,11 +78,33 @@ test("script off: the new cabin's steps carry their own pictures", async ({ page
   await rigPage(page, "/parts/new-cabin/#step-2");
   const shots = await page.locator("ol.steps > li img[data-frame-img]").evaluateAll((imgs) =>
     imgs.map((i) => [i.getAttribute("data-shot-phone"), i.getAttribute("loading")]));
-  expect(shots).toEqual([1, 2, 3, 4, 5].map((n) => [`cabin-step-${n}`, "lazy"]));
+  expect(shots).toEqual(Array.from({ length: 12 }, (_, i) => [`container-step-${i + 1}`, "lazy"]));
   // The step the address names shows the cabin as it stands at that step.
   const step2 = page.locator("#step-2 img[data-frame-img]");
   await expect(step2).toBeInViewport();
   await expect.poll(() => step2.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+});
+
+test("script off: the container's page brings its twelve pictures once each, inside the limits", async ({ page }) => {
+  const sizes = new Map<string, number[]>();
+  let rest = 0;
+  page.on("requestfinished", async (request) => {
+    const { responseBodySize, responseHeadersSize } = await request.sizes();
+    if (responseBodySize <= 0) return;
+    const shot = /\/frames\/(container-step-\d+)\.phone\.[^/]*\.webp$/.exec(request.url())?.[1];
+    if (shot) sizes.set(shot, [...(sizes.get(shot) ?? []), responseBodySize]);
+    if (!shot || shot === "container-step-12") rest += responseBodySize + responseHeadersSize;
+  });
+  await rigPage(page, "/parts/new-cabin/");
+  await page.waitForLoadState("networkidle");
+  expect([...sizes.keys()].sort()).toEqual(Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`).sort());
+  for (const [shot, bytes] of sizes) {
+    expect(bytes, shot).toHaveLength(1);
+    expect(bytes[0], shot).toBeLessThan(150_000);
+  }
+  expect(rest).toBeLessThan(160_000);
+  // With nothing to run it, there is no control that plays them.
+  await expect(page.locator("[data-play-steps]")).toBeHidden();
 });
 
 test("script off: a note has no frame, and its links are the site's", async ({ page }) => {
@@ -194,14 +216,14 @@ test("script off: Own shows its three in-frame tags and keeps its two off-frame 
   ]);
 });
 
-test("script off: the legs, cabins and mast keep five tags and disclose the other two parts", async ({ page }) => {
+test("script off: the legs, cabins and mast keep five tags and disclose the others", async ({ page }) => {
   for (const [address, names] of Object.entries(phoneOverflow)) {
     await rigPage(page, address);
     const tags = page.getByRole("navigation", { name: "Parts in view" }).getByRole("link");
     await expect(tags).toHaveCount(5);
     if (address === "/levels/legs-and-keel/") expect(await tags.allTextContents()).toEqual(["Leg 01", "Leg 02", "Leg 03", "Leg 04", "Leg 05"]);
     const disclosure = page.locator("[data-phone-callouts]");
-    await disclosure.getByText("2 more here", { exact: true }).filter({ visible: true }).click();
+    await disclosure.getByText(`${names.length} more here`, { exact: true }).filter({ visible: true }).click();
     expect(await disclosure.getByRole("link").allTextContents()).toEqual(names);
     const parts = await page.locator(".callout-list a").evaluateAll(els => els.map(a => a.getAttribute("href")));
     const links = await tags.or(disclosure.getByRole("link")).evaluateAll(els => els.map(a => a.getAttribute("href")));
