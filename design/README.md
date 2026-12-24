@@ -18,6 +18,8 @@ The first milestone is done. Its plan is in `design/epics/scene-from-the-parts-l
 
 What is waiting: the polish. Its plan is in `design/epics/the-rig-holds-together/`, in sixteen pieces with two checkpoints. It answers the operator's critique point by point, and finishes no part. Nothing in it is on a board or dispatched. On 2026-12-15 the operator chose that every piece runs, a bounded drag to turn on the desk among them; one piece stays conditional. The benchmark on the Radeon 610M is no longer asked of the operator: the orchestrator runs it through an agent on that machine.
 
+After the polish, two stages are planned and neither has started: the finish of every part, in `design/epics/the-parts-finished/`, and the live scene in the site's own pages, in `design/epics/the-live-rig-in-the-pages/`. They can run side by side.
+
 What the operator is asked for after that, each at the stage it gates:
 
 | Asked for | When | What it gates |
@@ -26,10 +28,10 @@ What the operator is asked for after that, each at the stage it gates:
 | The pace of the camera, set with controls on the inspection page | After piece 08 of the polish | The values written into `DESIGN.md`. Nothing waits on it |
 | Acceptance of the polish: a walk of the live scene on the inspection page with the critique list, the stills at phone size, and one marker on a physical phone | Piece 14 of the polish | The polish's close |
 | The phone check, on an iPhone and an Android phone | With the polish's acceptance at piece 14, if it has not been made | The plan for the phone's climb: whether 780-pixel pictures are sharp enough. It does not gate the polish |
-| May the Rig's element be a plain custom element | Before the milestone that mounts the live scene in the site's pages | That milestone's first piece |
-| His critique of each level's look against the bar | As each level is finished, in the finishing milestone | That level's acceptance. Until then the accepted cabin and Xolotl frames are the working standard |
-| The host, and where accepted frames are kept | Before the publication milestone | A deployment |
-| Which source repositories a public site may link to | Before the publication milestone | Links out; until then sources show as text |
+| May the Rig's element be a plain custom element | Answered on 2026-12-24: yes | Nothing more |
+| Their critique of each level's look against the bar | In two sittings of the finishing stage: five samples, then every level | Each level's remaining parts, then its acceptance. Until then the accepted container and Xolotl frames are the working standard |
+| The host, and where accepted frames are kept | Answered on 2026-12-24: Cloudflare Pages, and the public assets bucket | Nothing more |
+| Which source repositories a public site may link to | Answered on 2026-12-24: all seven that are cited | Nothing more from the operator. `src/content/rig/links.yml` still marks them not public, and the publication milestone changes it |
 
 Carried into the build as named items, not as work now:
 
