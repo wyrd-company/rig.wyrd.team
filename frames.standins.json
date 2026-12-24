@@ -1,7 +1,6 @@
 {
   "phone": {
     "/parts/docker-agent-project/": "leg-05-workstation",
-    "/parts/hoist-homebrew/": "bench-deck",
     "/parts/menagerie-pod/": "leg-05-workstation"
   },
   "desk": {}

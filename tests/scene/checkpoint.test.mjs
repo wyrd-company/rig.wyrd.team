@@ -514,7 +514,7 @@ test("the renderer clamps Workbench turns on desk and ignores them on phone", ()
     placeCamera(camera, scene.views, { set, camera: "bench", yaw }, wholeBox({ width: 960, height: 600 }));
     return camera.position;
   }
-  const limit = position("desk", 15 * Math.PI / 180);
+  const limit = position("desk", 5 * Math.PI / 180);
   assert.notDeepEqual(limit, position("desk", 0));
   assert.deepEqual(position("desk", Math.PI), limit);
   assert.deepEqual(position("phone", Math.PI), position("phone", 0));
@@ -558,7 +558,7 @@ const degrees = radians => radians * 180 / Math.PI;
 test("pointer direction sets the rack and landing limits, including a blocked side", async t => {
   const clock = await inspectionClock(t, "", true);
   const { canvas } = clock;
-  for (const [key, left, right] of [["bench", 15, 40], ["Own", 5, 0]]) {
+  for (const [key, left, right] of [["bench", 5, 17], ["Frame", 2, 13], ["Own", 5, 0], ["Merge", 40, 6]]) {
     clock.choose(key);
     clock.tick(0);
     for (const [dx, expected] of [[-960, left], [960, -right]]) {
@@ -714,7 +714,7 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   clock.canvas.onpointermove(pointer(480));
   clock.canvas.onpointerup(pointer(480));
   clock.tick(100);
-  assert.equal(degrees(clock.yaw), -20);
+  assert.equal(degrees(clock.yaw), -17);
   clock.choose("mast");
   const first = clock.tick(100);
   const second = clock.tick(100);
@@ -726,7 +726,7 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   assert.deepEqual(clock.tick(100), first);
   assert.ok(clock.tick(99).t > 0);
   assert.equal(clock.tick(101), "bench");
-  assert.equal(degrees(clock.yaw), -20);
+  assert.equal(degrees(clock.yaw), -17);
   assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", clock.yaw), first.from);
 });
 

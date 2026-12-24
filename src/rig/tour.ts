@@ -18,6 +18,43 @@ import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
 import { stepOf, markLabel } from "./shots.ts";
 
+// Offsets in picture widths from the measured fitting to open space.
+const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
+  workbench: {
+    "rack-plan-build-release": [-0.19, 0.04],
+    "rack-agents-search-comms": [0.16, -0.035],
+    "rack-evidence-publishing": [-0.09, -0.06],
+    "rack-shell-data-infra": [-0.17, 0.01],
+    "rack-workspace-commands": [0.02, -0.05],
+    boat: [0.14, 0.065],
+    beholder: [0.13, 0],
+  },
+  frame: {
+    "operators-and-agents": [-0.14, -0.13],
+    "lantern-designing": [0.17, 0.02],
+    "kaizen-locker": [0.03, 0.09],
+  },
+  own: {
+    "operators-and-agents": [-0.16, -0.13],
+    "lantern-task-authoring": [0, 0.09],
+    "lantern-task-ownership": [0, -0.09],
+    "lantern-epic-planning": [0.08, -0.09],
+    "lantern-epic-orchestration": [0.02, 0.09],
+  },
+  merge: {
+    "operators-and-agents": [0.14, -0.14],
+    "instruction-pennants": [0, 0.09],
+    "skills-repository": [0.17, 0.01],
+  },
+  prove: {
+    "operators-and-agents": [-0.13, -0.17],
+    "lantern-executing": [-0.17, 0],
+    "lantern-boat": [0.11, -0.05],
+    "lantern-public-assets": [0.21, 0.13],
+    "lantern-reporting": [0.19, 0.02],
+  },
+};
+
 export type RigData = {
   build: string;
   parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
@@ -290,9 +327,11 @@ export class Tour {
     if (stage && settled && !failed) {
       const blocked = new Set<string>();
       const occupied: DOMRect[] = [];
-      const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
+      const offsets = slug ? (phone ? phoneTagOffsets : deskOffsets)[slug] : undefined;
+      // The full rack names reach across the shelves on a narrow desk.
+      const shortNames = phone || (slug === "workbench" && matchMedia("(width < 1024px)").matches);
       // Only a permanent More button occupies the corner on every crop.
-      if (offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
+      if (phone && offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
         const more = this.more.button.getBoundingClientRect();
         const layer = this.callouts.getBoundingClientRect();
         occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
@@ -301,7 +340,7 @@ export class Tour {
         if (primary && !primary.includes(c.part)) continue;
         const fix = stage.where(c.part);
         if (!fix || fix.seen !== "seen") continue;
-        const label = (phone && c.phoneText) ? c.phoneText : c.text;
+        const label = shortNames && c.phoneText ? c.phoneText : c.text;
         const a = tag(`callout-${c.part}`, () => {
           const a = document.createElement("a");
           a.className = "callout";
@@ -323,7 +362,13 @@ export class Tour {
           }
           occupied.push(box);
           a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
-          this.leader(tag, a.id, fix.x, fix.y, clamp(fix.x, box.left, box.right), clamp(fix.y, box.top, box.bottom));
+          // On a narrow bench the labels span the rack ends. Fan the
+          // outer leaders past the hoists and eye.
+          const outside = phone && slug === "workbench" && (fix.y < box.top || fix.y > box.bottom);
+          const toX = outside && c.part === "rack-plan-build-release" ? box.left + 8
+            : outside && c.part === "rack-agents-search-comms" ? box.right - 8
+            : clamp(fix.x, box.left, box.right);
+          this.leader(tag, a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
         } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
       }
       if (phone && slug && landingTagSpots[slug]) {

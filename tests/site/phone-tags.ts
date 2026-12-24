@@ -51,7 +51,7 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 
 export const tagViewports = {
   phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
-  desk: [[1280, 800]],
+  desk: [[701, 800], [1280, 800], [1440, 900]],
 } as const;
 
 export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {
@@ -104,6 +104,7 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         let expected = callouts.filter(c => !subset || subset.includes(c.part));
         const landing = slug === "rigging" || address.startsWith("/landings/");
         const fittings = new Map<string, { x: number; y: number }>();
+        const boats: { left: number; right: number; top: number; bottom: number }[] = [];
         let subject: { top: number; bottom: number } | undefined;
         if (set === "phone" && (staged || landing)) {
           // The stage crops its phone picture to fill the available space.
@@ -117,6 +118,13 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
           if (landing && slug !== "rigging") {
             const at = (y: number) => bounds.y + placed.y + placed.h * y / 844;
             subject = { top: at(350), bottom: at(500) };
+            if (slug === "prove") {
+              // Projected bounds of each lifeboat and its two davits in the
+              // 390 × 844 Prove picture, from the nearest boat to the farthest.
+              const across = (x: number) => bounds.x + placed.x + placed.w * x / 390;
+              for (const [left, top, right, bottom] of [[45, 523, 127, 607], [108, 493, 171, 549], [147, 473, 198, 516]])
+                boats.push({ left: across(left), top: at(top), right: across(right), bottom: at(bottom) });
+            }
           }
           expected = expected.filter(c => {
             const fix = fixFrom(record.parts[c.part], placed);
@@ -150,6 +158,56 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         })));
         expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
+        const bench = slug === "workbench" && (width === 1280 || (width === 390 && height === 844));
+        const figureOnDesk = set === "desk" && ["frame", "own", "prove", "merge"].includes(slug);
+        if (staged && (bench || figureOnDesk)) {
+          const shot = data.shots![address][set][0];
+          const frames = data.frames!;
+          const record: FrameRecord = await (await page.request.get(frames.base + frames.files[set][shot][1])).json();
+          const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
+          if (figureOnDesk) {
+            // From head to hem, the figures fit in this box about the coat pin.
+            const centre = fixFrom(record.parts["operators-and-agents"], placed);
+            const x = bounds.x + centre.x, y = bounds.y + centre.y;
+            for (const tag of boxes)
+              expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
+                tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
+          }
+          if (figureOnDesk && (slug === "frame" || slug === "prove")) {
+            // Both lanterns need room beyond the pin even at the first desk width.
+            const part = slug === "frame" ? "lantern-designing" : "lantern-executing";
+            const fix = fixFrom(record.parts[part], placed);
+            for (const tag of boxes)
+              expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(placed.w * 0.035);
+          }
+          if (figureOnDesk && width >= 1280 && (slug === "own" || slug === "merge")) {
+            // The lanterns, pennants and repository extend beyond their pins.
+            for (const { part } of callouts) {
+              if (part === "operators-and-agents") continue;
+              const fix = fixFrom(record.parts[part], placed);
+              for (const tag of boxes)
+                expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(placed.w * 0.05);
+            }
+          }
+          if (bench && set === "phone") {
+            // A wide tag can straddle its pin, sending a vertical line down
+            // the end post. Both front leaders must leave the rack outwards.
+            for (const [rack, side] of [["rack-plan-build-release", -1], ["rack-agents-search-comms", 1]] as const) {
+              const dx = await page.locator("#leader-callout-" + rack).evaluate(el => {
+                const style = getComputedStyle(el);
+                return new DOMMatrix(style.transform).a * parseFloat(style.width);
+              });
+              expect.soft(dx * side, rack).toBeGreaterThan(placed.w * 0.1);
+            }
+          }
+          // An overhead tag can cover the row behind even if the tags are far apart.
+          if (bench) for (const [part, entry] of Object.entries(record.parts)) {
+            if (!part.startsWith("rack-") && !part.startsWith("hoist-")) continue;
+            const fix = fixFrom(entry, placed);
+            for (const tag of boxes)
+              expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(2);
+          }
+        }
         // The live stage places a tag using its integer offsetWidth/Height.
         const rounding = staged ? 0.5 : 0;
         for (const [i, tag] of boxes.entries()) {
@@ -158,6 +216,9 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
           expect.soft(tag.top, where).toBeGreaterThanOrEqual(bounds.y - rounding);
           expect.soft(tag.right, where).toBeLessThanOrEqual(bounds.x + bounds.width + rounding);
           expect.soft(tag.bottom, where).toBeLessThanOrEqual(bounds.y + bounds.height + rounding);
+          for (const boat of boats)
+            expect.soft(tag.right <= boat.left || tag.left >= boat.right || tag.bottom <= boat.top || tag.top >= boat.bottom,
+              where + " over a lifeboat or davit").toBe(true);
           const fitting = fittings.get(tag.href);
           if (fitting) {
             if (subject) expect.soft(tag.bottom <= subject.top || tag.top >= subject.bottom, where).toBe(true);

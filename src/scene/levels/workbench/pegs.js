@@ -1,10 +1,13 @@
+import { racks } from "./deck.scene.js";
+
 // The proof hangs these plates from opposite ends of the two rails. If two
 // landmarks share an end, the second hangs one plate-width farther in.
 const upperEnd = ["beholder", "deck-horn"];
 const lowerEnd = ["boat", "seek-light"];
-const edge = 2.7, pitch = 0.9;
+const pitch = 0.9;
 
-export function landmarkPeg(part, siblings) {
+export function landmarkPeg({ part, siblings, carrier }) {
+  const edge = racks[carrier.part.slug].width / 2 - 0.75;
   const upper = upperEnd.includes(part.slug);
   const end = upper ? upperEnd : lowerEnd;
   const column = siblings.filter(p => end.includes(p.slug)).indexOf(part);
@@ -13,6 +16,7 @@ export function landmarkPeg(part, siblings) {
 }
 
 export function toolColumn({ carrier, count, index }) {
+  const edge = racks[carrier.part.slug].width / 2 - 0.75;
   const upperCount = Math.ceil(count / 2);
   const upper = index < upperCount;
   const tools = upper ? upperCount : count - upperCount;
@@ -26,7 +30,8 @@ export function toolColumn({ carrier, count, index }) {
   // Space the tools between the innermost occupied peg and the free end.
   const inset = Math.max(0, occupied - 1) * pitch;
   const left = upper ? -edge + inset : -edge;
-  const right = upper ? edge : edge - inset;
+  // Stagger the rightmost pair to leave the Skills socket a clear approach from above.
+  const right = upper ? edge - (carrier.part.slug === "rack-workspace-commands" ? 0.6 : 0) : edge - inset;
   const gaps = tools - 1 + Number(occupied > 0);
   const position = column + Number(upper && occupied > 0);
   return { upper, x: gaps ? left + (right - left) * position / gaps : 0 };

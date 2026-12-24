@@ -7,10 +7,13 @@ import { LANDINGS, LEVELS } from "../rig/routes.ts";
 const landingFocus = {
   frame: ["kaizen-locker", "lantern-designing"],
   own: ["lantern-task-authoring", "lantern-task-ownership", "lantern-epic-planning", "lantern-epic-orchestration"],
-  prove: ["lantern-executing", "lantern-boat", "lantern-public-assets", "lantern-reporting"],
+  prove: [{ part: "boat", joint: "hardware" }, "lantern-executing", "lantern-boat", "lantern-public-assets", "lantern-reporting"],
   review: ["plumb-line", "lantern-review", "lantern-standards"],
   merge: ["instruction-pennants", "skills-repository"],
 };
+
+// Allocate these slots once, even in shots that paint the whole body.
+export const focusedJoints = Object.values(landingFocus).flat().filter(part => typeof part !== "string");
 
 // What a cabin carries is drawn once, in the container on the crane's hook.
 const inContainer = partsList => Object.keys(partsList).filter(slug => partsList[slug].on === "cabin");

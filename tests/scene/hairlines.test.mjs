@@ -88,10 +88,14 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     near(plain.contextStroke.strength, 0.32, 0.025, "fallback ink");
   });
   await t.test("the phone bench boom takes the colour of the sky behind it", async () => {
-    const { sky, boom } = await page.evaluate(async parts => {
+    const { sky, boom, part } = await page.evaluate(async parts => {
       const { samplePhoneBench } = await import("/tests/scene/hairlines.browser.mjs");
       return samplePhoneBench(parts);
     }, readSceneParts());
+    assert.equal(part, "menagerie-crane", "phone boom sample");
+    // Here bare sky is within two counts of the tint in every channel.
+    const error = target => Math.hypot(...boom.map((c, i) => c - target[i]));
+    assert.ok(error(tint(sky)) < error(sky), "phone boom must be closer to tinted sky than bare sky");
     color(boom, tint(sky), "phone boom");
   });
   const desk = await browser.newPage();
