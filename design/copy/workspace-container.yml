@@ -32,7 +32,7 @@ plates_new:
     kicker: "Level 02 · Base image"
     name: "Devcontainer frame"
     sentence: "The frame that rolls into an opened container and takes six racks; Wyrd's Ubuntu resolute image starts s6-overlay as PID 1 and provides the vscode account."
-    what_it_is: "Ubuntu 26.04 LTS resolute Dev Container base image: s6-overlay as PID 1, started by root, and a vscode account."
+    what_it_is: "Ubuntu 26.04 LTS resolute Dev Container base image; s6-overlay is PID 1, vscode the shared account."
     carried_by: "Inside every cabin; published from the devcontainers repository to GHCR."
     wired_to: "Registry line, workspace template overrideCommand: false setting and the S6 card on every rack."
     source_repo:
