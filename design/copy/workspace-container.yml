@@ -426,10 +426,10 @@ plates_changed:
     carried_by: "Each cabin's T3 Code rack; installed at image build."
   antigravity-cli:
     kicker: "Level 02 · T3 Code unit"
-    sentence: "A coding-agent harness inside each cabin; the Antigravity sessions T3 Code runs send their model requests through Xolotl's HTTPS forward proxy."
-    what_it_is: "Coding-agent CLI Feature whose T3 Code sessions use Xolotl's HTTPS forward proxy."
+    sentence: "A coding-agent harness inside each cabin; where the workspace's bridge is on, Antigravity sessions T3 Code runs reach models through Xolotl's HTTPS forward proxy."
+    what_it_is: "Coding-agent CLI Feature; sessions run by T3 Code can use Xolotl's HTTPS forward proxy."
     carried_by: "Each cabin's T3 Code rack; installed at image build."
-    wired_to: "T3 Code and Xolotl's forward proxy."
+    wired_to: "T3 Code, and Xolotl's forward proxy when the bridge is on."
     source_repo:
       - "Workspace template · cdadf03"
     source: "docs/foundation/devcontainers.md#features-in-the-workspace-template; docs/foundation/workspaces.md#added-after-the-survey"
@@ -559,7 +559,7 @@ wires:
       "1":
         part: "t3-code"
         title: "T3 Code"
-        line: "Claude, Codex and Antigravity sessions leave the cabin by the Xolotl socket."
+        line: "Configured Claude, Codex and Antigravity sessions leave the cabin by the Xolotl socket."
         source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/workspaces.md#added-after-the-survey"
   skills:
     steps:

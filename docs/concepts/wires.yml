@@ -43,7 +43,7 @@ properties:
     conversation also arrives at the workspace's relay, where it wakes the T3 Code
     thread it belongs to.
   model-exchanges: >-
-    Violet. Where an agent's request goes. Steps: the T3 Code rack in a workspace, where the sessions of Claude, Codex and Antigravity leave by the Xolotl socket. The first two retrieve a client key through the Vault socket, and T3 Code points the third at Xolotl's forward proxy; Xolotl at the prow, the model gateway and tool
+    Violet. Where an agent's request goes. Steps: the T3 Code rack in a workspace, where the sessions of Claude, Codex and Antigravity leave by the Xolotl socket. The first two retrieve a client key through the Vault socket, and T3 Code points the Antigravity sessions it runs at Xolotl's forward proxy, where the workspace has the bridge to it turned on; Xolotl at the prow, the model gateway and tool
     gateway; the models light; the NATS trunk, to which Xolotl exports each
     exchange; the ClickHouse tank on leg 02, which loads the stream into
     `xolotl.exchanges`.
