@@ -162,7 +162,9 @@ rules:
           - given: the Prove stop, with Boat's lifeboats on their davits at the bench deck's side
           - when: the picture is drawn, for the desk set and for the phone set
           - then: an agent stands at the rail
-          - and: Boat's lifeboats on their davits are painted with the landing, and the rest of the bench stays unfocused
+          - and: Boat's three lifeboats and their davits at the deck's side are painted with the landing
+          - and: the rest of the bench stays unfocused, and so does Boat's own cut plate on its rack, though it is the same part
+          - and: what carries the landing is still the mast, so neither the bench deck nor the rack takes the carrier's strength
           - and: they are in the frame below the landing and are not behind the landing, the mast or the ladder, so they are told as lifeboats without their name
           - and: Prove's camera is placed for that, and still keeps what every landing stop keeps, which is the landing's size and place in the frame and its turn of the climb
           - but: where no camera that keeps those shows the lifeboats, the nearest one is recorded with its picture, and the design lead decides between them

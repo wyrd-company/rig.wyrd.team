@@ -126,7 +126,7 @@ proposed-design:
       set: "desk" | "phone";       // which of a view's two cameras
       camera: string | { from: string; to: string; t: number };   // a view, or a point between two
       yaw: number;
-      focus: { level: string } | { parts: string[] } | { wire: string; step: number | null } | null;
+      focus: { level: string } | { parts: (string | { part: string; joint: string })[] } | { wire: string; step: number | null } | null;
       ground: "dusk" | "blueprint" | "night";
       container: Container;        // the workspace on the hook; { step: 12 } at rest
       pulse: number | null;        // how far along the wire's route, 0 to 1
@@ -618,6 +618,10 @@ proposed-design:
     rule of the look is changed. The phone's budgets are in `frames`.
   focus-and-copies: |-
     A place that focuses a carrier lights only the copies on that carrier. Focusing a repeated part lights every copy. What a cabin carries is drawn once, in the container on the hook.
+
+    **One piece of a part that is drawn in two.** The four Workbench landmarks are each one part whose body builds two things, a cut plate on its rack and hardware on the deck, and names a joint for each, `peg` and `hardware`. Naming the part in a focus paints both. Where a stop is about the hardware alone, its focus names the joint with the part, as `{ part: "boat", joint: "hardware" }`. What the body builds on that joint then takes the subject's weight, its ink, its paint and a whole shadow, and everything else the body builds is drawn as any unfocused part is. A joint the body does not have is an error.
+
+    That is a choice of paint and of nothing else. Both pieces are still one part, with one address: the pointer, the part index and a frame's record answer `boat` for either. A part or a piece added to a stop's focus beside its subject has no say in the carrier, which stays what the subject is fixed to. One place uses it, the Prove stop, whose subject is its landing and which adds Boat's hardware, the three lifeboats and their davits, as `docs/features/the-landing-stops.yml` says. So at Prove the mast is the carrier, and the bench deck, the rack and Boat's plate on it are unfocused.
   the-first-milestone: |
     The first piece of the build is the scene made from the parts list,
     and both frame sets rendered from it. It finishes no part. It is done
