@@ -54,6 +54,8 @@ function bodies(model) {
       lit: !!material.isMeshBasicMaterial,
       // What the renderer gives no ink of its own: letters, seams, wear and lamps.
       inked: !material.isMeshBasicMaterial && !userData.plate && !root.userData.plate,
+      // Words and marks are the shapes cut flat from an outline.
+      lettering: geometry.type === "ShapeGeometry",
       curves: curves(shape),
     });
     faces += shape.faces.length;

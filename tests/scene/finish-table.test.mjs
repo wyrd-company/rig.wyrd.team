@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BoxGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh,
-  MeshToonMaterial, PlaneGeometry, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
+  MeshToonMaterial, PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { accepted } from "./finish/accepted.js";
 import { LEVELS, readAllowances, readShares } from "./finish/allowances.js";
@@ -75,6 +75,10 @@ test("small curves are not judged, and shapes with flats are not curves", async 
   const bolt = disc(100, 6);
   bolt.userData.flats = true;
   assert.equal((await seen([bolt])).step, null, "unless the body says they are meant");
+  assert.equal((await seen([bolt], { painted: false })).step, null, "in line as well");
+  // The flag is its own mesh's. A poor curve beside it is still found.
+  const { step } = await seen([bolt, mesh(facing(new CylinderGeometry(0.5, 0.5, 1, 8)), 3)]);
+  assert.equal(step.sides, 8);
 });
 
 const polygon = (sides, radius) => new Shape(Array.from({ length: sides }, (_, i) =>
@@ -134,15 +138,17 @@ test("a bare face is its share of the frame until something at least 1.5 pixels 
 test("a row of fixings cuts a face where its gaps are forty pixels or less", async () => {
   // Twelve fixings ten pixels across, as far from the ends of the face as from each other.
   const wide = gap => 12 * (gap + 10) + gap;
-  const row = (gap, count = 12) => [
+  const row = (gap, count = 12, mark = () => new BoxGeometry(0.1, 0.1, 0.1)) => [
     mesh(new BoxGeometry(wide(gap) / 100, 6, 1), 0, 0, -0.5),
-    ...Array.from({ length: count }, (_, i) => mesh(new BoxGeometry(0.1, 0.1, 0.1), (i - 5.5) * (gap + 10) / 100, 0.5, 0.05, 1)),
+    ...Array.from({ length: count }, (_, i) => mesh(mark(), (i - 5.5) * (gap + 10) / 100, 0.5, 0.05, 1)),
   ];
   const bare = async meshes => (await seen(meshes)).bare.share * 1920 * 1200;
   near(await bare(row(36)), wide(36) * 350, 3 * wide(36), "a close row leaves the larger side of it, less the width of the cut");
   const loose = await bare(row(44));
   near(loose, wide(44) * 600 - 12 * 100, 1500, "a loose row takes out only itself");
   near(await bare(row(36, 2)), wide(36) * 600 - 2 * 100, 1500, "two are not a row");
+  const letter = () => new ShapeGeometry(new Shape([[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05]].map(p => new Vector2(...p))));
+  near(await bare(row(36, 12, letter)), wide(36) * 600 - 12 * 100, 1500, "a word is not one either");
   assert.ok(loose > 0.1 * 1920 * 1200 && await bare(row(36)) < 0.1 * 1920 * 1200, "and it decides whether this face passes");
 });
 

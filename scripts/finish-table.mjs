@@ -27,7 +27,8 @@ What each column says. design/briefs/finish-rules.md has the rules.
   nearest in paint  the same, of the views where it is in focus or nothing is
   bare face         the largest unbroken flat face as a share of the frame, in the painted view where it
                     is largest. Over 10.0% is short. Anything drawn at least 1.5 pixels thick breaks it, and
-                    so does a row of three or more fixings with gaps of 40 pixels or less
+                    a row of three or more fixings with gaps of 40 pixels or less cuts it along its line.
+                    Lettering, which is any ShapeGeometry, takes out its own strokes and no more
   curve step        the furthest an outline is from the true curve, in pixels, in any view. Over 0.5 where
                     the part is painted, or 1 where it is line, is short. A radius under 12 pixels is not
                     judged on six sides or more, nor one up to 17 pixels on ten

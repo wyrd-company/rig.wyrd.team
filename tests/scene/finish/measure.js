@@ -123,10 +123,11 @@ export function measure(scene, sets = Object.keys(SETS), wanted = () => true, sh
 
     // Bare faces, where they are painted.
     const { label, found } = stretches(paint, same), largest = new Map();
+    const letter = pixel => paint.face[pixel] >= 0 && bodies[owner[paint.face[pixel]]].lettering;
     for (const stretch of found) {
       const { slug } = bodies[owner[stretch.face]];
       if (!results.has(slug) || stretch.area <= (largest.get(slug) ?? 0)) continue;
-      largest.set(slug, Math.max(largest.get(slug) ?? 0, cutByRows({ label, width }, stretch)));
+      largest.set(slug, Math.max(largest.get(slug) ?? 0, cutByRows({ label, width }, stretch, letter)));
     }
     for (const [slug, area] of largest) {
       const result = results.get(slug)[set], share = area / (width * height);

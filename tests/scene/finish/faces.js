@@ -51,22 +51,24 @@ export function stretches({ width, height, face }, same = () => false) {
         if (label[to] < 0 && face[to] >= 0 && (face[to] === own || same(own, face[to]))) label[queue[tail++] = to] = id;
       }
     }
-    found.push({ id, face: face[i], area: tail, box: [left, top, right, bottom] });
+    found.push({ id, at: i, face: face[i], area: tail, box: [left, top, right, bottom] });
   }
   return { label, found: found.sort((a, b) => b.area - a.area) };
 }
 
 /** The area of the largest part of a stretch once each row of fixings on it has
  * cut it along its line. A row is three or more small things, in line, with no
- * gap over `GAP`. It cuts on past its last one where the edge is as near. */
-export function cutByRows({ label, width }, { id, area, box: [left, top, right, bottom] }) {
+ * gap over `GAP`. It cuts on past its last one where the edge is as near.
+ * `letter(pixel)` says whether what a pixel shows is lettering. A word takes out
+ * its own strokes and leaves the face in one piece. */
+export function cutByRows({ label, width }, { id, area, box: [left, top, right, bottom] }, letter = () => false) {
   // The stretch alone, with a border of one pixel round it.
   const w = right - left + 3, h = bottom - top + 3, face = new Int32Array(w * h);
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++)
     face[(y - top + 1) * w + x - left + 1] = label[y * width + x] === id ? 1 : 0;
   // The first other thing found from the corner is all that lies round it.
   const outside = stretches({ width: w, height: h, face });
-  const ring = outside.label[0], marks = outside.found.filter(s => !s.face && s.id !== ring).map(s => ({
+  const ring = outside.label[0], marks = outside.found.filter(s => !s.face && s.id !== ring && !letter((top + Math.floor(s.at / w) - 1) * width + left + s.at % w - 1)).map(s => ({
     x: (s.box[0] + s.box[2]) / 2, y: (s.box[1] + s.box[3]) / 2, wide: s.box[2] - s.box[0] + 1, high: s.box[3] - s.box[1] + 1,
   })).filter(m => m.wide <= GAP && m.high <= GAP);
   if (marks.length < 3) return area;
