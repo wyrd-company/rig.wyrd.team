@@ -7,6 +7,7 @@ import { closedShells, finiteAffine, fullRank, containmentCaps, containmentGeome
 import { drawnGeometry, fullyDrawn, posedSeatTopology, localSeatCasting } from "./seat-castings.js";
 import { registeredGeometry } from "./registered-geometry.js";
 import { expectedSpans } from "./span-inventory.js";
+import { wireSpans, wireHits } from "./wire-clearance.js";
 import { wireFolds, worldShape } from "./wire-turns.js";
 import { excessiveBends } from "./wire-crossings.js";
 import { localFrame, interiorVote, touchesSocketFace, spanProfile, surfaceIntervals } from "./clearance-distance.js";
@@ -285,6 +286,7 @@ export function prepared(parts, defs, callbacks) {
 
 export function clearance(parts, defs) {
   const { model, ready, spans, omissions, final } = prepared(parts, defs);
+  const installed = wireSpans(model, ready);
   const observed = new Set();
   const failures = new Map();
   // Every step of the container on the assembled Rig. The manifest only pulls
@@ -303,7 +305,8 @@ export function clearance(parts, defs) {
     }
     function check(segment, a, b, self, wire) {
       const slugs = new Set();
-      for (const m of meshHits(wire ? meshes.filter(m => m.node.userData.lead !== wire) : meshes, a, b, self)) {
+      const cable = installed.get(segment);
+      for (const m of cable ? wireHits(cable, meshes.filter(m => m.node.userData.lead !== wire), a, b) : meshHits(meshes, a, b, self)) {
         const pending = pendingPairs.find(pair => pair.matches(segment, final, m));
         if (pending) observed.add(pending);
         else slugs.add(m.owner.part.slug);

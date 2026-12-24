@@ -242,6 +242,7 @@ rules:
           - when: that place is looked at
           - then: the cable is held there by a fitting on a part, or by a fairlead or a clamp on structure
           - and: the fairlead or clamp is drawn, and belongs to the part it is on
+          - and: the bracket arm is drawn in the blueprint line colour and the ring that holds the cable is brass
           - but: no routing point stands in open air, held by nothing
       a-cable-enters-its-fitting-square:
         steps:

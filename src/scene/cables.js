@@ -5,6 +5,9 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { colors } from "../proof/tokens.js";
 import { inspectRoutes, stepWaypoint } from "./routes.js";
 import { location, shown } from "./assembly.js";
+import { defaultBodies } from "./defaults.js";
+import { centreline, divisions } from "./wires/span.js";
+import { makeTrace } from "./wires/trace.js";
 
 export function makeCables(model, defs) {
   const scene = new T.Scene(),
@@ -37,18 +40,29 @@ export function makeCables(model, defs) {
       color,
       toneMapped: false,
       depthWrite: false,
+      transparent: true,
+      opacity: 0.32,
     });
+    const trace = makeTrace(scene, color, route);
     const cables = route.cables.map((waypoints) => {
+      // Placeholder housings only have straight preview links.
+      const preview = waypoints.some(wp => {
+        const entry = model.entries.get(wp.at ?? wp.open);
+        return entry && entry.body === defaultBodies[entry.part.kind];
+      });
       const geometry = new LineGeometry();
-      geometry.setPositions(new Float32Array(waypoints.length * 3));
+      const capacity = (waypoints.length - 1) * (divisions + 2);
+      geometry.setPositions(new Float32Array((capacity + 1) * 3));
       const line = new Line2(geometry, material);
+      line.frustumCulled = false;
       scene.add(line);
-      return { line, waypoints };
+      return { line, waypoints, preview };
     });
     const pulse = new T.Mesh(
       bead,
       new T.MeshBasicMaterial({
         color: colors["rig-window"],
+        transparent: true,
         depthTest: false,
       }),
     );
@@ -60,6 +74,7 @@ export function makeCables(model, defs) {
       if (!id)
         throw Error("A wire step must stand at a named point or part: " + name);
       const paint = new T.MeshBasicMaterial({
+        transparent: true,
         color,
         depthTest: false,
         toneMapped: false,
@@ -87,22 +102,25 @@ export function makeCables(model, defs) {
       marker.renderOrder = 1;
       scene.add(marker);
       pins.add(index);
-      // No cable reaches a step inside the container, so nothing leads from it.
       const [run, point] = Array.isArray(route.steps[n]) ? route.steps[n] : [];
-      const path = run ? route.cables[run - 1] : [];
-      const toward = point === path.length ? path.slice(0, -1).reverse() : path.slice(point);
+      const cable = cables[run - 1];
       const step = {
         projectRoute(camera) {
           const projected = [];
-          for (const waypoint of toward) {
-            const p = resolve(waypoint).project(camera);
+          if (!cable || !cable.waypoints.every(drawn)) return projected;
+          const pin = cable.pins[point - 1];
+          const delta = point === cable.pins.length ? -1 : 1;
+          for (let i = pin + delta; cable.points[i]; i += delta) {
+            const p = cable.points[i].clone().project(camera);
             if (p.z < -1 || p.z > 1) break;
             projected.push([(1 + p.x) / 2, (1 - p.y) / 2]);
           }
           return projected;
         },
         marker,
+        arrival: route.steps[n].reached === "inside",
         index,
+        screen: new T.Vector2(),
         wp,
         slug: wp.at ?? wp.open ?? wp.ground,
         name,
@@ -121,73 +139,96 @@ export function makeCables(model, defs) {
       scene.add(mesh);
       return { ...arrival, mesh };
     });
-    runs.push({ cables, ends, name, pulse, arrivals });
+    runs.push({ cables, ends, name, pulse, arrivals, trace });
   }
 
-  function draw(pose, camera, height) {
-    for (const { cables, ends, name, pulse, arrivals } of runs) {
+  let activeLength = 0;
+  function draw(pose, camera, height, still = false) {
+    activeLength = 0;
+    for (const { cables, ends, name, pulse, arrivals, trace } of runs) {
       const active = pose.focus?.wire === name;
+      let length = 0;
       const paths = [];
-      for (const { line, waypoints } of cables) {
-        const points = waypoints.map(resolve);
+      for (const cable of cables) {
+        const { line, waypoints, preview } = cable;
+        cable.start = length;
+        line.visible = false;
+        if (!waypoints.every(drawn)) continue;
+        paths.push(cable);
+        const knots = waypoints.map(resolve);
+        const points = [knots[0]], pins = [0];
+        for (let i = 1; i < knots.length; ++i) {
+          if (preview) points.push(knots[i]);
+          else points.push(...centreline(knots[i - 1], knots[i], waypoints[i - 1], waypoints[i]).slice(1));
+          pins.push(points.length - 1);
+        }
+        Object.assign(cable, { points, pins });
+        line.visible = !active;
+        if (active) {
+          for (let i = 1; i < points.length; ++i) length += points[i - 1].distanceTo(points[i]);
+          continue;
+        }
         const { instanceStart, instanceEnd } = line.geometry.attributes;
         for (let i = 1; i < points.length; i++) {
-          const a = points[i - 1],
-            b = points[i];
+          const a = points[i - 1], b = points[i];
           instanceStart.setXYZ(i - 1, a.x, a.y, a.z);
           instanceEnd.setXYZ(i - 1, b.x, b.y, b.z);
         }
         instanceStart.data.needsUpdate = true;
-        line.visible = waypoints.every(drawn);
-        line.geometry.computeBoundingBox();
-        line.geometry.computeBoundingSphere();
-        line.material.linewidth = active ? 6 : 1;
-        line.material.depthTest = !active;
-        line.material.transparent = !active;
-        line.material.opacity = active ? 1 : 0.32;
-        paths.push(new T.CurvePath());
-        for (let i = 1; i < points.length; i++)
-          paths.at(-1).add(new T.LineCurve3(points[i - 1], points[i]));
+        line.geometry.instanceCount = points.length - 1;
       }
+      if (active) activeLength = length;
+      trace(active, paths, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active && drawn(end.wp);
+        // The Skills step marker occupies the lantern itself. Leave it
+        // unlit until the pulse has reached the bench.
+        if (end.arrival) end.marker.material.color.set(pose.pulse != null && pose.pulse < 1
+          ? colors["blueprint-window"] : colors["wire-" + name]);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
-        const z = -end.marker.position
-          .clone()
-          .applyMatrix4(camera.matrixWorldInverse).z;
-        const radius = Math.max(
-          0.08,
-          ((pose.focus?.step === i + 1 ? 6 : 4) *
-            2 *
-            z *
-            (1 / camera.projectionMatrix.elements[5])) /
-            height,
-        );
+        const p = end.marker.position.clone().applyMatrix4(camera.matrixWorldInverse);
+        const metres = -2 * p.z / (height * camera.projectionMatrix.elements[5]);
+        const radius = Math.max(0.08, (pose.focus?.step === i + 1 ? 6 : 4) * metres);
         end.marker.scale.setScalar(radius);
         end.index.scale.copy(end.marker.scale);
+        end.screen.set(p.x / metres, p.y / metres);
+        end.metres = metres;
       }
-      pulse.visible = active && pose.pulse != null;
+      // The two root and keypad pins project less than four pixels apart
+      // on a phone. Keep both markers full size, but stop either index disc
+      // from claiming its neighbour's centre in the 3 × 3 picking sample.
+      if (active) for (const end of ends) {
+        if (!end.index.visible || end.metres <= 0) continue;
+        for (const other of ends) {
+          if (end === other || !other.index.visible || other.metres <= 0) continue;
+          const gap = end.screen.distanceTo(other.screen);
+          const pixels = Math.max(1.75, gap - 1.25);
+          end.index.scale.setScalar(Math.min(end.index.scale.x, pixels * end.metres));
+        }
+      }
+      // A handoff leaves the lamp lit. Other runs, including Telemetry's
+      // loose plug, keep the pulse at their last fitting.
+      pulse.visible = active && length > 0 && pose.pulse != null && (!arrivals.length || pose.pulse < 1);
       // Where a run ends and the next starts inside, that end lights as the
       // pulse gets there. With no pulse in the picture the whole route is lit.
-      const total = paths.reduce((n, path) => n + path.getLength(), 0);
       for (const { mesh, wp, run } of arrivals) {
-        const start = paths.slice(0, run).reduce((n, path) => n + path.getLength(), 0) / total;
+        const start = run === cables.length ? 1 : cables[run].start / length;
         mesh.visible = active && drawn(wp) && (pose.pulse == null || pose.pulse >= start - 1e-6);
         mesh.position.copy(resolve(wp));
       }
       if (pulse.visible) {
-        let distance =
-          T.MathUtils.clamp(pose.pulse, 0, 1) *
-          total;
-        for (const path of paths) {
-          if (distance <= path.getLength() || path === paths.at(-1)) {
-            pulse.position.copy(
-              path.getPoint(Math.min(1, distance / path.getLength())),
-            );
-            break;
+        let distance = T.MathUtils.clamp(pose.pulse, 0, 1) * length;
+        pulse.position.copy(paths.at(-1).points.at(-1));
+        follow: for (const { points } of paths) {
+          for (let i = 1; i < points.length; ++i) {
+            const a = points[i - 1], b = points[i], span = a.distanceTo(b);
+            if (span && distance <= span) {
+              pulse.position.copy(a).lerp(b, distance / span);
+              break follow;
+            }
+            distance -= span;
           }
-          distance -= path.getLength();
         }
         pulse.scale.setScalar(0.4);
       }
@@ -195,6 +236,7 @@ export function makeCables(model, defs) {
   }
   return {
     ready,
+    get length() { return activeLength; },
     scene,
     pins,
     steps,
@@ -204,6 +246,7 @@ export function makeCables(model, defs) {
       for (const s of [scene, pins])
         s.traverse((o) => {
           if (o.material) materials.add(o.material);
+          if (o.isInstancedMesh) o.dispose();
           if (o.geometry && o.geometry !== bead) o.geometry.dispose();
         });
       for (const m of materials) m.dispose();

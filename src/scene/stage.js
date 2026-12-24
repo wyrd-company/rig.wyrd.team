@@ -86,11 +86,7 @@ export function createStage(canvas, parts, defs) {
       if (!defs.routes.has(focus.wire)) throw Error("Unknown wire " + focus.wire);
       const route = cables.ready.get(focus.wire);
       if (!route) return [];
-      // A step inside the container is on no cable, and its part is lit too.
-      return [...route.cables, route.steps.filter((step) => step.reached)]
-        .flat()
-        .map((p) => p.at)
-        .filter(Boolean);
+      return route.steps.map((_, i) => cables.steps.get(focus.wire + "/" + (i + 1)).slug);
     }
     if (focus.parts) return batches.focusCopies(focus.parts);
     return [...model.entries]
@@ -109,7 +105,7 @@ export function createStage(canvas, parts, defs) {
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
     plain.pose(pose);
-    cables.draw(pose, look.cam, box.height);
+    cables.draw(pose, look.cam, box.height, pose.still);
     index.invalidate();
     const carriers = pose.ground === "blueprint" ? [] : batches.carriers(
       pose.focus?.parts?.[0], instance => locate(instance)?.seen === "seen",
@@ -201,6 +197,7 @@ export function createStage(canvas, parts, defs) {
     get focal() {
       return focal;
     },
+    get wireLength() { return cables.length; },
     get samples() { return look.samples; },
     sampleIndex(points, frame) {
       const reading = index.sample(points);

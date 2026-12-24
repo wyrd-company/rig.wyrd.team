@@ -21,16 +21,12 @@ export async function captureWires(capture) {
       console.log("Wire view " + wire + " awaits " + missing.join(", "));
       continue;
     }
-    const held = wire === "model-exchanges" || wire === "events";
-    const pose = { camera, set: "desk", focus: { wire, step: held ? null : defs.routes.get(wire).cabin },
-      ground: "blueprint", container: { step: 11 }, pulse: held ? null : 1 };
-    const frame = await capture(camera, pose, 1280, 800);
-    if (wire === "model-exchanges") {
-      await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
+    const pose = { camera, set: "desk", focus: { wire, step: null }, ground: "blueprint", container: { step: 11 }, pulse: null };
+    const desk = await capture(camera, pose, 1280, 800);
+    const phone = await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
+    if (wire === "model-exchanges")
       await capture("model-cheek", { ...pose, camera: "model-cheek" }, 1280, 800);
-    }
     if (wire === "events" && entries.has("t3-code")) {
-      const phone = await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
       const ends = [4, 5].map(n => {
         const hit = phone.read[wire + "/" + n];
         assert.equal(hit.where.seen, "seen", steps[n - 1].at);
@@ -42,21 +38,24 @@ export async function captureWires(capture) {
       const apart = Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y);
       assert.ok(apart >= 8, "the two units are " + apart.toFixed(1) + " px apart");
     }
-    let seen = 0;
-    for (const [i, { at }] of steps.entries()) {
-      const key = wire + "/" + (i + 1);
-      const hit = frame.read[key];
-      // A distant light can lie outside (or behind) the wire camera.
-      if (!hit && at.startsWith("horizon-")) continue;
-      assert.ok(hit, key);
-      if (hit.where.seen !== "off") {
-        assert.equal(hit.where.seen, "seen", key);
-        assert.equal(hit.picked, at, key);
-        seen++;
+    for (const [set, frame] of Object.entries({ desk, phone })) {
+      let seen = 0;
+      for (const [i, { at }] of steps.entries()) {
+        const key = wire + "/" + (i + 1);
+        const hit = frame.read[key];
+        // A distant light can lie outside (or behind) the wire camera.
+        if (!hit && at.startsWith("horizon-")) continue;
+        assert.ok(hit, key);
+        if (hit.where.seen !== "off") {
+          assert.equal(hit.where.seen, "seen", key);
+          assert.equal(hit.picked, at, key);
+          seen++;
+        }
+        if (at === "visitor") assert.deepEqual(hit, frame.read.visitor);
       }
-      if (at === "visitor") assert.deepEqual(hit, frame.read.visitor);
+      assert.ok(seen, wire + " has no pickable steps in its view");
+      if (wire === "credentials") assert.equal(seen, steps.length, set + " must fit every Credentials step");
+      console.log(camera + " " + set + ": " + seen + " of " + steps.length + " steps visible and picked");
     }
-    assert.ok(seen, wire + " has no pickable steps in its view");
-    console.log(camera + ": " + seen + " of " + steps.length + " steps visible and picked");
   }
 }

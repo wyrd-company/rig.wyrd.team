@@ -1,5 +1,5 @@
 {
-  "inputs": "45094e95fe22eaf5af4e0ebcd724fc1207dcb03e973354abbdf7479652593b87",
+  "inputs": "66683807d417c8734c85ec463d4b9ca0ca664c7d82aca68370980126d1541a82",
   "sources": {
     "DESIGN.md": "078af889b101c8f8521ccb92e1abcd84ca8180b1db765d866fbf5ec2b2929643",
     "src/content/rig/parts.yml": "7c562ecc8245f25e20524ea4b080b646e249d2cb7202782186f1c2fbbf22f8b4",
@@ -11,7 +11,7 @@
     "public/proof/fonts/syne-latin-800-normal.woff2": "1a340e84b78c7e1e7ed24306d682fdcd6dc8cc6cb52b158fbaf22c03f7f001c3",
     "scripts/encode-frame.mjs": "ab972f51b47515fe35e9a7ef34f614e0f862f686df8b52f010070840b1b28405",
     "scripts/frames.mjs": "99da2e374d13b1e6976ffba0df50677c383a491be0cdbfdc23c58b1c392cff69",
-    "src/pages/proof/render/_capture.astro": "964955259bbe77a9c3fb3d20b4b1a6464f0a9682abf51ebb68fc860018bf5b69",
+    "src/pages/proof/render/_capture.astro": "ba46be6a8020e5d269901cccfa66661816925c5dfd0088945448737d1a6b179a",
     "src/proof/cabin.js": "45474a7815a6c221f3ddfa06a9cb226d17e2abd76874507cebab715b416caf43",
     "src/proof/catalog.js": "1c7976753a4f98abab78d087737ef9613db254b72d4b697f3190a0e25037a36e",
     "src/proof/edges.js": "f899538368d8b2ecc7f436b5ff7baa7b9ae3ec071b77db002863151828d7850e",
@@ -35,7 +35,7 @@
     "src/rig/shots.ts": "baca60e2cd63b6cd2f7c79271476f5cc401319c54a2bb9b9efd8a1ea72fcaceb",
     "src/scene/assembly.js": "51fcdca7d97665e9b5876026d4878f73fd3ca3ced64e05f2559e06406926e1ae",
     "src/scene/batches.js": "f22b67544e74198215fb631b93c24a474f2adca9c5b726006db71f99396b76a5",
-    "src/scene/cables.js": "bfd5128052171422eb342df475804be36fa5e4a200cf53cb7ec406c4ebe03ef8",
+    "src/scene/cables.js": "389e1c1e4c216ebe1e9857421937525a400a0017e58cfd80215553b8377c2666",
     "src/scene/camera.js": "e975ee85628d63e17bfe00c83c11d3cd5123559005f84a3fe62a4ed0ebc29937",
     "src/scene/defaults.js": "db93c93590bd11439f097d85d1f7cd0ad6251f6270f513fc946f66afcfdaa04f",
     "src/scene/discover.node.js": "c236cd34b914229c927730fdc79619d1e827fe3e7479a4ee6e6446dfc56e17e9",
@@ -75,606 +75,608 @@
     "src/scene/routes.js": "7ab862cff5a857623433eecaef8a10f914e7f72efa8bb774298a22ccdad42eb7",
     "src/scene/scenery.js": "4bbc647efc3a1bafb7c37f6244738c2874eb550fb082d7fb1008736b47d03d67",
     "src/scene/shot-pose.js": "9c077f33230e8fb62c1b82675f73e15c3e0cb8f2c2e7cd73c6c41930a77a8b67",
-    "src/scene/stage.js": "e89cddf263483af22c286c0a49b555fb885f343d479fb5efd7bb8a42082f2ddd",
-    "src/scene/views/cameras.scene.js": "c8a4015e408e829e4f3c22fb4f2ba68b55b366e2b85419f8098be8dce0f4d9d4",
+    "src/scene/stage.js": "219c9e83250a3587ba172125df0732852f0a3109d275a7cb7e4e4798854ede7b",
+    "src/scene/views/cameras.scene.js": "f11b4a724769b8ca03c0271fd48b6780d956bdffa187da6beac2b91930d159ed",
     "src/scene/views/close-views.ts": "3754e1017087a0cbe4c14d0858fa1943c36b1352f0041e664bd311bfccbbe9c5",
     "src/scene/views/phone-callouts.ts": "698d4e8dba806308c288923d3498338542fa1556511b42fc17b9e65749d8f6ab",
     "src/scene/views/refit-focal.js": "2b9623e583fba820c37b23a3a559568e44d956b654c13f11fb30e01cd887cea0",
-    "src/scene/wires/credentials.scene.js": "3e01b4e05f9d42416be977fdf3887a9b563e594f1e3306b2d6dd5172f6851f8d",
-    "src/scene/wires/events.scene.js": "da182a92c6afd7accb6e1c047160858a11ea3e8f0935547b8e888de309ddd68f",
-    "src/scene/wires/ingress.scene.js": "97c8bb27a488a84373b06b71022fe18801a33506f1a2b75a935e8de92ed0c1ab",
-    "src/scene/wires/model-exchanges.scene.js": "bf56df9153491b3447cebe39c9005d7652dbff78aa8a00b320ee45520538d892",
-    "src/scene/wires/skills.scene.js": "5495643d5b0acd5721516675ea3e48e29f42b97f37c2b39d9ef516ea14bdebf9",
-    "src/scene/wires/telemetry.scene.js": "83e879749b27a49c2ea2988a478e223904d575f4556d373aca7dc8820ca53fe3"
+    "src/scene/wires/credentials.scene.js": "107bf3ef8220192a0b15e5bcaf13d7a7588277f6291cb64a92045de727c6f103",
+    "src/scene/wires/events.scene.js": "46f3713848c173e67d2681a55fa13120d608702ff978ba462af6b6b200963f5e",
+    "src/scene/wires/ingress.scene.js": "df116ecea5ba2942baf731472afae7b51458af8407b47422dcf1b3b3eae7cebf",
+    "src/scene/wires/model-exchanges.scene.js": "41493c6b7a3297350c2cacc55aa187403eb28f09d3121e8e26cc6c7f9a6a286d",
+    "src/scene/wires/skills.scene.js": "3731a12ef371f98eefefd52b81c37b6b6ba2bdb0f9eff4d72f2bbc348a2a762c",
+    "src/scene/wires/span.js": "eaed63bc209ac4d407a7b0cdc8985e59a53fbb653f8bb56e094c2b9c90c0b9a9",
+    "src/scene/wires/telemetry.scene.js": "95d04c5f0a9aa33ed9268a52d1581a0b3ce0ff2ea61b188fa2699150d378e9cb",
+    "src/scene/wires/trace.js": "6b090cdb0a196051ad07009aa8146ea0eb18e7b48a423acd4476ef1e3672fc85"
   },
   "files": [
     {
       "key": "ground",
       "set": "phone",
-      "picture": "ground.phone.780.013757bc0441.webp",
-      "record": "ground.phone.780.b1bc6b8c24d9.json",
-      "bytes": 37360
+      "picture": "ground.phone.780.3fcc495dcd2a.webp",
+      "record": "ground.phone.780.14f06feb803b.json",
+      "bytes": 37392
     },
     {
       "key": "legs",
       "set": "phone",
-      "picture": "legs.phone.780.6bb5dd715424.webp",
-      "record": "legs.phone.780.5aa5551c7c41.json",
+      "picture": "legs.phone.780.c3f56312b8cd.webp",
+      "record": "legs.phone.780.e09c1eaf0f2a.json",
       "bytes": 44654
     },
     {
       "key": "cabins",
       "set": "phone",
-      "picture": "cabins.phone.780.e1e9de96afca.webp",
-      "record": "cabins.phone.780.9e502f3fdd86.json",
-      "bytes": 70838
+      "picture": "cabins.phone.780.da951ae67ba5.webp",
+      "record": "cabins.phone.780.d72f92ab0ad2.json",
+      "bytes": 70924
     },
     {
       "key": "bench",
       "set": "phone",
-      "picture": "bench.phone.780.fd42a847f0f4.webp",
-      "record": "bench.phone.780.1f0c43ea46e1.json",
-      "bytes": 58326
+      "picture": "bench.phone.780.12246c9c26a0.webp",
+      "record": "bench.phone.780.3e827aa346cc.json",
+      "bytes": 58210
     },
     {
       "key": "mast",
       "set": "phone",
-      "picture": "mast.phone.780.d779aa2688a9.webp",
-      "record": "mast.phone.780.e29edb3e34bd.json",
-      "bytes": 75568
+      "picture": "mast.phone.780.6ebdb223a5c0.webp",
+      "record": "mast.phone.780.8e0d212a7f9b.json",
+      "bytes": 75732
     },
     {
       "key": "Frame",
       "set": "phone",
-      "picture": "Frame.phone.780.3f35623da6fe.webp",
-      "record": "Frame.phone.780.4f534a3dce81.json",
-      "bytes": 40746
+      "picture": "Frame.phone.780.fb99d0a4ad8b.webp",
+      "record": "Frame.phone.780.1d8247329a30.json",
+      "bytes": 40878
     },
     {
       "key": "Own",
       "set": "phone",
-      "picture": "Own.phone.780.2275a3066ff7.webp",
-      "record": "Own.phone.780.27e2260e77a6.json",
-      "bytes": 37494
+      "picture": "Own.phone.780.f0b39e9c44b7.webp",
+      "record": "Own.phone.780.0e2828ea9c2b.json",
+      "bytes": 36916
     },
     {
       "key": "Prove",
       "set": "phone",
-      "picture": "Prove.phone.780.9497bf76068f.webp",
-      "record": "Prove.phone.780.3e0e67800b8a.json",
-      "bytes": 48890
+      "picture": "Prove.phone.780.8268743d0358.webp",
+      "record": "Prove.phone.780.7eb0e5408c0c.json",
+      "bytes": 48778
     },
     {
       "key": "Review",
       "set": "phone",
-      "picture": "Review.phone.780.04de6c9ae569.webp",
-      "record": "Review.phone.780.b29f4ce96dae.json",
-      "bytes": 36140
+      "picture": "Review.phone.780.c63fd8dc09f3.webp",
+      "record": "Review.phone.780.e76e2d1adcbb.json",
+      "bytes": 35286
     },
     {
       "key": "Merge",
       "set": "phone",
-      "picture": "Merge.phone.780.6de59c1d3ac9.webp",
-      "record": "Merge.phone.780.0eed4c48425d.json",
-      "bytes": 38004
+      "picture": "Merge.phone.780.28f13e58de18.webp",
+      "record": "Merge.phone.780.46a3d0e22f0a.json",
+      "bytes": 38162
     },
     {
       "key": "container-step-1",
       "set": "phone",
-      "picture": "container-step-1.phone.780.59d2a4bcf776.webp",
-      "record": "container-step-1.phone.780.099a5d3a84e9.json",
-      "bytes": 60736
+      "picture": "container-step-1.phone.780.54ca297e6716.webp",
+      "record": "container-step-1.phone.780.b57b087bb047.json",
+      "bytes": 60576
     },
     {
       "key": "container-step-2",
       "set": "phone",
-      "picture": "container-step-2.phone.780.4b0fa2e1644e.webp",
-      "record": "container-step-2.phone.780.e69245be8ba5.json",
-      "bytes": 61486
+      "picture": "container-step-2.phone.780.cbde7086115b.webp",
+      "record": "container-step-2.phone.780.876b274c280e.json",
+      "bytes": 61446
     },
     {
       "key": "container-step-3",
       "set": "phone",
-      "picture": "container-step-3.phone.780.4c112dc4e523.webp",
-      "record": "container-step-3.phone.780.8613706fca50.json",
-      "bytes": 63910
+      "picture": "container-step-3.phone.780.1a6c308011e4.webp",
+      "record": "container-step-3.phone.780.ed98705ff0be.json",
+      "bytes": 63814
     },
     {
       "key": "container-step-4",
       "set": "phone",
-      "picture": "container-step-4.phone.780.30974b36fbdc.webp",
-      "record": "container-step-4.phone.780.320875a5a0d7.json",
-      "bytes": 49778
+      "picture": "container-step-4.phone.780.9a3fa3908bff.webp",
+      "record": "container-step-4.phone.780.09a1809efbe0.json",
+      "bytes": 49864
     },
     {
       "key": "container-step-5",
       "set": "phone",
-      "picture": "container-step-5.phone.780.4b00d0f4dfec.webp",
-      "record": "container-step-5.phone.780.a5822aa34f80.json",
-      "bytes": 57416
+      "picture": "container-step-5.phone.780.c0a5ff636613.webp",
+      "record": "container-step-5.phone.780.dfbf86256f35.json",
+      "bytes": 57674
     },
     {
       "key": "container-step-6",
       "set": "phone",
-      "picture": "container-step-6.phone.780.84ae8dc0371c.webp",
-      "record": "container-step-6.phone.780.beee6831b28e.json",
-      "bytes": 62452
+      "picture": "container-step-6.phone.780.54f682ad2b9b.webp",
+      "record": "container-step-6.phone.780.23e09a6eadb9.json",
+      "bytes": 62420
     },
     {
       "key": "container-step-7",
       "set": "phone",
-      "picture": "container-step-7.phone.780.531a66bc792a.webp",
-      "record": "container-step-7.phone.780.b25d6ab78c57.json",
-      "bytes": 52196
+      "picture": "container-step-7.phone.780.9be716423158.webp",
+      "record": "container-step-7.phone.780.b549bac0bb0a.json",
+      "bytes": 52202
     },
     {
       "key": "container-step-8",
       "set": "phone",
-      "picture": "container-step-8.phone.780.b68b97a4a275.webp",
-      "record": "container-step-8.phone.780.979c45214856.json",
-      "bytes": 56020
+      "picture": "container-step-8.phone.780.ad12d68467bb.webp",
+      "record": "container-step-8.phone.780.abbe9787d482.json",
+      "bytes": 56028
     },
     {
       "key": "container-step-9",
       "set": "phone",
-      "picture": "container-step-9.phone.780.142938c8939d.webp",
-      "record": "container-step-9.phone.780.f15fbb5a2889.json",
-      "bytes": 61442
+      "picture": "container-step-9.phone.780.ee76ff090ff0.webp",
+      "record": "container-step-9.phone.780.1b74989977eb.json",
+      "bytes": 61432
     },
     {
       "key": "container-step-10",
       "set": "phone",
-      "picture": "container-step-10.phone.780.78f24572e8c3.webp",
-      "record": "container-step-10.phone.780.a657120bf801.json",
-      "bytes": 45658
+      "picture": "container-step-10.phone.780.5e45124007c5.webp",
+      "record": "container-step-10.phone.780.9cd0dafc487b.json",
+      "bytes": 45604
     },
     {
       "key": "container-step-11",
       "set": "phone",
-      "picture": "container-step-11.phone.780.d6281e70977c.webp",
-      "record": "container-step-11.phone.780.a70950abc379.json",
-      "bytes": 72054
+      "picture": "container-step-11.phone.780.8005f17c987a.webp",
+      "record": "container-step-11.phone.780.496110ac13e8.json",
+      "bytes": 72898
     },
     {
       "key": "container-step-12",
       "set": "phone",
-      "picture": "container-step-12.phone.780.edb7f526b577.webp",
-      "record": "container-step-12.phone.780.d652bbe3b1a9.json",
-      "bytes": 66386
+      "picture": "container-step-12.phone.780.e974a02c541d.webp",
+      "record": "container-step-12.phone.780.7a8a968d4a64.json",
+      "bytes": 66140
     },
     {
       "key": "part-xolotl",
       "set": "phone",
-      "picture": "part-xolotl.phone.780.f852362828b4.webp",
-      "record": "part-xolotl.phone.780.8b623c3a57ac.json",
-      "bytes": 50148
+      "picture": "part-xolotl.phone.780.c87b6370bce2.webp",
+      "record": "part-xolotl.phone.780.dc989f2b473c.json",
+      "bytes": 48662
     },
     {
       "key": "part-treeTop",
       "set": "phone",
-      "picture": "part-treeTop.phone.780.2c53304b4358.webp",
-      "record": "part-treeTop.phone.780.084cd69aaea8.json",
-      "bytes": 58704
+      "picture": "part-treeTop.phone.780.9106c91b2aea.webp",
+      "record": "part-treeTop.phone.780.c6abb2247e2b.json",
+      "bytes": 58546
     },
     {
       "key": "part-crane",
       "set": "phone",
-      "picture": "part-crane.phone.780.31c14b01a1a3.webp",
-      "record": "part-crane.phone.780.3510e92d9553.json",
-      "bytes": 64002
+      "picture": "part-crane.phone.780.669cea338ff8.webp",
+      "record": "part-crane.phone.780.5c263ed8bbb6.json",
+      "bytes": 63846
     },
     {
       "key": "part-beholder",
       "set": "phone",
-      "picture": "part-beholder.phone.780.92872968a094.webp",
-      "record": "part-beholder.phone.780.d3f2d97768d4.json",
-      "bytes": 36964
+      "picture": "part-beholder.phone.780.7a61565c4d41.webp",
+      "record": "part-beholder.phone.780.8ab7d7fdb108.json",
+      "bytes": 37030
     },
     {
       "key": "part-boat",
       "set": "phone",
-      "picture": "part-boat.phone.780.3b8b4a47c215.webp",
-      "record": "part-boat.phone.780.a2221e3cd776.json",
-      "bytes": 40344
+      "picture": "part-boat.phone.780.48c5712d6f4b.webp",
+      "record": "part-boat.phone.780.a0f16fe07441.json",
+      "bytes": 40352
     },
     {
       "key": "part-deckHorn",
       "set": "phone",
-      "picture": "part-deckHorn.phone.780.0964df7839ea.webp",
-      "record": "part-deckHorn.phone.780.cba7a5009e79.json",
-      "bytes": 25902
+      "picture": "part-deckHorn.phone.780.39622603c4f6.webp",
+      "record": "part-deckHorn.phone.780.762b38d2a0e5.json",
+      "bytes": 25498
     },
     {
       "key": "part-seek",
       "set": "phone",
-      "picture": "part-seek.phone.780.4f4a89604059.webp",
-      "record": "part-seek.phone.780.5e468e6348d1.json",
-      "bytes": 36730
+      "picture": "part-seek.phone.780.cf74a6b8b670.webp",
+      "record": "part-seek.phone.780.270848e9e136.json",
+      "bytes": 36660
     },
     {
       "key": "part-toha",
       "set": "phone",
-      "picture": "part-toha.phone.780.1ab19ff34d1c.webp",
-      "record": "part-toha.phone.780.3905c5b5cc57.json",
-      "bytes": 45906
+      "picture": "part-toha.phone.780.219583669685.webp",
+      "record": "part-toha.phone.780.f1290d1562df.json",
+      "bytes": 45776
     },
     {
       "key": "wire-ingress",
       "set": "phone",
-      "picture": "wire-ingress.phone.780.436d1bbe2a84.webp",
-      "record": "wire-ingress.phone.780.13a09f17b0b8.json",
-      "bytes": 52020
+      "picture": "wire-ingress.phone.780.9d9e9d5b5f0b.webp",
+      "record": "wire-ingress.phone.780.385e5ddc62b5.json",
+      "bytes": 56890
     },
     {
       "key": "wire-credentials",
       "set": "phone",
-      "picture": "wire-credentials.phone.780.7b962dacfcd2.webp",
-      "record": "wire-credentials.phone.780.a9de7ba76637.json",
-      "bytes": 52440
+      "picture": "wire-credentials.phone.780.76893d321560.webp",
+      "record": "wire-credentials.phone.780.8c808e53fff8.json",
+      "bytes": 45292
     },
     {
       "key": "wire-events",
       "set": "phone",
-      "picture": "wire-events.phone.780.38461d927ee2.webp",
-      "record": "wire-events.phone.780.a563684bfa3e.json",
-      "bytes": 63106
+      "picture": "wire-events.phone.780.782d3fecf561.webp",
+      "record": "wire-events.phone.780.8de008b12714.json",
+      "bytes": 58284
     },
     {
       "key": "wire-model-exchanges",
       "set": "phone",
-      "picture": "wire-model-exchanges.phone.780.e77d5c9f4697.webp",
-      "record": "wire-model-exchanges.phone.780.6ced083de83e.json",
-      "bytes": 50622
+      "picture": "wire-model-exchanges.phone.780.2c2616460b16.webp",
+      "record": "wire-model-exchanges.phone.780.6fab14ed0f3b.json",
+      "bytes": 48280
     },
     {
       "key": "wire-telemetry",
       "set": "phone",
-      "picture": "wire-telemetry.phone.780.c4e20879df7c.webp",
-      "record": "wire-telemetry.phone.780.3adf4e7ba027.json",
-      "bytes": 54130
+      "picture": "wire-telemetry.phone.780.86f7fdb7bbec.webp",
+      "record": "wire-telemetry.phone.780.612e775253e4.json",
+      "bytes": 53304
     },
     {
       "key": "wire-skills",
       "set": "phone",
-      "picture": "wire-skills.phone.780.bb406b10c0ad.webp",
-      "record": "wire-skills.phone.780.4569e4cae93b.json",
-      "bytes": 89380
+      "picture": "wire-skills.phone.780.3dc768a370f6.webp",
+      "record": "wire-skills.phone.780.becd3ddce2b5.json",
+      "bytes": 81098
     },
     {
       "key": "manifest",
       "set": "phone",
-      "picture": "manifest.phone.780.6a00f900325d.webp",
-      "record": "manifest.phone.780.ccaa3f7748b2.json",
-      "bytes": 61250
+      "picture": "manifest.phone.780.90d56306f9f9.webp",
+      "record": "manifest.phone.780.495a1ff9e0ca.json",
+      "bytes": 61106
     },
     {
       "key": "ground",
       "set": "desk",
-      "picture": "ground.desk.1920.709f0284dbc5.webp",
-      "record": "ground.desk.1920.06da23d10bee.json",
-      "bytes": 79992
+      "picture": "ground.desk.1920.f96f835853f2.webp",
+      "record": "ground.desk.1920.2514d7cf78ba.json",
+      "bytes": 79758
     },
     {
       "key": "legs",
       "set": "desk",
-      "picture": "legs.desk.1920.5edb68d38446.webp",
-      "record": "legs.desk.1920.2edd0b879327.json",
-      "bytes": 69832
+      "picture": "legs.desk.1920.0b8861a8dd82.webp",
+      "record": "legs.desk.1920.46d43af18ddc.json",
+      "bytes": 69912
     },
     {
       "key": "cabins",
       "set": "desk",
-      "picture": "cabins.desk.1920.5be5d1cce058.webp",
-      "record": "cabins.desk.1920.567b348d9609.json",
-      "bytes": 111464
+      "picture": "cabins.desk.1920.601706d8832d.webp",
+      "record": "cabins.desk.1920.4a92fec58b33.json",
+      "bytes": 111220
     },
     {
       "key": "bench",
       "set": "desk",
-      "picture": "bench.desk.1920.776bc88cbd46.webp",
-      "record": "bench.desk.1920.7538242ec47d.json",
-      "bytes": 97484
+      "picture": "bench.desk.1920.4f2ba353121d.webp",
+      "record": "bench.desk.1920.9f7301e7fe6a.json",
+      "bytes": 97614
     },
     {
       "key": "mast",
       "set": "desk",
-      "picture": "mast.desk.1920.f9a5633de07a.webp",
-      "record": "mast.desk.1920.3e0d40c5130c.json",
-      "bytes": 74830
+      "picture": "mast.desk.1920.462d2760123e.webp",
+      "record": "mast.desk.1920.e706f74663d1.json",
+      "bytes": 74430
     },
     {
       "key": "Frame",
       "set": "desk",
-      "picture": "Frame.desk.1920.8f8198e2109a.webp",
-      "record": "Frame.desk.1920.f132e851e127.json",
-      "bytes": 49946
+      "picture": "Frame.desk.1920.7b6141b0d11a.webp",
+      "record": "Frame.desk.1920.8835a497305b.json",
+      "bytes": 49690
     },
     {
       "key": "Own",
       "set": "desk",
-      "picture": "Own.desk.1920.2ea9d3812272.webp",
-      "record": "Own.desk.1920.966b98b0d556.json",
-      "bytes": 40136
+      "picture": "Own.desk.1920.3f38828ce7d0.webp",
+      "record": "Own.desk.1920.d5ad65f1da2f.json",
+      "bytes": 39782
     },
     {
       "key": "Prove",
       "set": "desk",
-      "picture": "Prove.desk.1920.226c1a978804.webp",
-      "record": "Prove.desk.1920.a4f499ebd3a1.json",
-      "bytes": 57724
+      "picture": "Prove.desk.1920.e48fafdad8e6.webp",
+      "record": "Prove.desk.1920.4dc471e3d032.json",
+      "bytes": 56672
     },
     {
       "key": "Review",
       "set": "desk",
-      "picture": "Review.desk.1920.d408bd010056.webp",
-      "record": "Review.desk.1920.a6ca8bfab5a6.json",
-      "bytes": 46380
+      "picture": "Review.desk.1920.d6fe357b48bd.webp",
+      "record": "Review.desk.1920.21cd66987d6a.json",
+      "bytes": 46082
     },
     {
       "key": "Merge",
       "set": "desk",
-      "picture": "Merge.desk.1920.1a4eecd2eb6b.webp",
-      "record": "Merge.desk.1920.bc95374e2ace.json",
-      "bytes": 34830
+      "picture": "Merge.desk.1920.b01b91c3e09f.webp",
+      "record": "Merge.desk.1920.d6cb443ef7aa.json",
+      "bytes": 35010
     },
     {
       "key": "container-step-1",
       "set": "desk",
-      "picture": "container-step-1.desk.1920.dd78a2fd8632.webp",
-      "record": "container-step-1.desk.1920.54f82c0ff98b.json",
-      "bytes": 71994
+      "picture": "container-step-1.desk.1920.cf32dde93bbc.webp",
+      "record": "container-step-1.desk.1920.25593dd720ac.json",
+      "bytes": 71872
     },
     {
       "key": "container-step-2",
       "set": "desk",
-      "picture": "container-step-2.desk.1920.58e47ad9e8be.webp",
-      "record": "container-step-2.desk.1920.e55bf15e7cdb.json",
-      "bytes": 73760
+      "picture": "container-step-2.desk.1920.c2823c712af5.webp",
+      "record": "container-step-2.desk.1920.282fea9debbb.json",
+      "bytes": 73652
     },
     {
       "key": "container-step-3",
       "set": "desk",
-      "picture": "container-step-3.desk.1920.ac27b50f978d.webp",
-      "record": "container-step-3.desk.1920.c562ab9c9176.json",
-      "bytes": 82146
+      "picture": "container-step-3.desk.1920.d67d28d7070b.webp",
+      "record": "container-step-3.desk.1920.a525cf7703ee.json",
+      "bytes": 82194
     },
     {
       "key": "container-step-4",
       "set": "desk",
-      "picture": "container-step-4.desk.1920.d4cde9fef1ff.webp",
-      "record": "container-step-4.desk.1920.7ca5ed4732c0.json",
-      "bytes": 88724
+      "picture": "container-step-4.desk.1920.f2b284755085.webp",
+      "record": "container-step-4.desk.1920.a673511b724c.json",
+      "bytes": 88772
     },
     {
       "key": "container-step-5",
       "set": "desk",
-      "picture": "container-step-5.desk.1920.6e0f9b97baf7.webp",
-      "record": "container-step-5.desk.1920.bbfd4617290a.json",
-      "bytes": 98588
+      "picture": "container-step-5.desk.1920.cf094bf95a13.webp",
+      "record": "container-step-5.desk.1920.7ec65a62afbd.json",
+      "bytes": 98450
     },
     {
       "key": "container-step-6",
       "set": "desk",
-      "picture": "container-step-6.desk.1920.f0f9fc748985.webp",
-      "record": "container-step-6.desk.1920.6cf62e3d71c9.json",
-      "bytes": 104918
+      "picture": "container-step-6.desk.1920.f1bbce9bbc7c.webp",
+      "record": "container-step-6.desk.1920.29c2d58374f5.json",
+      "bytes": 104910
     },
     {
       "key": "container-step-7",
       "set": "desk",
-      "picture": "container-step-7.desk.1920.547941d4ed3f.webp",
-      "record": "container-step-7.desk.1920.8a71e3a3730d.json",
-      "bytes": 110924
+      "picture": "container-step-7.desk.1920.88bd2c53c7c8.webp",
+      "record": "container-step-7.desk.1920.8d7cd1d5baa5.json",
+      "bytes": 110964
     },
     {
       "key": "container-step-8",
       "set": "desk",
-      "picture": "container-step-8.desk.1920.28b86c38fd19.webp",
-      "record": "container-step-8.desk.1920.9ac6431a1c63.json",
-      "bytes": 117722
+      "picture": "container-step-8.desk.1920.74a88308fcbb.webp",
+      "record": "container-step-8.desk.1920.4a33503d5557.json",
+      "bytes": 117528
     },
     {
       "key": "container-step-9",
       "set": "desk",
-      "picture": "container-step-9.desk.1920.fd524f18a65a.webp",
-      "record": "container-step-9.desk.1920.7a34ab8c3a16.json",
-      "bytes": 119346
+      "picture": "container-step-9.desk.1920.459165323411.webp",
+      "record": "container-step-9.desk.1920.72b870c863a8.json",
+      "bytes": 119466
     },
     {
       "key": "container-step-10",
       "set": "desk",
-      "picture": "container-step-10.desk.1920.8c0d37a3bf64.webp",
-      "record": "container-step-10.desk.1920.1d37fe240bba.json",
-      "bytes": 82364
+      "picture": "container-step-10.desk.1920.aefb7a0e7c3e.webp",
+      "record": "container-step-10.desk.1920.3d97653a90f2.json",
+      "bytes": 82616
     },
     {
       "key": "container-step-11",
       "set": "desk",
-      "picture": "container-step-11.desk.1920.1f779d0c3f71.webp",
-      "record": "container-step-11.desk.1920.e556219ac3c1.json",
-      "bytes": 140174
+      "picture": "container-step-11.desk.1920.db69cf6c1448.webp",
+      "record": "container-step-11.desk.1920.af2ab27afee2.json",
+      "bytes": 140258
     },
     {
       "key": "container-step-12",
       "set": "desk",
-      "picture": "container-step-12.desk.1920.6f4eaeec25ba.webp",
-      "record": "container-step-12.desk.1920.4340b88a0b5f.json",
-      "bytes": 82218
+      "picture": "container-step-12.desk.1920.11e78ebb87e7.webp",
+      "record": "container-step-12.desk.1920.76d8aac5a3bf.json",
+      "bytes": 81974
     },
     {
       "key": "part-xolotl",
       "set": "desk",
-      "picture": "part-xolotl.desk.1920.b998b196ce21.webp",
-      "record": "part-xolotl.desk.1920.b503133c5201.json",
-      "bytes": 56552
+      "picture": "part-xolotl.desk.1920.d0ebc9013d96.webp",
+      "record": "part-xolotl.desk.1920.19afd312056d.json",
+      "bytes": 55742
     },
     {
       "key": "part-treeTop",
       "set": "desk",
-      "picture": "part-treeTop.desk.1920.b7fdb91b8c80.webp",
-      "record": "part-treeTop.desk.1920.1c0d94141f39.json",
-      "bytes": 78010
+      "picture": "part-treeTop.desk.1920.710cf547fa8b.webp",
+      "record": "part-treeTop.desk.1920.a7918e4f738b.json",
+      "bytes": 77660
     },
     {
       "key": "part-crane",
       "set": "desk",
-      "picture": "part-crane.desk.1920.adcf5ce22d03.webp",
-      "record": "part-crane.desk.1920.ede09be4ced2.json",
-      "bytes": 84210
+      "picture": "part-crane.desk.1920.203db5d3313e.webp",
+      "record": "part-crane.desk.1920.19149c997cfa.json",
+      "bytes": 83320
     },
     {
       "key": "part-beholder",
       "set": "desk",
-      "picture": "part-beholder.desk.1920.bf33136a6144.webp",
-      "record": "part-beholder.desk.1920.c89629bfc45f.json",
-      "bytes": 69084
+      "picture": "part-beholder.desk.1920.41a16cac39fc.webp",
+      "record": "part-beholder.desk.1920.b30802e67227.json",
+      "bytes": 69220
     },
     {
       "key": "part-boat",
       "set": "desk",
-      "picture": "part-boat.desk.1920.a9256ee3011c.webp",
-      "record": "part-boat.desk.1920.02fcfdfd7808.json",
-      "bytes": 66348
+      "picture": "part-boat.desk.1920.9ec6e31e186a.webp",
+      "record": "part-boat.desk.1920.9f9a937dffda.json",
+      "bytes": 65992
     },
     {
       "key": "part-deckHorn",
       "set": "desk",
-      "picture": "part-deckHorn.desk.1920.233cf632d6dd.webp",
-      "record": "part-deckHorn.desk.1920.9f7f22daee1b.json",
-      "bytes": 42306
+      "picture": "part-deckHorn.desk.1920.7026c323ea5e.webp",
+      "record": "part-deckHorn.desk.1920.6ce7b2895088.json",
+      "bytes": 42012
     },
     {
       "key": "part-seek",
       "set": "desk",
-      "picture": "part-seek.desk.1920.6283d5326dea.webp",
-      "record": "part-seek.desk.1920.c8162d050767.json",
-      "bytes": 54558
+      "picture": "part-seek.desk.1920.052610e98854.webp",
+      "record": "part-seek.desk.1920.bc8b5b9917d7.json",
+      "bytes": 54312
     },
     {
       "key": "part-toha",
       "set": "desk",
-      "picture": "part-toha.desk.1920.51d4641f773a.webp",
-      "record": "part-toha.desk.1920.03be3f76da2f.json",
-      "bytes": 50512
+      "picture": "part-toha.desk.1920.8776f8a3a678.webp",
+      "record": "part-toha.desk.1920.0c6bed191313.json",
+      "bytes": 50610
     },
     {
       "key": "leg01",
       "set": "desk",
-      "picture": "leg01.desk.1920.4c024e0be338.webp",
-      "record": "leg01.desk.1920.91aa680ad7bc.json",
-      "bytes": 51390
+      "picture": "leg01.desk.1920.89991f0b877f.webp",
+      "record": "leg01.desk.1920.28cf6a971a9f.json",
+      "bytes": 51448
     },
     {
       "key": "leg02",
       "set": "desk",
-      "picture": "leg02.desk.1920.b6de9436930c.webp",
-      "record": "leg02.desk.1920.9993888ed54c.json",
-      "bytes": 87756
+      "picture": "leg02.desk.1920.77cf0cbdf163.webp",
+      "record": "leg02.desk.1920.ccafa701f0d7.json",
+      "bytes": 88066
     },
     {
       "key": "leg03",
       "set": "desk",
-      "picture": "leg03.desk.1920.b86fad6f3d61.webp",
-      "record": "leg03.desk.1920.a8c18ff12d3d.json",
-      "bytes": 43098
+      "picture": "leg03.desk.1920.17e7d78b8ec3.webp",
+      "record": "leg03.desk.1920.367b2ec4d1e7.json",
+      "bytes": 43154
     },
     {
       "key": "leg04",
       "set": "desk",
-      "picture": "leg04.desk.1920.76c055b1f901.webp",
-      "record": "leg04.desk.1920.23ca2ad409cc.json",
-      "bytes": 48128
+      "picture": "leg04.desk.1920.3db45325fb67.webp",
+      "record": "leg04.desk.1920.250e9d865f70.json",
+      "bytes": 48270
     },
     {
       "key": "leg05",
       "set": "desk",
-      "picture": "leg05.desk.1920.6355e4c8b458.webp",
-      "record": "leg05.desk.1920.34a7678c9c18.json",
-      "bytes": 49952
+      "picture": "leg05.desk.1920.3475529c6ce0.webp",
+      "record": "leg05.desk.1920.998218fa0524.json",
+      "bytes": 50602
     },
     {
       "key": "rack",
       "set": "desk",
-      "picture": "rack.desk.1920.48eceea9da70.webp",
-      "record": "rack.desk.1920.615b658e9f34.json",
-      "bytes": 63682
+      "picture": "rack.desk.1920.9cfaa6919583.webp",
+      "record": "rack.desk.1920.c7dd29b5e34c.json",
+      "bytes": 64086
     },
     {
       "key": "rack-agents-search-comms",
       "set": "desk",
-      "picture": "rack-agents-search-comms.desk.1920.a0ce9e757636.webp",
-      "record": "rack-agents-search-comms.desk.1920.8d9b79dd963e.json",
-      "bytes": 56276
+      "picture": "rack-agents-search-comms.desk.1920.97bfe238a449.webp",
+      "record": "rack-agents-search-comms.desk.1920.c899a850f22a.json",
+      "bytes": 55956
     },
     {
       "key": "rack-evidence-publishing",
       "set": "desk",
-      "picture": "rack-evidence-publishing.desk.1920.3ea9f1a32530.webp",
-      "record": "rack-evidence-publishing.desk.1920.a76164b0a808.json",
-      "bytes": 49988
+      "picture": "rack-evidence-publishing.desk.1920.4b99d1d6e6fd.webp",
+      "record": "rack-evidence-publishing.desk.1920.776deac68c35.json",
+      "bytes": 49896
     },
     {
       "key": "rack-shell-data-infra",
       "set": "desk",
-      "picture": "rack-shell-data-infra.desk.1920.239c4f0324c9.webp",
-      "record": "rack-shell-data-infra.desk.1920.179d418f78a1.json",
-      "bytes": 45488
+      "picture": "rack-shell-data-infra.desk.1920.08ffba69b24f.webp",
+      "record": "rack-shell-data-infra.desk.1920.85bb3975d994.json",
+      "bytes": 46034
     },
     {
       "key": "rack-workspace-commands",
       "set": "desk",
-      "picture": "rack-workspace-commands.desk.1920.e701fd4f75b7.webp",
-      "record": "rack-workspace-commands.desk.1920.b0ed42abfaf6.json",
-      "bytes": 42192
+      "picture": "rack-workspace-commands.desk.1920.d37817a27136.webp",
+      "record": "rack-workspace-commands.desk.1920.1310763417df.json",
+      "bytes": 42874
     },
     {
       "key": "wire-ingress",
       "set": "desk",
-      "picture": "wire-ingress.desk.1920.26637f7bac17.webp",
-      "record": "wire-ingress.desk.1920.4b0b6c516250.json",
-      "bytes": 75356
+      "picture": "wire-ingress.desk.1920.c13b8243bf16.webp",
+      "record": "wire-ingress.desk.1920.50024a671000.json",
+      "bytes": 95994
     },
     {
       "key": "wire-credentials",
       "set": "desk",
-      "picture": "wire-credentials.desk.1920.f6a5fbaa0656.webp",
-      "record": "wire-credentials.desk.1920.a2bb21140f8d.json",
-      "bytes": 89512
+      "picture": "wire-credentials.desk.1920.28288e0f3f2e.webp",
+      "record": "wire-credentials.desk.1920.441c87cf7494.json",
+      "bytes": 93960
     },
     {
       "key": "wire-events",
       "set": "desk",
-      "picture": "wire-events.desk.1920.6212af4fe096.webp",
-      "record": "wire-events.desk.1920.59122871b009.json",
-      "bytes": 77674
+      "picture": "wire-events.desk.1920.021a469ba509.webp",
+      "record": "wire-events.desk.1920.8dc35de875bd.json",
+      "bytes": 114494
     },
     {
       "key": "wire-model-exchanges",
       "set": "desk",
-      "picture": "wire-model-exchanges.desk.1920.a981beb0f93d.webp",
-      "record": "wire-model-exchanges.desk.1920.0db5161c60e2.json",
-      "bytes": 111134
+      "picture": "wire-model-exchanges.desk.1920.67b1da0d8212.webp",
+      "record": "wire-model-exchanges.desk.1920.fcf821a3717e.json",
+      "bytes": 112582
     },
     {
       "key": "wire-telemetry",
       "set": "desk",
-      "picture": "wire-telemetry.desk.1920.03bc25fb9306.webp",
-      "record": "wire-telemetry.desk.1920.41a5d64147c7.json",
-      "bytes": 105398
+      "picture": "wire-telemetry.desk.1920.78dccfba875a.webp",
+      "record": "wire-telemetry.desk.1920.018a46dc94db.json",
+      "bytes": 101846
     },
     {
       "key": "wire-skills",
       "set": "desk",
-      "picture": "wire-skills.desk.1920.1694a65584a9.webp",
-      "record": "wire-skills.desk.1920.3917affd09de.json",
-      "bytes": 82036
+      "picture": "wire-skills.desk.1920.829bc23bad71.webp",
+      "record": "wire-skills.desk.1920.667b5255beb7.json",
+      "bytes": 80480
     },
     {
       "key": "manifest",
       "set": "desk",
-      "picture": "manifest.desk.1920.5e0aee0c466c.webp",
-      "record": "manifest.desk.1920.aa6777b789a5.json",
-      "bytes": 75194
+      "picture": "manifest.desk.1920.86f845889d9d.webp",
+      "record": "manifest.desk.1920.213cd8e24c41.json",
+      "bytes": 74922
     }
   ]
 }

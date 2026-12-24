@@ -25,7 +25,8 @@ import "../../../proof/proof.css";
         function capture(pose: Pose, width: number, height: number) {
           if (canvas.width !== width || canvas.height !== height)
             stage.resize(wholeBox({ width, height }));
-          stage.drawPose(pose);
+          const frame = { ...pose, still: true };
+          stage.drawPose(frame);
           if (canvas.width !== width || canvas.height !== height) throw Error("Unexpected drawing buffer size");
           // Read the visible buffer before the browser presents it. The index
           // pass reads the same posed geometry, including the active wire's pins.

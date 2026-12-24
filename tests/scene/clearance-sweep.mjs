@@ -8,6 +8,7 @@ import { margin, meshHits, pendingPairs, prepared, seatedIntervalClear, stalePai
 import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
+import { sharedMotion, verifyWireHosts, wireSpans, wireProbe, wireReach } from "./wire-clearance.js";
 import { pathGeometry } from "./path-geometry.js";
 import { cuts as containerCuts } from "../../src/scene/levels/cabins/sequence.js";
 import { movers } from "../../src/scene/levels/cabins/motion.js";
@@ -17,6 +18,7 @@ const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) =
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const defs = await sceneDefinitions(), callbacks = [];
 const scene = prepared(readSceneParts(), defs, callbacks);
+const installed = wireSpans(scene.model, scene.ready);
 const failures = new Map(), started = performance.now();
 const observed = new Set();
 for (const pair of pendingPairs) console.log(pair.label);
@@ -25,6 +27,10 @@ for (const name of scene.omissions) console.log("Pending " + name);
 const box = new Box3(), line = new Box3(), ray = new Ray();
 function near(g, m, padding) {
   const a = g.a.update().position, b = g.b.update().position;
+  if (g.cable) {
+    if (m.node === g.cable.start.carrier) return true;
+    padding = wireReach(a, b, padding - margin);
+  }
   box.copy(m.update().box).expandByScalar(padding + (g.radius ?? 0));
   line.setFromPoints([a, b]);
   ray.origin.copy(a);
@@ -33,7 +39,7 @@ function near(g, m, padding) {
 }
 
 function rate(g, m, coordinate, t) {
-  if (g.a.group === m.group && g.b.group === m.group) return 0;
+  if (sharedMotion(g, m, coordinate)) return 0;
   if (coordinate === "apart" && m.rise !== undefined && !g.self)
     return Math.max(Math.abs(g.a.rise - m.rise), Math.abs(g.b.rise - m.rise));
   const speed = g.painted ? g.painted.speed(t) : Math.max(g.a.speed(t), g.b.speed(t));
@@ -45,6 +51,7 @@ const own = (g, m) => m.node === g.self || (g.wire && m.node.userData.lead === g
 
 function sweep(name, path) {
   const start = performance.now(), { set, meshes, segments, cuts, deformedCarrier } = pathGeometry(scene, defs, callbacks, path, movers);
+  for (const g of segments) g.cable = installed.get(g.name);
   const from = path.stops[0], to = path.stops.at(-1);
   const authored = path === motionPaths.container ? containerCuts : [];
   const knots = [...new Set([...path.stops, ...cuts, ...authored, ...Array.from({ length: 65 }, (_, i) => from + (to - from) * i / 64)])].sort((a, b) => a - b);
@@ -72,6 +79,10 @@ function sweep(name, path) {
     if ((g.painted && !g.painted.update().visible) || (g.drawn && !g.drawn()) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
     const seats = [g.a.seat(g.self), g.b.seat(g.self)];
     const stable = halfWidth && seats.includes(m.node) ? [g.a.stableSeat(g.self, t, halfWidth), g.b.stableSeat(g.self, t, halfWidth)] : seats;
+    if (g.cable) {
+      exact++;
+      return wireProbe(g.cable, m, g.a.update().position, g.b.update().position, seats, stable, drift, g);
+    }
     if (stable.includes(m.node) && convexCasting(m.mesh)) return "clear";
     exact++;
     const section = g.painted ? spanProfile(g.painted.mesh) : [];
@@ -119,7 +130,7 @@ function sweep(name, path) {
         if (speed === 0) {
           held(g, m, first);
           // A pair that keeps its places is settled once it has been drawn.
-          if (m.group === g.a.group && m.group === g.b.group && !g.a.seatChanges && !g.b.seatChanges &&
+          if (sharedMotion(g, m, path.coordinate) && !g.a.seatChanges && !g.b.seatChanges &&
               m.update().visible && (!g.drawn || g.drawn())) done.get(g).add(m);
         } else candidates.push({ g, m, relative, speed });
       }
@@ -165,6 +176,7 @@ for (const [name, path] of Object.entries(motionPaths)) if (!chosen.length || ch
   sweep(name, path);
   if (path === motionPaths.container) swing(name);
 }
+if (!chosen.length) verifyWireHosts(installed);
 for (const pair of stalePairs(scene.ready, observed)) throw Error("Remove stale pending pair: " + pair.label);
 console.log(failures.size, "unexpected pairs in", ((performance.now() - started) / 1000).toFixed(2), "s");
 process.exitCode = Number(failures.size > 0);

@@ -1,4 +1,5 @@
-import { Line3, Ray, Vector3, Vector4 } from "three";
+import { Box3, Line3, Ray, Vector3, Vector4 } from "three";
+import { centreline } from "../../src/scene/wires/span.js";
 
 export const maxRunBends = 4;
 
@@ -47,6 +48,17 @@ function screenSegment(a, b, camera) {
 }
 
 export function wireCrossings(runs, cables = [], camera) {
+  const chords = crossingsOf(runs, cables, camera);
+  if (!cables.length) return chords;
+  // Keep the original stay and turn checks. Also test the drawn path
+  // between the same routing points, including the hanging midsections.
+  const samples = runs.map((run, r) => [run[0], ...run.slice(1).flatMap((p, i) =>
+    centreline(run[i], p, cables[r][i], cables[r][i + 1]).slice(1))]);
+  const pins = samples.map((run, r) => run.map(p => cables[r][runs[r].indexOf(p)]));
+  return [...new Set([...chords, ...crossingsOf(samples, pins, camera)])];
+}
+
+function crossingsOf(runs, cables, camera) {
   const segments = [], crossings = [];
   for (const [r, run] of runs.entries()) {
     const pin = index => {
@@ -61,7 +73,9 @@ export function wireCrossings(runs, cables = [], camera) {
         if (!camera) crossings.push(name + " has zero length");
         continue;
       }
+      const box = new Box3().setFromPoints(ends).expandByScalar(1e-5);
       for (const previous of segments) {
+        if (!box.intersectsBox(previous.box)) continue;
         const shared = pins.findIndex(id => previous.pins.includes(id));
         if (shared !== -1) {
           const other = previous.pins.indexOf(pins[shared]);
@@ -71,7 +85,7 @@ export function wireCrossings(runs, cables = [], camera) {
             crossings.push(name + " doubles back on " + previous.name);
         } else if (meet(a, b, ...previous.ends)) crossings.push(name + " crosses " + previous.name);
       }
-      segments.push({ ends, pins, name });
+      segments.push({ ends, pins, name, box });
     }
   }
   return crossings;
