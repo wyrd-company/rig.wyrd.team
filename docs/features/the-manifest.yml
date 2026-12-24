@@ -50,7 +50,7 @@ rules:
           - given: the manifest's panel
           - when: it is read from top to bottom
           - then: it has the title, the sentence, the field that filters, and then five groups, which are Legs and keel, Cabins, Workbench, Rigging and Horizon
-          - and: each group's heading has the level's two names
+          - and: each level's heading has its two names, and Horizon its one
           - and: every part of the parts list is there once, by its own name, as a link to its address, in the parts list's own order
           - and: a landing is in it as well, and leads to its stop
       the-heading-stays:
@@ -65,13 +65,15 @@ rules:
           - then: the same list is there, whole, with its picture and without the field
   - rule: The filter narrows the list as it is typed
     description: >-
-      Someone who types `nats` wants the three places it is in, and someone who types `leg 02` wants what stands there. So the filter looks at more than a part's name, and it never guesses.
+      Someone who types `nats` wants the three places it is in, and someone who types `leg 02` wants what stands there. So the filter looks at more than a part's name, and it never guesses. All the words have to be in one place, because `leg` in one and `02` in another would bring in the Menagerie crane, which stands on Leg 04 at level 02.
     scenarios:
       what-it-looks-at:
         steps:
           - given: something typed in the field, `Filter parts`
           - when: the list is narrowed
-          - then: a part stays when each word typed is somewhere in its name, in the line over its name on its plate, or in the names of what carries it
+          - then: a part stays when all the words typed are in its name, or all in the line over its name on its plate, or all in the name of one part that carries it, or all in one of its level's two names
+          - and: what carries it is the part it stands on, or each of them where it stands on several, and not what carries that in turn
+          - and: so `leg 02` leaves Leg 02 and the eleven parts on it, `nats` the three places it is in, and `cabins` every part of that level
           - and: capitals, accents and the order of the words make no difference
           - and: it follows each letter within a tenth of a second
       groups-with-nothing-left:
@@ -110,8 +112,10 @@ rules:
           - when: the pointer rests on a row, or the keyboard's focus is on it
           - then: a marker with the part's name stands on the part in the picture, by the rule for markers in `DESIGN.md`
           - and: where the part is behind something, the marker is on the nearest thing that carries it and is seen, with that thing's name
+          - and: where nothing that carries it is seen either, as for Leg 05 and the Docker agent on it, the marker is at the part's own place with its own name, although something stands in front of it
           - and: where it is outside the picture, it is an edge marker
           - and: one part is marked at a time, and none when no row is pointed at or focused
+          - and: with the pointer on one row and focus on another, the one that changed last is marked, and when the pointer leaves the list it is the focused one
       a-part-pressed-in-the-picture:
         steps:
           - given: the live stage, with the levels at rest
@@ -132,6 +136,7 @@ rules:
           - when: the visitor chooses a row
           - then: they turn back from where they are, and the camera sets off at once
       back-to-the-list:
+        description: The entry in the history has to hold the filter and the list's place, beside what the site's navigator keeps there today.
         steps:
           - given: a part opened from a row
           - when: the visitor closes it or presses Back
