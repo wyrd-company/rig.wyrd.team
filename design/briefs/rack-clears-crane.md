@@ -17,7 +17,7 @@ So the rack keeps its place and loses its corner. The deck below it is already c
 
 ## The measures
 
-They were tried on a scratch copy of the scene and measured there. They are a starting point that is known to work. Any measure may change if the rule still holds. Positions are the Rig's own, in metres: `x` along the hull, `z` across it.
+They were tried on a scratch copy of the scene and measured there: [the cabins stop on the desk and on a phone, and the bench stop on the desk, before and after](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/rack-clears-crane-before-after.jpg). They are a starting point that is known to work. Any measure may change if the rule still holds. Positions are the Rig's own, in metres: `x` along the hull, `z` across it.
 
 | Piece | Before | After |
 |---|---|---|
