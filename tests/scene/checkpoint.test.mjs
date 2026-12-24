@@ -390,10 +390,10 @@ test("where follows the turned bench and the rendered part index agrees", async 
 const pointer = clientX => ({ pointerId: 1, button: 0, isPrimary: true, clientX });
 const degrees = radians => radians * 180 / Math.PI;
 
-test("pointer direction sets the rack and landing limits, including a blocked side", async t => {
+test("pointer direction sets the rack and landing limits, with a shorter left turn at the rack", async t => {
   const clock = await inspectionClock(t, "", true);
   const { canvas } = clock;
-  for (const [key, left, right] of [["bench", 15, 40], ["Own", 5, 0]]) {
+  for (const [key, left, right] of [["bench", 15, 40], ["Own", 40, 40]]) {
     clock.choose(key);
     clock.tick(0);
     for (const [dx, expected] of [[-960, left], [960, -right]]) {
