@@ -163,7 +163,12 @@ async function run(seconds = 60, ms = FRAME) {
 const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const pairs = draws => draws.slice(1).map((draw, i) => [draws[i], draw]);
 const round = (value, digits = 3) => value === null ? null : Number(value.toFixed(digits));
-const trace = {}, figures = {};
+const trace = {}, readers = {};
+function figuresOf({ draws, fades }, read) {
+  // Where a picture is to fade, the old one is drawn again just before the new.
+  const seen = draws.filter((draw, i) => draw.at !== draws[i + 1]?.at);
+  return { draws: draws.length, slowestFrame: round(Math.max(0, ...pairs(seen).map(([a, b]) => b.at - a.at)), 1), ...read({ draws: seen, fades }) };
+}
 /** Does something, waits for it to end, and measures what was drawn. */
 async function measure(name, act, read) {
   const start = await now(), first = await page.evaluate(() => rigMotion.draws.length);
@@ -174,11 +179,8 @@ async function measure(name, act, read) {
   assert.ok(draws.length, name + " drew nothing");
   assert.deepEqual(errors, []);
   trace[name] = { draws: draws.map(draw => ({ ...draw, at: draw.at - start })), fades: fades.map(at => at - start) };
-  // Where a picture is to fade, the old one is drawn again just before the new.
-  const seen = trace[name].draws.filter((draw, i, all) => draw.at !== all[i + 1]?.at);
-  figures[name] = { draws: draws.length, slowestFrame: round(Math.max(0, ...pairs(seen).map(([a, b]) => b.at - a.at)), 1),
-    ...read({ draws: seen, fades: trace[name].fades }) };
-  console.log(name.padEnd(44), JSON.stringify(figures[name]));
+  readers[name] = read;
+  console.log(name.padEnd(44), JSON.stringify(figuresOf(trace[name], read)));
 }
 
 const flown = view => ({ draws }) => {
@@ -225,7 +227,13 @@ if (wanted.has("turn")) {
   }, trace => ({ ...turned(trace), ...flown("cabins")(trace) }));
 }
 if (wanted.has("container")) {
-  const played = ({ draws, fades }) => ({
+  // The sequence counts a tenth of a second at most for one frame, so on a
+  // slow renderer it plays for longer than its seconds. These are its own.
+  const counted = draws => {
+    let at = 0;
+    return draws.map((draw, i) => ({ ...draw, at: at += Math.min(100, draw.at - (draws[i - 1]?.at ?? 0)) }));
+  };
+  const played = ({ draws: drawn, fades }, draws = counted(drawn)) => ({
     seconds: round(draws.at(-1).at / 1000),
     ends: round(draws.at(-1).container),
     // A pose at 3.4 is step 4 on its way.
@@ -270,8 +278,7 @@ if (wanted.has("pulse")) {
 await browser.close();
 await server?.stop();
 
-const result = { live, trace, figures };
-if (options.out) writeFileSync(options.out, JSON.stringify(result));
+if (options.out) writeFileSync(options.out, JSON.stringify({ live, trace }));
 if (options.against) {
   const before = JSON.parse(readFileSync(options.against, "utf8"));
   assert.equal(before.live, live, "both runs step the clock, or neither does");
@@ -289,12 +296,13 @@ if (options.against) {
   }
   for (const name of Object.keys(trace)) {
     if (!live) { compare(before.trace[name], trace[name], name); continue; }
-    const slowest = Math.max(before.figures[name].slowestFrame, figures[name].slowestFrame) / 1000;
-    for (const key of ["seconds", "halfway"]) if (key in figures[name]) {
-      const apart = Math.abs(before.figures[name][key] - figures[name][key]);
+    const [was, is] = [before.trace[name], trace[name]].map(run => figuresOf(run, readers[name]));
+    const slowest = Math.max(was.slowestFrame, is.slowestFrame) / 1000;
+    for (const key of ["seconds", "halfway"]) if (key in is) {
+      const apart = Math.abs(was[key] - is[key]);
       values++;
       greatest = Math.max(greatest, apart);
-      assert.ok(apart <= slowest, `${name}: ${key} was ${before.figures[name][key]} and is ${figures[name][key]}, with frames of ${slowest} s`);
+      assert.ok(apart <= slowest, `${name}: ${key} was ${was[key]} and is ${is[key]}, with frames of up to ${slowest} s`);
     }
   }
   console.log(live ? `${values} times agree, to ${greatest.toFixed(3)} s and to within a frame` : `${values} values agree in ${Object.values(trace).reduce((sum, { draws }) => sum + draws.length, 0)} pictures. The greatest difference is ${greatest}`);
