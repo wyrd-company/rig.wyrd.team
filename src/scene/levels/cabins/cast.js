@@ -1,7 +1,7 @@
 // The castings, letters and marks the container is made of. Curves carry
 // enough sides for the nearest view of them and no more.
 import {
-  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, Shape,
+  BufferGeometry, CatmullRomCurve3, Curve, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, Shape,
   ShapeGeometry, TorusGeometry, TubeGeometry, Vector2,
 } from "three";
 import { Bm, C, M, V, box, cyl, glow } from "../../../proof/primitives.js";
@@ -54,6 +54,14 @@ export const curve = points => new CatmullRomCurve3(points.map(p => V(...p)), fa
 export function lead(parent, points, radius, paint, wire, steps = 6) {
   const pipe = add(parent, new TubeGeometry(curve(points), (points.length - 1) * steps, radius, 10), paint);
   if (wire) pipe.userData.lead = wire;
+  return pipe;
+}
+/** The stretch of a lead from one place on its path to another, each from 0 to 1. */
+export function stretch(parent, path, from, to, radius, paint, wire, segments) {
+  const part = new Curve();
+  part.getPoint = (t, target) => path.getPoint(from + (to - from) * t, target);
+  const pipe = add(parent, new TubeGeometry(part, segments, radius, 10), paint);
+  pipe.userData.lead = wire;
   return pipe;
 }
 /** A disc that faces out of the rack. */

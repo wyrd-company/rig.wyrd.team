@@ -78,6 +78,8 @@ rules:
           - then: before step 10 neither is drawn, and both sockets are empty
           - and: at step 10 each comes in on its own lead, whose other end is on the tree, and goes into its socket along the socket's line
           - and: from the end of step 10 each plug is in its socket, and at rest both are
+          - and: in every view of the container where the tree is line drawing, the lead goes up behind the lifting bar painted and comes out over it in line drawing, as the slings do, so that no painted lead ends in open air
+          - and: in a view of the tree alone the leads are line drawing for their whole length
       the-loose-end-hangs-from-its-socket:
         steps:
           - given: the telemetry lead at any step

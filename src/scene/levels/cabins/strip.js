@@ -3,7 +3,7 @@
 import { ExtrudeGeometry, Path, PlaneGeometry, Shape } from "three";
 import { WIRE } from "../../../proof/primitives.js";
 import { KEYPAD_Y, ROOT_AT, SOCKET_X, socketY, STRIP } from "./measures.js";
-import { add, box, C, cyl, disc, flat, glow, group, lead, sheet, turned, V, write } from "./cast.js";
+import { add, box, C, curve, cyl, disc, flat, glow, group, lead, sheet, stretch, turned, V, write } from "./cast.js";
 import { ROOT_LEAD, workspace } from "./sequence.js";
 
 const FRONT = STRIP.front;
@@ -119,33 +119,37 @@ export const keyAnchor = third => V(...pixelAt([3, 7, 7][third], [4, 11, 18][thi
 export const keypadAnchor = V(...pixelAt(2, 19.5), SCREEN);
 
 // --- Wyrwood's roots and the loose end ----------------------------------------------
-/** `from` gives each lead's points from the tree to the front of its socket, and
- * `collars` where each comes out of the trunk. */
-export function buildRoots(from, collars) {
+/** `from` gives each lead's points from the tree to the front of its socket,
+ * `collars` where each comes out of the trunk, and `join` how far behind the
+ * container's middle the tree's stretch of it ends. The two stretches are one
+ * lead. The far one is painted only where the tree is too. */
+export function buildRoots(from, collars, join) {
   return ctx => {
-    const rings = collars.map(({ at, along }, i) => {
-      const collar = group(ctx.frame);
-      ctx.joint("collar-" + i, collar);
-      collar.position.set(...at);
-      collar.quaternion.setFromUnitVectors(V(0, 1, 0), V(...along).normalize());
-      cyl(collar, 0.15, 0.19, 0.24, 24, C.brass);
-      cyl(collar, 0.12, 0.12, 0.30, 24, C.dark);
-      return collar;
-    });
     const roots = ROOT_AT.map(([x, y], i) => {
-      const root = group(ctx.frame), port = group(root);
+      const root = group(ctx.frame), port = group(root), far = group(ctx.frame);
+      far.userData.paintedWith = "wyrwood";
       ctx.joint("root-" + i, root);
       ctx.joint("port-" + i, port, rootPin(i));
-      lead(root, [...from[i], [x, y + 0.60, FRONT + 0.58], [x, y + 0.22, FRONT + 0.52], [x, y + 0.03, FRONT + 0.34], [x, y, FRONT + 0.19]], 0.06, WIRE.credentials, "credentials", 14);
+      ctx.joint("far-" + i, far);
+      const path = curve([...from[i], [x, y + 0.60, FRONT + 0.58], [x, y + 0.22, FRONT + 0.52], [x, y + 0.03, FRONT + 0.34], [x, y, FRONT + 0.19]]);
+      let at = 0;
+      while (path.getPoint(at).z < join) at += 0.001;
+      stretch(far, path, 0, at, 0.06, WIRE.credentials, "credentials", 48);
+      stretch(root, path, at, 1, 0.06, WIRE.credentials, "credentials", 120);
+      const collar = group(far);
+      collar.position.set(...collars[i].at);
+      collar.quaternion.setFromUnitVectors(V(0, 1, 0), V(...collars[i].along).normalize());
+      cyl(collar, 0.15, 0.19, 0.24, 24, C.brass);
+      cyl(collar, 0.12, 0.12, 0.30, 24, C.dark);
       const plug = disc(root, 0.125, 0.24, C.brass, x, y, FRONT + 0.10, 40);
       plug.name = "plug-" + i;
       disc(root, 0.15, 0.05, C.dark, x, y, FRONT + 0.13, 40);
-      return { root, port };
+      return { root, port, far };
     });
     ctx.onPose(({ container }) => {
       const state = workspace(container).roots;
-      for (const [i, { root, port }] of roots.entries()) {
-        root.visible = rings[i].visible = state[i].shown;
+      for (const [i, { root, port, far }] of roots.entries()) {
+        root.visible = far.visible = state[i].shown;
         port.visible = state.every(r => r.home);
         root.position.set(...ROOT_LEAD).multiplyScalar(state[i].out);
       }

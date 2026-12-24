@@ -118,12 +118,15 @@ export function makeBatches(model) {
     return mesh;
   }
   // A piece that opens another part's plate stays its own body's to focus, and
-  // answers a press with the part it names.
+  // answers a press with the part it names. A piece painted with another part
+  // is painted only where its own body and that part both are.
+  const partners = new Map();
   function slotOf(root) {
-    const instance = model.motion.get(root), { opens } = root.userData;
-    if (!opens) return paintIds.get(instance);
-    const id = names.push(opens) - 1;
+    const instance = model.motion.get(root), { opens, paintedWith } = root.userData;
+    if (!opens && !paintedWith) return paintIds.get(instance);
+    const id = names.push(opens ?? instance.part.slug) - 1;
     owners[id] = instance;
+    if (paintedWith) partners.set(id, model.instances.get(paintedWith)[0]);
     return id;
   }
   for (const [root, sources] of groups) {
@@ -202,18 +205,15 @@ export function makeBatches(model) {
       return support ? [paintIds.get(support)] : [];
     },
     focusCopies(slugs) {
-      const ids = [];
-      for (const [id, instance] of owners.entries()) {
+      const inFocus = instance => {
         for (let at = instance; at; at = at.carrier) {
-          if (slugs.includes(at.part.slug)) {
-            ids.push(id);
-            break;
-          }
+          if (slugs.includes(at.part.slug)) return true;
           // A leg's role runs the landmark, but the landmark stands elsewhere.
-          if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") break;
+          if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") return false;
         }
-      }
-      return ids;
+        return false;
+      };
+      return [...owners.keys()].filter(id => inFocus(owners[id]) && (!partners.has(id) || inFocus(partners.get(id))));
     },
     index: { names, contains: (key, id) => key === id },
     covers(instance, id) {

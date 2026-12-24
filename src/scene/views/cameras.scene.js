@@ -77,9 +77,10 @@ export default function install({ defineView }) {
       phone: camera([-9.8, 52, 24], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
     },
     // The upright view stands off until the crane's load is in it from end to end.
+    // Both are low enough for the lifting bar to hide where the root leads change to line drawing.
     "menagerie-crane": {
-      desk: camera([15, 45, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
-      phone: camera([15, 45, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
+      desk: camera([15, 41.5, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
+      phone: camera([15, 41.5, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
     },
     beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),

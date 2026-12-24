@@ -14,7 +14,7 @@ import { workspace } from "./sequence.js";
 import {
   buildKey, buildKeypad, buildLooseEnd, buildRoots, buildStrip, keyAnchor, keypadAnchor, keypadPin, looseAt, socket, socketPin,
 } from "./strip.js";
-import { rootCollars, rootLeads } from "./roots.js";
+import { rootCollars, rootJoin, rootLeads } from "./roots.js";
 
 // Each unit's place in its rack, and the band of the rack it arrives with.
 const [left, right] = COLUMN, [upper, lower] = ROW, [first, second] = AGENT.rows;
@@ -144,7 +144,7 @@ export default function install({ include, defineBody, placePart, definePlacemen
   definePlacement("key", ctx => ["identity-keys"].includes(ctx.carrier?.part.slug) && ctx.index < 3 ? seat("mount")(ctx) : defaultPlacements.key(ctx));
   for (const [i, slug] of ["key-operator", "key-harness-app", "key-automation-app"].entries())
     defineBody(slug, { anchor: keyAnchor(i), fittings: { mount: V() }, build: buildKey(i) });
-  defineBody("wyrwood-roots", { ...structure(buildRoots(rootLeads, rootCollars), "port-0", { in: "port-0", out: "port-1" }), ...onStrip });
+  defineBody("wyrwood-roots", { ...structure(buildRoots(rootLeads, rootCollars, rootJoin), "port-0", { in: "port-0", out: "port-1" }), ...onStrip });
   defineBody("telemetry-loose-end", { ...structure(buildLooseEnd, looseAt.clone().add(V(0, -0.08, 0.075)), { out: looseAt }), ...onStrip });
 
   // Made fast on the lifting bar. The long span follows both live fittings.
