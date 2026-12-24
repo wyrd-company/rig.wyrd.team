@@ -1,11 +1,11 @@
 ---
 level: cabins
 allowances:
-  wyrwood: 16500
-  menagerie-crane: 7000
-  cabin: 9800
-  cabin-rack: 3000
-  overlay-deck: 2500
+  wyrwood: 19900
+  menagerie-crane: 6700
+  cabin: 10600
+  cabin-rack: 2250
+  overlay-deck: 2850
   # Finished. Each stands at what it is, and is not touched.
   ansible-feature: 757
   antigravity-cli: 450
@@ -73,15 +73,17 @@ The container leads. It is what a visitor comes to this level for, and it is the
 
 ## Where each part is seen
 
-Measured on the scene at `b23a6c6`. A size is the side of a square with the area of the box round the part, in pixels.
+Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own name for it, and the part's size there: the side of a square with the area of the box round the part, in pixels. `cabin` is all thirteen together.
 
-| Part | Nearest painted view, desk | Nearest painted view, phone | Nearest view of any kind |
-|---|---|---|---|
-| Wyrwood | The cabins stop 753, its own view 730 | Its own view 951, the cabins stop 606 | The planning rack's view, 1,518 on the desk, in line |
-| Menagerie crane | The cabins stop 789, its own view 646 | The cabins stop 648, its own view 528 | The Seek light's view, 1,465 on the desk, in line |
-| Cabins, all thirteen together | The cabins stop 561 | The cabins stop 411 | The Seek light's view on a phone, 854, in line |
-| Cabin rack | The cabins stop 555 | The cabins stop 406 | The agent tools' rack, 1,141 on the desk, in line |
-| Overlay deck | The ingress wire 486, the cabins stop 406 | The cabins stop 274 | The agent tools' rack, 869 on the desk, in line |
+| Part | Desk, in paint | Desk, any | Phone, in paint | Phone, any |
+|---|---|---|---|---|
+| `wyrwood` | `cabins` 753 | `rack` 1,518 | `part-treeTop` 951 | `Own` 1,056 |
+| `menagerie-crane` | `cabins` 789 | `part-seek` 1,465 | `cabins` 648 | `part-deckHorn` 1,147 |
+| `cabin` | `cabins` 561 | `leg03` 837 | `cabins` 411 | `part-seek` 854 |
+| `cabin-rack` | `cabins` 555 | `rack-agents-search-comms` 1,141 | `cabins` 406 | `Frame` 626 |
+| `overlay-deck` | `wire-ingress` 486 | `rack-agents-search-comms` 869 | `cabins` 274 | `Frame` 760 |
+
+The finished parts keep the views they were accepted in.
 
 Two things follow:
 
@@ -97,10 +99,10 @@ Two things follow:
 | Item | Body | Figures |
 |---|---|---|
 | Roots | Four roots spread from the trunk's foot over the vault's crown and grip it. They lie on the ball and end in points. They pass between the vault's four supports and stop above its ring. The front one stops higher, clear of the vault's door | 0.42 m in radius at the trunk to 0.13 at the ends, 10 sides. The lowest end 1.2 m above the ball's middle; the front one 2.1 m |
-| Trunk | Round, with five long ridges that wind a little as they climb and fade out by the first limb. Cuts between the ridges, three or four long strokes of a paler wood along them, three knots | 20 sides, 40 lengths. From the vault's crown to the first limb. Between the overlay deck and the bench deck its radius, ridges and all, is 0.9 of today's at the same height |
+| Trunk | Round, with five long ridges that wind a little as they climb and fade out by the first limb. Cuts between the ridges, three or four long strokes of a paler wood along them, three knots | 38 sides, 28 lengths: the Deck horn's view draws it large, in line. From the vault's crown to the first limb. Between the overlay deck and the bench deck its radius, ridges and all, is 0.9 of today's at the same height |
 | Collars | An iron ring with four bolts, lying on the overlay deck, and one on the bench deck. They are Wyrwood's and close the hole the trunk goes through | 3.0 and 2.5 m across, 0.34 m high, 32 sides |
-| Limbs | Six, to the same ends as now. Each leaves the trunk with a flare, bends once, tapers, and forks into two twigs inside its leaf mass | 0.42 m to 0.16 in radius, 10 sides. No more than 0.3 m from the straight line between its ends as they are today |
-| Crown | Eight leaf masses where the eight balls are, each no larger than its ball. A mass is one closed shape with a soft, uneven edge: seven to nine shallow swells round it, a twentieth of its radius deep. On each, four to six short curved strokes in the other green, and at its edge a few single leaves that break the outline | Each from an icosahedron, by its size in the phone's picture: the two largest cut nine ways, 1,620 triangles; the next three eight ways, 1,280; the last three seven ways, 980. That is the half pixel of the rules. Smooth normals. Leaves of four triangles, sixty in all. The two leaf paints as now |
+| Limbs | Six, to the same ends as now. Each leaves the trunk with a flare, bends once, tapers, and forks into two twigs inside its leaf mass | 0.42 m to 0.16 in radius, 20 sides, the twigs 10. No more than 0.3 m from the straight line between its ends as they are today |
+| Crown | Eight leaf masses where the eight balls are, each no larger than its ball. A mass is one closed shape with a soft, uneven edge: seven to nine shallow swells round it, a twentieth of its radius deep. On each, four to six short curved strokes in the other green, and at its edge a few single leaves that break the outline | Each from an icosahedron, by its size in the phone's picture: the two largest cut nine ways, 1,620 triangles; the next three eight ways, 1,280; the last three seven ways, 980. That is the half pixel of the rules in Wyrwood's own view on a phone. Smooth normals. Leaves of four triangles, sixty in all. The two leaf paints as now |
 | Lamps | Fourteen, one for each workspace the tree serves: thirteen on the rack and the one on the hook. Each hangs on a short stem from the underside of a leaf mass, and is a small five-sided pod with a cap | 0.55 m long, on a stem of 0.45. Two to each of the six lower masses and one to each of the two highest |
 
 There are twenty-four lamps today, and twenty-four stands for nothing. `docs/concepts/the-rig.yml` leaves out lights that stand for nothing. Fourteen is what the parts list and the hook hold. If the number of cabins changes, the lamps follow it: count them from the cabins' own list.
@@ -115,7 +117,7 @@ There are twenty-four lamps today, and twenty-four stands for nothing. `docs/con
 
 | Item | Body | Figures |
 |---|---|---|
-| Tower | The four posts and the zigzag braces as now, with bevelled posts. A level ring of four struts at each joint and an iron-dark plate on each post there, with two bolts. A ladder up the inside of one face: two rails and a rung every 0.6 m | Posts 0.3 m, braces 0.14, plates 0.5 by 0.48. Nothing stands more than 3 cm outside the posts' outer faces |
+| Tower | The four posts and the zigzag braces as now. A level ring of four struts at each joint and an iron-dark plate on each post there, with two bolts. A ladder up the inside of one face: two rails and a rung every 0.6 m | Posts 0.3 m, braces 0.14, plates 0.5 by 0.48. Nothing stands more than 3 cm outside the posts' outer faces |
 | Slewing ring | A round iron ring between the tower and the house, with a row of bolts | 1.55 m in radius, 0.35 high, 40 sides, at 24 m |
 | House | A machine house with an iron roof that overhangs, a door, and a cab on the hook's side with two tall lit windows in dark frames and a sill between them. A narrow walkway with a rail goes round two sides | 2.8 by 2.4 by 2.8 m, as now. The wall at `z` -1.4 stays flat from 25.9 to 26.3 m, for the credentials wire. The lit panes keep their place and size |
 | Jib and its short back arm | An open lattice: two chords below, one above, braces between. Tapered to a point at the tip | Chords 0.2 m, from 26.7 to 27.65 m, on the line it has now, with braces every 1.15 m. A closed plate at each of the two points where the registry line is held |
@@ -143,7 +145,7 @@ One body, used thirteen times:
 - the balcony with a floor that can be seen through, five bars and a gap between them, and a rail with one bar at half height;
 - three flat seams across the roof.
 
-About 750 triangles each. The two figures on the balconies are the finished ones that piece 05 makes. Until then they stay as they are.
+About 740 triangles each. The two figures on the balconies are the finished ones that piece 05 makes. Until then they stay as they are.
 
 **Piece 06 finishes one of them:** the teal one on the lower floor, on the hook's side, third in the file's list. At the cabins stop it is the one nearest the camera with nothing in front of it.
 
@@ -151,7 +153,7 @@ About 750 triangles each. The two figures on the balconies are the finished ones
 
 | Part | Bare today | The body it gets |
 |---|---|---|
-| **Cabin rack** | Dark posts and beams that pass through each other, and stairs of floating slabs | The same posts and beams, with a foot plate and four bolts under each post and a plate where a beam meets a post on the two outer rows. A pair of crossed rods in the end bay of each floor, on the side away from the crane. The stairs get two stringers and a handrail. The stairs' slabs become treads with a dark nosing. No other change: it is a frame for what stands in it |
+| **Cabin rack** | Dark posts and beams that pass through each other, and stairs of floating slabs | The same posts and beams, with a foot plate and four bolts under each post and a plate where a beam meets a post on the two outer rows of posts. A pair of crossed rods in the end bay of each floor, on the side away from the crane. The stairs get two stringers and a handrail. The stairs' slabs become treads with a dark nosing. No other change: it is a frame for what stands in it |
 | **Overlay deck** | One flat bone plate and a rail of two bars | The plate in panels: flat seams 3 m apart one way and 4.4 the other, so that a panel lies under each cabin. Two lift-out covers with ring handles on the open part of the deck, toward the prow. An iron edge strip all round. The rail's posts get a foot and a cap, and its top bar is rounded, 8 sides |
 
 The deck is the network that every workspace is reached across, and it is empty at the front because the ingress wire crosses it there. Leave that part open.
@@ -171,7 +173,7 @@ This is the view with no frame time to spare. Triangles of the scene at `b23a6c6
 | The overlay deck | 138 |
 | The other three levels together | 2,450 |
 
-The scene is not cut to the picture before it is drawn, so what a part costs there is more than what is seen of it. Even so, the picture says where to look first. The cabins are two thirds of what this level's unfinished parts put into it. At their allowance they would put in about 5,200.
+The scene is not cut to the picture before it is drawn, so what a part costs there is more than what is seen of it. Even so, the picture says where to look first. The cabins are two thirds of what this level's unfinished parts put into it. At their allowance they would put in about 5,700.
 
 **If the reading after the samples, or after the finished scene, asks for less, take it in this order.** Stop as soon as the reading holds:
 
