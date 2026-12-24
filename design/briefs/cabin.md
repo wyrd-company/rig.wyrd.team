@@ -202,9 +202,9 @@ Of the time a frame or a rack takes, its outline and paint have about the first 
 
 ## Open for the build
 
-None of these is decided, and none was checked in the drawings.
+The items marked closed are settled. None of the others is decided, and none was checked in the drawings.
 
-- **Brand usage.** Whether Anthropic, OpenAI, Google and Pi's maker, and NATS, allow their marks to be shown on a public site, in one flat colour, in facets or without a part of their colours. The Codex and Antigravity marks came from a third party's collection and were not compared with their makers' own files. Someone has to answer this before the site is published.
+- **Brand usage.** Closed. The question was whether the marks of Anthropic, OpenAI, Google, Pi's maker and NATS may be shown on a public site, in one flat colour, in facets or without a part of their colours. The operator decided on 2026-12-24 that showing the makers' marks this way is fair use: "This qualifies as fair use." The marks stay as built. The Codex and Antigravity marks came from a third party's collection and were not compared with their makers' own files.
 - **Clearances and solids.** Closed. As drawn, the container passed through the PostgreSQL tank on leg 03, which the drawings had not looked at. It was raised 1.40 m, which leaves 1.09 m to the tank and 1.15 m to the bench deck. `joints-and-fittings.yml` has the measured distances, and the solids check and the clearance sweep hold them.
 - **Night.** Not drawn.
 - **The six wires' views.** Not drawn with the container in them. With its side down in the blueprint, the units inside have to be found at their steps' markers, and the pulse has to be followed across the two places where it leaves one cable and appears at a unit.
