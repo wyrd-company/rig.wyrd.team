@@ -139,7 +139,21 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
 .marker-head { display: none; }
 .edge-marker { --head: 12px; --wing: calc(var(--head) / 2); }
 .step-marker.edge-marker { --head: 6px; --rim: 1.5px; }
+/* Keep the outer triangle in ink. Inset the paper on all three sides. */
+.edge-marker:not(.step-marker) { color: var(--ink); }
 .edge-marker:not(.step-marker)::before { content: none; }
+.edge-marker:not(.step-marker)::after {
+  content: ""; position: absolute; inset: 0; background: var(--paper);
+  clip-path: polygon(50% 4px, 9px 10px, 3px 10px);
+}
+.edge-marker[data-direction="right"]::after { transform: rotate(90deg); }
+.edge-marker[data-direction="bottom"]::after { transform: rotate(180deg); }
+.edge-marker[data-direction="left"]::after { transform: rotate(-90deg); }
+
+/* Only a collision offset calls for a leader. Otherwise its dot covers the arrow tip. */
+.marks .picture-leader:has(+ .edge-marker:not(.step-marker)) {
+  opacity: sign(hypot(var(--dx), var(--dy)));
+}
 .edge-marker > .marker-head {
   display: block; position: absolute; inset: var(--rim, 0); margin: auto;
   width: 0; height: 0; border: 0 solid transparent;

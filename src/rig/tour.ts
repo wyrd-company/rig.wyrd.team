@@ -403,7 +403,10 @@ export class Tour {
         caption.style.left = `${name.box.left - pin.left}px`;
         caption.style.top = `${name.box.top - pin.top}px`;
       }
-      if (Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
+      // A part arrow touches its target unless another marker pushed it aside.
+      const { dx, dy } = positions[i];
+      if ((!visible[i].edge || visible[i].step || dx || dy)
+        && Math.hypot(pin.left + pin.width / 2 - x, pin.top + pin.height / 2 - y) > 0.1) {
         this.leader(tag, el.id, x, y, pin.left + pin.width / 2, pin.top + pin.height / 2);
       }
     });

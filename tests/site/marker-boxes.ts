@@ -28,8 +28,7 @@ function measure(layer: Element) {
     const vx = rotation.a * length, vy = rotation.b * length;
     const start = { x: r.left + (r.width - vx) / 2, y: r.top + (r.height - vy) / 2 };
     const end = { x: start.x + vx, y: start.y + vy };
-    const painted = el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
-      && css.backgroundColor !== "rgba(0, 0, 0, 0)" && parseFloat(css.height) === 1.5;
+    const painted = css.backgroundColor !== "rgba(0, 0, 0, 0)" && parseFloat(css.height) === 1.5;
     const transform = new DOMMatrix(dot.transform);
     const dotPainted = dot.content !== "none" && dot.display !== "none" && dot.visibility === "visible" && Number(dot.opacity) > 0
       && dot.backgroundColor !== "rgba(0, 0, 0, 0)" && dot.width === "4px" && dot.height === "4px"
@@ -67,7 +66,7 @@ function measure(layer: Element) {
       head: head && borders ? { box: box(head), borders } : null, color: getComputedStyle(el).color,
       dot: dot.content !== "none" && dot.display !== "none",
       overflow: shown && (caption.scrollWidth > caption.clientWidth + 1 || caption.scrollHeight > caption.clientHeight + 1),
-      leader: leader?.matches(".picture-leader") ? line(leader) : null,
+      leader: leader instanceof HTMLElement && leader.matches(".picture-leader") && visible(leader) ? line(leader) : null,
     };
   });
   return { bounds: { ...bounds, right, bottom }, picture, pins };
@@ -113,15 +112,23 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     const centre = { x: pin.left + pin.width / 2, y: pin.top + pin.height / 2 };
     const fix = fixFrom(record.parts[name], placed);
     const target = { x: bounds.left + (fix.edge?.[0] ?? fix.x), y: bounds.top + (fix.edge?.[1] ?? fix.y) };
-    if (distance(centre, target) > 1 || (leader && distance(leader.start, leader.end) > 1)) {
+    const edge = fix.seen === "off";
+    const step = name.split("/")[1];
+    // A part arrow at the nearest legal centre already reaches the edge.
+    // A collision can move it aside, in which case it needs its own leader.
+    const clamped = {
+      x: Math.max(bounds.left + pin.width / 2, Math.min(bounds.right - pin.width / 2, target.x)),
+      y: Math.max(bounds.top + pin.height / 2, Math.min(bounds.bottom - pin.height / 2, target.y)),
+    };
+    if (edge && !step && distance(centre, clamped) < 1) {
+      if (leader) problems.push(name + " paints a leader at its arrow tip");
+    } else if (distance(centre, target) > 1 || (leader && distance(leader.start, leader.end) > 1)) {
       if (!leader?.painted || !leader.dotPainted) problems.push(name + " missing painted leader or fitting dot");
       if (leader && distance(leader.start, target) > 1) problems.push(name + " leader misses the fitting");
       if (leader && distance(leader.end, centre) > 1) problems.push(name + " leader misses the marker");
     }
     if (!inside(pin)) problems.push(name + " marker outside uncovered picture");
     if (pins.some(p => p !== m && !apart(p.pin, pin, 7.95))) problems.push(name + " violates 8px marker clearance");
-    const edge = fix.seen === "off";
-    const step = name.split("/")[1];
     if (step && (m.numeral !== step || m.chosen !== (name === chosen))) problems.push(name + " has the wrong numeral or selection");
     const eligible = !step || name === chosen || edge;
     if (!eligible && label) problems.push(name + " unchosen non-edge step shows a name");
