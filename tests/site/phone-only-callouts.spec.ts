@@ -71,8 +71,8 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   expect(await ids()).toEqual([...racks, "boat", "beholder"]);
   expect(await texts()).toEqual([...fullRackNames, "Boat", "Beholder"]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(tags).toHaveCount(5);
-  expect(await texts()).toEqual(shortRackNames);
+  // During the resize five of the desk tags can still be visible.
+  await expect.poll(texts).toEqual(shortRackNames);
   await button.click();
   await sheet.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
@@ -329,5 +329,21 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
 });
 
 test("every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);
+
+for (const [width, height] of [[390, 320], [320, 319]]) {
+  test(`Back restores the narrow More link at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/landings/prove/");
+    await ready(page);
+    const more = page.locator(".narrow-callouts");
+    await more.locator("summary").press("Enter");
+    const boat = more.getByRole("link", { name: "Boat lantern" });
+    await boat.press("Enter");
+    await expect(page).toHaveURL(/\/parts\/lantern-boat\//);
+    await page.goBack();
+    await expect(boat).toBeFocused();
+    await expect(boat).toBeInViewport();
+  });
+}
 
 testTagSpacing(tagViewports.phone);

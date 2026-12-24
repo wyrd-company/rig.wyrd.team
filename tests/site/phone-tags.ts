@@ -50,11 +50,29 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 }
 
 export const tagViewports = {
-  phone: [[320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
+  phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
   desk: [[1280, 800]],
 } as const;
 
 export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {
+  test("a narrow reading frame lists the landing tags with their captions instead of covering the picture", async ({ page, javaScriptEnabled }) => {
+    await page.setViewportSize({ width: 390, height: 320 });
+    const data = await visitData(page);
+    for (const slug of ["rigging", "frame", "own", "prove", "review", "merge"]) {
+      const { address, callouts } = data.places[slug];
+      await page.goto(address);
+      if (javaScriptEnabled) await ready(page);
+      await expect(page.locator(".phone-still-tags a:visible, .callout:visible, .more-button:visible")).toHaveCount(0);
+      const more = page.locator("summary:visible");
+      await expect(more).toHaveText(`${callouts.length} more here`);
+      await more.click();
+      const items = page.locator("details[open] li:visible");
+      expect(await items.evaluateAll(rows => rows.map(row => [
+        row.querySelector("a")?.getAttribute("href"), row.querySelector(".caption")?.textContent,
+      ])), address).toEqual(callouts.map(c => [c.address, c.line]));
+    }
+  });
+
   for (const [width, height] of viewports) {
     test(`all stops keep their callouts apart at ${width} × ${height}`, async ({ page, javaScriptEnabled }) => {
       await page.setViewportSize({ width, height });
@@ -84,19 +102,54 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         const subset = set === "phone" && phoneCallouts[slug];
         const bounds = (await area.boundingBox())!;
         let expected = callouts.filter(c => !subset || subset.includes(c.part));
-        if (staged && set === "phone") {
+        const landing = slug === "rigging" || address.startsWith("/landings/");
+        const fittings = new Map<string, { x: number; y: number }>();
+        let subject: { top: number; bottom: number } | undefined;
+        if (set === "phone" && (staged || landing)) {
           // The stage crops its phone picture to fill the available space.
           // Predict which authored fittings are in that crop from the record.
           const shot = data.shots![address].phone[0];
           const frames = data.frames!;
           const record: FrameRecord = await (await page.request.get(frames.base + frames.files.phone[shot][1])).json();
           const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
-          expected = expected.filter(c => fixFrom(record.parts[c.part], placed).seen !== "off");
+          // In all five upright compositions the heads, rails and platforms
+          // occupy the middle of the 390 × 844 picture, even after a crop.
+          if (landing && slug !== "rigging") {
+            const at = (y: number) => bounds.y + placed.y + placed.h * y / 844;
+            subject = { top: at(350), bottom: at(500) };
+          }
+          expected = expected.filter(c => {
+            const fix = fixFrom(record.parts[c.part], placed);
+            if (fix.seen === "off") return false;
+            if (landing) fittings.set(c.address, { x: bounds.x + fix.x, y: bounds.y + fix.y });
+            return true;
+          });
+        }
+        // On these short crops the fixed place lands on the fitting itself.
+        const blocked = !staged ? undefined
+          : slug === "rigging" && width === 320 && height === 440 ? "landing-frame"
+          : slug === "rigging" && width === 390 && height === 568 ? "skills-repository"
+          : slug === "merge" && width === 472 && height === 500 ? "skills-repository"
+          : undefined;
+        if (blocked) {
+          expected = expected.filter(c => c.part !== blocked);
+          const listed = callouts.filter(c => c.part === blocked || (subset && !subset.includes(c.part)));
+          const more = page.locator("button.more-button:visible");
+          await expect(more).toHaveText(`${listed.length} more here`);
+          await more.press("Enter");
+          const sheet = page.locator("dialog[open]");
+          await expect(sheet.getByRole("link").first()).toBeFocused();
+          expect(await sheet.locator("li:visible").evaluateAll(rows => rows.map(row => [
+            row.querySelector("a")?.getAttribute("href"), row.querySelector(".caption")?.textContent,
+          ]))).toEqual(listed.map(c => [c.address, c.line]));
+          await page.keyboard.press("Escape");
+          await expect(sheet).toHaveCount(0);
         }
         const boxes = await links.evaluateAll(els => els.map(el => ({
-          href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
+          id: el.id, href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
         })));
         expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
+        if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
         // The live stage places a tag using its integer offsetWidth/Height.
         const rounding = staged ? 0.5 : 0;
         for (const [i, tag] of boxes.entries()) {
@@ -105,6 +158,32 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
           expect.soft(tag.top, where).toBeGreaterThanOrEqual(bounds.y - rounding);
           expect.soft(tag.right, where).toBeLessThanOrEqual(bounds.x + bounds.width + rounding);
           expect.soft(tag.bottom, where).toBeLessThanOrEqual(bounds.y + bounds.height + rounding);
+          const fitting = fittings.get(tag.href);
+          if (fitting) {
+            if (subject) expect.soft(tag.bottom <= subject.top || tag.top >= subject.bottom, where).toBe(true);
+            expect.soft(distance(tag, fitting), where).toBeGreaterThanOrEqual(bounds.width * 0.025);
+            const line = page.locator(`#leader-${tag.id}:visible`);
+            const count = await line.count();
+            expect.soft(count, where).toBe(1);
+            if (count) {
+              const { start, end, edge, ring } = await line.evaluate(el => {
+                // Rotation preserves the centre of the leader's bounding box.
+                const rect = el.getBoundingClientRect();
+                const style = getComputedStyle(el);
+                const axis = new DOMMatrix(style.transform);
+                const half = parseFloat(style.width) / 2;
+                const point = (t: number) => ({
+                  x: rect.x + rect.width / 2 + t * axis.a,
+                  y: rect.y + rect.height / 2 + t * axis.b,
+                });
+                return { start: point(-half), end: point(half), edge: style.boxShadow, ring: getComputedStyle(el, "::before").boxShadow };
+              });
+              expect.soft(Math.hypot(start.x - fitting.x, start.y - fitting.y), where).toBeLessThan(1);
+              expect.soft(distance(tag, end), where).toBeLessThan(1);
+              expect.soft(edge, where).toContain("1.5px");
+              expect.soft(ring, where).toBe(edge);
+            }
+          }
           for (const other of boxes.slice(0, i)) {
             const gap = Math.max(tag.left - other.right, other.left - tag.right, tag.top - other.bottom, other.top - tag.bottom);
             expect.soft(gap, `${where} beside ${other.name}`).toBeGreaterThanOrEqual(2);
@@ -113,4 +192,8 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
       }
     });
   }
+}
+
+function distance(box: DOMRect, { x, y }: { x: number; y: number }) {
+  return Math.hypot(Math.max(0, box.left - x, x - box.right), Math.max(0, box.top - y, y - box.bottom));
 }
