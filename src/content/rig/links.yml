@@ -20,6 +20,11 @@ devcontainers:
   prefix: https://github.com/wyrd-company/devcontainers
   public: false
   confirmed: null
+kiroshi:
+  name: Kiroshi
+  prefix: https://github.com/wyrd-company/kiroshi
+  public: false
+  confirmed: null
 skills:
   name: Skills
   prefix: https://github.com/wyrd-company/skills
