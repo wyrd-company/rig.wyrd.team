@@ -151,6 +151,7 @@ rules:
           - when: it is followed to its end
           - then: it is made fast on the lifting bar
           - and: nothing stands on the container's roof and no line lands on it
+          - and: the cabins on the rack have bare roofs too, but for the lantern lines that reach them
       the-tower-carries-no-sign:
         steps:
           - given: the crane's tower

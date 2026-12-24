@@ -1,8 +1,16 @@
 // The two leads from Wyrwood to the head of the strip, in the container's
-// axes. Each starts inside the trunk, deep enough to stay there while its root
-// comes in, passes over the cabin rack and under the lifting bar, and drops to
-// its socket.
+// axes. Each starts just inside its collar, because the trunk is only a line
+// drawing in the container's views and hides nothing. It hangs in one slack
+// curve: through the open frame of the bench rack before the trunk, between the
+// two racks at the deck's edge and through the rail there, under the lifting bar
+// and down to its socket.
 export const rootLeads = [
-  [[-5.30, 3.95, -13.75], [-4.30, 4.22, -7.0], [-5.38, 4.10, 0.2], [-5.63, 3.98, 1.75]],
-  [[-5.05, 4.10, -13.70], [-3.75, 4.10, -7.2], [-4.72, 4.08, 0.2], [-4.95, 3.98, 1.75]],
+  [[-4.858, 6.516, -13.988], [-4.55, 5.99, -12.6], [-4.16, 5.19, -10], [-4.04, 4.68, -7.8], [-4.22, 4.27, -5.2], [-4.74, 4.07, -2.4], [-5.38, 4.10, 0.2], [-5.63, 3.98, 1.75]],
+  [[-4.517, 6.627, -14.273], [-4.16, 5.99, -12.6], [-3.75, 5.19, -10], [-3.62, 4.68, -7.8], [-3.77, 4.27, -5.2], [-4.19, 4.07, -2.4], [-4.72, 4.10, 0.2], [-4.95, 3.98, 1.75]],
+];
+// Where each comes out of the trunk's bark, and which way it runs there. A
+// collar stands on the bark at that place.
+export const rootCollars = [
+  { at: [-4.837, 6.48, -13.897], along: [0.213, -0.355, 0.910] },
+  { at: [-4.497, 6.591, -14.182], along: [0.203, -0.357, 0.912] },
 ];

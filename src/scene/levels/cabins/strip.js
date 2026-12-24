@@ -119,9 +119,19 @@ export const keyAnchor = third => V(...pixelAt([3, 7, 7][third], [4, 11, 18][thi
 export const keypadAnchor = V(...pixelAt(2, 19.5), SCREEN);
 
 // --- Wyrwood's roots and the loose end ----------------------------------------------
-/** `from` gives each lead's points from the tree to the front of its socket. */
-export function buildRoots(from) {
+/** `from` gives each lead's points from the tree to the front of its socket, and
+ * `collars` where each comes out of the trunk. */
+export function buildRoots(from, collars) {
   return ctx => {
+    const rings = collars.map(({ at, along }, i) => {
+      const collar = group(ctx.frame);
+      ctx.joint("collar-" + i, collar);
+      collar.position.set(...at);
+      collar.quaternion.setFromUnitVectors(V(0, 1, 0), V(...along).normalize());
+      cyl(collar, 0.15, 0.19, 0.24, 24, C.brass);
+      cyl(collar, 0.12, 0.12, 0.30, 24, C.dark);
+      return collar;
+    });
     const roots = ROOT_AT.map(([x, y], i) => {
       const root = group(ctx.frame), port = group(root);
       ctx.joint("root-" + i, root);
@@ -135,7 +145,7 @@ export function buildRoots(from) {
     ctx.onPose(({ container }) => {
       const state = workspace(container).roots;
       for (const [i, { root, port }] of roots.entries()) {
-        root.visible = state[i].shown;
+        root.visible = rings[i].visible = state[i].shown;
         port.visible = state.every(r => r.home);
         root.position.set(...ROOT_LEAD).multiplyScalar(state[i].out);
       }
