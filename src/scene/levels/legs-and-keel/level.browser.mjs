@@ -30,12 +30,12 @@ export default async function verify({ parts, capture, draw }) {
     }
   }
 
-  // Turn past the far-side pods, then use the wider ground view for
-  // the lights beyond the tighter legs shot.
+  // A turn reveals the far-side pods and brings the five lights through
+  // the level view. Read the index at the reported anchor itself.
   const waiting = new Set([...level, ...horizon]);
-  async function turn(camera, degrees) {
+  for (const degrees of [0, 15, 30, 45, 60, 90, 225, 285]) {
     const result = await draw(
-      { ...pose, camera, set: "desk", yaw: (degrees * Math.PI) / 180 },
+      { ...pose, set: "desk", yaw: (degrees * Math.PI) / 180 },
       1440,
       900,
     );
@@ -45,9 +45,6 @@ export default async function verify({ parts, capture, draw }) {
         waiting.delete(slug);
     }
   }
-  for (const degrees of [0, 15, 30, 45, 60, 75, 90, 105, 225])
-    await turn("legs", degrees);
-  for (const degrees of [75, 235, 305]) await turn("ground", degrees);
   assert.deepEqual(
     [...waiting],
     [],

@@ -31,8 +31,8 @@ export default function install({ defineView }) {
   stop("ground", phoneFromProof("ground", 83, [0.5, 0.46]));
   // Across the feet from the far quarter, both horizon lines have their near fittings in view.
   stop("legs",
-    camera([-58.6, 131.9, -253.7], [0, 16, 0], 8, 77, [0.482, 0.46]),
-    camera([68.9, 6.1, -276.4], [0, 16, 0], 8, 97, [0.56, 0.48]));
+    camera([-45.2, 131.9, -256.4], [0, 16, 0], 8, 77, [0.482, 0.46]),
+    camera([31, 11.8, -115.8], [0, 16, 0], 8, 115, [0.56, 0.55]));
   stop("cabins",
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 31, [0.5, 0.45]),
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 48, [0.54, 0.45]));
