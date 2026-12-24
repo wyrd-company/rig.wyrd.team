@@ -137,6 +137,13 @@ rules:
           - then: the picture cross-fades to the end of the step before the one picked, in `focus-change`'s time
           - and: the picked step plays once and holds
           - but: the step that follows the one being held plays at once, with no cross-fade, since the picture is already where it starts
+      picking-the-first-step-shows-it:
+        description: Step 1 has no step before it and nothing in it moves. It is a picture.
+        steps:
+          - given: the container at any step from 2 to 12
+          - when: the visitor picks "Closed"
+          - then: the picture cross-fades to the end of step 1 in `focus-change`'s time, the same picture a play starts from, and holds
+          - and: nothing plays after it
       a-step-has-an-address:
         steps:
           - given: the address of the new cabin with a step's fragment, `#step-1` to `#step-12`
