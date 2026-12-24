@@ -38,7 +38,7 @@ How large a part is ever drawn, in the held views of the desk's pictures, which 
 | Figures, lanterns, the feet, owner marks | 24 to 195 | Read by outline alone |
 | The `gh` extensions, the horizon lights | 14 to 65 | A shape and a colour. Detail here cannot be seen |
 
-Only 37 of the 177 parts are ever drawn at 480 pixels or more, which is what a tenth of the frame comes to. The check against large bare faces can fail on those alone. Eleven of the 37 are lines, rings or already finished, which leaves 26 to work on. For the other 140 the check says nothing, so piece 01 says in words what finished means for a part that is always small.
+Only 37 of the 177 parts are ever drawn at 480 pixels or more, which is what a tenth of the frame comes to. The check against large bare faces can fail on those alone. Eleven of the 37 are lines, rings or already finished, which leaves 26 to work on. For the other 140 the check says nothing, so piece 01a says in words what finished means for a part that is always small.
 
 These sizes are of held views at rest, from the first copy of each part. They are for planning; piece 02's table replaces them.
 
@@ -48,7 +48,7 @@ These sizes are of held views at rest, from the first copy of each part. They ar
 
 Three things are shaped by what the last epic taught:
 
-- **The design comes first, as its own piece.** Piece 01 says what each part's body is before anyone models it.
+- **The design comes first, as its own piece.** Pieces 01a to 01e say what each part's body is before anyone models it.
 - **A shared check is its own piece.** Piece 02 makes "nearest view" and "a tenth of the frame" things a script prints, so reviewers do not argue about them.
 - **The pictures are locked at the checkpoints only.** `frames.lock.json` holds a hash of every file of the scene, so five levels built side by side would each make the others' lock stale on every merge. The rule is under "Files more than one piece writes".
 
@@ -57,33 +57,41 @@ Three checkpoints, where branches come together: `08-the-samples-together`, `13-
 The graph:
 
 ```text
-01 the finish briefs ─┬─ 03 legs: a sample ─────┐                      ┌─ 09 the rest of the legs ────┐
-                      ├─ 04 workbench: a sample ┤                      ├─ 10 the rest of the bench ───┤
-                      ├─ 05 rigging: a sample ──┼─ 08 the samples ─────┼─ 11 the rest of the rigging ─┼─ 13 the finished ── 14 the finish ── the operator's
-                      ├─ 06 cabins: a sample ───┤    together          ├─ 12 the rest of the cabins ──┤    Rig assembled     checked          second sitting
-                      └─ 07 horizon and plain ──┘    │                 │                              │                                        │
-02 the finish table ─────────────────────────────────┘                 │                              │                      15 what the operator
-                                                     the operator's ───┘                                                        sends back (only if any)
-                                                     first sitting
+01a rules, and legs ──────── 03 legs: a sample ──────┐
+ ├─ 01b workbench ────────── 04 workbench: a sample ─┤
+ ├─ 01c rigging ──────────── 05 rigging: a sample ───┼─ 08 the samples ── the operator's
+ ├─ 01d cabins ───────────── 06 cabins: a sample ────┤    together         first sitting
+ └─ 01e horizon ──────────── 07 horizon and plain ───┤                          │
+02 the finish table ─────────────────────────────────┘                          │
+                                                                                │
+   ┌────────────────────────────────────────────────────────────────────────────┘
+   ├─ 07a horizon, again (only if asked) ─┐
+   ├─ 09 the rest of the legs ────────────┤
+   ├─ 10a racks, tools and hoists ────────┤
+   ├─ 10b the deck and its landmarks ─────┼─ 13 the finished ── 14 the finish ── the operator's ── 15 what they send
+   ├─ 11 the rest of the rigging ─────────┤    Rig assembled     checked          second sitting     back (only if any)
+   └─ 12 the rest of the cabins ──────────┘
 ```
 
 The order of work:
 
-1. Pieces 01 and 02 together. Neither waits for the other. Piece 01 is five briefs, one per level, and each is delivered when it is ready.
-2. Pieces 03, 04, 05, 06 and 07 side by side, each once its own level's brief has merged. They write different folders. Each is reviewed with piece 02's table, so none is accepted before 02 has merged.
-3. Piece 08, once all five have merged. It ends in the operator's first sitting.
-4. Pieces 09, 10, 11 and 12 side by side. A level starts when the operator has answered for that level; it does not wait for the other answers.
-5. Piece 13 alone, then 14 alone, then the second sitting. Piece 15 only if the operator sends something back.
+1. Pieces 01a and 02 together. Then 01b to 01e, side by side or in turn, each once 01a's rules are written.
+2. Pieces 03 to 07 side by side, each once its own level's brief has merged. Each is reviewed with piece 02's table, so none is accepted before 02 has merged.
+3. Piece 08, once all five have merged. It ends with the page for the operator's first sitting.
+4. Pieces 07a, 09, 10a, 10b, 11 and 12 side by side. A level starts when the operator has answered for that level; it does not wait for the other answers.
+5. Piece 13 alone, then 14 alone, then the second sitting. The sitting is the epic's own acceptance and no piece's: 14 closes on its checks. Piece 15 runs only if the operator sends something back.
 
 How many at once: up to five. They share one queue for builds, renders and browsers, so if a piece waits longer in that queue than it works, run fewer.
 
 ## Beside stage 4
 
-This epic and `design/epics/the-live-rig-in-the-pages/` can run at the same time. This one writes the bodies, under `src/scene/levels/`, and the plain. That one writes the site's side, `src/rig/`, and takes the live behaviour out of the inspection page. Neither writes the other's files, with the three exceptions listed in "Files more than one piece writes". That epic adds no camera, so no part's nearest view changes under this one. Whichever epic closes second merges the default branch into itself and renders both frame sets again before its last checkpoint.
+This epic and `design/epics/the-live-rig-in-the-pages/` can run at the same time. This one writes the bodies, under `src/scene/levels/`, and the plain. That one writes the site's side, `src/rig/`, and takes the live behaviour out of the inspection page. Neither writes the other's files, with the exceptions listed in "Files more than one piece writes". That epic adds no camera, so no part's nearest view changes under this one.
+
+**Whichever epic closes second** checks the two together, since the other is closed by then. Before its last checkpoint it merges the default branch into itself, renders both frame sets again, runs the script weight check on the strict build, and has the site's front page climbed on the Radeon 610M. If this epic is the second, that is piece 13's. If the script is over 450 kB, 13 asks for one more piece, which splits the bodies by level so that the level a page opens on is fetched first, and 14 waits for it.
 
 ## Target branch
 
-`epic/the-parts-finished`, cut from the default branch once the Rig holds together has merged there. Each child integrates into it by pull request. Pieces 01 and 02 may start from the head of `epic/the-rig-holds-together` before that merge, since neither changes a body.
+`epic/the-parts-finished`, cut from the default branch once the Rig holds together has merged there. Each child integrates into it by pull request. The briefs and piece 02 may start from the head of `epic/the-rig-holds-together` before that merge, since neither changes a body.
 
 ## Authority
 
@@ -91,29 +99,37 @@ As in the epics before it, unless the operator says otherwise: the orchestrator 
 
 ## Acceptance
 
-1. The bar's four items, each by its check, on the merged epic branch, in piece 14.
+1. The bar's first, third and fourth items, each by its check, on the merged epic branch, in piece 14.
 2. An independent reading of the result against `issue.md`, by a reviewer that built none of it.
-3. The operator's second sitting, level by level. It closes the epic. A level the operator does not accept does not hold back their answer on the others.
+3. The operator's second sitting, level by level. It is the bar's second item, it follows piece 14, and it closes the epic. A level the operator does not accept does not hold back their answer on the others, and goes to piece 15.
 
 ## The pieces
 
-| # | Piece | Executor | Reviewer | Depends on | Done when |
-|---|---|---|---|---|---|
-| 01 | The finish briefs, one per level | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | none | `design/briefs/finish-legs-and-keel.md`, `finish-cabins.md`, `finish-workbench.md`, `finish-rigging.md` and `finish-horizon.md` name every part of the level: its nearest view in each set, what is bare on it today, the body it gets, and its allowance of triangles. The locker, the board at Own, the chart table and each kind of figure are drawn. What finished means for a part that is always small is written |
-| 02 | The finish table | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | none | One command prints, for every part and each set: its nearest view, its size there, its largest unbroken flat face as a share of the frame, the largest step of a curve's outline in pixels, and its triangles against its allowance. It is right on the container and Xolotl, which pass, and on the crane, which does not |
-| 03 | Legs and keel: a sample | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01's brief, 02 for review | Leg 03 with its tank and its foot is finished |
-| 04 | Workbench: a sample | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01's brief, 02 for review | The workspace commands' rack with its tools, and the vendor script's hoist, are finished |
-| 05 | Rigging: a sample | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01's brief, 02 for review | The landing at Own with its board and its lanterns is finished, and every kind of figure, wherever it stands |
-| 06 | Cabins: a sample | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01's brief, 02 for review | Wyrwood, from its roots to its crown, and one cabin on the rack are finished |
-| 07 | The horizon, the plain and the night | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01's brief, 02 for review | The whole level is finished, since it is small: the lights, the ground and what stands far off on it, the sky, and the unfocused wash by day and at night |
-| 08 | Checkpoint: the samples together | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 02 to 07 | Both frame sets are rendered and locked; both builds are made; the gallery of the first sitting is up; the Radeon 610M has read the scene, the container's step 11 first |
-| 09 | The rest of the legs and keel | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the operator's answer for this level | Every part of the level passes the table and the design lead's score |
-| 10 | The rest of the workbench | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the operator's answer for this level | As 09. No tool stands over its own painted name |
-| 11 | The rest of the rigging | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the operator's answer for this level | As 09. The locker, the chart table and the masthead light have bodies of their own |
-| 12 | The rest of the cabins | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 08, the operator's answer for this level | As 09. The container's twelve steps are no worse than their accepted pictures with the finished crane, rack and deck behind them |
-| 13 | Checkpoint: the finished Rig assembled | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 09 to 12 | Both sets render from the merged scene; the strict build passes; every view is shown beside its picture from the last epic; the finish table has no part short |
-| 14 | Checkpoint: the finish checked | Claude Opus 5.6, `high` | Claude Opus 5.6, `xhigh` | 13 | The bar's four items each pass, the second by the operator's sitting |
-| 15 | What the operator sends back | As the level's piece | As the level's piece | 14, only if anything is | Each point is closed in the level it belongs to, both sets are rendered again, and the checks of 14 it touches are run again |
+| # | Piece | Executor | Reviewer | Depends on | May write | Done when |
+|---|---|---|---|---|---|---|
+| 01a | The rules, and the brief for legs and keel | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | none | `design/briefs/finish-*.md` | `finish-rules.md` says what finished means for a part that is always small, which shapes two levels share and which piece builds each. `finish-legs-and-keel.md` names every part of its level: its nearest view in each set, what is bare on it, the body it gets, and its allowance of triangles |
+| 01b | The brief for the workbench | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | `finish-workbench.md`, to the same contents |
+| 01c | The brief for the rigging | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | `finish-rigging.md`, to the same contents, with drawings of the locker, the board, the chart table and each kind of figure |
+| 01d | The brief for the cabins | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | `finish-cabins.md`, to the same contents, with drawings of Wyrwood and the crane |
+| 01e | The brief for the horizon and the plain | The design lead, Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01a | The same | `finish-horizon.md`, to the same contents, with the night and the wash on unfocused parts |
+| 02 | The finish table | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | none | New files under `scripts/` and `tests/scene/` | One command prints, for every part and each set: its nearest view, its size there, its largest unbroken flat face as a share of the frame, the largest step of a curve's outline in pixels, and its triangles against its allowance. It passes the container and Xolotl and fails the crane |
+| 03 | Legs and keel: a sample | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01a; 02 before its review | `src/scene/levels/legs-and-keel/` | Leg 03, its tank, its other pods and its foot pass the table and the design lead's score |
+| 04 | Workbench: a sample | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01b; 02 before its review | `src/scene/levels/workbench/` | The workspace commands' rack, its tools and the vendor script's hoist pass the table and the design lead's score. The racks' and hoists' bodies have a file of their own, apart from the deck's, so that 10a and 10b do not share one |
+| 05 | Rigging: a sample | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01c; 02 before its review | `src/scene/levels/rigging/`, new `src/scene/figures.js` | The landing at Own, its board and its lanterns pass the table and the design lead's score, and so does each kind of figure where it stands on the landings. A person who has not seen the brief can say which figure is the operator, an agent and the reviewer |
+| 06 | Cabins: a sample | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `high` | 01d; 02 before its review | `src/scene/levels/cabins/`, but not the container's files | Wyrwood, from its roots to its crown, and one cabin on the rack pass the table and the design lead's score. The two figures on the rack stay as they are |
+| 07 | The horizon, the plain and the night | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 01e; 02 before its review | `src/scene/levels/horizon/`, `src/scene/scenery.js`, the look's shaders, `tests/scene/render.mjs` | The whole level, since it is small: the lights, the ground and what stands far off, and the sky pass the table and the design lead's score. The scene's picture script draws the ground stop at night in both sets, and those pictures are shown before and after. The wash on an unfocused part reads the same against sky and sand |
+| 08 | Checkpoint: the samples together | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 03 to 07 | `frames.lock.json`, `design/proof/benchmark/`, the value of the buffer's cap | Both sets are rendered and locked and the strict build passes; the page for the first sitting is up, with the night pictures; the Radeon 610M has read the scene at 6, 5 and 4 megapixels, step 11 first; the cap is set from it |
+| 07a | The horizon and plain, again | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | The first sitting, only if it asks for a change | As 07 | Each point of the operator's answer is closed, and 07's checks pass again |
+| 09 | The rest of the legs and keel | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | `src/scene/levels/legs-and-keel/`, `frames.standins.json` | Every part of the level passes piece 02's table and the design lead's score of the six checks; the solids, joints and callouts checks pass on the assembled scene; the level is inside its share of triangles. The two stand-ins, both on leg 05, are gone from the list, or it says why not |
+| 10a | Racks, tools, hoists and extensions | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | In `src/scene/levels/workbench/`: `tools.scene.js` and the racks' file | As 09, for these parts. No tool stands over its own painted name |
+| 10b | The deck and its landmarks | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | In `src/scene/levels/workbench/`: `deck.scene.js` and `landmarks.scene.js` | As 09, for the deck, the Beholder, the Boat, the Deck horn and the Seek light. The horn's bell is not blank in Own's phone picture |
+| 11 | The rest of the rigging | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | `src/scene/levels/rigging/` | As 09. The locker, the chart table and the masthead light have bodies of their own |
+| 12 | The rest of the cabins | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 08, the answer for this level | `src/scene/levels/cabins/`, but not the container's files | As 09. The two figures on the rack are the finished ones from 05. The container's twelve steps are no worse than their accepted pictures, with the finished crane, rack and deck behind them |
+| 13 | Checkpoint: the finished Rig assembled | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 07a if it ran, 09, 10a, 10b, 11, 12 | Anything a repair needs, `frames.lock.json` | Both sets render from the merged scene; the strict build passes; every view is shown beside its picture from the last epic; the finish table has no part short. If this epic closes second, the checks under "Beside stage 4" are run |
+| 14 | Checkpoint: the finish checked | Claude Opus 5.6, `high` | Claude Opus 5.6, `xhigh` | 13 | `tests/results/`, `design/proof/benchmark/` | The bar's first, third and fourth items pass at one named commit, and the page for the second sitting is up. It does not wait for the sitting |
+| 15 | What the operator sends back | As the level's piece | As the level's piece | 14 and the second sitting, only if anything is sent back | As the level's piece, and `frames.lock.json` | Each point is closed in the level it belongs to, both sets are rendered again, the checks of 14 it touches pass again, and the operator has seen it |
+
+"The container's files" are `container.scene.js` and the files only it uses: `container.js`, `cast.js`, `racks.js`, `units.js`, `strip.js`, `roots.js`, `sequence.js`, `player.js`. Every level's piece may also write its own rows of `tests/scene/solid-inventory.js`. No piece writes a camera, a wire or the proof.
 
 The order inside piece 12: the crane, then the rack and the deck, then the other cabins. The crane matters most, and the cabins are the first to lose detail if frame time runs short.
 
@@ -121,38 +137,56 @@ Why these executors and reviewers:
 
 - **Claude Opus 5.6 throughout**, at the operator's word. `xhigh` where the piece rests on judgement of pictures or brings branches together: figures and a tree are the hardest things here to make well from code, and piece 12 surrounds the one thing that has no frame time to spare. `high` for the rest.
 - **A reviewer is always a fresh thread that built none of it.** Its brief gives the issue, the level's brief, the table and the pull request, and not the executor's opinion of the result.
-- **The design lead reviews every picture** against piece 01's briefs, as before, and is not the reviewer in the table.
+- **The design lead reviews every picture** against the briefs, as before, and is not the reviewer in the table.
 - **What is lost** is a reader from another provider: one model reviewing its own kind can share its blind spots. The table answers part of that, since it measures. When another provider's allowance returns, piece 14's reviewer is the first place to use it, then piece 13's. Neither waits for it.
 
 ## Where the operator looks
 
-Two sittings, each one page and one served build. The gallery shows each picture before and after, in the order of the climb, with the question under it. The inspection build is there to turn a thing round. Each level's answer stands by itself.
+Two sittings, each one page and one served build. The page shows each picture before and after, in the order of the climb, with the question under it and what the design lead recommends. The inspection build is there to turn a thing round. Each level's answer stands by itself.
 
-**The first sitting, after piece 08: the direction.** Five samples, one question each, with what the design lead recommends. The question under all five is the same: does this belong beside the container?
+**The first sitting, after piece 08: the direction.** Five samples. The question under all five is the same: does this belong beside the container? Under that, for each level:
 
 | Level | Look at | The question | Recommended |
 |---|---|---|---|
 | Legs and keel | Leg 03's own view, beside leg 02's | Is this the amount of machine you want on a leg, or should it be plainer so that the pods stand out? | As built: fixings and seams on the leg, the detail on the pods |
 | Cabins | Wyrwood's own view, and the cabins stop | Is it a tree that carries secrets, or does it look like plumbing? | A real tree, bark and all, with fittings only where a root enters something |
 | Workbench | The workspace commands' rack | Is each tool different enough, given that its name does the naming? | Different outlines and two or three details each; no scale model of each program |
-| Rigging | Own, and each kind of figure | Can you tell who each figure is? Is the board the right kind of board? | A coat, a visor, and a reviewer marked apart; a board with cards and no readable text |
-| Horizon and plain | The ground stop by day and at night | Is the plain as empty as you want it? | Quiet: it is there to set off the Rig |
+| Rigging | Own, and each kind of figure | Can you tell who each figure is? | A coat, a visor, and a reviewer marked apart |
+| Horizon and plain | The ground stop by day, and its night picture | Is the plain as empty as you want it? Does the night look like the same place? | Quiet by day, to set off the Rig. At night the Rig's windows and wires carry the picture and the plain falls back |
 
-**The second sitting, after piece 14's checks: acceptance.** Level by level, in the order of the climb: each level's stop, then its close views, with the finish table's line for each part beside them. For each level the operator says accepted, or what is still wrong. The same sitting holds a look at the stills at phone size.
+The design lead settles two things and does not ask: what the board at Own looks like, a board with cards and no readable text, and the wash on unfocused parts. The operator sees both and can overrule them.
 
-What waits for the operator and what does not: after the first sitting's page is sent, piece 13's and 14's scripts can be prepared, and a level that has its answer starts. If no answer has come for a level, its parts that do not depend on the question go on: the hull and feet, the deck, the crane and the ladder.
+**The second sitting, after piece 14: acceptance.** One page, five parts, one for each level. Each part holds the level's stop, the two or three views that changed most, and any part the design lead has a doubt about, with the doubt said. The rest is one link away and is not asked about. At the end are six stills at phone size.
+
+| Level | The question | Recommended |
+|---|---|---|
+| Legs and keel | Do the five legs read as five different hosts, and is any of them still a sketch? | Accept, unless a leg looks like another one repainted |
+| Cabins | Does the container still lead, now that what is round it is finished? | Accept. If the crane competes with it, the crane loses detail and not the container |
+| Workbench | Do the four landmark tools reward their own views? | Accept, or name the one that does not |
+| Rigging | Would you want to climb it? | Accept, unless a landing looks bare beside Own |
+| Horizon and plain | Is anything out there that should not be? | Accept |
+
+For each the operator says accepted, or what is still wrong. The live Rig's acceptance, in the other plan, is a sitting of its own: it is about how the thing moves, and this one is about how it looks.
+
+While a level waits for its answer after the first sitting, its parts that do not depend on the question go on: the hull and feet, the deck, the crane and the ladder.
 
 ## Files more than one piece writes
 
 | File | Pieces | Rule |
 |---|---|---|
-| `src/scene/levels/<level>/` | That level's pieces only | One level, one writer at a time |
-| `src/proof/primitives.js`, `src/proof/finish.js`, `src/proof/engraving.js`, `src/scene/batches.js`, `src/scene/defaults.js` | None by default | A shape a level needs goes in that level's folder. A shape two levels need is named in 01's briefs and added by the first of the two to start, as a new file of its own |
-| `src/scene/scenery.js`, and the look's shaders | 07 | 07 alone, until 13 |
-| `src/scene/views/cameras.scene.js` | None | Cameras stay as they were accepted. A part that cannot be finished for its camera goes back to the design lead |
+| `src/scene/levels/<level>/` | That level's pieces only | One writer at a time, but for 10a and 10b, which each own named files |
+| `src/scene/figures.js` | 05 | 05 makes it, for every kind of figure. 12 uses it for the two on the cabin rack, whose code is in the cabins' folder |
+| `src/proof/`: `leg.js`, `finish.js`, `catalog.js`, `tools.js`, `scenery.js`, `primitives.js`, `engraving.js`, `fittings.js` | None | Several bodies are still built by these files. The proof page uses them too, and stays as it is. So a level that finishes such a body builds it in its own folder and stops calling the proof's version. The small helpers in `primitives.js` may be used as they are |
+| A shape two levels need | The piece `finish-rules.md` names | A new file under `src/scene/`, written by that piece alone |
+| `src/scene/scenery.js`, and the look's shaders | 07, 07a | Alone, until 13 |
+| `src/scene/batches.js`, `src/scene/defaults.js` | None | A change they need is reported to the design lead |
+| `src/scene/wires/` | None | A cable's end stays where it is. A finished body is made to meet it, as `docs/features/joints-and-fittings.yml` says |
+| `src/scene/views/` | None | Cameras stay as they were accepted. A part that cannot be finished for its camera goes back to the design lead |
+| `frames.standins.json` | 09 | Both stand-ins are on leg 05 |
 | `frames.lock.json` | 08, 13, 15 | A level's piece renders both sets on its own branch, with the epic head merged in, and proves the strict build and the callouts from them. It does not commit the lock. Between checkpoints the epic branch's lock is stale, and its strict build is expected to say so |
-| `tests/scene/solid-inventory.js` | 03 to 07, 09 to 12 | Each level writes its own rows. A new body that comes near another gets a case |
-| `src/scene/stage.js`, `src/scene/camera.js`, `src/scene/motion-paths.js` | None here | They are stage 4's while it runs. If piece 07 needs a change to `stage.js` for the night, the two orchestrators agree who makes it, once |
+| `tests/scene/solid-inventory.js` | Every level's piece | Each writes its own rows. A new body that comes near another gets a case |
+| `src/scene/stage.js`, `src/scene/camera.js`, `src/scene/motion-paths.js` | None here | Stage 4's while it runs. If piece 07 needs a change to `stage.js` for the night, the two orchestrators agree who makes it, once |
+| The buffer's cap, 6 today in `src/scene/checkpoint.js` | 08 | One value. Stage 4's piece 02a moves it into the live stage, so 08 changes it wherever it then is |
 | Anything | 13, 15 | Alone, after everything before it has merged |
 
 ## Triangles and frame time
@@ -170,22 +204,22 @@ What waits for the operator and what does not: after the first sitting's page is
 
 ## What this needs from the last checkpoint
 
-Neither stops the plan or pieces 01 and 02. Both are asked of checkpoint 14 of the Rig holds together:
+Neither stops the plan, the briefs or piece 02. Both are asked of checkpoint 14 of the Rig holds together:
 
 | Needed | For | If it differs from what is expected |
 |---|---|---|
 | The Radeon 610M's reading of the merged scene, the container's step 11 above all | The room the cabins have, in pieces 06 and 12 | It came on 2026-12-24: step 11 is at its limits over all frames, and 0.3 ms over the mean for frames that do not draw the index. The cap is lowered in piece 08, as "Triangles and frame time" says |
-| Its table of the critique, and anything the operator says at acceptance | Piece 01, which should not finish a part whose place or shape is about to change | A point about a part's look joins that level's brief. A point about a place, a joint or a camera is closed in the old epic first |
+| Its table of the critique, and anything the operator says at acceptance | The briefs, which should not finish a part whose place or shape is about to change | A point about a part's look joins that level's brief. A point about a place, a joint or a camera is closed in the old epic first |
 
 ## Where each follow-up goes
 
 | Follow-up | Goes to |
 |---|---|
 | Bodies for the Kaizen locker and the board at Own | 05 for the board, 11 for the locker |
-| The two stand-ins a phone's picture still uses for small parts | 09 to 12, by the level the part is on. The list is empty at 13, or says why not |
+| The two stand-ins a phone's picture still uses for small parts | 09, since both are on leg 05 |
 | The unfocused wash on sky and on sand, and at night | 07 |
-| Tools that stand over their painted names | 10 |
-| The Deck horn's blank bell in Own's phone picture | 10 |
+| Tools that stand over their painted names | 10a |
+| The Deck horn's blank bell in Own's phone picture | 10b |
 | Two small stray marks the canopy leaves on the phone's Workbench picture | Judged again at 13. They may stay |
 
 ## What is left out, and where it goes
@@ -214,13 +248,13 @@ Neither stops the plan or pieces 01 and 02. Both are asked of checkpoint 14 of t
 
 | When | Piece | Asked for | What it gates |
 |---|---|---|---|
-| The samples are together | 08 | The first sitting: five looks, five answers | Each level's remaining parts, level by level |
-| The finish is checked | 14 | The second sitting: acceptance of each level, and the stills at phone size | The epic's close |
+| The samples are together | 08 | The first sitting: five looks, and an answer for each level | Each level's remaining parts, level by level |
+| The finish is checked | After 14 | The second sitting: acceptance of each level, and six stills at phone size | The epic's close, and piece 15 if anything is sent back |
 
 ## What the orchestrator runs
 
-The benchmark on the Radeon 610M, through an agent on that machine, by the steps written in the last epic's piece 14. Twice: at 08, on the samples, and at 14, on the finished scene. The design lead records both in `docs/spikes/frame-time-on-the-laptop.yml`. Unlike the last epic's, the reading at 14 is part of the bar.
+The benchmark on the Radeon 610M, through an agent on that machine, by the steps written in the last epic's piece 14. Twice: at 08, on the samples, and at 14, on the finished scene. The matrix reads 6 and 4 megapixels but not 5, so 08 adds one run with `cap=5`. The design lead records both in `docs/spikes/frame-time-on-the-laptop.yml`. Unlike the last epic's, the reading at 14 is part of the bar.
 
 ## Before work starts
 
-Nothing for pieces 01 and 02. The rest starts when the Rig holds together is accepted and on the default branch.
+Nothing for the briefs and piece 02. The rest starts when the Rig holds together is accepted and on the default branch.
