@@ -23,8 +23,8 @@ Measured on the assembled scene at `b23a6c6`, the head this plan was written fro
 |---|---|---|---|
 | Legs and keel | 55,192 | 90,000 | 34,808 |
 | Cabins | 84,997 | 120,000 | 35,003 |
-| Workbench | 7,856 | 80,000 | 72,144 |
-| Rigging | 10,684 | 40,000 | 29,316 |
+| Workbench | 7,856 | 78,000 | 70,144 |
+| Rigging | 10,684 | 42,000 | 31,316 |
 | Horizon and plain | 1,120 | 20,000 | 18,880 |
 | **The Rig** | **159,849** | **350,000** | **190,151** |
 
@@ -123,7 +123,7 @@ As in the epics before it, unless the operator says otherwise: the orchestrator 
 | 08a | The cap, as the operator chose it | Claude Opus 5.6, `medium` | Claude Opus 5.6, `high` | The first sitting, only if they choose another size than 08 set | `src/scene/buffer-cap.js`, `docs/technical-designs/the-scene.yml` | The one number and its row in the budgets are the operator's choice. No reading is needed, since they choose only among sizes that held at 08 |
 | 07a | The horizon and plain, again | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | The first sitting, only if it asks for a change | As 07 | Each point of the operator's answer is closed, and 07's checks pass again |
 | 09 | The rest of the legs and keel | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | `src/scene/levels/legs-and-keel/`, `frames.standins.json` | Every part of the level passes piece 02's table and the design lead's score of the six checks; the solids, joints and callouts checks pass on the assembled scene; the level is inside its share of triangles. The two stand-ins, both on leg 05, are gone from the list, or it says why not |
-| 10a | Racks, tools, hoists and extensions | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | In `src/scene/levels/workbench/`: `tools.scene.js`, `racks.scene.js`, `racks.solids.js`, `pegs.js` and the level's tests | As 09, for these parts. No tool stands over its own painted name |
+| 10a | Racks, tools, hoists and extensions | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | In `src/scene/levels/workbench/`: `tools.scene.js`, `tool-plates.js`, `racks.scene.js`, `racks.solids.js`, `pegs.js` and the level's tests | As 09, for these parts. No tool stands over its own painted name |
 | 10b | The deck and its landmarks | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | In `src/scene/levels/workbench/`: `deck.scene.js`, `landmarks.scene.js`, `landmarks.solids.js`, and new test files | As 09, for the deck, the Beholder, the Boat, the Deck horn and the Seek light. The horn's bell is not blank in Own's phone picture |
 | 11 | The rest of the rigging | Claude Opus 5.6, `high` | Claude Opus 5.6, `high` | 08, the answer for this level | `src/scene/levels/rigging/` | As 09. The locker, the chart table and the masthead light have bodies of their own |
 | 12 | The rest of the cabins | Claude Opus 5.6, `xhigh` | Claude Opus 5.6, `xhigh` | 08, the answer for this level | `src/scene/levels/cabins/`, but not the container's files | As 09. The two figures on the rack are the finished ones from 05. The container's twelve steps are no worse than their accepted pictures, with the finished crane, rack and deck behind them |
