@@ -99,7 +99,7 @@ rules:
         steps:
           - given: the sequence was paused part of the way through a step
           - when: the visitor presses "Carry on"
-          - then: it plays on from that moment
+          - then: it plays on from that moment, with everything that had begun going on from where it was: the camera, the numbers, the agents and the push
       at-the-end-it-can-be-played-again:
         steps:
           - given: the sequence has reached step 12
@@ -182,7 +182,7 @@ rules:
       |---|---|---|---|
       | No power | Step 4 | The T3 Code rack lights in step 11 | No screen shows. Each mark is painted on its unit |
       | Coming on | The rack lights | The fourth agent comes on | All four screens are dark with a dim mark. They come on one by one and none goes dim again |
-      | Working | The fourth has come on | The side starts to close | At most one is dim at any moment. The other three are on |
+      | Working | The fourth has come on, or the side has come down from step 12 with the racks already lit and all four on | The side starts to close | At most one is dim at any moment. The other three are on |
 
       One limit holds in the last two stages: a screen that has changed, from dim to on or from on to dim, does not change again for at least 1.1 seconds. So no agent's screen changes twice in any one second.
     scenarios:
@@ -194,7 +194,7 @@ rules:
           - and: a screen that is on shows its mark, and a thin edge round the screen, in its own colours
       one-at-a-time-rests:
         steps:
-          - given: the fourth agent has come on
+          - given: the working stage has begun
           - when: 1.1 to 1.8 seconds have passed since a screen last changed
           - then: one of the four, picked at random and not the one that rested last, goes dim for 1.1 to 1.6 seconds and comes on again
           - and: this repeats for as long as the container is at step 11 with its side down
@@ -203,11 +203,13 @@ rules:
         steps:
           - given: the four agents coming on or working
           - when: the visitor pauses the sequence, or presses "Stand still"
-          - then: all four are on and stay on
-          - and: when the sequence is carried on or the Rig is let move again, they go on from the working stage
+          - then: every screen holds the state it is in, dim or on, and none changes while the hold lasts
+          - and: the stage they are in, the shuffled order, and the time each wait has left are held with them
+          - and: when the sequence is carried on or the Rig is let move again, they go on from there, so an agent that had not come on yet still comes on in its turn
+          - and: the hold only adds to the time since a screen last changed, so the 1.1 seconds is kept across it
       a-picture-has-all-four-lit:
         steps:
-          - given: any still, frame or picture that shows the racks lit
+          - given: any still or rendered frame that shows the racks lit, which a live view held by a pause is not
           - when: it is drawn
           - then: all four are on
   - rule: A push is seen going through, inside the container
