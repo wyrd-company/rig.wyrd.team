@@ -122,7 +122,7 @@ The workspace container and Xolotl were accepted before these rules were written
 | Six parts with small turned or bent pieces | Tank ends, and the bends of leads and roots | 0.52 to 1.26 pixels off |
 | The lantern on the Skills unit | Six sides, on purpose | Not a curve by these rules, but its body does not say so to the table |
 
-They were judged by eye and they hold. **The rules are not loosened for them**, since each limit is where a new body would begin to look unfinished. The finish table keeps these ten on a list, each at its figure today, and fails one only if it gets worse. Nobody adds to that list without the operator's acceptance, and nobody mends these parts to shorten it.
+The container's own body passes: its curves are within 0.34 pixels, and its largest bare face is 8.1% of the picture. The others were judged by eye and they hold. **The rules are not loosened for them**, since each limit is where a new body would begin to look unfinished. The finish table keeps these ten on a list, each at its figure today, and fails one only if it gets worse. Nobody adds to that list without the operator's acceptance, and nobody mends these parts to shorten it.
 
 **Lettering cuts a face only where it parts it**, as a seam does. A word in the middle of a plate takes out its own strokes and leaves the plate in one piece.
 
