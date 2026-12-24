@@ -341,6 +341,14 @@ rules:
           - given: a wire whose pulse has come to rest, wherever that is
           - when: the visitor chooses the same wire in the legend
           - then: the pulse runs again from step 1, and the address is the wire's with no step
+          - and: where the address named a step, the history has one entry more, which counts as a step within the wire, and otherwise it has as many as before
+          - and: closing the panel still leaves the wire, and does not go back to it
+      opened-with-no-step:
+        steps:
+          - given: the address of a wire with no step
+          - when: it is opened from another site or loaded again, and the Rig is ready
+          - then: the pulse runs once, as when the wire is chosen
+          - but: come to again with Back or Forward, nothing runs, and the pulse rests at the last step, which is lit
       opened-at-a-step:
         steps:
           - given: the address of a wire with a step, opened from another site, reloaded or come back to

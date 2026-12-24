@@ -333,6 +333,7 @@ rules:
           - then: a callout with each wire's colour and name stands at the wire's own place there, which are the Caddy socket, the two roots, the Trowel unit, the Xolotl socket, the loose end and the Skills unit
           - and: choosing one opens that wire at the step that stands at that place, as `content-and-pages` says under `navigation`
           - and: Back returns to the container at step 11
+          - and: over the frames stage five of the six stand at the places the picture's record holds, and model exchanges, whose socket has none, is reached from the legend
           - but: at any other step, and while the sequence plays, none of the six is shown
       the-agents-can-be-stopped:
         description: The four screens go on changing for as long as the side is down, so there has to be a way to stop them.
@@ -340,7 +341,8 @@ rules:
           - given: the container at step 11 on the live stage with its side down, whether from its own plate or because a part inside it is open
           - when: the agents are at work
           - then: a control that reads "Stand still" stands at the foot of the picture, in the middle of what the plate leaves, and beside the control that resets a turned view where both are shown
-          - and: once pressed it reads "Carry on", and pressed again it lets them go on
+          - and: once pressed it reads "Carry on", which is the copy's `resume_steps` and not its `walk_on`, and pressed again it lets them go on
+          - and: the inspection page keeps the label it has
           - but: while the sequence itself plays or is paused, its own control does both and this one is not shown
       steps-in-the-history:
         steps:
@@ -360,4 +362,5 @@ rules:
           - when: the visitor moves through it with Tab
           - then: the order is `Close plate`, the control that plays, the twelve steps, and then the plate's other links
           - and: Enter on a step does what a press on it does, and focus stays on that step
-          - and: Space or Enter pauses a sequence that is playing, wherever focus is, and does nothing else with that one press but where focus is on a link or a step
+          - and: Space or Enter pauses a sequence that is playing, wherever focus is, and does nothing else with that one press where focus is on the control that plays, or on nothing
+          - and: a press or a key on any other control, `Close plate` among them, pauses and does what that control does
