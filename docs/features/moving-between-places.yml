@@ -226,6 +226,7 @@ rules:
           - when: the visitor scrolls the page
           - then: the climb governs, in `docs/features/the-climb.yml` under the rule that choosing a place flies there
           - but: a flight toward a part, a wire or the manifest is not ended by a scroll, since the page does not scroll there
+          - and: before a flight sets off, a scroll gives up the choice whatever was chosen, as the same rule says
       escape-does-one-thing-at-a-time:
         description: In the site Escape also closes what is open.
         steps:
