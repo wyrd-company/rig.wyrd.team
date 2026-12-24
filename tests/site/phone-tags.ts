@@ -150,6 +150,20 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         })));
         expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
+        if (staged && slug === "workbench" && (width === 1280 || (width === 390 && height === 844))) {
+          // The front rows stand below the others. Overhead tags used to
+          // cover the tools behind them even when the tags were far apart.
+          const shot = data.shots![address][set][0];
+          const frames = data.frames!;
+          const record: FrameRecord = await (await page.request.get(frames.base + frames.files[set][shot][1])).json();
+          const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
+          for (const [part, entry] of Object.entries(record.parts)) {
+            if (!part.startsWith("rack-") && !part.startsWith("hoist-")) continue;
+            const fix = fixFrom(entry, placed);
+            for (const tag of boxes)
+              expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(2);
+          }
+        }
         // The live stage places a tag using its integer offsetWidth/Height.
         const rounding = staged ? 0.5 : 0;
         for (const [i, tag] of boxes.entries()) {

@@ -19,8 +19,8 @@ export const landingTagSpots: Readonly<Record<string, Readonly<Record<string, Sp
     "operators-and-agents": { x: 210, y: 205 },
     "lantern-executing": { x: 65, y: 290 },
     "lantern-boat": { x: 339, y: 120 },
-    "lantern-public-assets": { x: 185, y: 535 },
-    "lantern-reporting": { x: 354, y: 620 },
+    "lantern-public-assets": { x: 146, y: 715 },
+    "lantern-reporting": { x: 354, y: 580 },
   },
   review: {
     "operators-and-agents": { x: 214, y: 295 },
@@ -59,6 +59,13 @@ export const phoneTagOffsets: Readonly<Record<string, Readonly<Record<string, re
     cabin: [-0.12, 0.33],
     "group-connection-strip": [-0.08, -0.33],
     wyrwood: [-0.33, -0.30],
+  },
+  workbench: {
+    "rack-plan-build-release": [-0.16, 0.07],
+    "rack-agents-search-comms": [0.09, -0.13],
+    "rack-evidence-publishing": [-0.04, -0.18],
+    "rack-shell-data-infra": [-0.15, -0.04],
+    "rack-workspace-commands": [0.05, -0.13],
   },
   ...landingTagSpots,
 };

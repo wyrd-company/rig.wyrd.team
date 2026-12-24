@@ -18,6 +18,17 @@ import type { FramesData } from "./frames-stage.ts";
 import { FramesStage } from "./frames-stage.ts";
 import { stepOf, markLabel } from "./shots.ts";
 
+// From each fitting out to the margins of the desk's Workbench picture.
+const benchOffsets: Readonly<Record<string, readonly [number, number]>> = {
+  "rack-plan-build-release": [-0.19, 0.04],
+  "rack-agents-search-comms": [0.16, -0.035],
+  "rack-evidence-publishing": [-0.09, -0.06],
+  "rack-shell-data-infra": [-0.17, 0.01],
+  "rack-workspace-commands": [0.02, -0.05],
+  boat: [0.14, 0.065],
+  beholder: [0.13, 0],
+};
+
 export type RigData = {
   build: string;
   parts: Record<string, { name: string; level: string; kind: string; on: string | null; address: string }>;
@@ -290,9 +301,9 @@ export class Tour {
     if (stage && settled && !failed) {
       const blocked = new Set<string>();
       const occupied: DOMRect[] = [];
-      const offsets = phone && slug ? phoneTagOffsets[slug] : undefined;
+      const offsets = phone && slug ? phoneTagOffsets[slug] : slug === "workbench" ? benchOffsets : undefined;
       // Only a permanent More button occupies the corner on every crop.
-      if (offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
+      if (phone && offsets && this.more?.dialog.querySelector("li:not([data-tag])")) {
         const more = this.more.button.getBoundingClientRect();
         const layer = this.callouts.getBoundingClientRect();
         occupied.push(new DOMRect(more.x - layer.x, more.y - layer.y, more.width, more.height));
