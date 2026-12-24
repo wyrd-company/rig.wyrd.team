@@ -1,33 +1,66 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join, posix, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { load } from "js-yaml";
+import { colors } from "../src/proof/tokens.js";
 import { shotKeys, WIDTH } from "../src/rig/shots.ts";
+import { readSceneParts } from "../src/scene/parts.node.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const read = path => readFileSync(join(root, path));
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
-// The stage still draws with the proof's primitives, shaders and cameras.
-// Walk the source trees so that adding or removing a scene installer counts.
-function sources(dir) {
-  return readdirSync(join(root, dir), { recursive: true })
-    .filter(path => /\.(m?js|ts|css|woff2)$/.test(path) && !/\.(test|browser|integration)\.mjs$/.test(path))
-    .map(path => dir + "/" + path.split(sep).join("/"));
+// The renderer uses the generated, flat palette for materials and shaders.
+// Check it before capture so a new lock cannot record an outdated palette.
+function palette() {
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(read("DESIGN.md").toString());
+  if (!frontMatter) throw Error("Missing design tokens in DESIGN.md");
+  const expected = {};
+  for (const [group, value] of Object.entries(load(frontMatter[1]).colors)) {
+    if (typeof value === "string") expected[group] = value;
+    else for (const [key, color] of Object.entries(value)) expected[group + "-" + key] = color;
+  }
+  if (!isDeepStrictEqual(expected, colors))
+    throw Error("Palette mismatch. Update src/proof/tokens.js from the colors in DESIGN.md before rendering both frame sets.");
+  return colors;
+}
+
+// Follow the local imports of the capture page and the Node renderer. Scene
+// installers are discovered by glob in the browser and by name in Node.
+function captureSources() {
+  const paths = new Set();
+  function visit(path) {
+    if (paths.has(path) || path === "scripts/frame-lock.mjs") return;
+    paths.add(path);
+    const imports = /^\s*(?:import|export)\s+(?!type\b)(?:[^;"']*?\bfrom\s*)?["'](\.[^"']+)["']/gm;
+    for (const [, specifier] of read(path).toString().matchAll(imports))
+      visit(posix.join(posix.dirname(path), specifier));
+  }
+  visit("scripts/frames.mjs");
+  visit("src/pages/proof/render/_capture.astro");
+  for (const file of readdirSync(join(root, "src/scene"), { recursive: true })) {
+    const path = file.split(sep).join("/");
+    if (/^(levels|wires|views)\/.*\.scene\.js$/.test(path)) visit("src/scene/" + path);
+  }
+  return paths;
 }
 
 export function frameInputs() {
-  const paths = [
-    ...sources("src/scene"), ...sources("src/proof"), ...sources("public/proof/fonts"),
-    "src/rig/shots.ts", "src/rig/close-views.ts", "src/rig/frame-fit.ts", "src/rig/routes.ts", "src/rig/kinds.ts",
-    "src/content/rig/parts.yml", "src/pages/proof/render/_capture.astro",
-    "scripts/frames.mjs", "scripts/encode-frame.mjs", "frames.toolchain.json", "pnpm-lock.yaml",
-  ];
-  const design = readFileSync(join(root, "DESIGN.md"), "utf8");
-  const tokens = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(design);
-  if (!tokens) throw Error("Missing design tokens in DESIGN.md");
-  const sourcesByPath = { "DESIGN.md": hash(tokens[1]) };
-  for (const path of paths.sort()) sourcesByPath[path] = hash(readFileSync(join(root, path)));
-  return { inputs: hash(JSON.stringify(sourcesByPath)), sources: sourcesByPath };
+  const sources = {
+    "DESIGN.md": hash(JSON.stringify(palette())),
+    "src/content/rig/parts.yml": hash(JSON.stringify(readSceneParts())),
+  };
+  const paths = captureSources();
+  paths.add("frames.toolchain.json");
+  for (const font of Object.keys(JSON.parse(read("frames.toolchain.json")).fonts))
+    paths.add("public/proof/fonts/" + font);
+  const { dependencies, devDependencies } = load(read("pnpm-lock.yaml").toString()).importers["."];
+  const packages = { ...dependencies, ...devDependencies };
+  sources["pnpm-lock.yaml"] = hash(JSON.stringify(["astro", "three", "js-yaml", "puppeteer-core"].map(name => packages[name].version)));
+  for (const path of [...paths].sort()) sources[path] = hash(read(path));
+  return { inputs: hash(JSON.stringify(sources)), sources };
 }
 
 // Only an explicit candidate check reads a staged lock. Selecting a different

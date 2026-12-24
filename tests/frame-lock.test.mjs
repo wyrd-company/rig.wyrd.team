@@ -14,14 +14,17 @@ function fixture(t) {
   return cwd;
 }
 
+function edit(cwd, path, from, to) {
+  const before = readFileSync(join(cwd, path), "utf8");
+  const after = before.replace(from, to);
+  assert.notEqual(after, before, path);
+  writeFileSync(join(cwd, path), after);
+}
+
 function movedCamera(t) {
   const cwd = fixture(t);
-  const camera = join(cwd, "src/scene/views/cameras.scene.js");
-  const before = readFileSync(camera, "utf8");
-  const after = before.replace('phoneFromProof("ground", 83, [0.5, 0.46])',
+  edit(cwd, "src/scene/views/cameras.scene.js", 'phoneFromProof("ground", 83, [0.5, 0.46])',
     '{ ...phoneFromProof("ground", 83, [0.5, 0.46]), eye: [10, 2.5, -235] }');
-  assert.notEqual(after, before);
-  writeFileSync(camera, after);
   return cwd;
 }
 
@@ -29,23 +32,45 @@ function run(cwd, command, ...args) {
   return spawnSync(command, args, { cwd, encoding: "utf8", env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" } });
 }
 
-test("the frame check names changed inputs and ignores design prose", t => {
+test("copy, design metadata and the proof viewer leave the captured scene unchanged", t => {
   const cwd = fixture(t);
-  const design = join(cwd, "DESIGN.md");
-  appendFileSync(design, "\nA note about a picture.\n");
-  const check = () => run(cwd, process.execPath, "scripts/check-frames.mjs");
-  const prose = check();
-  assert.equal(prose.status, 0, prose.stderr);
+  edit(cwd, "design/copy/copy.yml", "Core services role running Swarm", "Core services running Swarm");
+  const copy = run(cwd, process.execPath, "scripts/copy-to-collections.mjs");
+  assert.equal(copy.status, 0, copy.stderr);
+  assert.ok(readFileSync(join(cwd, "src/content/rig/parts.yml"), "utf8").includes("Core services running Swarm"));
+  edit(cwd, "DESIGN.md", "description:", "description: Revised");
+  appendFileSync(join(cwd, "DESIGN.md"), "\nA note about a picture.\n");
+  appendFileSync(join(cwd, "src/proof/frames-stage.js"), "\n// Viewer only.\n");
+  const build = run(cwd, process.execPath, "scripts/build.mjs");
+  assert.equal(build.status, 0, build.stderr);
+});
 
+test("a stale generated palette blocks the build and capture until it matches the design", t => {
+  const cwd = fixture(t);
+  const primary = 'primary: "#1c1a30"', red = 'primary: "#f10000"';
+  edit(cwd, "DESIGN.md", primary, red);
+  for (const command of ["build", "frames"]) {
+    const result = run(cwd, process.execPath, `scripts/${command}.mjs`);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Palette mismatch.*src\/proof\/tokens\.js.*DESIGN\.md/);
+  }
+  edit(cwd, "src/proof/tokens.js", primary, red);
+  const stale = run(cwd, process.execPath, "scripts/check-frames.mjs");
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /Stale frames.*DESIGN\.md.*src\/proof\/tokens\.js/s);
+});
+
+test("the frame check names drawing inputs, including a new scene installer", t => {
+  const cwd = fixture(t);
   const changed = [
-    "src/scene/levels/rigging/added.scene.js", "src/proof/places.js", "src/content/rig/parts.yml",
+    "src/scene/levels/rigging/added.scene.js", "src/proof/places.js", "src/proof/primitives.js",
     "src/rig/shots.ts", "scripts/frames.mjs", "frames.toolchain.json",
   ];
   for (const path of changed) appendFileSync(join(cwd, path), "\n");
-  writeFileSync(design, readFileSync(design, "utf8").replace("#1c1a30", "#1c1a31"));
-  const result = check();
+  edit(cwd, "src/content/rig/parts.yml", "name: Leg 01", "name: First leg");
+  const result = run(cwd, process.execPath, "scripts/check-frames.mjs");
   assert.equal(result.status, 1);
-  for (const path of ["DESIGN.md", ...changed]) assert.ok(result.stderr.includes(path), result.stderr);
+  for (const path of ["src/content/rig/parts.yml", ...changed]) assert.ok(result.stderr.includes(path), result.stderr);
 });
 
 test("moving a camera fails the strict build with the unchanged catalogue", t => {
