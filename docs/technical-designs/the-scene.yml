@@ -555,7 +555,7 @@ proposed-design:
     would bring 350,000 source triangles down to about 600,000 submitted.
     The source limit is shared out so that no part's finish spends
     another's: 90,000 for the legs and keel, 120,000 for the cabins
-    including the opened one, 80,000 for the workbench, 40,000 for the
+    including the opened one, 78,000 for the workbench, 42,000 for the
     rigging and 20,000 for the plain and the horizon.
 
     The part index submits the paint pass's triangles again, to within a
