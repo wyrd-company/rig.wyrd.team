@@ -2,11 +2,12 @@ import { WebGLRenderer } from "three";
 import { makeRenderer } from "../proof/render.js";
 import { makePartIndex } from "../proof/part-index.js";
 import { fixFrom, wholeBox } from "../rig/frame-fit.ts";
-import { assemble, location } from "./assembly.js";
+import { assemble, location, shown } from "./assembly.js";
 import { makeBatches } from "./batches.js";
 import { makeCables } from "./cables.js";
 import { scenery } from "./scenery.js";
 import { placeCamera } from "./camera.js";
+import { rest } from "./motion-paths.js";
 
 export const standing = {
   set: "desk",
@@ -14,7 +15,7 @@ export const standing = {
   yaw: 0,
   focus: null,
   ground: "dusk",
-  cabin: 0,
+  container: rest.container,
   pulse: null,
   apart: 0,
   stride: 0,
@@ -52,6 +53,14 @@ export function createStage(canvas, parts, defs) {
   );
   let box, area, current, focal;
   function resize(value, cap = 4) {
+    frame(value);
+    const size = look.resize(box.width, box.height, false, cap, 2);
+    index.resize(size.width, size.height);
+    if (current) drawPose(current);
+    return size;
+  }
+  /** Where the next picture stands in a canvas of the same size. */
+  function frame(value) {
     box = value;
     area = {
       x: 0,
@@ -63,10 +72,6 @@ export function createStage(canvas, parts, defs) {
       left: box.clear.left,
       right: box.width - box.clear.right,
     };
-    const size = look.resize(box.width, box.height, false, cap, 2);
-    index.resize(size.width, size.height);
-    if (current) drawPose(current);
-    return size;
   }
   const levels = {
     "legs-and-keel": "01",
@@ -81,7 +86,8 @@ export function createStage(canvas, parts, defs) {
       if (!defs.routes.has(focus.wire)) throw Error("Unknown wire " + focus.wire);
       const route = cables.ready.get(focus.wire);
       if (!route) return [];
-      return route.cables
+      // A step inside the container is on no cable, and its part is lit too.
+      return [...route.cables, route.steps.filter((step) => step.reached)]
         .flat()
         .map((p) => p.at)
         .filter(Boolean);
@@ -137,8 +143,7 @@ export function createStage(canvas, parts, defs) {
     return result;
   }
   function locate(instance) {
-    const joint = instance.joints.get(instance.body.anchor);
-    if (joint && !joint.visible) return null;
+    if (!shown(instance)) return null;
     return fix(location(instance), (id) => batches.covers(instance, id));
   }
   function where(name) {
@@ -192,6 +197,7 @@ export function createStage(canvas, parts, defs) {
     where,
     fixAll,
     resize,
+    frame,
     get focal() {
       return focal;
     },

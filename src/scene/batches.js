@@ -117,8 +117,20 @@ export function makeBatches(model) {
     mounts.push([mesh, root]);
     return mesh;
   }
+  // A piece that opens another part's plate stays its own body's to focus, and
+  // answers a press with the part it names. A piece painted with another part
+  // is painted only where its own body and that part both are.
+  const partners = new Map();
+  function slotOf(root) {
+    const instance = model.motion.get(root), { opens, paintedWith } = root.userData;
+    if (!opens && !paintedWith) return paintIds.get(instance);
+    const id = names.push(opens ?? instance.part.slug) - 1;
+    owners[id] = instance;
+    if (paintedWith) partners.set(id, model.instances.get(paintedWith)[0]);
+    return id;
+  }
   for (const [root, sources] of groups) {
-    const id = paintIds.get(model.motion.get(root));
+    const id = slotOf(root);
     const inverse = root.matrixWorld.clone().invert();
     const lines = {
       start: [],
@@ -161,7 +173,7 @@ export function makeBatches(model) {
       stroke.userData.rope = rope;
     }
     if (model.shadows.has(model.motion.get(root).frame))
-      shadowSelection.push({ mesh, root, shadowOnly: false });
+      shadowSelection.push({ mesh, shadowOnly: false });
   }
   for (const [frame, proxy] of model.shadows) {
     proxy.updateMatrixWorld(true);
@@ -175,7 +187,7 @@ export function makeBatches(model) {
     if (pieces.length) {
       const mesh = attach(mergeGeometries(pieces), frame, objects);
       mesh.visible = false;
-      shadowSelection.push({ mesh, root: frame, shadowOnly: true });
+      shadowSelection.push({ mesh, shadowOnly: true });
     }
   }
   names.length = Math.max(256, 2 ** Math.ceil(Math.log2(names.length)));
@@ -193,18 +205,15 @@ export function makeBatches(model) {
       return support ? [paintIds.get(support)] : [];
     },
     focusCopies(slugs) {
-      const ids = [];
-      for (const [id, instance] of owners.entries()) {
+      const inFocus = instance => {
         for (let at = instance; at; at = at.carrier) {
-          if (slugs.includes(at.part.slug)) {
-            ids.push(id);
-            break;
-          }
+          if (slugs.includes(at.part.slug)) return true;
           // A leg's role runs the landmark, but the landmark stands elsewhere.
-          if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") break;
+          if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") return false;
         }
-      }
-      return ids;
+        return false;
+      };
+      return [...owners.keys()].filter(id => inFocus(owners[id]) && (!partners.has(id) || inFocus(partners.get(id))));
     },
     index: { names, contains: (key, id) => key === id },
     covers(instance, id) {
@@ -213,16 +222,22 @@ export function makeBatches(model) {
       return false;
     },
     sync() {
+      // A joint that is hidden hides what stands on it.
+      const drawn = new Map([[null, true]]);
+      const isDrawn = node => {
+        if (!drawn.has(node)) drawn.set(node, node.visible && isDrawn(node.parent));
+        return drawn.get(node);
+      };
       for (const [mesh, root] of mounts) {
-        mesh.visible = root.visible;
+        mesh.visible = mesh.userData.drawn = isDrawn(root);
         mesh.matrix.copy(root.matrixWorld);
         mesh.matrixWorldNeedsUpdate = true;
       }
     },
     // Three calls this before it culls and submits the scene for each pass.
     selectShadowMeshes() {
-      for (const { mesh, root, shadowOnly } of shadowSelection)
-        mesh.visible = root.visible && mesh.material.uniforms.shadow.value === shadowOnly;
+      for (const { mesh, shadowOnly } of shadowSelection)
+        mesh.visible = mesh.userData.drawn && mesh.material.uniforms.shadow.value === shadowOnly;
     },
   };
 }

@@ -1,24 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { wholeBox } from "../../src/rig/frame-fit.ts";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
+import { working } from "../../src/scene/levels/cabins/cameras.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { advanceFlight, cameraOrbit, ease, flightSeconds, placeCamera, startFlight } from "../../src/scene/camera.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, placeCamera, startFlight, viewOrbit } from "../../src/scene/camera.js";
 import { pace } from "../../src/scene/pace.js";
 import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
+import { besideList } from "../../src/scene/checkpoint-steps.js";
+import { assemble } from "../../src/scene/assembly.js";
+import { obstacles } from "./clearance.js";
 import { shotKeys } from "../../src/rig/shots.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
 test("an interrupted climb retraces just one path and pursues the latest destination", () => {
   const advance = motionPlayer();
-  const walk = pathPose(motionPaths.walk, 1), apart = pathPose(motionPaths.manifest, 1), cabin = pathPose(motionPaths.cabin, 1);
+  const walk = pathPose(motionPaths.walk, 1), apart = pathPose(motionPaths.manifest, 1), inside = pathPose(motionPaths.container, 11);
   assert.deepEqual(advance(walk, 1), { ...rest, stride: 0.5 });
   assert.deepEqual(advance(apart, 0.25), { ...rest, stride: 0.25 });
-  assert.deepEqual(advance(cabin, 0.25), rest);
-  assert.deepEqual(advance(cabin, 1), { ...rest, cabin: 0.5 });
-  assert.deepEqual(advance(apart, 1), { ...rest, apart: 0.25 });
+  assert.deepEqual(advance(inside, 0.25), rest);
+  assert.deepEqual(advance(inside, 1), { ...rest, container: { step: 11.4 } });
+  assert.deepEqual(advance(apart, 1), { ...rest, apart: 0.2 });
 });
 
 test("indexed and ordinary triangle peaks come from complete individual frames", () => {
@@ -71,6 +75,17 @@ const scene = await sceneDefinitions();
 const fly = (from, to, setting = pace, previous) => startFlight(scene.views, "desk", from, to, setting, previous);
 const orbit = camera => cameraOrbit(scene.views, "desk", camera);
 
+test("a camera is a view's name, an orbit no view names, or a blend of either", () => {
+  const near = viewOrbit(working, "desk"), whole = orbit("container-step-11");
+  assert.deepEqual(orbit(near), near);
+  assert.notEqual(orbit(near).target, near.target);
+  for (const [t, end] of [[0, near], [1, whole]]) {
+    const at = orbit({ from: near, to: "container-step-11", t });
+    assert.ok(at.target.distanceTo(end.target) < 1e-9);
+    assert.ok(Math.abs(at.distance - end.distance) < 1e-9);
+  }
+});
+
 test("picture distance adds travel, framed width and one metre per three degrees", () => {
   const a = orbit("legs");
   const b = { ...a, el: 0, target: a.target.clone() };
@@ -81,7 +96,7 @@ test("picture distance adds travel, framed width and one metre per three degrees
   assert.ok(Math.abs(flightSeconds(a, b, "desk", pace) - (pace.shortest + pace.longest) / 2) < 1e-8);
   for (const [from, to] of [["legs", "cabins"], ["bench", "mast"]])
     assert.ok(fly(from, to).duration > 1.6);
-  assert.equal(fly("cabin-step-1", "cabin-step-2").duration, pace.shortest);
+  assert.equal(fly("container-step-1", "container-step-2").duration, pace.shortest);
   assert.equal(fly("manifest", "legs").duration, pace.longest);
   assert.equal(fly("legs", "manifest").duration, pace.longest);
 });
@@ -152,7 +167,7 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
   const passes = Object.fromEntries(["paint", "shadow", "ink", "wires"].map(name => [name, { triangles: 1, calls: 1 }]));
   const samples = [];
   const stage = {
-    resize() {},
+    resize() {}, frame() {},
     drawPose({ camera }) {
       if (camera.to === "part-xolotl") samples.push(camera.t);
       return { buffer: { width: 900, height: 600 }, triangles: 4, calls: 4, passes };
@@ -166,7 +181,7 @@ for (const mode of ["1", "matrix"]) test(`bench=${mode} retains the 750 ms smoot
 // Drive the inspection page's own handlers and clock. Observe the camera
 // passed to the renderer, including its progress between named views.
 async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = false) {
-  let now = 0, frame, camera, yaw, focusSeconds;
+  let now = 0, frame, camera, yaw, focusSeconds, container;
   t.mock.method(performance, "now", () => now);
   const globals = {
     document: { fonts: { load() {} } },
@@ -191,11 +206,13 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: selector => elements[selector], dataset: {} };
-  const stage = { resize() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; } };
+  const stage = { resize() {}, frame() {}, drawPose(pose, seconds) { camera = pose.camera; yaw = pose.yaw; focusSeconds = seconds; container = pose.container; } };
   await inspectScene(root, readSceneParts(), { createScene: () => stage, scene });
   return {
     get yaw() { return yaw; },
+    get camera() { return camera; },
     get focusSeconds() { return focusSeconds; },
+    get container() { return container; },
     get scheduled() { return !!frame; },
     canvas: elements.canvas,
     press(key) {
@@ -257,8 +274,8 @@ test("steady three-frame-per-second rendering keeps short and long flights withi
     }
     assert.fail("did not reach " + key);
   }
-  travel("cabin-step-1");
-  const short = travel("cabin-step-2");
+  travel("part-toha");
+  const short = travel("container-step-12");
   travel("legs");
   const long = travel("cabins");
   for (const [elapsed, duration] of [[short, pace.shortest], [long, pace.longest]]) {
@@ -575,4 +592,59 @@ test("a short retrace returns to the exact turned departure in 400 ms", async t 
   assert.equal(clock.tick(101), "bench");
   assert.equal(degrees(clock.yaw), -20);
   assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", clock.yaw), first.from);
+});
+
+test("the whole container stands beside the list of steps at a desk's sizes", async t => {
+  const { withoutPixels } = await import("./paintless.js");
+  withoutPixels(t);
+  const model = assemble(readSceneParts(), scene), corner = new Vector3();
+  for (const [width, height] of [[1280, 800], [1366, 768], [1440, 900], [1920, 1080], [1100, 720], [760, 480]]) {
+    const listed = 304, box = besideList({ width, height }, listed);
+    for (const step of [1, 2, 9, 11, 12]) {
+      const pose = { ...rest, container: { step }, set: "desk", camera: "container-step-" + step, yaw: 0 }, camera = new PerspectiveCamera();
+      model.pose(pose);
+      placeCamera(camera, scene.views, pose, box);
+      for (const { owner, mesh } of obstacles(model)) {
+        if (owner.part.slug !== "new-cabin" && owner.carrier?.part.slug !== "devcontainer-frame" && owner.part.slug !== "group-repos") continue;
+        const points = mesh.geometry.attributes.position;
+        for (let i = 0; i < points.count; i++) {
+          const { x, y } = corner.fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld).project(camera);
+          assert.ok(x >= -1 && (x + 1) / 2 * width <= width - listed && Math.abs(y) <= 1, `step ${step} at ${width} by ${height}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(besideList({ width: 1280, height: 800 }, 304, 0), wholeBox({ width: 1280, height: 800 }));
+});
+
+test("a step waits for a turned view to come back before it plays on", async t => {
+  for (const ms of [16, 33, 100]) {
+    const clock = await inspectionClock(t);
+    clock.choose("container-step-6");
+    for (let i = 0; i < 80 && clock.camera !== "container-step-6"; i++) clock.tick(100);
+    clock.canvas.onpointerdown(pointer(960));
+    clock.canvas.onpointermove(pointer(0));
+    clock.canvas.onpointerup(pointer(0));
+    clock.tick(1);
+    assert.equal(degrees(clock.yaw), 40);
+    clock.choose("container-step-7");
+    // What is drawn turns back a little at a time, on a picture that stands still.
+    let before = 40, back = 0;
+    for (; before > 0 && back < 60; back++) {
+      clock.tick(ms);
+      const now = degrees(clock.yaw);
+      // The curve's steepest slope is 2.86 times its mean.
+      assert.ok(now < before && before - now <= 40 * 2.9 * ms / 400, `from ${before} to ${now} in ${ms} ms`);
+      if (now > 0) {
+        assert.equal(clock.container.step, 6);
+        // A view that has no name of its own is drawn without its turn.
+        assert.equal(clock.camera, "container-step-6");
+      }
+      before = now;
+    }
+    assert.ok(back * ms >= 400);
+    for (let i = 0; i < 100 && clock.container.step < 7; i++) clock.tick(ms);
+    assert.equal(clock.container.step, 7);
+    assert.equal(clock.yaw, 0);
+  }
 });

@@ -1,16 +1,19 @@
 import { BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, Shape, TubeGeometry, Vector2 } from "three";
 import { V, C, M, Bm, add, beam, box, cyl, glow, sph } from "../../../proof/primitives.js";
 import { tag } from "../../../proof/catalog.js";
+import { ALONG, HANGS, JIB } from "./measures.js";
 
 // The tower origin is at the underside of the overlay deck.
-const jibEnd = V(13, 27.2, -9.5), jibBack = V(-4.5, 27.2, 3.3);
+const jibEnd = V(...JIB), jibBack = V(-4.5, 27.2, 3.3);
 // The registry supply enters the upper face of the jib near the counterweight.
 export const registryFairleads = {
   "fairlead-in": jibBack.clone().lerp(jibEnd, 0.10).add(V(0, 0.35, 0)),
   "fairlead-out": jibBack.clone().lerp(jibEnd, 0.36).add(V(0, -0.35, 0)),
 };
-export const hoist = V(0, 27, 0).lerp(jibEnd, 0.86);
+export const hoist = V(0, 27, 0).lerp(jibEnd, ALONG);
 export const hook = hoist.clone().add(V(0, -6, 0));
+/** Where the container hangs, its sill under the hook. */
+export const berth = V(hoist.x, HANGS, hoist.z);
 
 const deckTop = 0.12;
 
@@ -70,11 +73,6 @@ export function crane({ frame, joint }) {
   box(frame, 2.2, 1.8, 2.2, C.dark, jibBack.x, 26.2, jibBack.z);
   beam(frame, hoist, hook, 0.1, 0.1, C.dark);
   box(frame, 0.8, 0.8, 0.8, C.mustard, hook.x, hook.y, hook.z);
-}
-
-export function stencil({ frame }) {
-  box(frame, 2.9, 2.2, 0.15, C.dark, 0, 0, 0);
-  tag(frame, "TOHA\nTEMPLATE", 2.6, 1.9, 0, 0, -0.10, Math.PI);
 }
 
 // The survey of Wyrwood's trunk and crown is relative to the vault at (1, 10.6, 0).

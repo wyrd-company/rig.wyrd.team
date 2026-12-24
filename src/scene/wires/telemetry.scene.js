@@ -1,6 +1,8 @@
 import { cabinPorts } from "../routes.js";
 
 export default function install({ defineRoute }) {
+  // The strip's way out is its Telemetry socket.
+  const socket = { at: "group-connection-strip", fitting: "out" };
   defineRoute("telemetry", {
     cables: [
       // Gateway traffic terminates at the tank.
@@ -9,17 +11,16 @@ export default function install({ defineRoute }) {
         { at: "otel-gateway", fitting: "out", offset: [-0.84, 1.26, 2.33] },
         { at: "clickhouse", fitting: "in" },
       ],
-      // The collector lead hangs free at the cabin plug.
+      // The workspace's own lead hangs from its socket and ends in a bare plug.
       [
-        { at: "new-cabin", fitting: "collector" },
-        { at: "new-cabin", fitting: "collector", offset: [-0.27, 1.32, 0.14] },
-        { at: "telemetry-loose-end", fitting: "out", offset: [3.12, 4.89, 0.66] },
-        { at: "new-cabin", fitting: "collector", offset: [-6.22, 0.61, 2.99] },
-        { at: "telemetry-loose-end", fitting: "out", offset: [-0.13, 0.53, 1.11] },
+        socket,
+        { ...socket, offset: [0, -0.03, 0.155] },
+        { ...socket, offset: [-0.02, -0.16, 0.225] },
+        { ...socket, offset: [-0.05, -0.46, 0.235] },
         cabinPorts.telemetry.waypoint,
       ],
     ],
-    steps: [[1, 1], [1, 3], [2, 6]],
+    steps: [[1, 1], [1, 3], [2, 5]],
     cabin: cabinPorts.telemetry.step,
   });
 }

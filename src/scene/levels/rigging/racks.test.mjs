@@ -5,6 +5,7 @@ import { OBB } from "three/addons/math/OBB.js";
 import { assemble } from "../../assembly.js";
 import { sceneDefinitions } from "../../discover.node.js";
 import { readSceneParts } from "../../parts.node.js";
+import { rest } from "../../motion-paths.js";
 
 test("lantern falls and overlay rings leave the front of every tool rack clear", async t => {
   // Only the textures on the tool faces require a canvas under Node.
@@ -21,7 +22,7 @@ test("lantern falls and overlay rings leave the front of every tool rack clear",
   const falls = new Set(["lantern-lines", "project-overlays", "workspace-overlay"]);
   const clashes = new Set();
   for (const apart of [0, 0.5, 1]) {
-    model.pose({ apart, cabin: 0, stride: 0 });
+    model.pose({ ...rest, apart });
     const lines = [];
     model.world.traverseVisible(mesh => {
       if (!mesh.isMesh) return;

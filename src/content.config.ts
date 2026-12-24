@@ -25,6 +25,9 @@ const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const source = z.string().min(1);
 
 const step = z.object({ title: words(4), line: words(14), source });
+// The workspace container's steps stand under headings in the list a visitor
+// picks from. A heading is no link and has no address of its own.
+const groupedStep = step.extend({ group: words(2) });
 const callout = z.object({
   part: slug,
   label: z.string().optional(),
@@ -53,7 +56,7 @@ const parts = defineCollection({
     reaches: slug.optional(),
     view: z.string().optional(),
     docs: z.url().optional(),
-    steps: z.array(step).optional(),
+    steps: z.array(groupedStep).optional(),
     page: z
       .object({
         heading: z.string(),

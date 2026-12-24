@@ -1,6 +1,8 @@
 import { cabinPorts } from "../routes.js";
 
 export default function install({ defineRoute }) {
+  // The strip's way in from the racks is its Xolotl socket.
+  const socket = { at: "group-connection-strip", fitting: "in" };
   const cheek = { at: "xolotl", fitting: "in" };
   const ring = { at: "nats-trunk", fitting: "model-record" };
   defineRoute("model-exchanges", {
@@ -8,7 +10,10 @@ export default function install({ defineRoute }) {
       // The head receives the request at the cheek and speaks from the mouth.
       [
         cabinPorts["model-exchanges"].waypoint,
-        { at: "group-agent-sessions", fitting: "out", offset: [-3.61, 2.49, 1.46] },
+        // Behind the post at the end of the opening and out by the socket.
+        { ...socket, offset: [0, 0, -0.37] },
+        socket,
+        { ...socket, offset: [0, 0, 0.6] },
         { ...cheek, offset: [-7, 1, -5] },
         cheek,
       ],
@@ -22,7 +27,7 @@ export default function install({ defineRoute }) {
         { at: "clickhouse", fitting: "in" },
       ],
     ],
-    steps: [[1, 1], [1, 4], [2, 2], [3, 2], [3, 5]],
+    steps: [[1, 1], [1, 6], [2, 2], [3, 2], [3, 5]],
     cabin: cabinPorts["model-exchanges"].step,
   });
 }

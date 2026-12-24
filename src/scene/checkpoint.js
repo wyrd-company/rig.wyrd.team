@@ -1,9 +1,15 @@
 // The inspection page uses the same cameras, focus, renderer and motion
 // paths as the catalog. The normal site continues to ship its baked frames.
 import { pace } from "./pace.js";
-import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc } from "./camera.js";
+import { advanceFlight, boundYaw, cameraOrbit, curves, ease, startFlight, turnArc, viewOrbit } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
-import { motionPlayer, motionPaths, pathPose } from "./motion-paths.js";
+import { geometryForShot, motionPlayer, motionPaths, pathPose, rest } from "./motion-paths.js";
+import { besideList, containerSteps, stepInAddress, stepOf } from "./checkpoint-steps.js";
+import { pictureFade } from "./picture-fade.js";
+import { working } from "./levels/cabins/cameras.js";
+import { racks } from "./levels/cabins/measures.js";
+import { FADE, INSIDE } from "./levels/cabins/player.js";
+import { workspace } from "./levels/cabins/sequence.js";
 import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
 import { wholeBox } from "../rig/frame-fit.ts";
 import { runBenchmark } from "./checkpoint-benchmark.js";
@@ -52,7 +58,7 @@ export function inspectionViews(scene, set) {
 }
 
 function label(key, subject, parts) {
-  if (key.startsWith("cabin-step-")) return "Cabin step " + key.slice(11);
+  if (key.startsWith("container-step-")) return "Container step " + key.slice(15);
   if (subject) return parts[subject].name;
   const stops = { legs: "Legs and keel", bench: "Workbench", mast: "Rigging" };
   return stops[key] ?? key[0].toUpperCase() + key.slice(1).replaceAll("-", " ");
@@ -89,15 +95,49 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bench = ["1", "matrix"].includes(params.get("bench"));
   const settings = bench ? null : controls(root, params);
-  let choices;
+  let choices, arriving = false;
   let advance = motionPlayer();
   let camera = "ground", goal = "ground", flight = null, from = null, elapsed = 0, yaw = 0;
   // Pointer events can get ahead of the last pose shown on screen.
   let drawnYaw = 0;
-  let drag, turn, turnedOption;
-  let focusSeconds = 0.6;
+  let drag, turn, turnedOption, turnedOf;
+  let focusSeconds = 0.6, drawnFocus;
+  // How far the picture has moved over for the list of steps, from 0 to 1.
+  let beside = 0, besideFrom = 0;
   let resizes = 0;
   let set, cap = 6, moving = false, scheduled = false, last = 0;
+  // The workspace container, while one of its steps is the view.
+  const steps = bench ? null : containerSteps(root, { reduced, go, changed });
+  const player = steps?.player;
+  const fade = !bench && canvas.after ? pictureFade(canvas, FADE) : null;
+  let drawn = null, faded = 0, someone = false;
+  // The camera the sequence asks for, as this frame set's own.
+  const near = step => step === "working" ? (set === "desk" ? viewOrbit(working, set) : "container-step-" + INSIDE) : "container-step-" + step;
+  const seenFrom = at => typeof at === "object" ? { from: near(at.from), to: near(at.to), t: ease("flight", at.t) } : near(at);
+  function changed() {
+    if (player.mode === "playing") straighten();
+    hush();
+    wake();
+  }
+  // It plays from where its camera stands, and not from where a visitor turned
+  // it. A picture that fades in is at its own angle. One that plays on turns
+  // back to it first, and the sequence waits for that.
+  function straighten() {
+    if (player.fades === faded) return turnTo(0, true);
+    drag = turn = null;
+    yaw = 0;
+    showTurn();
+  }
+  function hush() {
+    if (player.mode === "paused") fade?.pause();
+    else fade?.play();
+  }
+  // Keep the picture that is showing, to fade it over the one drawn next.
+  function keep() {
+    if (!drawn || !fade) return;
+    stage.drawPose(drawn, drawnFocus);
+    fade.hold();
+  }
   function resize(limit = cap) {
     cap = limit;
     const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -113,7 +153,11 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       select.value = camera = goal;
       flight = null;
     }
-    return stage.resize(wholeBox({ width, height }), cap);
+    return stage.resize(box(), cap);
+  }
+  function box() {
+    const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+    return beside && set === "desk" ? besideList(size, steps.covers(canvas, !!stepOf(goal)), beside) : wholeBox(size);
   }
   resize();
   window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
@@ -121,7 +165,12 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   // turned, leave the authored option available to choose again.
   function showTurn() {
     if (yaw) {
+      if (turnedOption && turnedOf !== goal) {
+        turnedOption.remove();
+        turnedOption = null;
+      }
       if (!turnedOption) {
+        turnedOf = goal;
         turnedOption = new Option(label(goal, choices.get(goal), parts) + " (turned)", "");
         turnedOption.hidden = turnedOption.disabled = true;
         select.add(turnedOption);
@@ -133,10 +182,42 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       select.value = goal;
     }
   }
-  function go(key) {
-    if (goal === key) return;
+  // A part's view can want the container as an earlier step left it.
+  const emptied = key => !stepOf(key) && geometryForShot(key).container.step < INSIDE;
+  /** `picked` is a step chosen from the list, which plays. Any other way to a
+   * step holds it at its end. */
+  function go(key, picked = false) {
+    const step = !bench && stepOf(key), before = !bench && stepOf(goal);
+    if (goal === key && !picked) return;
+    if (step && before) {
+      if (picked) player.pick(step);
+      else { keep(); player.hold(step); }
+      goal = select.value = key;
+      flight = null;
+      if (picked) straighten();
+      else { drag = turn = null; yaw = 0; }
+      showTurn();
+      wake();
+      return;
+    }
+    if (step) {
+      // Racks that are lit are shown by lowering the side on them. Any other
+      // step is a different picture, and fades in.
+      if (step < INSIDE) keep();
+      player.hold(step);
+      advance.from(step < INSIDE ? { ...rest, container: { step: INSIDE } } : rest);
+      arriving = true;
+    } else if (before) {
+      steps.leave?.();
+      const { container } = player.picture;
+      if (container.step >= INSIDE) advance.from({ ...rest, container: { step: container.step } });
+      else { keep(); advance.from(rest); }
+      player.hold(12);
+    }
+    if (!bench && !step && !before && (emptied(key) || emptied(goal))) keep();
     if (bench) from = cameraOrbit(scene.views, set, camera);
     else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, drawnYaw);
+    besideFrom = beside;
     drag = turn = null;
     yaw = 0;
     showTurn();
@@ -179,15 +260,48 @@ export async function inspectScene(root, parts, { createScene, scene }) {
         turn = null;
       }
     }
+    const step = !bench && stepOf(goal);
+    // The picture makes room for the list on the same flight that opens it.
+    const over = besideFrom + (Number(!!step) - besideFrom) * (flight ? ease(flight.curve, flight.elapsed / flight.duration) : 1);
+    if (over || beside) {
+      beside = over;
+      stage.frame(box());
+    }
+    const straightening = turn?.returning && player?.mode === "playing";
+    if (step && !arriving && !straightening) player.advance(dt);
+    if (step && goal !== "container-step-" + player.step) goal = select.value = "container-step-" + player.step;
     if (!bench) showTurn();
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
-    const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3)) : pose;
-    const geometry = advance(target, dt, reduced);
+    const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
+      : step ? pathPose(motionPaths.container, Math.max(INSIDE, step)) : !bench && emptied(goal) ? rest : pose;
+    const geometry = { ...advance(target, dt, reduced) };
+    const short = ["stride", "apart"].some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
+      || Math.abs(geometry.container.step - target.container.step) > 1e-7;
+    if (!step && target === rest && goal !== "ground") geometry.container = pose.container;
+    if (step) {
+      const { picture } = player;
+      if (!short && !flight) arriving = false;
+      // While the side comes down the racks behind it are as step 11 has them.
+      geometry.container = { ...picture.container, ...(arriving && step >= INSIDE && { step: geometry.container.step }) };
+      // A camera on its way between two views cannot be turned. Until the turn
+      // is back it stands at the one it leaves.
+      if (!arriving) camera = seenFrom(straightening ? picture.camera.from ?? picture.camera : picture.camera);
+    }
     focusSeconds += seconds;
-    moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || Object.keys(geometry).some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
-      || (goal === "ground" && !reduced && elapsed < 3);
-    const stats = stage.drawPose({ ...pose, ...geometry, yaw }, bench || reduced ? undefined : focusSeconds);
+    moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);
+    const next = { ...pose, ...geometry, camera, yaw };
+    // One picture fades over another where the sequence cuts, and where whoever
+    // works at step 11 comes or goes.
+    const there = !bench && workspace(next.container).someone;
+    if (step && !arriving && (player.fades !== faded || there !== someone)) keep();
+    faded = player?.fades ?? 0;
+    someone = there;
+    drawn = next;
+    // What the page shows of the container, for the suite to read.
+    if (!bench) root.dataset.container = next.container.step.toFixed(3);
+    const stats = stage.drawPose(next, drawnFocus = bench || reduced ? undefined : focusSeconds);
     drawnYaw = yaw;
+    steps?.show(step && !flight ? player.step : step);
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;
     return stats;
   }
@@ -205,7 +319,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     go(STOPS[Math.min(STOPS.length - 1, Math.max(0, i + direction))]);
   }
   function canTurn() {
-    return !flight && set === "desk" && goal !== "manifest";
+    return !flight && set === "desk" && goal !== "manifest" && typeof camera === "string";
   }
   function turnTo(target, returning = false) {
     drag = null;
@@ -223,7 +337,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   }
   select.addEventListener("change", () => {
     if (select.value === goal) turnTo(0, true);
-    else go(select.value);
+    else go(select.value, !!stepOf(goal));
   });
   root.querySelector("[data-next]").onclick = () => move(1);
   root.querySelector("[data-prev]").onclick = () => move(-1);
@@ -240,10 +354,14 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       }
     }
   });
+  // A press that does not turn into a drag selects the part under it. What is
+  // inside the container opens its side, and what is on the outside does not.
+  let pressed = null;
   canvas.onpointerdown = event => {
-    if (!canTurn() || drag || event.button !== 0 || !event.isPrimary) return;
+    if (drag || event.button !== 0 || !event.isPrimary) return;
     canvas.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX };
+    pressed = { x: event.offsetX, y: event.offsetY };
+    if (canTurn()) drag = { id: event.pointerId, x: event.clientX };
   };
   canvas.onpointermove = event => {
     if (event.pointerId !== drag?.id) return;
@@ -254,8 +372,18 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     yaw = boundYaw(scene.views, set, goal, yaw + dx / canvas.clientWidth * turnArc);
     wake();
   };
-  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = event => {
+  canvas.onpointercancel = canvas.onlostpointercapture = event => {
     if (event.pointerId === drag?.id) drag = null;
+    pressed = null;
+  };
+  canvas.onpointerup = event => {
+    if (event.pointerId === drag?.id) drag = null;
+    const from = pressed;
+    pressed = null;
+    if (!from || !(Math.hypot(event.offsetX - from.x, event.offsetY - from.y) <= 4)) return;
+    const slug = stage.partAt(event.offsetX, event.offsetY);
+    root.dataset.part = slug ?? "";
+    for (let at = slug; at; at = parts[at]?.on) if (racks.includes(at)) return go("container-step-" + INSIDE);
   };
   function wake() {
     if (scheduled) return;
@@ -276,6 +404,12 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     lastDraw = moving ? now : null;
     if (moving) requestAnimationFrame(tick);
     else scheduled = false;
+  }
+  const first = !bench && stepInAddress(location.hash);
+  if (first) {
+    player.hold(first);
+    goal = camera = select.value = "container-step-" + first;
+    advance.from({ ...rest, container: { step: Math.max(INSIDE, first) } });
   }
   wake();
 }

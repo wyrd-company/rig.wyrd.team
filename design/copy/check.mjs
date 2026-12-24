@@ -43,7 +43,7 @@ for (const [k, v] of Object.entries(d.wires)) {
   limit(`wires.${k}.sentence`, v.sentence, 24);
   (v.steps ?? []).forEach((s, i) => { limit(`wires.${k}.steps[${i}].title`, s.title, 4); limit(`wires.${k}.steps[${i}].line`, s.line, 14); });
 }
-const kinds = new Set(['leg', 'pod', 'landmark', 'structure', 'group', 'module', 'crate', 'key', 'hoist', 'rack', 'tool', 'extension', 'landing', 'lantern', 'pennant', 'light']);
+const kinds = new Set(['leg', 'pod', 'landmark', 'structure', 'group', 'module', 'key', 'hoist', 'rack', 'tool', 'extension', 'landing', 'lantern', 'pennant', 'light']);
 const names = new Map();
 for (const [k, v] of Object.entries(d.plates)) {
   need(`plates.${k}`, v, ['level', 'kind', 'kicker', 'name', 'sentence', 'carried_by', 'source']);

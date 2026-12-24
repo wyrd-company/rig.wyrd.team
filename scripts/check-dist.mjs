@@ -83,7 +83,7 @@ for (const top of ["proof", "spike"]) {
 }
 for (const f of files) if (!/^(proof|spike)\//.test(f) && !ALLOWED.some((re) => re.test(f))) fail(`${f} is not on the table of what dist may hold`);
 
-// The address list: the 185 Rig addresses and the seven notes.
+// The address list: the 189 Rig addresses and the seven notes.
 const read = (p) => yaml.load(readFileSync(join(root, "src/content/rig", p), "utf8"));
 const parts = read("parts.yml");
 const wires = Object.fromEntries(Object.keys(read("wires.yml")).map((w) => [w, []]));
