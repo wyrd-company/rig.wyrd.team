@@ -26,6 +26,14 @@ function stillOverlays(doc: Document) {
   return [...doc.querySelectorAll("[data-frame] > [data-still] > :is(style, .marks, .phone-still-tags)")];
 }
 
+// The link’s hit area can cross the viewport edge while its label still fits.
+function labelOutsideViewport(link: HTMLElement) {
+  const label = document.createRange();
+  label.selectNodeContents(link);
+  const { top, bottom } = label.getBoundingClientRect();
+  return top < 0 || bottom > window.innerHeight;
+}
+
 export class Navigator {
   private seq = 0;
   private controller: AbortController | null = null;
@@ -264,7 +272,7 @@ export class Navigator {
     const heading = this.tour.heading();
     (target ?? heading)?.focus({ preventScroll: true });
     // A keyboard click can save the entry before the browser scrolls to the focused link.
-    if (target?.closest("dialog[open]") || target?.matches(".narrow-callouts[open] a"))
+    if (target?.closest("dialog[open]") || (target?.matches(".narrow-callouts[open] a") && labelOutsideViewport(target)))
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
       ? { id: entry.focus, from: heading }

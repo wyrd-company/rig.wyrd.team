@@ -330,6 +330,35 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
 
 test("every phone stop shows its required picture tags and discloses the rest", checkPhoneTags);
 
+test("Back keeps the exact scroll position when the narrow More label fits at the bottom edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 320 });
+  await page.goto("/landings/prove/");
+  await ready(page);
+  const more = page.locator(".narrow-callouts");
+  await more.locator("summary").press("Enter");
+  const boat = more.getByRole("link", { name: "Boat lantern" });
+  await boat.focus();
+  const saved = await boat.evaluate(async link => {
+    await document.fonts.ready;
+    const label = document.createRange();
+    label.selectNodeContents(link);
+    // Leave one pixel below the text, with the rest of the hit area below the fold.
+    window.scrollBy(0, Math.ceil(label.getBoundingClientRect().bottom - innerHeight) + 1);
+    return {
+      scroll: scrollY,
+      labelVisible: label.getBoundingClientRect().bottom <= innerHeight,
+      boxClipped: link.getBoundingClientRect().bottom > innerHeight,
+    };
+  });
+  expect(saved.labelVisible).toBe(true);
+  expect(saved.boxClipped).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/parts\/lantern-boat\//);
+  await page.goBack();
+  await expect(boat).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(saved.scroll);
+});
+
 for (const { width, height, beforeScroll } of [
   { width: 390, height: 320, beforeScroll: false },
   { width: 320, height: 319, beforeScroll: false },
