@@ -70,6 +70,8 @@ const refit = refits(definitions, partsList);
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
 const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
 const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
+// The open container with everything in it lit. docs/technical-designs/the-scene.yml has the reason.
+const allowed = { "container-step-11.desk.1920": 150_000 };
 
 function* shots(set) {
   const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
@@ -203,7 +205,7 @@ try {
       const source = join(scratch, "frame.png");
       await writeFile(source, png);
       const { webp, quality, initialQuality, initialBytes, overage } = encodeFrame(
-        id, limits[set], config.webp,
+        id, allowed[id] ?? limits[set], config.webp,
         flags => execFileSync(
           "cwebp", [...flags, "-o", "-", "--", source],
           { maxBuffer: 16e6, stdio: ["pipe", "pipe", "ignore"] },

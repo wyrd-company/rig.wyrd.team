@@ -2,7 +2,7 @@
 // enough sides for the nearest view of them and no more.
 import {
   BufferGeometry, CatmullRomCurve3, Curve, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, Shape,
-  ShapeGeometry, TorusGeometry, TubeGeometry, Vector2,
+  ShapeGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { Bm, C, M, V, box, cyl, glow } from "../../../proof/primitives.js";
 import { faces, marks } from "./outlines.js";
@@ -56,11 +56,18 @@ export function lead(parent, points, radius, paint, wire, steps = 6) {
   if (wire) pipe.userData.lead = wire;
   return pipe;
 }
-/** The stretch of a lead from one place on its path to another, each from 0 to 1. */
-export function stretch(parent, path, from, to, radius, paint, wire, segments) {
+/** The stretch of a lead from one place on its path to another, each from 0 to 1.
+ * `tucked` is the end that goes into the next stretch, 0 or 1. That end is
+ * narrower, so that the edge of the tube, which the ink would draw, is inside. */
+export function stretch(parent, path, from, to, radius, paint, wire, segments, tucked) {
   const part = new Curve();
   part.getPoint = (t, target) => path.getPoint(from + (to - from) * t, target);
-  const pipe = add(parent, new TubeGeometry(part, segments, radius, 10), paint);
+  const tube = new TubeGeometry(part, segments, radius, 10), at = tube.attributes.position, centre = part.getPointAt(tucked);
+  for (let i = 0; i <= 10; i++) {
+    const k = tucked * segments * 11 + i;
+    at.setXYZ(k, ...new Vector3().fromBufferAttribute(at, k).lerp(centre, 0.2).toArray());
+  }
+  const pipe = add(parent, tube, paint);
   pipe.userData.lead = wire;
   return pipe;
 }

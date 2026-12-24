@@ -132,10 +132,10 @@ export function buildRoots(from, collars, join) {
       ctx.joint("port-" + i, port, rootPin(i));
       ctx.joint("far-" + i, far);
       const path = curve([...from[i], [x, y + 0.60, FRONT + 0.58], [x, y + 0.22, FRONT + 0.52], [x, y + 0.03, FRONT + 0.34], [x, y, FRONT + 0.19]]);
-      let at = 0;
-      while (path.getPoint(at).z < join) at += 0.001;
-      stretch(far, path, 0, at, 0.06, WIRE.credentials, "credentials", 48);
-      stretch(root, path, at, 1, 0.06, WIRE.credentials, "credentials", 120);
+      // They overlap by a hand's length, each with its own end inside the other.
+      const place = z => { let at = 0; while (path.getPoint(at).z < z) at += 0.001; return at; };
+      stretch(far, path, 0, place(join + 0.18), 0.06, WIRE.credentials, "credentials", 48, 1);
+      stretch(root, path, place(join - 0.12), 1, 0.06, WIRE.credentials, "credentials", 120, 0);
       const collar = group(far);
       collar.position.set(...collars[i].at);
       collar.quaternion.setFromUnitVectors(V(0, 1, 0), V(...collars[i].along).normalize());
