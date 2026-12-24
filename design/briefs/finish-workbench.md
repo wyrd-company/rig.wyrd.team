@@ -74,8 +74,8 @@ You are finishing level 03: the bench deck, the five racks with their forty tool
 
 Two drawings go with this:
 
-- [All the tools, rack by rack, and each in black](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-tools.png), drawn from the points at the end of this brief
-- [The four landmarks, a rack and the hoists](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-bench.png). It fixes the forms, and not the finished detail
+- [All the tools, rack by rack, and each in black](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-tools-r2.png), drawn from the points at the end of this brief
+- [The four landmarks, a rack and the hoists](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-bench-r2.png). It fixes the forms, and not the finished detail
 
 ## What the level is for
 
