@@ -166,7 +166,7 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 | Holes | Cut right through |
 | Raised pieces | Laid on the front, 0.04 m proud, each in the paint given. Two or three kinds on each tool, and no more |
 | Light | The paint named `window` is only paint here. One plate is lit, the lantern of `skills-sync`, because the skills wire arrives in it |
-| Hanger | A hook in iron that goes over the rail, as now. It runs down behind the plate until it is behind solid plate, which for `uv` is 14 cm below the middle. The square in `opencode` is held by it |
+| Hanger | A hook in iron that goes over the rail, as now. It ends 4 cm behind the plate's top edge on the middle line, so it is never seen through a hole. On `opencode` it runs on to the middle, where it holds the square |
 | Tag | The bone tag with the painted name, where it is, 0.22 m out from the rail. Nothing on a plate comes further out than 0.12 m, **so no tool can stand over its own name** |
 
 The points are at the end of this brief, in centimetres from the plate's middle, and are to be used as they are. A curve in them is given as points that already meet the rule. Put them in one file, `src/scene/levels/workbench/tool-plates.js`, as data, and draw every plate with one function.
