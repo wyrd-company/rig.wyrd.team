@@ -19,7 +19,7 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 
 - A part is **painted** in a view when it is in that view's focus, or when the view has no focus: the ground and the manifest. In every other view it counts as line drawing here, and so does what carries the subject, though that keeps a quarter of its paint.
 - The **nearest view** is the one that draws the part largest, whether painted or in line. The **nearest painted view** is the largest of those where it is painted.
-- Curves and clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` says so too. The nearest painted view can hide a part's largest face, so the finish table takes the painted view in which that face is largest.
+- **Curves are checked in every held view the part is seen in**, each against that view's own limit, because a curve that steps in any picture can be seen. The nearest view is not enough: a smaller view that paints the part has the tighter limit. Clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` says so too. The nearest painted view can hide a part's largest face, so the finish table takes the painted view in which that face is largest.
 - A part with several copies is checked at its largest copy.
 
 ## The six checks, made exact
