@@ -92,6 +92,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let choices;
   let advance = motionPlayer();
   let camera = "ground", goal = "ground", flight = null, from = null, elapsed = 0, yaw = 0;
+  // Pointer events can get ahead of the last pose shown on screen.
+  let drawnYaw = 0;
   let drag, turn, turnedOption;
   let focusSeconds = 0.6;
   let resizes = 0;
@@ -103,7 +105,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     if (set !== next) {
       set = next;
       if (!bench) canvas.style.touchAction = set === "phone" ? "auto" : "none";
-      yaw = 0;
+      drawnYaw = yaw = 0;
       drag = turn = turnedOption = null;
       choices = inspectionViews(scene, set);
       select.replaceChildren(...Array.from(choices, ([key, subject]) => new Option(label(key, subject, parts), key)));
@@ -132,7 +134,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   function go(key) {
     if (goal === key) return;
     if (bench) from = cameraOrbit(scene.views, set, camera);
-    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, yaw);
+    else if (!reduced) flight = startFlight(scene.views, set, camera, key, settings(), flight, drawnYaw);
     drag = turn = null;
     yaw = 0;
     showTurn();
@@ -163,7 +165,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     elapsed += dt;
     if (bench) camera = track ?? (reduced ? goal : benchmarkCamera(from, goal, elapsed));
     else camera = flight ? advanceFlight(flight, cameraSeconds) : goal;
-    if (camera === goal) flight = null;
+    if (flight && camera === goal) {
+      yaw = flight.arrivalYaw;
+      flight = null;
+    }
     if (turn) {
       const t = Math.min(1, Math.max(0, (performance.now() - turn.start) / turn.ms));
       yaw = turn.from + (turn.to - turn.from) * ease(turn.curve, t);
@@ -180,6 +185,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || Object.keys(geometry).some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
       || (goal === "ground" && !reduced && elapsed < 3);
     const stats = stage.drawPose({ ...pose, ...geometry, yaw }, bench || reduced ? undefined : focusSeconds);
+    drawnYaw = yaw;
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;
     return stats;
   }

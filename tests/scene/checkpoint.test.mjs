@@ -492,3 +492,39 @@ test("a short flight keeps drawing until the focus shadow settles", async t => {
   assert.equal(clock.focusSeconds, 0.6);
   assert.equal(clock.scheduled, false);
 });
+
+test("navigation before the next paint departs from the last visible turn", async t => {
+  const clock = await inspectionClock(t);
+  clock.canvas.onpointerdown(pointer(960));
+  clock.canvas.onpointermove(pointer(720));
+  clock.tick(16);
+  assert.equal(degrees(clock.yaw), 10);
+  clock.canvas.onpointermove(pointer(0));
+  clock.press("PageDown");
+  const flight = clock.tick(16);
+  assert.equal(flight.from.az, orbit("ground").az + Math.PI / 18);
+});
+
+test("a short retrace returns to the exact turned departure in 400 ms", async t => {
+  const clock = await inspectionClock(t);
+  clock.choose("bench");
+  for (let i = 0; i < 9; i++) clock.tick(100);
+  clock.canvas.onpointerdown(pointer(0));
+  clock.canvas.onpointermove(pointer(480));
+  clock.canvas.onpointerup(pointer(480));
+  clock.tick(100);
+  assert.equal(degrees(clock.yaw), -20);
+  clock.choose("mast");
+  const first = clock.tick(100);
+  const second = clock.tick(100);
+  clock.choose("bench");
+  const back = clock.tick(100);
+  assert.deepEqual(back.from, second.from);
+  assert.deepEqual(back.to, second.to);
+  assert.ok(Math.abs(back.t - second.t * 0.75) < 1e-6);
+  assert.deepEqual(clock.tick(100), first);
+  assert.ok(clock.tick(99).t > 0);
+  assert.equal(clock.tick(101), "bench");
+  assert.equal(degrees(clock.yaw), -20);
+  assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", clock.yaw), first.from);
+});

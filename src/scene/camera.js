@@ -122,7 +122,7 @@ export function ease(curve, time) {
 export function startFlight(views, set, camera, goal, pace, previous, yaw = 0) {
   if (previous?.origin === goal) {
     return {
-      ...previous, origin: null, goal, elapsed: 0,
+      ...previous, origin: null, goal, arrivalYaw: previous.originYaw, elapsed: 0,
       duration: Math.max(0.4, previous.elapsed),
       start: previous.elapsed / previous.duration, end: 0,
     };
@@ -131,7 +131,8 @@ export function startFlight(views, set, camera, goal, pace, previous, yaw = 0) {
   const to = cameraOrbit(views, set, goal);
   const duration = flightSeconds(camera === "manifest" ? null : from, goal === "manifest" ? null : to, set, pace);
   return {
-    origin: !yaw && typeof camera === "string" ? camera : null, goal, from, to, duration,
+    origin: typeof camera === "string" ? camera : null, goal, from, to, duration,
+    originYaw: boundYaw(views, set, camera, yaw), arrivalYaw: 0,
     elapsed: 0, start: 0, end: 1, curve: pace.curve,
   };
 }
