@@ -51,6 +51,9 @@ export function solidInventory(model) {
       add(`K5 ${part} ${leg}`, "apart", { gap: 0.2, future });
   }
 
+  for (const saddle of saddles)
+    add("C11 " + saddle, "apart", { future: "menagerie-crane.plinth" });
+
   for (let step = 0; step <= 5; step++) {
     add("C1", "meets", { step });
     for (const root of ["vault", "ssh"]) {
