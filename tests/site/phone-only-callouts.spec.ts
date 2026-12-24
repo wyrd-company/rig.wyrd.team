@@ -71,8 +71,8 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   expect(await ids()).toEqual([...racks, "boat", "beholder"]);
   expect(await texts()).toEqual([...fullRackNames, "Boat", "Beholder"]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(tags).toHaveCount(5);
-  expect(await texts()).toEqual(shortRackNames);
+  // During the resize five of the desk tags can still be visible.
+  await expect.poll(texts).toEqual(shortRackNames);
   await button.click();
   await sheet.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/parts\/boat\/$/);
