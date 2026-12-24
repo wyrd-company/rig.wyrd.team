@@ -21,7 +21,7 @@ export default function install({ defineRoute }) {
       // Climb the front post to the cab, then leave by its other side for the roots.
       [
         { at: "wyrwood", fitting: "out" },
-        { at: "cabin-rack", fitting: "mount", offset: [-11.998, 9.819, -6.654], foot: [-12.55, 9.819, -6.55] },
+        { at: "cabin-rack", fitting: "mount", offset: [-11.2, 9.819, -6.78], foot: [-11.45, 9.819, -6.55] },
         { at: "menagerie-crane", fitting: "in", offset: [-0.8, -15.88, 0.38], carrier: "menagerie-crane#2", foot: [-0.8, -15.88, 0.44] },
         { at: "menagerie-crane", fitting: "in", offset: [-0.8, -4.18, 0.38], foot: [-0.8, -4.18, 0.44] },
         { at: "menagerie-crane", fitting: "in", offset: [-1.55, 0.17, -1.1], foot: [-1.4, 0.17, -0.01] },

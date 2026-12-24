@@ -76,7 +76,9 @@ export function crane({ frame, joint }) {
 }
 
 // The survey of Wyrwood's trunk and crown is relative to the vault at (1, 10.6, 0).
-export function tree({ frame }) {
+export function tree({ frame, joint }) {
+  const trunk = add(frame, new Group());
+  joint("trunk", trunk);
   const local = ([x, y, z]) => V(x - 1, y - 10.6, z);
   const spine = new CatmullRomCurve3([
     [-4, 21.5, 0.4], [-4.3, 26, 0.2], [-3.8, 31, -0.3], [-4.4, 35.5, 0.6], [-6.2, 40, 2.4], [-7.6, 44.5, 4.2],
@@ -92,7 +94,7 @@ export function tree({ frame }) {
     }
   }
   bark.computeVertexNormals();
-  frame.add(new Mesh(bark, M(C.wood)));
+  trunk.add(new Mesh(bark, M(C.wood)));
   // Extend the first ring down to the vault without resampling the proof trunk.
   const base = spine.getPoint(0), vault = local([1, 13.85, 0]);
   const rootVertices = [], rootFaces = [];
@@ -107,7 +109,7 @@ export function tree({ frame }) {
   root.setAttribute("position", new Float32BufferAttribute(rootVertices, 3));
   root.setIndex(rootFaces);
   root.computeVertexNormals();
-  frame.add(new Mesh(root, M(C.wood)));
+  trunk.add(new Mesh(root, M(C.wood)));
 
   const tips = [
     [-11.5, 47, 6.5], [-5, 49.5, 8.2], [-9.5, 50.5, 1],

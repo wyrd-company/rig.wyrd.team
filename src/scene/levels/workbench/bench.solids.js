@@ -12,7 +12,7 @@ export default function bench({ step, instance }) {
   const body = "beholder";
   cases.push({
     id: "B3", kind: "apart", a: { body },
-    b: { body: "bench-deck", piece: "rail", pick: ({ frame }) => frame.children.filter(n => n.isMesh && n.position.y > 0) },
+    b: { body: "bench-deck", piece: "rail" },
   }, {
     id: "B4", kind: "bears",
     a: { body, piece: "base", pick: ({ joints }) =>
@@ -20,8 +20,7 @@ export default function bench({ step, instance }) {
     b: { body, piece: "platform" },
   }, {
     id: "B5", kind: "meets", a: { body, piece: "bracket" },
-    b: { body: "bench-deck", piece: "outer-face", pick: ({ frame }) =>
-      frame.children.filter(n => n.geometry?.parameters.width === 19) },
+    b: { body: "bench-deck", piece: "deck" },
     joint() {
       const deck = instance("bench-deck").frame;
       const at = deck.worldToLocal(instance(body).joints.get("bracket").getWorldPosition(new Vector3()));

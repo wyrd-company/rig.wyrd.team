@@ -14,14 +14,16 @@ const bays = [
   ["roof-1", 1, 4.4, 3.2], ["roof-2", 1, 0, -1.2], ["roof-3", 1, -4.85, -3.1],
   ["roof-4", -1, 4.4, 2.3], ["roof-5", -1, 0, -4.4], ["roof-6", 1, 5.2],
   ["roof-7", 1, -5.2, -5.65], ["roof-8", -1, 5.2, 5.55], ["roof-9", -1, 1, 1.85],
-  ["roof-10", -1, -5.2], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
+  // Take this turn farther out along x to keep the uv hoist and gh shim
+  // in sight at the bench while the line passes outside the tower.
+  ["roof-10", -1, -4.8, -3.52, -17.68], ["roof-11", 1, 0.85], ["roof-12", 1, -6, -4.4],
   ["roof-13", -1, 6],
 ];
-const falls = bays.map(([name, side, z, descent = z]) => ({
+const falls = bays.map(([name, side, z, descent = z, x = side > 0 ? 8.1 : -16]) => ({
   name, side, to: { at: "cabin", fitting: name },
   // Lead the port bank over the aft half of the yard to clear Wyrwood.
   yard: V(0, yardHeight - head, side < 0 ? -4.8 + z * 0.43 : z + Math.sign(z || 1) * 0.65),
-  hem: V((side > 0 ? 8.1 : -16.0) - 2.2, hemHeight - head, descent),
+  hem: V(x - 2.2, hemHeight - head, descent),
 }));
 // The skills wire threads the two overlay rings on this fall. None of the
 // lines reaches the container on the crane's hook, which fetches its own skills.

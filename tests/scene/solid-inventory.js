@@ -86,5 +86,9 @@ export function solidInventory(model) {
   add("C8", "meets");
   add("C9", "apart");
   add("C10", "apart");
+  for (const id of ["C13", "C14", "C15"]) add(id, "apart", { gap: 0.2 });
+  for (const id of ["C16", "C17", "C18"]) add(id, "apart", { gap: 0.1 });
+  for (let cabin = 1; cabin <= 13; cabin++)
+    for (const end of ["outer", "aisle"]) add(`C19 foot-${cabin}-${end}`, "bears");
   return inventory;
 }
