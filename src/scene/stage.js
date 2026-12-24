@@ -82,7 +82,8 @@ export function createStage(canvas, parts, defs) {
       if (!defs.routes.has(focus.wire)) throw Error("Unknown wire " + focus.wire);
       const route = cables.ready.get(focus.wire);
       if (!route) return [];
-      return route.cables
+      // A step inside the container is on no cable, and its part is lit too.
+      return [...route.cables, route.steps.filter((step) => step.reached)]
         .flat()
         .map((p) => p.at)
         .filter(Boolean);
