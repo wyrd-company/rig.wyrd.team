@@ -89,36 +89,36 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 
 | Part | Desk, in paint | Desk, any | Phone, in paint | Phone, any |
 |---|---|---|---|---|
-| `bench-deck` | `bench` 668 | `rack-agents-search-comms` 1,232 | `bench` 400 | `Prove` 721 |
+| `bench-deck` | `bench` 668 | `rack` 1,232 | `bench` 400 | `part-seek` 920 |
 | `rack-plan-build-release` | `rack` 985 | the same | `bench` 172 | `part-deckHorn` 817 |
 | `rack-agents-search-comms` | `rack-agents-search-comms` 985 | the same | `bench` 156 | `Own` 354 |
-| `rack-evidence-publishing` | `rack-evidence-publishing` 1,187 | the same | `bench` 122 | `part-toha` 292 |
-| `rack-shell-data-infra` | `rack-shell-data-infra` 1,104 | the same | `bench` 156 | `part-toha` 288 |
+| `rack-evidence-publishing` | `rack-evidence-publishing` 1,187 | the same | `bench` 122 | `container-step-7` 412 |
+| `rack-shell-data-infra` | `rack-shell-data-infra` 1,104 | the same | `bench` 156 | `part-deckHorn` 524 |
 | `rack-workspace-commands` | `rack-workspace-commands` 1,104 | the same | `bench` 99 | `part-seek` 358 |
-| `hoist-homebrew` | `bench` 54 | `part-deckHorn` 221 | `bench` 33 | `part-treeTop` 38 |
+| `hoist-homebrew` | `bench` 54 | `rack` 329 | `bench` 33 | `container-step-4` 100 |
 | `hoist-npm` | `bench` 53 | `rack` 297 | `bench` 32 | `part-deckHorn` 294 |
-| `hoist-uv` | `bench` 53 | `part-boat` 125 | `bench` 33 | `part-boat` 54 |
-| `hoist-vendor-script` | `bench` 53 | `rack-agents-search-comms` 313 | `bench` 33 | `part-boat` 53 |
-| `beholder` | `part-beholder` 1,181 | `Frame` 1,243 | `part-beholder` 982 | the same |
-| `boat` | `part-boat` 827 | the same | `part-boat` 358 | the same |
+| `hoist-uv` | `bench` 53 | `rack-agents-search-comms` 225 | `bench` 33 | `part-boat` 54 |
+| `hoist-vendor-script` | `bench` 53 | `rack-agents-search-comms` 313 | `bench` 33 | `Own` 71 |
+| `beholder` | `part-beholder` 1,181 | `part-seek` 1,504 | `part-beholder` 982 | the same |
+| `boat` | `part-boat` 827 | `rack-agents-search-comms` 1,094 | `part-boat` 358 | the same |
 | `deck-horn` | `part-deckHorn` 822 | the same | `part-deckHorn` 648 | the same |
 | `seek-light` | `part-seek` 1,008 | the same | `part-seek` 615 | the same |
 | `gh` | `rack` 222 | the same | `bench` 35 | `part-deckHorn` 215 |
 | `gitpr` | `rack` 203 | the same | `bench` 32 | `part-deckHorn` 203 |
 | `intentional` | `rack` 202 | the same | `bench` 32 | `part-deckHorn` 208 |
-| `kanban-md` | `rack` 203 | the same | `bench` 32 | `part-boat` 44 |
-| `lefthook` | `rack` 206 | the same | `bench` 31 | `part-boat` 43 |
+| `kanban-md` | `rack` 203 | the same | `bench` 32 | `container-step-4` 79 |
+| `lefthook` | `rack` 206 | the same | `bench` 31 | `container-step-4` 67 |
 | `pipx` | `rack` 210 | the same | `bench` 31 | `part-boat` 42 |
 | `prettier` | `rack` 169 | the same | `bench` 32 | `part-deckHorn` 193 |
 | `rumdl` | `rack` 167 | the same | `bench` 31 | `part-deckHorn` 198 |
-| `go-task` | `rack` 165 | the same | `bench` 31 | `container-step-1` 37 |
-| `toha` | `rack` 165 | `part-deckHorn` 170 | `bench` 30 | `container-step-4` 75 |
-| `uv` | `rack` 167 | `part-deckHorn` 179 | `bench` 30 | `part-treeTop` 37 |
+| `go-task` | `rack` 165 | the same | `bench` 31 | `part-deckHorn` 206 |
+| `toha` | `rack` 165 | `part-deckHorn` 170 | `bench` 30 | `part-deckHorn` 118 |
+| `uv` | `rack` 167 | `part-deckHorn` 179 | `bench` 30 | `container-step-4` 75 |
 | `ntfy` | `rack-agents-search-comms` 205 | the same | `bench` 29 | `Own` 77 |
-| `opencode` | `rack-agents-search-comms` 202 | the same | `bench` 29 | `part-treeTop` 37 |
-| `skate` | `rack-agents-search-comms` 205 | the same | `bench` 29 | `part-treeTop` 37 |
-| `agent-browser` | `rack-agents-search-comms` 208 | `Frame` 243 | `bench` 28 | `part-boat` 36 |
-| `mnemonic-mcp` | `rack-agents-search-comms` 175 | the same | `bench` 28 | `part-treeTop` 35 |
+| `opencode` | `rack-agents-search-comms` 202 | the same | `bench` 29 | `Own` 79 |
+| `skate` | `rack-agents-search-comms` 205 | the same | `bench` 29 | `Own` 75 |
+| `agent-browser` | `rack-agents-search-comms` 208 | `Frame` 243 | `bench` 28 | `Own` 71 |
+| `mnemonic-mcp` | `rack-agents-search-comms` 175 | the same | `bench` 28 | `part-boat` 38 |
 | `t3c` | `rack-agents-search-comms` 166 | the same | `bench` 28 | `Own` 77 |
 | `discli` | `rack-agents-search-comms` 166 | the same | `bench` 27 | `Own` 74 |
 | `agent-svgtools` | `rack-evidence-publishing` 229 | the same | `bench` 25 | `container-step-7` 84 |
@@ -131,17 +131,17 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 | `postplan` | `rack-evidence-publishing` 218 | the same | `bench` 23 | `container-step-4` 87 |
 | `dotenvx` | `rack-shell-data-infra` 207 | the same | `bench` 29 | `part-deckHorn` 129 |
 | `envconsul` | `rack-shell-data-infra` 189 | the same | `bench` 28 | `part-deckHorn` 134 |
-| `gum` | `rack-shell-data-infra` 188 | the same | `bench` 28 | `part-toha` 53 |
-| `jq` | `rack-shell-data-infra` 189 | the same | `bench` 28 | `container-step-4` 83 |
-| `bao` | `rack-shell-data-infra` 201 | the same | `bench` 27 | `container-step-4` 80 |
-| `otel-cli` | `rack-shell-data-infra` 201 | the same | `bench` 28 | `container-step-7` 79 |
-| `ripgrep` | `rack-shell-data-infra` 183 | the same | `bench` 27 | `container-step-7` 79 |
+| `gum` | `rack-shell-data-infra` 188 | the same | `bench` 28 | `Own` 138 |
+| `jq` | `rack-shell-data-infra` 189 | the same | `bench` 28 | `Own` 122 |
+| `bao` | `rack-shell-data-infra` 201 | the same | `bench` 27 | `Own` 111 |
+| `otel-cli` | `rack-shell-data-infra` 201 | the same | `bench` 28 | `part-deckHorn` 127 |
+| `ripgrep` | `rack-shell-data-infra` 183 | the same | `bench` 27 | `part-deckHorn` 132 |
 | `usql` | `rack-shell-data-infra` 182 | the same | `bench` 27 | `container-step-4` 79 |
-| `yq` | `rack-shell-data-infra` 183 | the same | `bench` 26 | `container-step-4` 76 |
-| `zellij` | `rack-shell-data-infra` 193 | the same | `bench` 26 | `container-step-4` 77 |
+| `yq` | `rack-shell-data-infra` 183 | the same | `bench` 26 | `Own` 76 |
+| `zellij` | `rack-shell-data-infra` 193 | the same | `bench` 26 | `Own` 100 |
 | `git-shim` | `rack-workspace-commands` 238 | the same | `bench` 23 | `container-step-4` 95 |
 | `gh-shim` | `rack-workspace-commands` 235 | the same | `bench` 22 | `part-seek` 87 |
-| `ledger` | `rack-workspace-commands` 230 | the same | `bench` 22 | `part-toha` 60 |
+| `ledger` | `rack-workspace-commands` 230 | the same | `bench` 22 | `container-step-4` 92 |
 | `skills-sync` | `rack-workspace-commands` 233 | the same | `wire-skills` 32 | `part-seek` 89 |
 | `gh-download` | `rack` 35 | the same | `bench` 5 | `part-deckHorn` 29 |
 | `gh-poi` | `rack` 35 | the same | `bench` 5 | `part-deckHorn` 29 |
@@ -338,9 +338,9 @@ The other tools keep their present bodies until piece 10a.
 
 ## What this level gives back
 
-The allowances come to 30,600 triangles of a share of 80,000. A plate that is told by its outline costs little, and this level needs no more. The rest is not a target for anyone here.
+The allowances come to 30,600 triangles of a share of 78,000. A plate that is told by its outline costs little, and this level needs no more. The rest is not a target for anyone here.
 
-**It is the first place to look when another level runs short.** The rigging is the likeliest, at 39,840 of 40,000. Any move is recorded in both briefs, here and in the level that takes it. None has been made yet.
+**It is the first place to look when another level runs short.** One move has been made: 2,000 triangles to the rigging, for its five landings, which takes this level's share from 80,000 to 78,000 and the rigging's from 40,000 to 42,000. `design/briefs/finish-rigging.md` records the same.
 
 ## What would make this wrong
 
