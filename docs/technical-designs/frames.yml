@@ -291,11 +291,11 @@ proposed-design:
       never left standing as the new place's. It fetches the picture and
       its record, decodes the picture, and only then swaps both together,
       so a tag is never laid over the picture before or after its own.
-      `settled` is false from the request until the swap, and the tour
+      `arrived` and `settled` are both false from the request until the swap, and the tour
       shows no tags meanwhile.
     - **A picture that does not come.** If the picture or its record
       fails to load, or neither has arrived within eight seconds, the
-      stage stays veiled and reports itself settled and failed. The tour
+      stage stays veiled and reports itself arrived, settled and failed. The tour
       then puts the failed state's message in the status line with a link
       that loads the address in full, where the page's own picture is
       tried again. Every request ends in a picture or in that state; none
