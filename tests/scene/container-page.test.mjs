@@ -161,6 +161,21 @@ test("the container on the inspection page", async t => {
     }
   });
 
+  await t.test("a step can be turned, and the next one plays from its own angle", async () => {
+    const { page, step, until, errors } = await open("#step-6", { viewport: { width: 1280, height: 800 } });
+    const view = page.locator("[data-view]"), chosen = () => view.evaluate(select => select.selectedOptions[0].text);
+    await page.locator("canvas:not(.fade)").focus();
+    await page.keyboard.press("ArrowRight");
+    await until(() => document.querySelector("[data-view]").selectedOptions[0].text === "Container step 6 (turned)", "it turns");
+    // The one that follows goes on from this picture, so the view turns back.
+    await page.locator("a[href='#step-7']").click();
+    await until(() => document.querySelector("[data-container]").dataset.container === "7.000", "it plays on");
+    assert.equal(await chosen(), "Container step 7");
+    assert.equal(await step(), 7);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
   await t.test("a wire opens the side, and leaving closes it", async () => {
     const { page, step, goTo, until } = await open();
     await goTo("cabins");
