@@ -135,21 +135,25 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
-  await t.test("a picked step starts to move only when the picture before it has faded in", async () => {
-    const { page, errors } = await open("#step-12");
+  await t.test("the old picture fades over the stage before a picked step starts to move", async () => {
+    const { page, errors } = await open("#step-12", { deviceScaleFactor: 2 });
     await page.waitForTimeout(800);
     // Every frame's pose, with how much of the old picture still lies over it.
-    const seen = await page.evaluate(() => new Promise(resolve => {
+    const { seen, stage, overlay } = await page.evaluate(() => new Promise(resolve => {
       const root = document.querySelector("[data-container]"), seen = [];
+      const stage = root.querySelector("canvas:not(.fade)").getBoundingClientRect().toJSON();
+      let overlay;
       document.querySelector("a[href='#step-5']").click();
       requestAnimationFrame(function look() {
         const over = document.querySelector("canvas.fade");
-        seen.push([Number(root.dataset.container), over ? Number(getComputedStyle(over).opacity) : 0]);
-        if (root.dataset.container === "5.000" || seen.length > 2000) resolve(seen);
+        const at = Number(root.dataset.container), opacity = over ? Number(getComputedStyle(over).opacity) : 0;
+        seen.push([at, opacity]);
+        if (at === 4 && opacity > 0.5) overlay = over.getBoundingClientRect().toJSON();
+        if (root.dataset.container === "5.000" || seen.length > 2000) resolve({ seen, stage, overlay });
         else requestAnimationFrame(look);
       });
     }));
-    assert.ok(seen.some(([at, over]) => at === 4 && over > 0.5), "the end of step 4 fades in");
+    assert.deepEqual(overlay, stage, "the old picture covers the stage as the end of step 4 fades in");
     for (const [at, over] of seen) if (at > 4 && at < 12) assert.ok(over < 0.01, `at ${at} the old picture is still ${over} there`);
     assert.deepEqual(errors, []);
     await page.close();
