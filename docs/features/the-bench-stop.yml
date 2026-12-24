@@ -88,6 +88,14 @@ rules:
           - then: what carries it is the bench deck, which the part's body declares as `fixedTo`
           - and: the deck takes the carrier's step, and the rack is drawn as any unfocused part
           - and: the plate stays on its rack, and the parts list and the words still put the part on that rack
+      a-racks-own-view-paints-the-plates-and-not-the-hardware:
+        description: A rack's view is about the rack and the tools on it. A landmark's hardware stands on the deck near it, and painted at full strength it is seen before the rack.
+        steps:
+          - given: the own view of a rack that carries one of those four parts' plates
+          - when: the picture is drawn
+          - then: the rack, its tools and that part's plate are painted
+          - and: that part's hardware, where the frame holds any of it, is drawn as any unfocused part
+          - but: the hardware is painted in the part's own view and at the bench stop
       a-rack-that-cannot-face-the-camera-and-clear-a-line:
         description: What happens where the lantern lines over the deck leave a rack no place.
         steps:
@@ -168,7 +176,7 @@ rules:
           - and: the deck and its racks stand in the middle band of the frame, clear of the bottom third where the sheet rises
   - rule: The stop names its racks first
     description: >-
-      The copy gives the bench seven callouts: the five racks, Boat and Beholder. The desk shows all seven. A phone shows five at most, and those are the five racks, since the level's sentence is about them; Boat and Beholder are behind the control that says how many more. On a phone each rack's tag carries a short name, since the full names are too long for a phone's tag. The desk's callouts, the plates and the reading lists keep the full names. Each called-out part is seen at its anchor in this picture. A tool is too small to read from here, and its name is its rack's close view's job.
+      The copy gives the bench seven callouts: the five racks, Boat and Beholder. The desk shows all seven. A phone shows five at most, and those are the five racks, since the level's sentence is about them; Boat and Beholder are behind the control that says how many more. On a phone each rack's tag carries a short name, since the full names are too long for a phone's tag. The desk's callouts, the plates and the reading lists keep the full names. In a window narrower than 1024 pixels the desk's rack labels carry the short names too, since the full names would cover the racks. Each called-out part is seen at its anchor in this picture. A tool is too small to read from here, and its name is its rack's close view's job.
     scenarios:
       the-desk-names-seven:
         steps:

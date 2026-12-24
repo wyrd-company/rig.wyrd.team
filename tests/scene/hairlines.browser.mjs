@@ -126,18 +126,22 @@ export function samplePhoneBench(parts) {
       stage.resize(wholeBox({ width: 390, height: 844 }));
       stage.drawPose(pose);
       const gl = canvas.getContext("webgl2");
-      const x = Math.floor(canvas.width * 120 / 780), y = Math.floor(canvas.height * 535 / 1688);
+      const x = Math.floor(canvas.width * 26 / 780), y = Math.floor(canvas.height * 390 / 1688);
       const data = pixels(gl, x - 1, canvas.height - y - 2, 3, 3);
-      return [0, 1, 2].map(c => {
+      const color = [0, 1, 2].map(c => {
         let total = 0;
         for (let i = c; i < data.length; i += 4) total += data[i];
         return total / 9;
       });
+      // Picking votes on the same 3 × 3 patch, in CSS coordinates.
+      const part = stage.partAt((x + 0.5) * 390 / canvas.width, (y + 0.5) * 844 / canvas.height);
+      return { color, part };
     } finally {
       stage.dispose();
     }
   }
-  return { boom: patch(parts), sky: patch({}) };
+  const { color: boom, part } = patch(parts);
+  return { boom, part, sky: patch({}).color };
 }
 
 // Compare each held view with the same paint and camera but no carrier.

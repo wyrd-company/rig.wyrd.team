@@ -3,7 +3,7 @@ import { clamp } from "./marker-layout.ts";
 
 // Centres in the 390 × 844 phone composition. The still and the cropped
 // stage share these places. Both draw the leader from the frame record.
-type Spot = { x: number; y: number };
+type Spot = { x: number; y: number; beside?: { bottom: number; x: number } };
 export const landingTagSpots: Readonly<Record<string, Readonly<Record<string, Spot>>>> = {
   frame: {
     "operators-and-agents": { x: 215, y: 290 },
@@ -19,8 +19,9 @@ export const landingTagSpots: Readonly<Record<string, Readonly<Record<string, Sp
     "operators-and-agents": { x: 210, y: 205 },
     "lantern-executing": { x: 65, y: 290 },
     "lantern-boat": { x: 339, y: 120 },
-    "lantern-public-assets": { x: 185, y: 535 },
-    "lantern-reporting": { x: 354, y: 620 },
+    // When a short crop cuts off the ground below the lifeboats, stand beside them.
+    "lantern-public-assets": { x: 88, y: 715, beside: { bottom: 607, x: 268 } },
+    "lantern-reporting": { x: 354, y: 645 },
   },
   review: {
     "operators-and-agents": { x: 214, y: 295 },
@@ -60,14 +61,23 @@ export const phoneTagOffsets: Readonly<Record<string, Readonly<Record<string, re
     "group-connection-strip": [-0.08, -0.33],
     wyrwood: [-0.33, -0.30],
   },
+  workbench: {
+    "rack-plan-build-release": [-0.16, 0.31],
+    "rack-agents-search-comms": [0.09, -0.42],
+    "rack-evidence-publishing": [0, -0.28],
+    "rack-shell-data-infra": [-0.15, 0.01],
+    "rack-workspace-commands": [0.02, -0.18],
+  },
   ...landingTagSpots,
 };
 
 export function phoneTagBox(fix: Fix, offset: readonly [number, number] | Spot, area: Fitted, { width, height }: DOMRect, occupied: DOMRect[]) {
   const x = "x" in offset ? area.x + offset.x / 390 * area.w : fix.x + offset[0] * area.w;
   const y = "y" in offset ? area.y + offset.y / 844 * area.h : fix.y + offset[1] * area.w;
-  const left = clamp(x - width / 2, area.left + 2, area.right - width - 2);
   const preferred = clamp(y - height / 2, area.top, area.bottom - height);
+  const beside = "x" in offset && offset.beside;
+  const centre = beside && area.bottom - height < area.y + beside.bottom / 844 * area.h ? area.x + beside.x / 390 * area.w : x;
+  const left = clamp(centre - width / 2, area.left + 2, area.right - width - 2);
   const tops = [preferred, ...occupied.flatMap(r => [r.top - height - 3, r.bottom + 3])];
   tops.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
   for (const top of tops) {

@@ -2,14 +2,15 @@ import { Mesh, SphereGeometry } from "three";
 import { Bm, C, V, WIRE } from "../../../proof/primitives.js";
 import { defaultPlacements } from "../../defaults.js";
 
-// Standing endpoints surveyed in the proof. Unknown lights share the
+// Standing endpoints around the horizon. Unknown lights share the
 // horizon ring by inventory order until they have a surveyed bearing.
 const sites = {
   "horizon-github": [-72, 70, 354],
   "horizon-models": [360, 135, 70],
   "horizon-discord": [-330, 42, -210],
   "horizon-registry": [-205, 62, 320],
-  "horizon-r2": [-335, 42, 230],
+  // Keep R2 ahead of both bench lenses so its bearing can be marked at the edge.
+  "horizon-r2": [-398.4, 42, -80],
 };
 
 export default function install({ include, definePlacement, defineDefault }) {

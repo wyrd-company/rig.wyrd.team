@@ -15,8 +15,7 @@ export default function bench({ step, instance }) {
     b: { body: "bench-deck", piece: "rail" },
   }, {
     id: "B4", kind: "bears",
-    a: { body, piece: "base", pick: ({ joints }) =>
-      joints.get("hardware").parent.children.filter(n => n.geometry?.type === "TubeGeometry") },
+    a: { body, piece: "base" },
     b: { body, piece: "platform" },
   }, {
     id: "B5", kind: "meets", a: { body, piece: "bracket" },
@@ -30,5 +29,3 @@ export default function bench({ step, instance }) {
   });
   return cases;
 }
-
-export const waiting = ["B1 workspace-commands closed", "B3 closed"];

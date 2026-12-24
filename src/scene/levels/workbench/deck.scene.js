@@ -43,24 +43,26 @@ function deck({ frame, joint }) {
   }
 }
 
-// Leave the feet and the shelf of each frame inside the proof's perimeter rail.
-const racks = {
-  "rack-plan-build-release": [-7.7, -6.45, C.oxide, Math.PI],
-  "rack-agents-search-comms": [-9.95, 4.6, C.teal, 0],
-  "rack-evidence-publishing": [1.5, 4.6, C.mustard, 0],
-  "rack-shell-data-infra": [1.5, -4.6, C.slate, 0],
-  "rack-workspace-commands": [-5, 0.5, C.tealD, Math.PI],
+// The two shorter racks fit behind the trunk and mast. Step the shelves
+// up towards the back so a low camera can see both rows of tools.
+export const racks = {
+  "rack-plan-build-release": { x: -9.3, z: 5.5, rise: -0.3, width: 6.9, paint: C.oxide },
+  "rack-agents-search-comms": { x: 0.1, z: 5.5, rise: -0.3, width: 6.9, paint: C.teal },
+  "rack-evidence-publishing": { x: -8.6, z: -6.3, rise: 0.6, width: 5.3, paint: C.mustard },
+  "rack-shell-data-infra": { x: -9.8, z: -0.4, rise: 0.16, width: 6.9, paint: C.slate },
+  "rack-workspace-commands": { x: -0.15, z: -6.4, rise: 0, width: 4.6, paint: C.tealD },
 };
 
 function rack({ frame, part }) {
-  const paint = racks[part.slug]?.[2] ?? C.tealD;
-  for (const x of [-3.2, 3.2]) {
-    box(frame, 0.25, 3.6, 0.25, C.dark, x, 1.8, 0);
-    box(frame, 0.2, 0.9, 1.4, C.dark, x * 3 / 3.2, 0.45, 0);
+  const { paint, width, rise } = racks[part.slug];
+  const end = width / 2 - 0.25;
+  for (const x of [-end, end]) {
+    box(frame, 0.25, 3.6 + rise, 0.25, C.dark, x, 1.8 - rise / 2, 0);
+    box(frame, 0.2, 0.9 + rise, 1.4, C.dark, x - Math.sign(x) * 0.2, 0.45 - rise / 2, 0);
   }
-  box(frame, 6.9, 0.3, 0.5, paint, 0, 3.7, 0);
-  box(frame, 6.6, 0.12, 0.12, C.dark, 0, 2.1, 0);
-  box(frame, 6.9, 0.25, 1.6, C.bone2, 0, 0.9, 0);
+  box(frame, width, 0.3, 0.5, paint, 0, 3.7, 0);
+  box(frame, width - 0.3, 0.12, 0.12, C.dark, 0, 2.1, 0);
+  box(frame, width, 0.25, 1.6, C.bone2, 0, 0.85, 0);
 }
 
 function hoist({ frame }) {
@@ -72,24 +74,29 @@ function hoist({ frame }) {
 export default function install({ include, defineBody, defineDefault, placePart, definePlacement }) {
   include(p => p.level === "03");
   defineBody("bench-deck", {
-    anchor: V(-3, -0.12, -7.3),
+    anchor: V(-3, -0.22, 7.5),
     fittings: { in: V(-4, -0.5, 0), out: V(-4, 0, 0), mount: V(), collector: V(0, 0, 4), "mast-foot": V(2.2, 0, 0) },
     build: deck,
   });
   placePart("bench-deck", ctx => seat(ctx, "mount", 0, 12.6, 0));
 
-  defineDefault("rack", {
+  const shelf = {
     anchor: V(0, 3.7, 0), fittings: { rail: V(0, 3.7, 0), mount: V() },
     build: rack, shadow: rack,
-  });
+  };
+  defineDefault("rack", shelf);
+  // Lead out from the exposed end rather than across the shelf behind it.
+  for (const [slug, side] of [["rack-plan-build-release", -1], ["rack-shell-data-infra", -1], ["rack-agents-search-comms", 1]]) {
+    const end = racks[slug].width / 2 - 0.18;
+    defineBody(slug, { ...shelf, anchor: V(side * end, 3.7, 0) });
+  }
   definePlacement("rack", ctx => {
-    const [x, z, , angle] = racks[ctx.part.slug] ?? [-5, -2.3, C.tealD, 0];
-    seat(ctx, "mount", x, 0, z);
-    ctx.frame.rotation.y = angle;
+    const { x, z, rise } = racks[ctx.part.slug];
+    seat(ctx, "mount", x, rise, z);
   });
   defineDefault("hoist", {
     anchor: V(0, 1.6, 0.62), fittings: { mount: V(0, 0.79, 0.92) },
     build: hoist, shadow: hoist,
   });
-  definePlacement("hoist", ctx => seat(ctx, "mount", -12.8 + 16.8 * ctx.index / Math.max(1, ctx.count - 1), 0, 7));
+  definePlacement("hoist", ctx => seat(ctx, "mount", [-12.5, -9.2, -3.9, 0.7][ctx.index], 0, 6.9));
 }
