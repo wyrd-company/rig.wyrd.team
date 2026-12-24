@@ -3,7 +3,7 @@ level: cabins
 allowances:
   wyrwood: 19900
   menagerie-crane: 5600
-  cabin: 9150
+  cabin: 9900
   cabin-rack: 2200
   overlay-deck: 2850
   # Finished. Each stands at what it is, and is not touched.
@@ -65,7 +65,7 @@ You are finishing what stands round the workspace container on level 02: Wyrwood
 
 Piece 06 builds Wyrwood and one cabin. Piece 12 builds the crane, then the rack and the deck, then the other cabins.
 
-One drawing goes with this: [Wyrwood from its roots to its crown, the crane, and a cabin](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-cabins-r2.png). It fixes the forms and what stands where, and not the finished detail.
+One drawing goes with this: [Wyrwood from its roots to its crown, the crane, and a cabin](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-cabins-r3.png). It fixes the forms and what stands where, and not the finished detail.
 
 ## What the level is for
 
@@ -102,7 +102,7 @@ Two things follow:
 |---|---|---|
 | Roots | Four roots spread from the trunk's foot over the vault's crown and grip it. They lie on the ball, taper, and end blunt and round. They pass between the vault's four supports and stop above its ring. The front one stops higher, clear of the vault's door | 0.42 m in radius at the trunk to 0.13 at the ends, 10 sides. The lowest end 1.2 m above the ball's middle; the front one 2.1 m |
 | Trunk | Round, with five long ridges that wind as they climb. Three knots, and four long flat strokes of a paler wood between the ridges. It goes through both decks at the radius it has there, with no change: the collar covers the join | 38 sides, 28 lengths. Radii in the table below. The ridges' tops are at that radius and the hollows between them 0.07 m lower. A ridge is 0.35 m wide at the foot and narrows with the trunk. They make one turn from the vault to the first limb and fade out over the last 3 m. Knots are ovals 0.5 m high, 0.35 wide and 0.08 proud, at 17.5, 29 and 37 m, on the side the cabins stop sees. Strokes are 0.06 m wide and 2 to 4 m long |
-| Collars | An iron ring with four bolts lying on the overlay deck, and one on the bench deck. They are Wyrwood's, and close the hole the trunk goes through | On the overlay deck 2.3 m across and 0.2 m high, no larger: the rack's ground beams stand 0.1 m from it on both sides. On the bench deck 2.0 m across and 0.3 m high. 32 sides |
+| Collars | An iron ring with four bolts lying on the overlay deck, and one on the bench deck. They are Wyrwood's, and close the hole the trunk goes through | On the overlay deck 2.28 m across and 0.2 m high, no larger: the nearer of the rack's ground beams is 0.108 m from it. On the bench deck 2.0 m across and 0.3 m high. 32 sides |
 | Limbs | Six, to the same ends as now. Each leaves the trunk with a flare, bends once, tapers, and forks into two twigs inside its leaf mass | 0.42 m to 0.16 in radius, 20 sides, the twigs 10. No more than 0.3 m from the straight line between its ends as they are today |
 | Crown | Eight leaf masses where the eight balls are, each no larger than its ball. A mass is one closed shape with a soft, uneven edge: seven to nine shallow swells round it, a twentieth of its radius deep. On each, four to six short curved strokes in the other green, and at its edge a few single leaves that break the outline | Each from an icosahedron, by its size in the phone's picture: the two largest cut nine ways, 1,620 triangles; the next three eight ways, 1,280; the last three seven ways, 980. That is the half pixel of the rules in Wyrwood's own view on a phone. Smooth normals. Leaves of four triangles, sixty in all. The two leaf paints as now |
 | Lamps | Fourteen, one for each workspace the tree serves: thirteen on the rack and the one on the hook. Each hangs on a short stem from the underside of a leaf mass, and is a small five-sided pod with a cap | 0.55 m long, on a stem of 0.45. Two to each of the six lower masses and one to each of the two highest |
@@ -127,20 +127,20 @@ Lengths along the jib are from the end of the back arm. The tower's middle is at
 
 | Item | Body | Figures |
 |---|---|---|
-| Tower | The four posts and the zigzag braces as now. A level ring of four struts at each joint, and a dark plate with two flat bolts on each post there, but for the last joint, at 23.5 m, where the slewing ring is. A ladder up the inside of one face | Posts 0.3 m, braces 0.14, plates 0.5 by 0.48 and 3 cm thick. Rungs every 0.6 m. Nothing stands more than 3 cm outside the posts' outer faces |
+| Tower | The four posts and the zigzag braces as now. A level ring of four struts at each joint, and a dark plate with two flat bolts on each post there, but for the last joint, at 23.5 m, where the slewing ring is. A ladder up the inside of one face | Posts 0.3 m, braces 0.14, plates 0.5 by 0.48 and 3 cm thick. Each plate is set inward, with its edge at its post's outer corner, so that it stands past the post on the brace's side only. The post with the wire's bracket at 10.1 m has no plate at the 10.3 m joint. Rungs every 0.6 m. Nothing stands more than 3 cm outside the posts' outer faces |
 | Slewing ring | A round iron ring **round the tops of the posts**, with a row of flat bolts | 1.55 m in radius, from 23.65 to 24 m, 40 sides |
 | House | Machine house and cab in one, where it stands now, with an iron roof plate, a door in its back wall, and its two lit windows, each divided by a mullion, in a dark frame | 2.8 by 2.4 by 2.8 m from 24 m, as now. The panes keep their places and size, 2.0 by 1.0 m. The frame is 0.1 m wide at the sides and foot, and has no bar above, because the wall at `z` -1.4 stays flat from 25.9 to 26.3 m for the credentials wire |
 | Walkway | A floor and a rail, on the two sides where there is no window and no wire: `x` -1.4 and `z` 1.4 | 0.7 m wide with its floor's top at 24.1 m; the rail 1.0 m high, two bars, eight posts |
 | Seat | Two iron beams across the house's roof that carry the jib | From the roof at 26.4 to the jib's underside at 26.75 m |
-| Jib, first stretch | **A closed box beam, as now.** The registry line runs inside it from one hole to the other, so it cannot be opened here | 0.9 m square, from 1.9 to 8.2 m along. The two holes where they are |
-| Jib, the rest | An open lattice: two chords below, one above, and braces between, narrowing to a point over the last 2 m | Chords 0.2 m, the lower two 0.7 m apart from middle to middle. From 26.75 to 27.65 m. A brace every 1.15 m on each of the three sides |
+| Jib, first stretch | **A closed box beam, as now.** The registry line runs inside it from one hole to the other, so it cannot be opened here | 0.9 m square, from 1.9 to 8.2 m along. The line comes in almost level from one side, so its first hole is in the box's end face, 0.12 m from the middle and 27.56 m high, and 0.3 m across. The other is where it is, in the underside |
+| Jib, the rest | An open lattice: two chords below, one above, and braces between, narrowing to a point over the last 1.7 m, from 20.0 m along | Chords 0.2 m, the lower two 0.7 m apart from middle to middle. From 26.75 to 27.65 m. A brace every 1.15 m on each of the three sides |
 | Back arm | Two chords on from the closed box to a cross piece at the end | From 0 to 1.9 m |
 | Frame | An A-frame on each side of the jib, standing on the roof, and one pin across their tops | Feet 1.8 m apart, 0.65 m to each side of the jib's middle. Top at 31.5 m, as now |
 | Pendants | Two pairs of bars, one bar on each side of the rope: from the pin to the lower chords 0.3 m from the tip, and to the back arm's end. Each bar in three links joined by plates | 0.1 m thick, 0.35 m to each side of the middle at the pin and at the chords |
-| Winch | A drum on the closed box, across it, wound with rope in five shallow grooves. A flange at each end, a brass hub, and a motor box beside it on the side away from the hook, no nearer the back arm's end than 2.6 m, where the registry line goes in | Middle of the drum at 3.8 m along and 28.2 m high. 0.45 m in radius and 0.8 long, flanges 0.6, 32 sides |
+| Winch | A drum on the closed box, across it, wound with rope in five shallow grooves. A flange at each end, a brass hub, and a motor box beside it on the side away from the hook, no nearer the back arm's end than 2.6 m, to keep clear of the registry line | Middle of the drum at 3.8 m along and 28.3 m high, so that the flanges clear the box by 5 cm. 0.45 m in radius and 0.8 long, flanges 0.6, 32 sides |
 | Counterweights | Three slabs side by side in a cradle under the back arm | Each 0.65 by 1.5 by 2.2 m, their tops at 26.6 m, between 0.2 and 2.2 m along |
-| Rope | From the drum's top, over three rollers on low stands on the jib's upper chord, then to one side over the first head sheave, down to the hook block, round its wheel, up over the second and made fast there | 0.05 m thick, 28.65 m high at the drum and 28.3 at the sheaves. The falls are 0.4 m apart, one to each side of the upper chord, 6 m long as now |
-| Head sheaves | Two wheels, one to each side of the jib's upper chord, over the hook's place, between two cheeks | Each 0.35 m in radius and 20 sides, their middles at 27.95 m and 0.4 m apart across the jib |
+| Rope | From the drum's top, over three rollers on low stands on the jib's upper chord, then to one side over the first head sheave, down to the hook block, round its wheel, up over the second and made fast there | 0.05 m thick, 28.75 m high at the drum and 28.3 at the sheaves. The falls are 0.4 m apart, one to each side of the upper chord, 6 m long as now, and hang plumb at 19.4 m along. Each goes through the jib's sloping side and its underside, so **no brace crosses there** |
+| Head sheaves | Two wheels, one to each side of the jib's upper chord, just behind the hook's place, between two cheeks | Each 0.35 m in radius and 20 sides, their middles at 19.05 m along, 27.95 m high and 0.4 m apart across the jib |
 | Hook block | Two mustard cheek plates with a wheel between them, turned across the jib so that it takes both falls, and below them an iron plate that the four slings hang from | The wheel 0.2 m in radius. The plate's underside is at the hook's seat, as now, 0.4 m under the hook's middle |
 
 The painted sign comes off the house. The lifting bar already says `menagerie`, larger than anything else on the level.
@@ -153,16 +153,17 @@ The painted sign comes off the house. The lifting bar already says `menagerie`, 
 
 **They are thirteen of the same thing**, as containers in a yard are. The check that pieces differ by shape is for pieces that are different things, so it does not ask these to differ. They are told apart by their paint, which stays as it is.
 
-A cabin is always small, so it gets three details and no more. One body, used thirteen times:
+A cabin is always small, so it gets two details and no more. At the cabins stop, where it is judged, every door end faces away from the camera, so nothing is added there that only that stop would show. One body, used thirteen times:
 
 | Item | Figures |
 |---|---|
-| The skin, the sill, the head frame and the balcony | As now. The skin's two ends are hidden and are left out |
-| **1. Corner castings**, eight, in slate | 0.30 by 0.22 by 0.30 m. The sill and the head frame stop at them, so the castings are inside today's outline and nothing stands further out or lower than it does |
-| **2. Window frames**, one round each of the six panes, dark | 1.3 by 0.9 m round a pane of 1.1 by 0.7, and 0.05 m proud of the skin's ribs. **Every window stays lit** |
-| **3. The door end** | The lit door, 1.0 by 1.9 m, and the lit pane beside it, each in a frame like the windows'. Two lock bars, 0.08 m square, from the sill to the head frame, 0.7 m to each side of the door's middle |
+| The skin and the balcony | As now. The skin's two ends are hidden and are left out |
+| The sill and the head frame | Each keeps its height and its outline, 7.2 by 3.8 m, but in three pieces that leave room for the castings: a middle 7.2 by 3.2 m, and along each long side a rail 6.6 by 0.3 m. So a foot 3.52 m from the middle still has sill over it, and the lantern line's point on the roof, 3.5 m along, still has head frame under it |
+| **1. Corner castings**, eight, in slate | 0.30 by 0.22 by 0.30 m, one in each corner the rails leave. Nothing stands further out or lower than it does today |
+| **2. Window frames**, one round each of the six panes, dark | A band 0.15 m wide, 1.4 by 1.0 m round a pane of 1.1 by 0.7, and 0.05 m proud of the skin's ribs. Narrower, its two edges run together on a phone. **Every window stays lit** |
+| The door end | The lit door, 1.0 by 1.9 m, and the lit pane beside it, as now. Two flat lock bars, 0.08 m wide, from the sill to the head frame, 0.7 m to each side of the door's middle, for the line drawing behind the container at steps 10 and 11. **Nothing on this end is further than 3.62 m from the cabin's middle**, where the lit door is now: two cabins stand with it toward the crane's tower, and have 0.2 m to it |
 
-No shutter, no roof seam and no change to the balcony. About 460 triangles each, with 24 for its two feet. The two figures on the balconies are part of this body: they are the finished agents that piece 05 makes, about 1,160 each, and the allowance has them in it. Until then they stay as they are.
+No shutter, no roof seam and no change to the balcony. About 500 triangles each, with 24 for its two feet. The two figures on the balconies are part of this body: they are the finished agents that piece 05 makes, about 1,160 each, and the allowance has them in it. Until then they stay as they are.
 
 **Piece 06 finishes one of them:** the teal one on the lower floor, on the hook's side, third in the file's list. At the cabins stop it is the one nearest the camera with nothing in front of it.
 
@@ -170,7 +171,7 @@ No shutter, no roof seam and no change to the balcony. About 460 triangles each,
 
 | Part | Bare today | The body it gets |
 |---|---|---|
-| **Cabin rack** | Dark posts and beams that pass through each other, and stairs of floating slabs | The same posts and beams. A foot plate 0.5 m square and 6 cm thick with four bolts under each post but the one beside the crane's tower. A joint plate 0.4 m square and 3 cm thick, on the outer face of the posts of the two long sides, where a beam meets them, and again none beside the tower. A pair of crossed rods, 0.06 m thick, on each floor in the outer face at `z` 6.4, between the posts at `x` -2.7 and 4.7: that face is clear of every cabin, and the rack's ends are not. The stairs get two stringers and a handrail, and their slabs a dark nosing. No other change: it is a frame for what stands in it |
+| **Cabin rack** | Dark posts and beams that pass through each other, and stairs of floating slabs | The same posts and beams. A foot plate 0.5 m square and 6 cm thick with four bolts under each post but the one beside the crane's tower. A joint plate 0.4 m square and 3 cm thick, on the outer face of the posts of the two long sides, where a beam meets them, and again none beside the tower. A pair of crossed rods, 0.06 m thick, on each floor in the outer face at `z` 6.4, between the posts at `x` -2.7 and 4.7: that face is clear of every cabin, and the rack's ends are not. The stairs get two stringers and a handrail, and their slabs a dark nosing. The lower stair's handrail is on its `x` -2.9 side: on the other it would come within 0.07 m of Wyrwood. No other change: it is a frame for what stands in it |
 | **Overlay deck** | One flat bone plate and a rail of two bars | The plate in panels, by flat seams 3.7 m apart along `x` and 4.4 along `z`, so that a row of panels lies under each row of cabins. Two lift-out covers, 1.0 m square with a ring handle, on the open part toward the prow, at `x` 9 and 12 and `z` 3. An iron edge strip all round. The rail's posts get a foot and a cap, and its top bar is round, 8 sides |
 
 The deck is the network that every workspace is reached across, and it is empty at the front because the ingress wire crosses it there. Leave that part open.
@@ -213,7 +214,7 @@ Besides what `finish-rules.md` keeps for every part. Points are in the part's ow
 | Cabin rack | (-5.15, 10.603, 6.55) and (-11.45, 9.819, -6.55) | Two brackets of the credentials wire, on the faces of beams or posts |
 | Crane, tower | (-0.95, 10.836, 0.95), (-0.8, 10.1, -0.95) and (-0.8, 21.8, -0.95) | Three brackets of the credentials wire, on the posts' outer faces. No plate or bolt is at those heights on those posts |
 | Crane, house | (-1.4, 26.15, -1.4), (0, 25.98, -1.39) and (0.999, 26.054, -1.4) | The credentials wire on the front wall |
-| Crane, jib | `fairlead-in` and `fairlead-out` | The registry line goes in at 2.2 m along, in the closed box's top, and comes out at 7.8, in its underside. Between them it is not drawn |
+| Crane, jib | `fairlead-in` and `fairlead-out` | The registry line is held at 2.2 m along, inside the closed box, which it enters by the hole in the box's end. It comes out at 7.8, in the underside. Between the two it is not drawn |
 | Crane, hook | `hook`, and `sling0` to `sling3` | The four slings, on the underside of the block's plate |
 | Cabins | `roof-1` to `roof-13`, and their `-lead` points | The lantern lines end on the roofs, 3.46 m above each cabin's sill. The roof's frame stays at that height there |
 | Cabins | `balcony` | A figure stands on the first cabin's balcony, 0.16 m above its sill |
@@ -222,7 +223,7 @@ Besides what `finish-rules.md` keeps for every part. Points are in the part's ow
 
 **Clearances that are tight.** The trunk stands 0.1 m or more from the rack and the cabins, and has about that much to spare and no more at the two middle floors: this is why it is 0.9 of today's radius there. The tower stands 0.2 m from the rack, the cabins and the bench deck. The lantern lines pass the crown closely, and more closely as the levels draw apart in the manifest: `src/scene/levels/rigging/canopy.test.mjs` holds that.
 
-**New cases to declare:** the roots bear on the vault's ball and stand clear of its four supports; each collar bears on its deck, and the lower one stands 0.1 m from the rack; the seat bears on the house and carries the jib; the winch and the head sheaves bear on the jib.
+**New cases to declare:** the registry line passes 0.12 m from one of the back pendants; the roots bear on the vault's ball and stand clear of its four supports; each collar bears on its deck, and the lower one stands 0.1 m from the rack; the seat bears on the house and carries the jib; the winch and the head sheaves bear on the jib.
 
 ## What piece 06 builds, in order
 
@@ -239,7 +240,7 @@ So that an executor can say which one is wrong:
 | Part | Its larger pieces |
 |---|---|
 | Wyrwood | Leaf masses 10,020, trunk 2,130, limbs 2,520, roots 800, lamps 600, strokes and leaves 720, collars and knots the rest |
-| Crane | Braces, rings and plates 1,490, ladder 480, slewing ring 240, lattice 430, winch 740, frame and pendants 280, head sheaves, rollers and hook block 480 |
-| A cabin | Skin 134, castings 96, frames and panes 108, sill, head and end panel 36, lock bars 24, balcony 48 |
+| Crane | Braces, rings and plates 1,490, ladder 480, slewing ring 240, lattice 430, winch 950, frame and pendants 280, head sheaves, rollers and hook block 480 |
+| A cabin | Skin 134, castings 96, frames and panes 100, sill, head and end panel 84, lock bars 24, balcony 48 |
 | Rack | As now 864, foot plates 420, joint plates 380, stairs 240, rods 70 |
 | Deck | As now 636, posts' feet and caps 960, edge strip 190, top bar 260, covers 500 |
