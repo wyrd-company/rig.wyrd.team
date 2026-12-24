@@ -48,14 +48,15 @@ In the container's own axes: `x` runs along it with the connection strip at the 
 
 | Thing | Size and place |
 |---|---|
-| The container | 12.2 long, 3.6 deep, 3.3 high, with a corner casting at each corner |
+| The container | 12.2 long, 3.6 deep. Its walls run from y 0 to 3.30, between a bottom rail and a top rail 0.22 high, centred at y 0.05 and 3.35 |
+| The corner castings | Eight, one at each corner, 0.34 by 0.30 by 0.34, centred at x ±6.10, y 0.05 and 3.35, z ±1.78. The upper four end at y 3.50, which is the container's highest point |
 | The side that lowers | 10.46 long, 3.06 high, centred at x 0.75. Hinged along its lower edge at y 0.16, z 1.84, and level when it is down. `Workspace` along it, letters 0.98 to the em, and six windows in a row above, one in front of each rack |
 | The connection strip | 1.5 wide, 3.04 high, centred at x -5.29, on the outside at the end beside the side. It never moves |
 | On the strip | Two root sockets at y 2.84, 0.68 apart. The keypad, 0.8 by 1.2, centred at y 1.9. Five sockets in a column on the edge nearest the racks, from y 1.165 down, 0.205 apart, each with its name to its left, letters 0.18 to the em |
 | The frame | Six bays of 1.72 from x -4.44 to 5.88, posts 0.06 wide, its head 0.34 high with `devcontainer` on it |
 | A rack | 1.66 wide, 2.38 high, 1.2 deep, its face at z 1.40. Title card across the top. At the bottom a card with `Wyrwood` on leaf green and `S6` on bone |
 | The lifting bar | 10.4 long, 1.0 high on its near face, centred over the container at y 5.15. Two beams, 1.5 apart, tied together, with a cross-piece at each end. `menagerie` on the near face, letters 0.86 to the em |
-| The rods | Four, two from each end of the bar: from the cross-piece's two ends, at x ±5.35, y 4.95, z ±0.90, to the container's four upper corner castings, at x ±6.05, y 3.5, z ±1.78 |
+| The rods | Four, two from each end of the bar: from the cross-piece's two ends, at x ±5.35, y 4.95, z ±0.90, to the top faces of the four upper corner castings, at x ±6.05, y 3.50, z ±1.78 |
 | The operator at step 11 | One figure in a coat, 1.6 tall, standing on the lowered side at its far end, at x 5.66, z 4.3 |
 | Where a thing appears | 2.95 out from its place, standing on the lowered side |
 
