@@ -56,7 +56,7 @@ The order of work:
 
 1. Piece 01, alone.
 2. Pieces 02, 06 and 08. Piece 06 starts early because it carries the most judgement: the wires took six review rounds in the first epic.
-3. Pieces 03, 04, 05a and 05b once 02 has merged, three at a time, with 03a after 03. Piece 04 also waits for a choice of the operator's. Piece 05c, the workspace container's briefs, comes before 05b, and 05d builds the container from them. Piece 05d defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Piece 06 then reroutes the cabin's cables to them, so it is not finished before 05d has merged. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
+3. Pieces 03, 04, 05a and 05b once 02 has merged, three at a time, with 03a after 03. Piece 04 also waits for a choice of the operator's. Piece 05c, the workspace container's briefs, comes before 05b, and 05d builds the container from them. Piece 05d defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Piece 06 then reroutes the cabin's cables to them, so it is not finished before 05d has merged. Piece 05e comes after both, since it moves a post that holds one of those cables. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
 4. Piece 12, once every piece before it has merged and none is open. Then 13 if 12 asks for it, then 14.
 
 ## What the operator decided
@@ -101,13 +101,14 @@ Two earlier points where the operator can accept part of the work:
 | 05b | The crane's feet | GPT-6.2 Astra, `high` | 01, 02, 05c | Each of the crane's four feet stands on the deck or on its plinth |
 | 05c | The workspace container: briefs | The design lead | 01 | The approved container is in the design, so that it can be built from the documents alone |
 | 05d | The workspace container: build | As the board says | 05c | The container is built to `design/briefs/cabin.md` and replaces the cabin: its twelve steps, its words and its solid cases, and the strip's sockets as the cabin's ends in `cabinPorts` |
+| 05e | The cabin rack clears the crane | As the board says | 03, 05b, 05d, 06 | The rack, two of its cabins, the bench deck's corner and a lantern line stand clear of the crane's tower, as `design/briefs/rack-clears-crane.md` works it out |
 | 06 | Wires as cables | GPT-6.2 Astra, `xhigh` | 01, and 05c and 05d for the cabin's ends | A traced wire hangs, ends in a fitting and passes behind what stands in front of it, in all six wires' views |
 | 07 | What carries the subject | GPT-6.2 Astra, `high` | 01 | What holds a focused thing up reads as a body; an unfocused body casts an unfocused shadow |
 | 08 | The inspection page: its build, every view, and the pace | GPT-6.2 Astra, `medium` | 01 | One command makes the strict build and the inspection build, and succeeds; the page reaches every view; a flight's time follows its distance; controls set the pace and give the chosen values as one line |
 | 09 | Drag to turn | GPT-6.2 Astra, `medium` | 01, 07, 08, the operator's choice of the arc | On the desk a drag turns the view round its subject within a set arc |
 | 10 | Markers and the reading page | GPT-6.2 Astra, `medium` | 01 | A part's edge marker shows on any ground; the desk's script-off page is checked |
 | 11 | First appearance and hitches | GPT-6.2 Astra, `high` | 07, 08, 09 | The Rig does not pause as it first appears, on this machine's renderer and on the Radeon 610M; the benchmark says what each long frame was and how much room a frame has |
-| 12 | Checkpoint: the Rig assembled again | GPT-6.2 Astra, `xhigh` | 03, 03a, 04, 05a, 05b, 05c, 05d, 06, 07, 08, 09, 10, 11 | Both sets render from the merged scene; the strict build passes; the inspection build is served; no case is waiting; every view is shown beside its first-milestone picture |
+| 12 | Checkpoint: the Rig assembled again | GPT-6.2 Astra, `xhigh` | 03, 03a, 04, 05a, 05b, 05c, 05d, 05e, 06, 07, 08, 09, 10, 11 | Both sets render from the merged scene; the strict build passes; the inspection build is served; no case is waiting; every view is shown beside its first-milestone picture |
 | 13 | Tag names in the copy | Gemini 4 Neon, `medium` | 12, only if it asks | Each tag whose name had to change has its words, from the notes |
 | 14 | Checkpoint: the polish checked | Opus 5.5, `high`; review by GPT-6.2 Sol, `xhigh` | 12, and 13 where it ran | The bar's four items each pass on the merged branch; every critique point has a view the operator can reach; the operator accepts |
 
@@ -125,6 +126,7 @@ A file is written by one piece at a time. Where two pieces need the same file, e
 
 | File | Pieces | Rule |
 |---|---|---|
+| `src/scene/levels/workbench/deck.scene.js`, `src/scene/levels/rigging/lanterns.scene.js`, `src/scene/wires/credentials.scene.js` | 05e, beside each folder's own piece | 05e writes the bench deck's plates and rail, the lantern lines' lanes and the clamp on the moved post, and nothing else in them. It and piece 04 are not in progress at the same time |
 | `src/scene/views/cameras.scene.js` | 03, 04, 05a, 05b, 06 | Each writes only its own stops' entries, named in its task, and rebases onto the epic head before review |
 | `src/scene/checkpoint.js`, `tests/scene/checkpoint.test.mjs` | 08, 09, 11 | In sequence: 08, then 09, then 11 |
 | `src/scene/camera.js` | 08, 09 | In sequence: 08, then 09. Piece 11 does not write it |

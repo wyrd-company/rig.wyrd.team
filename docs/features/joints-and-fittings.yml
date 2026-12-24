@@ -203,6 +203,57 @@ rules:
           - when: what carries it is drawn, as `DESIGN.md` says of what carries the subject
           - then: what carries it is the overlay deck, which the crane's body declares as `fixedTo`
           - and: the parts list still puts the crane on Leg 04, whose role runs it
+  - rule: The crane's tower stands clear of what is round it
+    description: >-
+      The tower rises past the cabin rack and the bench deck, and as built it stands inside them. Two of its posts stand inside two cabins and one of those also passes through the rack's long beams, a third cuts a cabin's landing, the tower comes up through the bench deck's corner, and a lantern line runs through its lattice. At the cabins stop a dark post of the rack shows inside the red tower. No case held the tower against any of them, so the check passed. This rule guarantees that the tower stands beside the rack, with space between them, and that a visitor sees it so. The rack is cut back and does not slide: Wyrwood's trunk stands between its two rows of cabins, and the bench and the mast stand on it. `design/briefs/rack-clears-crane.md` has measures that were tried, and the pictures that change.
+    scenarios:
+      the-tower-stands-beside-the-rack:
+        steps:
+          - given: the crane's tower at rest, where the accepted pictures have it
+          - when: its posts and braces are measured against the cabin rack, the cabins and the bench deck
+          - then: no part of any of the three is within 0.2 m of the tower
+          - and: at the cabins stop, in both sets, the tower's posts are seen whole, and no post or beam of the rack passes in front of them or stands inside the lattice
+          - but: neither the tower nor its jib or hook moves, and the rack, the bench deck and the mast keep their places
+      the-rack-is-cut-back-at-the-towers-corner:
+        steps:
+          - given: the corner of the rack beside the tower
+          - when: the rack is built
+          - then: its corner post stands back from the tower, and the long beams on that side end at that post
+          - and: every beam ends at a post or at another beam, and none ends in the air
+          - and: every cabin on the rack is still held under both its ends
+      a-cabin-by-the-tower-keeps-its-landing:
+        description: Two cabins have their landings at that end of the rack, where the tower is.
+        steps:
+          - given: a cabin whose landing would reach the tower
+          - when: the landing is built
+          - then: it is narrowed to the half in front of the cabin's door, with a rail round it
+          - and: the rack still holds thirteen cabins, each with its lantern line
+          - but: where half a landing does not clear the tower either, the landing goes and the cabin keeps its door
+      the-bench-deck-is-cut-back-there-too:
+        steps:
+          - given: the corner of the bench deck above
+          - when: the deck is built
+          - then: its plates are cut back round the tower, and its rail follows the cut without a gap
+          - and: the rack's corner post stands under the deck at the cut
+          - and: no tool rack, landmark or hoist stands over the cut
+      no-lantern-line-passes-through-the-tower:
+        steps:
+          - given: the thirteen lantern lines from the masthead to the cabins
+          - when: each is measured against the tower
+          - then: none is within 0.1 m of it
+          - but: a line that has to move keeps its lanterns in the stops' pictures, and covers no more of a landing than it did
+      the-tree-rises-clear-of-the-rack:
+        description: Two of the rack's cross beams and both flights of its stairs touch Wyrwood's trunk today.
+        steps:
+          - given: Wyrwood's trunk between the two rows of cabins
+          - when: the rack, its stairs and the cabins are measured against it
+          - then: none is within 0.1 m of the trunk
+          - but: the trunk stays where it is
+      a-cable-held-by-the-moved-post:
+        steps:
+          - given: the Credentials cable, which a clamp on the rack's corner post guides to the crane
+          - when: the post moves
+          - then: the clamp moves with it, and the cable is judged again by the rules of `docs/features/a-traced-wire.yml`
   - rule: Painted words read or are absent
     description: >-
       `DESIGN.md` says painted lettering is readable or absent. The container carries more of it than any other part of the Rig, and each piece is there for one view.
