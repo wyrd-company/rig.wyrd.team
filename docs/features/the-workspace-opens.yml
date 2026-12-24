@@ -295,3 +295,4 @@ rules:
           - when: they pass the container without choosing a step
           - then: none of the twelve pictures is loaded for them
           - and: on the container's own page a step's picture is fetched when the step is picked, when its item in the list is scrolled into view, or as the step before it is shown while the sequence plays
+          - but: a page read with script off fetches all twelve as it opens, since a browser defers a picture only while scripting is on; they are counted apart from the page's 160 kB, as `the-containers-step-pictures` says
