@@ -147,7 +147,7 @@ async function openPage() {
   };
 }
 
-const { page, errors, ...visitor } = await openPage();
+let page, errors, visitor;
 const now = () => page.evaluate(() => performance.now());
 /** Lets the page draw for `seconds`, or until it has nothing left to draw. */
 async function run(seconds = 60, ms = FRAME) {
@@ -197,10 +197,9 @@ const turned = ({ draws }) => ({
   from: round(draws[0].yaw), to: round(draws.at(-1).yaw),
   seconds: round((draws.find(draw => draw.yaw === draws.at(-1).yaw)).at / 1000),
 });
-const wanted = new Set(options.only.split(","));
-
-await run();
-if (wanted.has("flights")) {
+// Each has a page of its own, so it measures the same with or without the rest.
+const parts = {};
+parts.flights = async () => {
   const fly = (view, name = "flight to " + view) => measure(name, async () => { await visitor.go(view); await run(); }, flown(view));
   for (const view of ["legs", "cabins", "bench", "mast", "part-xolotl", "rack", "manifest", "ground"]) await fly(view);
   await fly("bench", "flight to bench, from the ground");
@@ -214,8 +213,8 @@ if (wanted.has("flights")) {
   if (!live) await measure("a frame of 700 ms in a flight to mast", async () => {
     await visitor.go("mast"); await run(0.3); await run(0.7, 700); await run();
   }, flown("mast"));
-}
-if (wanted.has("turn")) {
+};
+parts.turn = async () => {
   await visitor.go("legs");
   await run();
   await measure("a drag of half the width", async () => { await visitor.drag(0.5); await run(); }, turned);
@@ -225,8 +224,8 @@ if (wanted.has("turn")) {
   await measure("a drag, then a flight to cabins", async () => {
     await visitor.drag(0.25); await run(FRAME / 1000); await visitor.go("cabins"); await run();
   }, trace => ({ ...turned(trace), ...flown("cabins")(trace) }));
-}
-if (wanted.has("container")) {
+};
+parts.container = async () => {
   // The sequence counts a tenth of a second at most for one frame, so on a
   // slow renderer it plays for longer than its seconds. These are its own.
   const counted = draws => {
@@ -259,8 +258,8 @@ if (wanted.has("container")) {
     await page.evaluate(() => reseed()); await visitor.go("cabins"); await run(); await visitor.go("container-step-11"); await run(10);
   }, played);
   await measure("back to the cabins", async () => { await visitor.go("cabins"); await run(); }, trace => ({ ...played(trace), ...flown("cabins")(trace) }));
-}
-if (wanted.has("pulse")) {
+};
+parts.pulse = async () => {
   const lit = ({ draws }) => {
     const launch = draws.findLast(draw => draw.pulse === 0), end = draws.find(draw => draw.pulse === 1);
     assert.ok(launch && end, "the pulse runs to its end");
@@ -274,6 +273,12 @@ if (wanted.has("pulse")) {
   await measure("the pulse on ingress, turned on its way", async () => {
     await visitor.go("wire-ingress"); await run(2.4); await visitor.drag(0.3); await run();
   }, trace => ({ ...lit(trace), to: round(trace.draws.at(-1).yaw) }));
+};
+for (const part of options.only.split(",")) {
+  ({ page, errors, ...visitor } = await openPage());
+  await run();
+  await parts[part]();
+  await page.close();
 }
 await browser.close();
 await server?.stop();
