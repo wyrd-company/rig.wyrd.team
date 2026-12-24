@@ -134,10 +134,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   }
   resize();
   window.addEventListener("resize", () => { resizes++; resize(); if (!bench) wake(); });
-  /** `picked` is a step chosen from the list, which plays. Any other way to a
-   * step holds it at its end. */
   // A part's view can want the container as an earlier step left it.
   const emptied = key => !stepOf(key) && geometryForShot(key).container.step < INSIDE;
+  /** `picked` is a step chosen from the list, which plays. Any other way to a
+   * step holds it at its end. */
   function go(key, picked = false) {
     const step = !bench && stepOf(key), before = !bench && stepOf(goal);
     if (goal === key && !picked) return;

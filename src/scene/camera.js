@@ -34,8 +34,10 @@ export function cameraOrbit(views, set, path) {
     if (!view) throw Error("Missing " + set + " camera for " + name);
     return orbit(view, w, h);
   };
-  const a = read(typeof path === "string" ? path : path.from);
-  if (typeof path !== "string") {
+  // A view's name, an orbit itself, or a blend from one of those to another.
+  const blend = typeof path !== "string" && !path.target;
+  const a = read(blend ? path.from : path);
+  if (blend) {
     const b = read(path.to),
       t = path.t,
       delta = b.az - a.az;

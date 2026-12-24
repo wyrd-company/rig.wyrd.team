@@ -12,7 +12,7 @@ The operator's words about the site: "what is important is that it show how work
 | `docs/concepts/cabins.yml` | What each thing is |
 | `docs/features/joints-and-fittings.yml` | What holds what, what stays clear of what, and where each painted word has to read |
 | `docs/features/a-traced-wire.yml`, "A cable enters the workspace container only by its connection strip" | Where the six wires end |
-| `design/copy/workspace-container.yml` | The words, and the parts that come, go and change their names |
+| `design/copy/copy.yml` | The words, and the parts that come, go and change their names |
 | `docs/technical-designs/the-scene.yml`, `the-pose`, `wires` and rows C1 to C12 of the inventory | The pose's `container`, a step that lights without a cable, and the checked cases |
 
 ## The pictures
@@ -198,7 +198,7 @@ Of the time a frame or a rack takes, its outline and paint have about the first 
 
 - **The earlier cabin's body:** its shell and shutter, its six machines, the definition plate, the key rail, the cradle and four crates, the dish and the roof's cleat, and the Toha board on the crane's tower.
 - **The Grok CLI.** The operator said it is on its way out. The build removes the `grok-cli` part, its body, its relations and its plate, and every count of the harnesses goes from five to four. It also changes `docs/foundation/devcontainers.md`, whose table of Features is read on the site's notes page: Grok CLI leaves the Agent sessions row, and a sentence under the table says that the survey of 2026-12-01 found it selected. `docs/foundation/workspaces.md`, "Added after the survey", already records that the workspace template still installed it on 2026-12-23. That passage is brought up to date if the template has dropped it by then.
-- **Parts that become something else** are listed in `design/copy/workspace-container.yml` with their new slugs. The parts list goes from 173 parts to 177.
+- **Parts that become something else**, each with its new slug: `cabin-shell` is `devcontainer-frame`, `caddy-door` is `caddy-socket`, `trowel-dish` is `trowel-unit`, `group-setup-access` is `group-setup`, `group-workflows-events` is `group-automation`, `group-toolchains` is `group-toolchain`, `group-docker` is `docker`, `crate-workspace` is `group-projects`, `crate-shared-mounts` is `memory`, `crate-repos` is `clones`, `crate-state` is `state`, `menagerie-backup` is `backup`. The parts list goes from 173 parts to 177.
 
 ## Open for the build
 

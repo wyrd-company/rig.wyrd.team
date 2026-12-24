@@ -113,6 +113,18 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
+  await t.test("step 11 is drawn all through: the nearer view of the racks at work, the push, and back", async () => {
+    const { page, step, play, until, errors } = await open("#step-10");
+    const idle = await play.innerText();
+    await page.locator("a[href='#step-11']").click();
+    await until(() => document.querySelector("[data-play]").textContent === "Pause", "it plays");
+    await page.waitForFunction(text => document.querySelector("[data-play]").textContent !== "Pause", idle, { timeout: 60_000 })
+      .catch(() => assert.fail("it plays to its end"));
+    assert.equal(await step(), 11);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
   await t.test("a wire opens the side, and leaving closes it", async () => {
     const { page, step, goTo, until } = await open();
     await goTo("cabins");

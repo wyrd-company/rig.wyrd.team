@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
+import { working } from "../../src/scene/levels/cabins/cameras.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight, viewOrbit } from "../../src/scene/camera.js";
 import { pace } from "../../src/scene/pace.js";
 import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
 import { shotKeys } from "../../src/rig/shots.ts";
@@ -68,6 +69,17 @@ test("the matrix exports each drawn buffer and asks to repeat only resized runs"
 const scene = await sceneDefinitions();
 const fly = (from, to, setting = pace, previous) => startFlight(scene.views, "desk", from, to, setting, previous);
 const orbit = camera => cameraOrbit(scene.views, "desk", camera);
+
+test("a camera is a view's name, an orbit no view names, or a blend of either", () => {
+  const near = viewOrbit(working, "desk"), whole = orbit("container-step-11");
+  assert.deepEqual(orbit(near), near);
+  assert.notEqual(orbit(near).target, near.target);
+  for (const [t, end] of [[0, near], [1, whole]]) {
+    const at = orbit({ from: near, to: "container-step-11", t });
+    assert.ok(at.target.distanceTo(end.target) < 1e-9);
+    assert.ok(Math.abs(at.distance - end.distance) < 1e-9);
+  }
+});
 
 test("picture distance adds travel, framed width and one metre per three degrees", () => {
   const a = orbit("legs");
