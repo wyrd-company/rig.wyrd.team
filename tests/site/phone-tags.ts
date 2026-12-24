@@ -104,6 +104,7 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         let expected = callouts.filter(c => !subset || subset.includes(c.part));
         const landing = slug === "rigging" || address.startsWith("/landings/");
         const fittings = new Map<string, { x: number; y: number }>();
+        const boats: { left: number; right: number; top: number; bottom: number }[] = [];
         let subject: { top: number; bottom: number } | undefined;
         if (set === "phone" && (staged || landing)) {
           // The stage crops its phone picture to fill the available space.
@@ -117,6 +118,13 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
           if (landing && slug !== "rigging") {
             const at = (y: number) => bounds.y + placed.y + placed.h * y / 844;
             subject = { top: at(350), bottom: at(500) };
+            if (slug === "prove") {
+              // Projected bounds of each lifeboat and its two davits in the
+              // 390 × 844 Prove picture, from the nearest boat to the farthest.
+              const across = (x: number) => bounds.x + placed.x + placed.w * x / 390;
+              for (const [left, top, right, bottom] of [[45, 523, 127, 607], [108, 493, 171, 549], [147, 473, 198, 516]])
+                boats.push({ left: across(left), top: at(top), right: across(right), bottom: at(bottom) });
+            }
           }
           expected = expected.filter(c => {
             const fix = fixFrom(record.parts[c.part], placed);
@@ -208,6 +216,9 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
           expect.soft(tag.top, where).toBeGreaterThanOrEqual(bounds.y - rounding);
           expect.soft(tag.right, where).toBeLessThanOrEqual(bounds.x + bounds.width + rounding);
           expect.soft(tag.bottom, where).toBeLessThanOrEqual(bounds.y + bounds.height + rounding);
+          for (const boat of boats)
+            expect.soft(tag.right <= boat.left || tag.left >= boat.right || tag.bottom <= boat.top || tag.top >= boat.bottom,
+              where + " over a lifeboat or davit").toBe(true);
           const fitting = fittings.get(tag.href);
           if (fitting) {
             if (subject) expect.soft(tag.bottom <= subject.top || tag.top >= subject.bottom, where).toBe(true);
