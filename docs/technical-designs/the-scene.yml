@@ -206,18 +206,19 @@ proposed-design:
 
     The tour holds a `Stage` and never imports either implementation's internals. What only the live stage has it reaches after asking `kind`.
 
-    **Two things can be true of a picture, and they are kept apart.** `settled` says that the next picture would be the same as this one, so nothing more has to be drawn. It is for whoever asks for pictures. `arrived` says that the visitor is where they were going: names may stand on the parts, and a control on the picture may take focus. It is for the tour. A picture can have arrived and never settle.
+    **Two things can be true of a picture, and they are kept apart.** `settled` says that the next picture would be the same as this one, so nothing more has to be drawn. It is for whoever asks for pictures. `arrived` says that the visitor is where they were going: names may stand on the parts, and a control on the picture may take focus. It is for the tour. A picture can have arrived and never settle, and it can settle where there is nowhere to have arrived at.
 
     | What is going on | `arrived` | `settled` |
     |---|---|---|
-    | A flight, or the climb's camera between two stops or easing into one | false | false |
+    | A flight, or the climb's camera on its way between two stops or easing into one | false | false |
+    | The climb's camera at rest between two stops, where the visitor left the page | false | true |
     | The levels parting or closing, the container's side going up or down, the Rig walking | false | false |
     | The container's sequence playing, or a cross-fade that brings the visitor to another step | false | false |
     | A frame still decoding | false | false |
     | At a view, with the paint still changing, or the view being turned or going back | true | false |
     | At a wire's view, with the pulse running | true | false |
     | The container held at step 11, with the agents at work, the push on its way or Dagu's wheel turning | true | false |
-    | Nothing moves, or a picture has failed | true | true |
+    | At a view, with nothing moving, or a picture that has failed | true | true |
 
     **The tour shows callouts, tags and markers while `arrived` is true and the picture has not failed.** So the six wires' callouts stand at the container's step 11 while the agents work, and a wire's markers are there for its pulse to fill. What moves under them then is light on parts that stay where they are. Only a turn or a new window moves a part under its name, and the tour asks `where()` again for each picture of those. While neither happens it reads nothing again, however long the picture goes on. A name is never taken away and brought back because something on the Rig is at work.
 
