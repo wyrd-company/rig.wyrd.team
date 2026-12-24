@@ -166,29 +166,38 @@ rules:
           - then: the container is at step 11 with its side down, in the blueprint
           - and: the agents and the push are still, since the only thing that moves in a wire's view is the pulse
   - rule: The four agents light in their own colours, at random
-    description: >-
-      Claude, Codex, Antigravity and Pi are shown by their marks and have no name plaque. The operator's words were "These are logos folks would recognize", and when one mark lit in colour, "Lets light the others up too then. Perhaps they light up randomly." The movement says that agents work at their own pace. It must never cost a visitor the marks themselves, so at most one is ever dim. `design/briefs/cabin.md` has the colours.
+    description: |
+      Claude, Codex, Antigravity and Pi are shown by their marks and have no name plaque. The operator's words were "These are logos folks would recognize", and when one mark lit in colour, "Lets light the others up too then. Perhaps they light up randomly." The movement says that agents work at their own pace. `design/briefs/cabin.md` has the colours.
+
+      Each agent's screen is in one of three states, and the rack goes through three stages.
+
+      | Stage | From | To | What the four do |
+      |---|---|---|---|
+      | No power | Step 4 | The T3 Code rack lights in step 11 | No screen shows. Each mark is painted on its unit |
+      | Coming on | The rack lights | The fourth agent comes on | All four screens are dark with a dim mark. They come on one by one and none goes dim again |
+      | Working | The fourth has come on | The side starts to close | At most one is dim at any moment. The other three are on |
+
+      One limit holds in the last two stages: a screen that has changed, from dim to on or from on to dim, does not change again for at least 1.1 seconds. So no agent's screen changes twice in any one second.
     scenarios:
       they-come-on-one-by-one:
         steps:
-          - given: the T3 Code rack has just lit, at step 11
-          - when: its four screens get power
-          - then: each shows its mark dim on a dark screen
-          - and: the first comes on within 0.5 seconds, and the others follow in a shuffled order, 0.5 to 1.2 seconds apart
+          - given: the T3 Code rack has just lit
+          - when: its four screens are dark with their marks dim
+          - then: the first comes on within 0.5 seconds, and the others follow in a shuffled order, 0.5 to 1.2 seconds apart
           - and: a screen that is on shows its mark, and a thin edge round the screen, in its own colours
       one-at-a-time-rests:
         steps:
-          - given: all four are on
-          - when: the container stays at step 11 with its side down
-          - then: after 0.8 to 1.8 seconds one of them, picked at random, goes dim for 0.9 to 1.6 seconds and comes on again
-          - and: this repeats, and the same one is never picked twice in a row
-          - but: two are never dim at once
+          - given: the fourth agent has come on
+          - when: 1.1 to 1.8 seconds have passed since a screen last changed
+          - then: one of the four, picked at random and not the one that rested last, goes dim for 1.1 to 1.6 seconds and comes on again
+          - and: this repeats for as long as the container is at step 11 with its side down
       they-hold-still-when-asked:
         description: Something that moves for more than five seconds by itself has to be able to be stopped.
         steps:
-          - given: the four agents going on and off
+          - given: the four agents coming on or working
           - when: the visitor pauses the sequence, or presses "Stand still"
-          - then: all four are on and stay on until the sequence is carried on or the Rig is let move again
+          - then: all four are on and stay on
+          - and: when the sequence is carried on or the Rig is let move again, they go on from the working stage
       a-picture-has-all-four-lit:
         steps:
           - given: any still, frame or picture that shows the racks lit
@@ -213,7 +222,7 @@ rules:
           - and: Dagu's wheel goes on turning, slowly, until the side closes or the visitor stops it
   - rule: Nothing flashes three times in a second
     description: >-
-      The limit is under three flashes in any one second, at any spot on the picture. It is stricter than the usual rule for the web, which lets a small area flash faster, because this is a machine left running beside words. Two ways of drawing a push failed it before the approved one passed: a row of separate arrows passing one point, and lamps that blinked off as the arrows left.
+      The limit is under three flashes in any one second, at any spot on the picture. It is stricter than the usual rule for the web, which lets a small area flash faster, because this is a machine left running beside words. Two ways of drawing a push fail it: a row of separate arrows passing one point, and lamps that blink off as the arrows leave.
     scenarios:
       how-it-is-counted:
         steps:
@@ -224,9 +233,9 @@ rules:
           - but: a square that changes because a rack, the side or the camera moves past it is not counted as a light, and is named in the reply with its count
       the-agents-are-far-inside-it:
         steps:
-          - given: the times in the rule above
-          - when: one agent's screen is followed
-          - then: it changes at most once in any second
+          - given: the 1.1 seconds a screen holds each state, in the agents' rule
+          - when: one screen is followed
+          - then: it makes at most one change in any second, where a flash is two, so it can never reach one flash in a second
       dagus-wheel-turns-slowly:
         steps:
           - given: Dagu's wheel turning over its lit window
