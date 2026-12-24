@@ -342,15 +342,15 @@ test("six choices on consecutive draws at 3 fps keep the final flight within one
 });
 
 test("the camera bounds desk yaw about the same subject, with optional shorter sides", () => {
-  const bench = orbit("bench"), arc = 40 * Math.PI / 180;
+  const legs = orbit("legs"), arc = 40 * Math.PI / 180;
   for (const sign of [-1, 1]) {
-    assert.deepEqual(cameraOrbit(scene.views, "desk", "bench", sign * Math.PI),
-      { ...bench, az: bench.az + sign * arc });
+    assert.deepEqual(cameraOrbit(scene.views, "desk", "legs", sign * Math.PI),
+      { ...legs, az: legs.az + sign * arc });
   }
   const views = new Map(scene.views);
-  views.set("limited", { desk: { ...views.get("bench").desk, turn: { left: 12, right: 90 } } });
-  assert.equal(cameraOrbit(views, "desk", "limited", -1).az, bench.az - 12 * Math.PI / 180);
-  assert.equal(cameraOrbit(views, "desk", "limited", 2).az, bench.az + arc);
+  views.set("limited", { desk: { ...views.get("legs").desk, turn: { dragRight: 12, dragLeft: 90 } } });
+  assert.equal(cameraOrbit(views, "desk", "limited", -1).az, legs.az - 12 * Math.PI / 180);
+  assert.equal(cameraOrbit(views, "desk", "limited", 2).az, legs.az + arc);
   assert.deepEqual(cameraOrbit(views, "desk", "manifest", 1), orbit("manifest"));
   assert.deepEqual(cameraOrbit(views, "phone", "bench", 1), cameraOrbit(views, "phone", "bench"));
 });
@@ -389,6 +389,24 @@ test("where follows the turned bench and the rendered part index agrees", async 
 
 const pointer = clientX => ({ pointerId: 1, button: 0, isPrimary: true, clientX });
 const degrees = radians => radians * 180 / Math.PI;
+
+test("pointer direction sets the rack and landing limits, including a blocked side", async t => {
+  const clock = await inspectionClock(t, "", true);
+  const { canvas } = clock;
+  for (const [key, left, right] of [["bench", 15, 40], ["Own", 5, 0]]) {
+    clock.choose(key);
+    clock.tick(0);
+    for (const [dx, expected] of [[-960, left], [960, -right]]) {
+      canvas.onpointerdown(pointer(480));
+      canvas.onpointermove(pointer(480 + dx));
+      canvas.onpointerup(pointer(480 + dx));
+      clock.tick(0);
+      assert.ok(Math.abs(degrees(clock.yaw) - expected) < 1e-6, key + " drag " + dx);
+      clock.press("Escape");
+      clock.tick(0);
+    }
+  }
+});
 
 test("drag tracks the canvas width, holds at the limit and flies from the released angle", async t => {
   const clock = await inspectionClock(t);

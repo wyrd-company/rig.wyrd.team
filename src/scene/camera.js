@@ -31,7 +31,8 @@ export function boundYaw(views, set, path, yaw) {
   if (set !== "desk" || typeof path !== "string" || path === "manifest") return 0;
   const limits = views.get(path)?.desk.turn;
   const side = degrees => degrees == null ? turnArc : MathUtils.clamp(MathUtils.degToRad(degrees), 0, turnArc);
-  return MathUtils.clamp(yaw, -side(limits?.left), side(limits?.right));
+  // The pointer moves left as the camera's azimuth increases.
+  return MathUtils.clamp(yaw, -side(limits?.dragRight), side(limits?.dragLeft));
 }
 
 export function cameraOrbit(views, set, path, yaw = 0) {
