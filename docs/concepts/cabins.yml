@@ -3,108 +3,60 @@ relationships:
   builds-on:
     - the-rig
 description: >-
-  Level 02 of the Rig, from 22 to 34 m: the workspaces, and the Dev Container
-  images and Features a workspace is built from. Its subject is how a
-  workspace works, and the cabin that opens is where it is shown. It holds what
-  `docs/foundation/workspaces.md` and `docs/foundation/devcontainers.md`
-  describe, and the identities and session tools from
-  `docs/foundation/development.md`.
+  Level 02 of the Rig, from 22 to 34 m: the workspaces, and the Dev Container images and Features a workspace is built from. Its subject is how a workspace works, and the container on the crane's hook, which opens and is put together step by step, is where it is shown. It holds what `docs/foundation/workspaces.md` and `docs/foundation/devcontainers.md` describe, and the identities and session tools from `docs/foundation/development.md`.
 properties:
   overlay-deck: >-
-    The deck the cabin rack stands on: the shared overlay network, across
-    which the Caddy gate reaches every workspace.
+    The deck the cabin rack stands on: the shared overlay network, across which the Caddy gate reaches every workspace.
   cabin-rack: >-
     The scaffold on the overlay deck that holds the cabins.
   cabin: >-
-    One workspace: a long-running Dev Container for one product or theme,
-    holding several projects and repositories. A cabin is a container-sized
-    box with lit windows. It carries its workspace's real name where the parts
-    list gives one, and is unmarked otherwise.
+    One workspace: a long-running Dev Container for one product or theme, holding several projects and repositories. A cabin is a shipping container with lit windows. On the rack it carries its workspace's real name where the parts list gives one, and is unmarked otherwise.
   menagerie-crane: >-
-    Menagerie: the crane whose tower stands on the overlay deck beside leg 04's shoulder and whose jib
-    reaches over the cabin rack. It creates and manages the workspace containers.
-    Before a cabin's first start it selects the Wyrwood policies, binds the
-    container and issues its Xolotl client key.
+    Menagerie: the crane whose tower stands on the overlay deck beside leg 04's shoulder and whose jib reaches over the cabin rack. It creates and manages the workspace containers. Before a cabin's first start it selects the Wyrwood policies, binds the container and issues its Xolotl client key.
+  lifting-bar: >-
+    The bar a crane lifts a long container by, with a rod to each of its corners. It is the crane's, and it carries the crane's name, `menagerie`, along its face. It is painted wherever the container under it is. The registry line is made fast on it.
   toha-template: >-
-    The stencil board on the crane's tower: the Toha workspace template, which
-    renders `devcontainer.json`, `config.yml` and the workspace instructions
-    from an interview covering organisation, network, SDK selections and
-    Docker support.
+    The words `Toha workspace template` on the back wall of the empty container, and the stencil in the Setup rack once the frame has covered them: the Toha template that renders `devcontainer.json`, `config.yml` and the workspace instructions from an interview covering organisation, network, SDK selections and Docker support. The crane's tower carries no sign for it.
   new-cabin: >-
-    The cabin on the crane's hook. It is the one that opens.
-  cabin-shell: >-
-    The base image: the Wyrd Ubuntu `resolute` image, derived from Microsoft's
-    Ubuntu Dev Container base, with s6-overlay as PID 1 and the `vscode`
-    account.
-  caddy-door: >-
-    The door of a cabin: Caddy inside the workspace. It sends the T3 Code host
-    to its server, a wildcard subdomain on to a development server, and the
-    Dagu route to loopback Dagu after verifying the client certificate the
-    Caddy gate presents.
-  feature-modules: >-
-    The modules bolted inside a cabin. Each is a Dev Container Feature, and
-    they stand in six groups by purpose. Each group is one machine, a part
-    with its own name and silhouette, and its Features are the modules fitted
-    to it. Setup and access: Ansible, chezmoi, SSHD, the Caddy door and Caddy
-    Header Auth. Agent sessions: T3 Code Server and the five harness CLIs,
-    Codex, Claude Code, Grok, Antigravity and Pi. Workflows and events: Dagu,
-    Vector, the OpenTelemetry Collector and the Trowel dish. Toolchains:
-    Homebrew and Node, with optional Features such as Go, Rust, Python, .NET,
-    Bun, Dart and Flutter. Docker: Docker-in-Docker, Docker-outside-of-Docker,
-    or none. Local build: the Feature shipped with the workspace definition.
+    The container on the crane's lifting bar, with `Workspace` along its side. It is the longer of the two standard lengths, 12.2 m, so that six racks fit in it, and nothing stands on its roof. It is the one that opens: its long side folds down and lies level. At rest it is closed with its six windows lit, which is a workspace running.
+  devcontainer-frame: >-
+    The frame that rolls into the empty container, with `devcontainer` on its head and six bays. It is the base image: the Wyrd Ubuntu `resolute` image, derived from Microsoft's Ubuntu Dev Container base, with s6-overlay as PID 1 and the `vscode` account.
+  racks: >-
+    Six racks that stand in the frame, each with a title card on top. In order from the connection strip they are T3 Code, Automation, Setup, Toolchain, Projects and Repos. Each stands on a bottom card with two names, Wyrwood and S6, because the services above it take their secrets through the one and are started by the other. The elements between the two cards are units, each a part with its own body.
+  rack-t3-code: >-
+    Where operators direct agents. Kiroshi, on a wide screen with a plaque that names it, stands over four agents: Claude, Codex, Antigravity and Pi. Each of the four is a screen with its maker's mark and no plaque, since a visitor knows the marks. The rack itself is the T3 Code session server.
+  rack-automation: >-
+    What runs without anyone asking: the NATS unit, the Trowel unit, Dagu, and Vector with the OpenTelemetry Collector as a funnel on it. The events lead joins the NATS unit to the Trowel unit and the Trowel unit to Dagu.
+  rack-setup: >-
+    What makes a container a workspace: the Toha template's stencil, a tray of Features, Ansible and chezmoi. The tray holds a small module for each Feature that has no unit of its own, Caddy Header Auth and the Local build Feature among them. The rack also stands for the three owners a setting can have, the workspace definition, root-owned configuration applied by the workspace playbook, and user-owned configuration applied by chezmoi. Its plate says so in words, and nothing is painted to mark them.
+  rack-toolchain: >-
+    What code is built with: Docker, Homebrew, Node and Languages. Docker is one of three choices, Docker-in-Docker, Docker-outside-of-Docker or none. Languages are optional Features such as Go, Rust, Python, .NET, Bun, Dart and Flutter.
+  rack-projects: >-
+    What a project keeps, on the host: Tasks, Memory, References and Skills. Memory is the organisation's Mnemonic vault, one of the host-wide shared mounts. The rack wears two straps, because what is in it is still there when the workspace is rebuilt.
+  rack-repos: >-
+    What Git and the services keep: Clones, the bare repositories; Worktrees, the checkouts they back; State, what the services keep; and Backup, Menagerie's workspace Git backup. It wears the same two straps.
+  connection-strip: >-
+    The panel beside the side that lowers, on the outside and always in view. It shows only what connects a workspace to the outside. Two root sockets stand at its head, the keypad under them, and under that five named sockets. Caddy is what the workspace's own Caddy serves: the development servers behind its wildcard hosts, and Dagu once Caddy has checked the gate's client certificate. SSH is SSHD. T3 Code is the T3 Code server, whose host the Caddy gate sends straight to it, past the workspace's Caddy. Xolotl is what the agents' model traffic leaves by. Telemetry is the collector's way out, with nothing plugged into it. No two of them stand for the same route. Events and skills are not on it: a workspace fetches both for itself, as `docs/features/a-traced-wire.yml` says.
   start-order: >-
-    The order the opened cabin sets itself out in, which is the order a
-    workspace starts. Define: the Toha stencil. Provision: the crane, the key
-    and the binding. Build: the shell, then the modules. Configure: s6-overlay
-    runs `ansible-setup`, whose playbook applies root-owned settings and runs
-    chezmoi as `vscode`. Serve: T3 Code, Dagu, Caddy and Vector come up after
-    setup succeeds.
-  configuration-owners: >-
-    Three colours of fitting inside a cabin, one for each place a setting
-    belongs: the workspace definition, root-owned configuration applied by the
-    workspace playbook, and user-owned configuration applied by chezmoi. A
-    workspace on forks adds its overlays to the last two.
-  crates: >-
-    Four crates slung under a cabin: what persists when the cabin is rebuilt.
-    Host-backed `workspace/`, host-backed `state/`, the host-wide shared
-    mounts including the organisation's Mnemonic vault, and the Git
-    repositories under `/repos` that back the task and workflow worktrees. A
-    tag on the crates is Menagerie's workspace Git backup.
+    The order a workspace starts, as the foundation notes give it: Define, Provision, Build, Configure, Serve. The twelve steps are told in another order, the operator's, which is easier to watch. The two differ in one place that matters: Menagerie binds the container before its first start, and the telling plugs the roots in at step 10. The words at that step say which is true.
+  the-twelve-steps: >-
+    Closed; Toha workspace template; Devcontainer; the six racks, one to a step; Wyrwood; Power; Running. They stand under five headings, Container, Frame, Racks, Credentials and Running. `docs/features/the-workspace-opens.yml` gives each step, how one press plays them and how a visitor picks one.
   wyrwood: >-
-    Wyrwood: a tree whose trunk rises from the OpenBao vault through the cabin
-    rack. Two roots enter every cabin: a Vault socket and an SSH agent socket.
-    Its controller is a pod on leg 01, and a root reaches each leg that hosts
-    containers.
-  identity-keys: >-
-    Three keys on a rack by a cabin's door, one for each identity a session
-    acts as: the operator registered to the thread, for Git commits and
-    pushes; the harness's GitHub App, for `gh` calls; the organisation's
-    automation App, for Ansible checkouts and Dagu's repository work.
+    Wyrwood: a tree whose trunk rises from the OpenBao vault through the cabin rack. Two roots enter every cabin: a Vault socket and an SSH agent socket. Its controller is a pod on leg 01, and a root reaches each leg that hosts containers.
+  identity-keypad: >-
+    The keypad on the connection strip. When the roots are in, numbers light at random and then a key forms in pixels and stays lit. It stands for the three identities a session acts as, each with its own plate: the operator registered to the thread, for Git commits and pushes; the harness's GitHub App, for `gh` calls; the organisation's automation App, for Ansible checkouts and Dagu's repository work.
   agents: >-
-    Small visored figures in the cabins: harness sessions at work.
+    Harness sessions at work. In the container they are the four screens of the T3 Code rack, which come on at random and rest one at a time. One operator stands on the lowered side at step 11.
   wire-ends: >-
-    Where each of the six wires meets a cabin, each a named fitting on the
-    opened cabin: ingress at the Caddy door; credentials as the two roots at
-    the side; events at the Trowel dish on the roof; model exchanges leaving
-    the harness seats toward Xolotl; skills arriving on the roof from a
-    lantern line; telemetry as the loose end below the door.
+    Where each of the six wires meets the workspace: ingress at the Caddy socket; credentials at the two root sockets; model exchanges at the Xolotl socket, on one lead from Claude, Codex and Antigravity; telemetry as the loose end hanging from the Telemetry socket. Events and skills have no socket. The events cable ends at the NATS trunk, and inside the workspace its steps light at the Trowel unit and Dagu. The skills cable ends at `skills sync` on the bench, and its last step lights the Skills unit's lantern. Pi has no lead to Xolotl, since the notes do not show that it goes there.
   registry-line: >-
-    The line from the container registry on the horizon to the new cabin: the
-    workspace definition selects its image and Features from the registry. The
-    `devcontainers` repository publishes them there, each its own release unit
-    with its own changelog and tag, tested in build and runtime scenarios
-    before it is published.
+    The line from the container registry on the horizon to the lifting bar: the workspace definition selects its image and Features from the registry. The `devcontainers` repository publishes them there, each its own release unit with its own changelog and tag, tested in build and runtime scenarios before it is published.
 features:
   show-the-rack: >-
-    In focus, the cabin rack, the crane, the stencil and the tree keep their
-    colour,
-    and a cabin's callout names its workspace.
-  open-the-new-cabin: >-
-    The new cabin lifts off its shell and sets out its modules in start
-    order, its crates below and its two roots at the side.
+    In focus, the cabin rack, the crane, the container on its hook and the tree keep their colour, and a cabin's callout names its workspace. The container is long, and it stands in front of most of the rack's upper two floors: what the stop shows of the rack is its lower floor and the ends of the others.
+  put-the-container-together: >-
+    One press plays the twelve steps, and any press pauses them. Picking a step plays that step alone.
   show-a-workspace-working: >-
-    With the cabin open, each wire's end is called out at its fitting, and
-    choosing one traces that wire starting from the cabin.
-  name-a-module: >-
-    Selecting a module opens its plate: what the Feature installs, what
-    starts it, and which of the three owners configures it.
+    With the container open and lit, agents come on and rest, and a push goes from the NATS unit to Dagu. Each wire's end is called out at its fitting or its unit, and choosing one traces that wire starting from the workspace.
+  name-a-unit: >-
+    Selecting a unit opens its plate: what the Feature installs or the store keeps, and what starts it. Selecting one of the four agents' marks opens that harness's plate, which is where its name is read.
