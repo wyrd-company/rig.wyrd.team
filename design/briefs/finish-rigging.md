@@ -40,7 +40,7 @@ You are finishing level 04: the mast and its ladder, the five landings, the peop
 
 Piece 05 builds the landing at Own with its board and its lanterns, and every kind of figure. Piece 11 builds the rest.
 
-One drawing goes with this: [the four kinds of figure, a landing, the board, the chart table, the locker, a lantern, the pennants and the masthead light](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-rigging-r3.png). It fixes the forms, and not the finished detail.
+One drawing goes with this: [the four kinds of figure, a landing, the board, the chart table, the locker, a lantern, the pennants and the masthead light](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-rigging-r4.png). It fixes the forms, and not the finished detail.
 
 ## What the level is for
 
@@ -161,8 +161,8 @@ What differs is what stands on them:
 | **Project overlays** | The same rings, lower down | Told from the others by shape: each is of thinner square bar, 0.06 m, 24 sides round, and a small square tag 0.18 m wide hangs from it on a short bar. A project has a name, and the shared ones above do not |
 | **Plumb line** | A square bar and a cone of 12 sides | A brass bob turned in 14 sides: a cap, a waist, a long point with an iron tip. A thin line, 4 cm. At the rail, a clamp with a small reel |
 | **Pennants** | Four flat shapes that lie into each other, so that each shows through the next | Four of cloth, each 0.8 m deep where it is widest so that **none touches the next**. A gentle wave along the length, a stitched hem, two rings on the pole. On core one bar, on harness two, on workspace three, on repository four: the order in which an agent reads them. The bars are iron on bone and mustard, bone on oxide and teal |
-| **Their pole**, `instruction-pennants` | A bar and two arms | The same, round, with a cap, a pulley at the top and a cleat at the foot, and the cord between them |
-| **Masthead light** | A cup of ten sides | A small light house: an iron foot, a gallery with a rail, a lit drum of 28 sides behind five iron ribs, and a brass dome with a ball on it. It is 1.10 m tall from the foot's underside and no more, because at 1.26 it touches the top of Merge's picture on the desk and nothing may be above it but sky: foot 0.39 m in radius and 0.12 high, gallery 0.50 and 0.05, its rail 0.16 high, drum 0.36 and 0.48, a sloped ring 0.46 and 0.08, dome 0.36 and 0.27, ball 0.05 in radius |
+| **Their pole**, `instruction-pennants` | A bar and two arms | The same, round, 0.1 m thick, with a cap no wider than 0.14, a pulley at the top on the side away from the light and a cleat at the foot, and the cord between them. **Its upper arm comes down 0.2 m**, so that it meets the masthead light's iron foot: where it is now it would go through the new gallery's rail and into the lit drum |
+| **Masthead light** | A cup of ten sides | A small light house: an iron foot, a gallery with a rail, a lit drum of 28 sides behind five iron ribs, and a brass dome with a ball on it. It is 1.10 m tall from the foot's underside and no more, because at 1.26 it touches the top of Merge's picture on the desk and nothing may be above it but sky: foot 0.39 m in radius and 0.12 high, gallery 0.44 and 0.05, no wider because the pennants' pole stands 0.49 m from the light's middle, its rail 0.16 high, drum 0.36 and 0.48, a sloped ring 0.46 and 0.08, dome 0.36 and 0.27, ball 0.05 in radius |
 | **Mast** | Six sides from foot to top, square yards, a block for a foot | A round mast, 26 sides, tapered as now, with an iron band every 4 m. Yards that are round, 16 sides, and thinner toward their ends, each held by a cross clamp. A foot in two steps with eight bolts. **The ladder keeps its line and its treads.** Each of its two side pieces becomes one strip from foot to top, where today it is a hundred short bars that show a step at each tread |
 
 The masthead light's panes are the skills repository, which every lantern's line starts from. It should look like the largest of the lanterns' family and not like a cup on a pole.
@@ -185,7 +185,7 @@ Besides what `finish-rules.md` keeps for every part. Points are in the part's ow
 
 **What stays clear.** `src/scene/levels/rigging/landing.solids.js` holds the space for a person to stand in, 0.8 m across and 2 m high, and the two ways between the ladder and that space. The board and the table do not come nearer to them than they are. The deeper tub is clear of the ladder, since no tread passes under a landing, but it comes within 0.3 m of three things, and each is a case to declare: a project ring at Frame, 0.27 m, a lantern line at Prove, 0.25, and the plumb line at Review, 0.09.
 
-**New cases to declare:** the clamp meets the mast; the board and the table bear on the floor; `lantern-designing`, which is longer now, comes within 0.19 m of a project ring.
+**New cases to declare:** the clamp meets the mast; the board and the table bear on the floor; `lantern-designing`, which is longer now, comes within 0.19 m of a project ring and 0.29 of the landing at Frame; the pole's upper arm meets the masthead light's foot, and the gallery is 5 cm from the pole.
 
 ## What piece 05 builds, in order
 
