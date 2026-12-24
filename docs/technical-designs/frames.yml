@@ -447,9 +447,8 @@ proposed-design:
     machine; it runs when the scene changes, not on every deployment.
 
     The frame store is the company's public assets bucket, under a path
-    for this site, which awaits the operator's confirmation with the
-    host. Keeping the pictures in the repository with Git LFS is the
-    alternative if a bucket is not wanted.
+    for this site, `rig.wyrd.team/frames`. The operator confirmed both on
+    2026-12-24.
   frames-as-reference: >-
     The accepted pictures are also the scene's reference shots. A change
     to the scene that alters a frame shows up in the render report, old

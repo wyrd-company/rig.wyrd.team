@@ -480,8 +480,8 @@ proposed-design:
     Both actions now run these three steps, and the check refuses a
     build that cannot name a clean commit. The first step fails today,
     as it should: there is no lock and no store to fetch from, because
-    no frames have been accepted and where they are kept awaits the
-    operator. No deployment target is set either, so nothing is
+    no frames have been accepted, and the store the operator chose on
+    2026-12-24 is not set up. No deployment target is set either, so nothing is
     published.
 
     What the build hands to the host is `dist/`, containing these and
@@ -505,6 +505,6 @@ proposed-design:
     path outside the table above.
 
     `public/_headers` states those cache rules in Cloudflare Pages' form.
-    The host is Cloudflare Pages, which awaits the operator's confirmation;
+    The host is Cloudflare Pages, which the operator confirmed on 2026-12-24;
     another static host needs the same rules in its own form and the same
     404 behaviour.
