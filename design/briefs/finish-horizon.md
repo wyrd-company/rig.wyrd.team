@@ -27,12 +27,12 @@ Measured on the scene at `b23a6c6`, where a light is only its lamp. Each cell na
 | Part | Desk, in paint | Desk, any | Phone, in paint | Phone, any |
 |---|---|---|---|---|
 | `horizon-github` | `wire-events` 64 | the same | `ground` 27 | `cabins` 28 |
-| `horizon-registry` | `manifest` 23 | `wire-events` 59 | none | `container-step-1` 48 |
+| `horizon-registry` | `ground` 30 | `wire-events` 59 | none | `part-crane` 21 |
 | `horizon-discord` | none | `part-seek` 32 | none | `part-seek` 24 |
-| `horizon-r2` | none | `part-seek` 34 | none | `Prove` 9 |
-| `horizon-models` | none | none | none | `Own` 43 |
+| `horizon-r2` | none | `Prove` 12 | none | `Prove` 9 |
+| `horizon-models` | none | none | none | none |
 
-A metre is 9 pixels at most in paint, at `wire-events` on the desk. The new body is 17.6 m tall and 7.6 wide, so it is about 160 pixels tall there. Every light is always small by the rules. Three of the five are in no painted picture at all, and are seen painted only in the live scene.
+A metre is 9 pixels at most in paint, at `wire-events` on the desk. The new body is 17.6 m tall and 7.6 wide, so it is about 160 pixels tall there. Every light is always small by the rules. Three of the five are in no painted picture at all, and are seen painted only in the live scene. **No held picture shows the models' light in any way**, so for the pull request turn a view until it is seen. In others a light is behind something, and the finish table says where.
 
 ## The five lights
 
@@ -81,13 +81,13 @@ Metres, with heights from the middle of the lamp. The cones and the drum are 20 
 |---|---|
 | Sky and ground | Each of the six colours, `sky.dusk-*`, goes to its own `sky.night-*`. The shapes are drawn as by day. The line that mixes two flat colours over them goes |
 | Shadow | `sky.night-shadow`, on the same ground |
-| Stones | Their three tones at 36%, as every painted face has |
+| Stones | Their three tones at 36% **as they are shown**, as every painted face has: `#463326`, `#372720` and `#2b1e19`. Their material multiplies in linear light, where 0.36 comes out at about 64%, so give it these three colours and not the factor |
 | Painted faces | 36%, as now |
 | Windows, lamps and wires | As now. They do not dim |
 | Ink | As now |
 
 - **`night-horizon` is a darker rose than it was**, `#8a4f70` for `#b0607a`. The old one was the brightest thing in the picture and close to the events wire that crosses it.
-- **Night is one number from 0 to 1**, and everything in the table follows it, so that it can fall slowly. The renderer already takes it so. The stage passes only 0 or 1 today, and how it falls is the live scene's piece 08. Mix the colours once a frame, before the pass, and not in the shader for each pixel.
+- **Night is one number from 0 to 1**, and everything in the table follows it, so that it can fall slowly. The renderer already takes it so. The stage passes only 0 or 1 today, and how it falls is the live scene's piece 08. Mix the colours once a frame, before the pass, and not in the shader for each pixel. The scenery is told only `pose.ground` today, so the call in `stage.js` that this piece may change hands it the same number.
 - **By day nothing changes.** With night at 0 the ground stop is the same picture, pixel for pixel, but for the lights and the mesas' edges.
 - In a wire's view there is no night, and nothing here applies.
 
@@ -124,7 +124,7 @@ Each of these is needed by something above, and is the orchestrator's to grant:
 | `src/scene/stage.js`, one call | The scenery is posed before the focus is worked out. For the halo it has to come after, and be told which parts are in focus |
 | `src/proof/render.js`, the mesas' edge | The task allows only the night and the wash there |
 | `tests/scene/hairlines.test.mjs`, one line | It computes the wash from `focus.line-drawing`, and has to use `focus.wash` |
-| `docs/technical-designs/the-scene.yml`, `unfocused-line` | It names `focus.line-drawing` as the tint |
+| `docs/technical-designs/the-scene.yml`, `unfocused-line` | It names `focus.line-drawing` as the tint, by day and at night. It becomes `focus.wash`, and `focus.wash-night` at night |
 
 The first belongs to the live scene's pieces while they run. If it cannot be had, everything else here can still be built, and the halo waits.
 
@@ -134,7 +134,7 @@ The first belongs to the live scene's pieces while they run. If it cannot be had
 |---|---|---|
 | All five | The middle of the lamp, and `line` at (0, 1.6, 0) | The callout, and the end of the cable |
 | GitHub, models | The lamp's radius, 3.59 | The cables run straight for 5.5 m from the pin to be clear of it. `src/scene/wires/span.js` has the figure |
-| All five | 0.3 m round the cable, outside the lamp | A cable leaves almost level, toward the Rig. Measured, GitHub's and the registry's pass at least 1.5 m under the cap's edge and 5.7 m over the mark. The models' falls more steeply, and passes 2.4 m under the cap and 4.8 over the mark |
+| All five | 0.3 m round the cable, outside the lamp | A cable leaves almost level, toward the Rig. Measured, GitHub's and the registry's pass at least 1.4 m under the cap's edge and 5.7 m over the mark. The models' falls more steeply, and passes 2.4 m under the cap and 4.8 over the mark |
 
 The body is named `lamp`, `cap`, `stem` and `mark`. No two lights are near each other or anything else, so there is no new case to declare.
 
@@ -146,7 +146,7 @@ The lights are 3,750, counted from the pieces above with a tenth on top. The sto
 
 1. The night on the ground stop, desk and phone. Nothing else can be judged until it is right.
 2. The wash, looked at in `part-xolotl` for sky, `Own` for sand and `container-step-11`.
-3. The lights. Look at `manifest` and `wire-events` on the desk, then `container-step-1` and `part-toha` on the phone, where the registry's mark comes into the picture in line.
+3. The lights. Look at `manifest` and `wire-events` on the desk, then `part-crane` on the phone, and `container-step-1` there, where only a part of the registry's new mark comes into the picture, in line.
 4. The halo and the mesas' edges.
 
 Then check, in the pictures and not in the code:
