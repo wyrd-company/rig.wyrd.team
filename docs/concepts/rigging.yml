@@ -54,10 +54,7 @@ properties:
     upstream and contact lanterns serve no one step and hang on the lines
     between landings.
   lantern-lines: >-
-    The lines the lanterns hang on, running from the masthead down to every
-    cabin: how skills reach agents. A line passes through a ring for the
-    workspace overlay and a ring for each project overlay before it reaches a
-    cabin's roof.
+    The lines the lanterns hang on, running from the masthead down to the cabins on the rack. A line passes through a ring for the workspace overlay and a ring for each project overlay. None runs to the container on the crane's hook: a workspace fetches its skills for itself, and the skills wire says how.
   skills-repository: >-
     The masthead light the lantern lines start from: the shared skills
     repository. Its plate holds where each kind of guidance belongs, the order
@@ -75,10 +72,7 @@ properties:
     left in it, and it trims the lanterns: a lesson that holds across cases
     moves into a skill, a standard, an instruction, a workflow or a tool.
   records: >-
-    The three records with different lifetimes, each on the part that keeps
-    it: tasks on the board at the Own landing, memory in the Mnemonic vault
-    among a cabin's crates, and resources awaiting cleanup in `ledger` on the
-    workbench.
+    The three records with different lifetimes, each on the part that keeps it: tasks on the board at the Own landing, memory in the Mnemonic vault, the Memory unit of a workspace's Projects rack, and resources awaiting cleanup in `ledger` on the workbench.
   upstream: >-
     The upstream lantern's line continues to the GitHub light: work with
     outside projects goes out under the operator's own account after they

@@ -10,7 +10,7 @@ world-schema:
   bends-held-by: array
 background:
   description: >-
-    A visitor traces one of the six wires, and its route lights up across the Rig with a numbered marker at each step. The operator said of the Credentials wire that its turn by the crane "looks awkward", and of the wires in general that they look "like lines drawn over the image, not like it is something physically connecting things". That is what they are today: a traced wire is drawn 6 pixels wide whatever its distance, over everything in the picture, in straight runs between its points. This document says what makes a traced wire read as a cable, so that the wires piece can be built and judged. `docs/concepts/wires.yml` says what each wire is and `docs/technical-designs/the-scene.yml`, `wires`, how a wire is made of cables, steps and fittings. Nothing here changes a wire's steps, their order or their fittings. A picture of each wire as it is today is in the first milestone's evidence, for example the Credentials wire on the desk at https://assets.wyrd.foo/rig.wyrd.team/milestone-2810f24/desk-markers/desk-wires-credentials.webp. A sketch of what is wanted beside what is not is at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/traced-wire.png.
+    A visitor traces one of the six wires, and its route lights up across the Rig with a numbered marker at each step. The operator said of the Credentials wire that its turn by the crane "looks awkward", and of the wires in general that they look "like lines drawn over the image, not like it is something physically connecting things". That is what they are today: a traced wire is drawn 6 pixels wide whatever its distance, over everything in the picture, in straight runs between its points. This document says what makes a traced wire read as a cable, so that the wires piece can be built and judged. `docs/concepts/wires.yml` says what each wire is and `docs/technical-designs/the-scene.yml`, `wires`, how a wire is made of cables, steps and fittings. Apart from the rule about the workspace container, which moves the ends that three wires have there, nothing here changes a wire's steps, their order or their fittings. A picture of each wire as it is today is in the first milestone's evidence, for example the Credentials wire on the desk at https://assets.wyrd.foo/rig.wyrd.team/milestone-2810f24/desk-markers/desk-wires-credentials.webp. A sketch of what is wanted beside what is not is at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/traced-wire.png.
   steps:
     - given: the scene is assembled and its six wires are routed between fittings
     - and: a wire is traced, so the rest of the Rig is drawn as the blueprint
@@ -60,15 +60,59 @@ rules:
           - when: the view is set
           - then: the camera is moved until the fitting is seen
           - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
-      the-events-wires-way-into-the-closed-cabin-waits-on-the-ends-design:
-        description: The operator chose to close the end of the cabin that the events wire enters by. How that end is closed is not yet designed, as `docs/features/joints-and-fittings.yml` says, and that design says how the cable reaches the Trowel dish and Dagu.
+  - rule: A cable enters the workspace container only by its connection strip
+    description: |
+      The container's strip has five sockets, which are the operator's list: Caddy, SSH, T3 Code, Xolotl and Telemetry. It shows only what connects a workspace to the outside, and two roots stand above it. Events and Skills are not on it, and nothing lands on the container's roof. So each of the two ends as a cable at the last part it reaches outside, and its remaining steps light inside, at the units that do the work. The reason is what the foundation notes say happens. A workspace's Trowel goes out and consumes events from NATS, and the workspace's own `skills sync` clones the skills repository and publishes the result inside it. Nothing is sent in through a fitting of its own, so a cable drawn into the container would show a connection the stack does not have. The two other answers are worse. A cable that ended at the strip without a socket would contradict the operator's list, and a wire without its last steps would not say what a push sets off or where a skill is read.
+
+      | Wire | Its cable's end at the workspace | What lights inside, and at which step |
+      |---|---|---|
+      | Ingress | The Caddy socket, step 5. The T3 Code socket takes a second route, straight from the gate to the T3 Code server, which that step's line names and no cable shows | Nothing |
+      | Credentials | The two root sockets, step 4, then the keypad below them, step 5 | Nothing |
+      | Events | None. The cable ends in its fitting on the NATS trunk, step 3 | The Trowel unit, step 4, and Dagu, step 5, on the lead that starts at the NATS unit |
+      | Model exchanges | The Xolotl socket. The cable starts at the T3 Code rack, step 1, on one lead with three branches, from Claude, Codex and Antigravity | Nothing further |
+      | Telemetry | The loose end, step 3, hanging from the Telemetry socket | Nothing |
+      | Skills | None. The cable ends in its fitting at `skills sync` on the bench, step 4 | The Skills unit in the Projects rack, step 5 |
+    scenarios:
+      the-container-is-open-in-a-wires-view:
+        description: Four of the six wires have a step inside it.
         steps:
-          - given: no design of the cabin's closed end is recorded
-          - when: the events wire is routed as a cable
-          - then: both fittings, the dish's inlet and Dagu, are kept where they are
-          - and: every span of the run may be moved, from where the wire comes up to the cabin, through the approach to the dish's inlet, and on from the inlet to Dagu, so that each meets this document's clearance and hanging rules against the cabin as it stands, with its end open
-          - and: nothing is routed round, through or past a wall that is not designed
-          - but: once the design is recorded, the events wire is brought to it by the piece that closes the end, not by the wires piece
+          - given: any wire traced, in either set
+          - when: the picture is drawn
+          - then: the container is at step 11 with its side down, as `docs/features/the-workspace-opens.yml` says
+      the-events-pulse-goes-from-nats-to-nats:
+        steps:
+          - given: the events wire traced
+          - when: the pulse reaches the trunk at step 3
+          - then: the cable's end is seen seated in the trunk's fitting, and it does not hang loose
+          - and: the pulse goes out there, and the NATS unit in the Automation rack lights in the wire's colour within a tenth of a second
+          - and: the pulse goes on up the lead inside, to the Trowel unit and to Dagu
+          - and: step 4's line says that Trowel takes the events from NATS outside
+          - but: no line, dotted or whole, is drawn between the trunk and the rack
+      the-skills-pulse-ends-in-a-lantern:
+        steps:
+          - given: the skills wire traced
+          - when: the pulse reaches `skills sync` at step 4
+          - then: the pulse goes out there, and the Skills unit's lantern lights in the wire's colour within a tenth of a second
+          - and: no line is drawn between the bench and the container
+      this-is-not-the-telemetry-gap:
+        description: The site draws one connection that the stack lacks, the loose end. An events or skills cable that ends outside must not be read as a second.
+        steps:
+          - given: the events or the skills wire traced
+          - when: its end outside is looked at
+          - then: it is a cable seated in a fitting, with a lit step after it in the route panel
+          - and: it has no bare plug and no "Not connected" callout
+      pi-has-no-lead:
+        description: Nothing in the foundation notes shows how Pi reaches its models.
+        steps:
+          - given: the T3 Code rack
+          - when: its model lead is followed
+          - then: it reaches Claude, Codex and Antigravity, and it stops short of Pi
+      the-lanterns-lines-to-the-rack-stay:
+        steps:
+          - given: the lantern lines that run from the masthead to the cabins on the rack
+          - when: they are followed down
+          - then: they reach the cabins on the rack, since the lanterns hang on them
+          - but: none reaches the container on the hook
   - rule: A route is spans between points that hold the cable
     description: >-
       These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.
@@ -119,7 +163,7 @@ rules:
           - and: within the same 0.3 m it may come nearer than 0.08 m to the parts its route names at that fitting, as the scenario `a-fitting-set-among-castings-names-what-the-cable-may-come-near` says
           - and: a span that lies on structure may touch the one part it lies on, as the scenario `a-span-on-structure-rests-on-one-named-part` says
       an-allowance-covers-one-part-in-one-place-and-allowances-add:
-        description: This rule has six allowances, and each is for one part in one place. They are a cable's own fitting, a part named at a fitting, the deck at the agent sessions outlet, a horizon light's core, a span's carrier, and the carrier and holder where a span comes off its carrier. Each has a scenario under this rule. Where two meet, as at a fitting that stands on a span's carrier among castings, they add. None takes another away, and none reaches further than its own scenario says. One allowance stands in place of another and does not add to it, which is the deck's at the agent sessions outlet, as its scenario says.
+        description: This rule has five allowances, and each is for one part in one place. They are a cable's own fitting, a part named at a fitting, a horizon light's core, a span's carrier, and the carrier and holder where a span comes off its carrier. Each has a scenario under this rule. Where two meet, as at a fitting that stands on a span's carrier among castings, they add. None takes another away, and none reaches further than its own scenario says.
         steps:
           - given: a point on a traced cable, a part near that point, and a pose the check runs at
           - when: the cable check runs
@@ -131,7 +175,7 @@ rules:
           - and: a carrier is excused along its span, and through the length where a span comes off it, whether or not the route names it at the fitting
           - but: a carrier keeps its band, so a span on structure is between 0.05 m and 0.07 m from its carrier however else that carrier is named
       a-fitting-set-among-castings-names-what-the-cable-may-come-near:
-        description: Some fittings sit closer to solid parts than a cable's margin, so no cable could enter them and keep 0.08 m from everything. They are accepted parts and are not moved for the cable. The route names, at each such fitting, the parts the cable may come near there. A route is fixed, so it names a part once, for every pose. A part can be named for one of two reasons only. It is the part the fitting is mounted on. Or it is a neighbouring casting that sits within 0.08 m of the fitting at one or more of the poses the check runs at, which are every pose of its sweep through the walk, the cabin's opening and the levels' parting. Some of these castings move against the fitting. The agent sessions outlet is 0.051 m from a casting of the module beside it while the cabin is closed, and 0.34 m from it at the cabin's third step. So the name says which part may be excused, and the pose says whether it is. As measured on the assembled scene at rest, the events wire's inlet on the Trowel dish is 0.032 m from the dish's post and 0.049 m from its bowl, and its Dagu fitting is 0.065 m from a casting beside it; the agent sessions outlet is 0.048 m from a casting on its own stand and 0.051 m from the one of the module beside it; and the identity keys' inlet is 0.026 m from the ring of a key on the rail.
+        description: Some fittings sit closer to solid parts than a cable's margin, so no cable could enter them and keep 0.08 m from everything. The route names, at each such fitting, the parts the cable may come near there. A route is fixed, so it names a part once, for every pose. A part can be named for one of two reasons only. It is the part the fitting is mounted on. Or it is a neighbouring casting that sits within 0.08 m of the fitting at one or more of the poses the check runs at, which are every pose of its sweep through the walk, the workspace container's steps and the levels' parting. A casting can move against the fitting, as the container's side does against the sockets beside it. So the name says which part may be excused, and the pose says whether it is. A distance measured on a body holds for that body alone. When a part is rebuilt, its fittings are measured again and named again, and none is carried over.
         steps:
           - given: a fitting, the parts the route names at it, and a pose the check runs at
           - when: the cable check runs on the cable that enters that fitting
@@ -149,16 +193,6 @@ rules:
           - when: the cable check runs
           - then: the naming fails the check, and the cable is held to the full margin against that part
           - but: a casting that is within 0.08 m of the fitting at some poses and not at others is rightly named, and the naming does not fail at the poses where it has moved away
-      the-agent-sessions-outlet-keeps-its-cable-in-its-own-deck-for-longer:
-        description: One fitting needs more than 0.3 m, and this scenario is for it alone. The agent sessions outlet is set into the deck casting of its own stand, which is numbered 2 among that body's castings. The cable as first routed is inside that casting until 0.418 m from the fitting. Of 5,000 directions of departure tested between 0.30 m and 0.31 m from the fitting, three were clear of the deck at rest, and none with the cabin at 0.44 of its opening. So no route leaves that deck within 0.3 m at every pose. For that casting at that outlet this scenario is the only allowance. It stands in place of the one a named part has within 0.3 m of its fitting, so the cable leaves the deck once and has no second leave to come near it.
-        steps:
-          - given: the model exchanges wire's cable at the agent sessions outlet, and the deck casting of that outlet's own stand
-          - when: the cable check runs
-          - then: the cable may be nearer than 0.08 m to that deck casting, and inside it, along one connected length that starts at the fitting
-          - and: that length ends where the cable is first 0.08 m from the casting, and at 0.43 m from the fitting at the latest
-          - and: past the end of that length the full 0.08 m holds against that casting everywhere, within 0.3 m of the outlet as well as beyond it
-          - and: the scenario `a-fitting-set-among-castings-names-what-the-cable-may-come-near` gives that casting nothing at that outlet, though the outlet is mounted in it
-          - but: every other part named at that outlet keeps 0.3 m, and so does every part named at any other fitting
       a-horizon-lights-core-is-its-own-cables-fitting:
         description: This is a separate case from a fitting among castings, since here the pin is inside a body. A horizon light is an opaque core, a sphere about 3.59 m in radius, and a cable's pin on it is inside it, 1.6 m above its centre and so about 2 m under its surface. No route from that pin can be clear of the core within 0.3 m. For a cable with an end on a light, and for no other cable, that light's core is the fitting itself. A route may start at a light or finish at one. The events wire's starts at the GitHub light, and a cable of the model exchanges wire finishes at the Models light.
         steps:
@@ -218,7 +252,7 @@ rules:
           - but: at a horizon light, whose pin is inside its core, it is the 0.3 m outside the core that runs straight, on the line from the pin
   - rule: The Credentials wire goes round the crane by the crane
     description: >-
-      The Credentials wire runs from the OpenBao vault under the keel to Wyrwood on leg 01, to the Menagerie crane, to the cabin's Wyrwood roots and to the identity keys. In today's desk view its run up to the crane's cab and back down makes a narrow V through the air beside the tree, and one of its cables ends on the far side of a leg, where its end is not seen. This rule is judged by eye, by the design lead, from the wire's two views.
+      The Credentials wire runs from the OpenBao vault under the keel to Wyrwood on leg 01, to the Menagerie crane, to the container's two root sockets and to the keypad below them. In today's desk view its run up to the crane's cab and back down makes a narrow V through the air beside the tree, and one of its cables ends on the far side of a leg, where its end is not seen. This rule is judged by eye, by the design lead, from the wire's two views.
     scenarios:
       it-climbs-the-crane-on-the-crane:
         steps:

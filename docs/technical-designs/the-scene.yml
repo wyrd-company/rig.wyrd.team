@@ -128,25 +128,28 @@ proposed-design:
       yaw: number;
       focus: { level: string } | { parts: string[] } | { wire: string; step: number | null } | null;
       ground: "dusk" | "blueprint" | "night";
-      cabin: number;               // 0 closed to 1 open; the five steps are named values
+      container: Container;        // the workspace on the hook; { step: 12 } at rest
       pulse: number | null;        // how far along the wire's route, 0 to 1
       apart: number;               // the manifest's pull-apart, 0 to 1
       stride: number;              // the walk's phase; 0 with all five feet planted
     };
 
+    type Container = {
+      step: number;                // 1 to 12; k is step k complete, and k - 0.4 is step k six tenths done
+      push?: number;               // how far a push has gone from the NATS unit to Dagu, 0 to 1; left out, nothing is shown going through
+      keypad?: number[];           // the buttons lit at random in step 10, two at most, counted 0 to 11 in reading order; left out, none is lit
+      agents?: [boolean, boolean, boolean, boolean];   // Claude, Codex, Antigravity, Pi; left out, all four are on once step 11 is complete
+      still?: boolean;             // draws the push as arrows and lit lamps, for a picture
+    };
+
     function poseOf(state: State, eased: Eased): Pose;
     ```
 
-    A pose is a plain value with no clock in it. The live stage keeps the
-    eased quantities, advances them by the frame's time, and draws
-    `poseOf(state, eased)`. The frame renderer builds poses directly: the
-    cabin at its third step is `cabin: 0.6`, and a flight's seventh frame
-    is `camera: { from, to, t: 7 / 23 }`. Both go through the same
-    `drawPose`, so a frame cannot differ from what the live stage would
-    show at that moment. Reduced motion changes how the eased values move,
-    not what a pose can say.
+    A pose is a plain value with no clock in it. The live stage keeps the eased quantities, advances them by the frame's time, and draws `poseOf(state, eased)`. The frame renderer builds poses directly: the container at its third step is `container: { step: 3 }`, and a flight's seventh frame is `camera: { from, to, t: 7 / 23 }`. Both go through the same `drawPose`, so a frame cannot differ from what the live stage would show at that moment. Reduced motion changes how the eased values move, not what a pose can say.
 
-    The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The cabin opens to its selected stop. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
+    The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The container lowers and raises its side between step 12 and step 11, and plays its steps. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose, in which the container is at step 12. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
+
+    The container's steps are the one path that is not retraced. `docs/features/the-workspace-opens.yml` has a visitor pick any step from any other, and twelve steps played backwards would keep them waiting. So a change from one step to another that is not the next cross-fades between two poses, over `focus-change`'s time: the stage holds the last picture it drew and fades it out over the new pose. When a visitor leaves for a place that does not show the inside, the side closes if step 11 is complete, and otherwise the stage cross-fades to step 12. What is random, the numbers on the keypad and the order and times at which the agents come on and rest, is chosen by the stage and passed in the pose, so a pose still draws the same picture every time. The key is not random: how much of it has formed follows from `step`, and while any of it shows, no button does. A pose that names a button outside step 10 is an error. The frame renderer passes neither `keypad` nor `agents`, so a frame has no number lit and all four agents on.
 
     A body that moves takes its position from the pose and from nothing else. What it sets does not depend on a clock or on the pose drawn before, so a cold render of a pose and a return to that pose give the same picture and the same fixes. `parts-from-the-list` says how a body moves.
   the-stage: |
@@ -299,7 +302,7 @@ proposed-design:
 
     **A segment between parts.** Some geometry belongs to one part and reaches another: the line from a horizon light to the fitting it reaches. A body declares such a segment as a span, by the two fittings it joins, builds a mesh of unit length for it and registers that mesh as a joint under the span's name. The stage sets the segment's ends after every rigid body has taken its pose. A bent line is several named spans. A span is not drawn until both of its ends exist, the targets of any references included, and the rest of the body and its other spans are drawn meanwhile. The content check names each span left out and what it waits for, and with `--strict` a span left out fails the check.
 
-    **Who defines a kind.** A kind's default body and its placement rule are each defined once for the whole scene. Each level's folder owns the kinds that stand on that level alone: legs and keel owns `leg` and `pod`; the horizon owns `light`; cabins owns `group`, `module`, `crate` and `key`; the workbench owns `rack`, `tool`, `hoist` and `extension`; the rigging owns `landing`, `lantern` and `pennant`. `structure` and `landmark` stand on more than one level, so no level defines either by kind: a level gives its own structures and landmarks their bodies and their places by slug, and the defaults that come with the scene serve the rest. The code enforces both halves, so that levels built side by side cannot collide when they are joined.
+    **Who defines a kind.** A kind's default body and its placement rule are each defined once for the whole scene. Each level's folder owns the kinds that stand on that level alone: legs and keel owns `leg` and `pod`; the horizon owns `light`; cabins owns `group`, `module` and `key`; the workbench owns `rack`, `tool`, `hoist` and `extension`; the rigging owns `landing`, `lantern` and `pennant`. `structure` and `landmark` stand on more than one level, so no level defines either by kind: a level gives its own structures and landmarks their bodies and their places by slug, and the defaults that come with the scene serve the rest. The code enforces both halves, so that levels built side by side cannot collide when they are joined.
 
     **While the Rig is partly built.** A part whose carrier is not yet registered has nowhere to be placed. An installer may give it a surveyed position that holds until its carrier is present and gives way to the carrier's rule after. A part that has an established standing position on a carrier is placed by slug from that position, which is converted once into the carrier's frame, so the part follows the carrier from then on.
 
@@ -320,7 +323,7 @@ proposed-design:
     defineRoute("telemetry", {
       cables: [
         [ { at: "otel-gateway", fitting: "out" }, { at: "clickhouse", fitting: "in" } ],
-        [ { at: "cabin", fitting: "collector" }, { open: "loose-end" } ],
+        [ { at: "group-connection-strip", fitting: "telemetry" }, { open: "loose-end" } ],
       ],
       steps: [ [1, 1], [1, 2], [2, 2] ],     // step n stands at waypoint [cable, index], each counted from one
       cabin: 3,                              // the step that stands at the cabin
@@ -347,18 +350,11 @@ proposed-design:
 
     A wire is drawn whole or not at all. Until every part, fitting and named end on its route is registered, the stage leaves the wire out and draws the others, and the content check lists what it waits for; with `--strict` a wire left out fails the check.
 
-    `cabin` names the step that stands at the cabin, for each of the six,
-    since each touches the cabin at one fitting its body declares: ingress
-    at the Caddy door, step 5; credentials at the Wyrwood roots, step 4;
-    events at the Trowel dish, step 4; model exchanges at the agent
-    sessions, step 1; telemetry at the loose end, step 3; skills at the
-    agent sessions, step 5. These are the wire ends the cabins concept
-    names. Each is named and not worked out, because more than one of a
-    wire's steps can stand on something the cabin carries: credentials
-    has the roots and then the identity keys, and events the dish and
-    then Dagu.
+    `cabin` names the step that stands at the cabin, for each of the six, since each touches the workspace at one part: ingress at the Caddy socket, step 5; credentials at the Wyrwood roots, step 4; events at the Trowel unit, step 4; model exchanges at the T3 Code rack, step 1; telemetry at the loose end, step 3; skills at the Skills unit, step 5. These are the wire ends the cabins concept names. Each is named and not worked out, because more than one of a wire's steps can stand on something the cabin carries: credentials has the roots and then the keypad, and events the Trowel unit and then Dagu.
 
-    The six are kept in one table in the code, `cabinPorts` in `src/scene/routes.js`: for each wire its cabin step, the name of its fitting on the cabin, and the waypoint on the part that physically holds that fitting. The cabin's fittings are named `caddy-door`, `roots`, `roof-dish`, `harness-out`, `loose-end` and `lantern-in`. The cabin's body declares them as references to those parts' fittings, so each is wherever its part is as the cabin opens, and a step's marker reads as the part that holds it. The wires' routes take their cabin waypoint and step from the same table. Telemetry's cable leaves the cabin at its `collector` and ends at the loose end.
+    The six are kept in one table in the code, `cabinPorts` in `src/scene/routes.js`: for each wire its cabin step, the name of its fitting on the cabin, and the waypoint on the part that physically holds that fitting. The container's fittings are named `caddy`, `roots`, `trowel`, `xolotl`, `loose-end` and `skills`. The container's body declares them as references to those parts' fittings, and a step's marker reads as the part that holds it. The wires' routes take their waypoint and step at the workspace from the same table. Telemetry's cable leaves the container at the strip's Telemetry socket and ends at the loose end. `xolotl` is the socket on the strip, and the model exchanges wire's first step is on the T3 Code rack behind it: its first cable runs from the rack's three branches to the socket and on to the gateway.
+
+    **A step that lights without a cable.** Two wires end their cables before the workspace, as `docs/features/a-traced-wire.yml` says under "A cable enters the workspace container only by its connection strip". So a route may hold more than one run of cable with no join between them, and may give a step a waypoint that no cable reaches. The route says so by name, with `reached: "inside"` on that step, and the content check accepts a step without a cable only there. The events route is two runs: the GitHub light to the NATS trunk, and inside the Automation rack the NATS unit to the Trowel unit to Dagu. The skills route is one run, from the masthead to `skills sync`, and a last step at the Skills unit. The pulse leaves one run at its end and appears at the next within a tenth of a second, and the route's length for its speed is the sum of the runs. A `gap` is still only a cable that ends open, and neither of these has one.
 
     The visitor, where the ingress wire starts, is the first waypoint of
     that route: a point on the ground the scene registers by name. The
@@ -382,7 +378,7 @@ proposed-design:
 
     **A piece of a body.** A piece is named by the body that builds it, as a body names its joints. For a body that has not been rebuilt yet, the declaration picks the piece out of the body's meshes itself, and the level's piece replaces that with a name when it rebuilds the body.
 
-    **The poses.** There are six, and they are discrete: the assembled Rig at rest, which is the geometry every one of the ten stops draws, and the cabin at each of its five steps. A case holds at all six unless it names the poses it is for. The check fails if a pose is skipped. It does not sweep a motion: the walk, the cabin between its steps and the levels as they part are the cable check's.
+    **The poses.** There are twelve, and they are discrete: the assembled Rig at rest, which is the geometry every one of the ten stops draws and has the container at step 12, and the container at each of its steps from 1 to 11. A case holds at all twelve unless it names the poses it is for. The check fails if a pose is skipped. It does not sweep a motion: the walk, the container between its steps and the levels as they part are the cable check's.
 
     **The inventory.** The table below is the list of cases the check must hold. It is kept in the scene's tests as a list of its own, apart from the declarations, as the cable check keeps its inventory of spans. Every checked case on it has a declaration, and a checked case with none fails the check. A case is added or removed by changing this table, and not by changing a declaration.
 
@@ -392,7 +388,7 @@ proposed-design:
     |---|---|---|
     | Fails on the geometry as it stands | Waiting | It is run, and shown to fail with a witness, the point where the rule is broken. It is then listed as waiting, with the piece of work that will close it, so the branch passes. If it later passes while still listed, the check fails, so the list cannot go stale |
     | Holds on the geometry as it stands | A guard | It is run from the start and must pass at every commit. It is never listed as waiting. It is there so that the repair beside it does not break it |
-    | Names a piece that is not built yet | To be built | A row that holds many like things, every post or every saddle or both roots, is one case for each of them. The inventory names the one thing in the case that is not built yet, and the declaration names it by the name its body will give it. The check first finds every other thing the case names, and fails if any of them is missing. Only then, if the scene has no piece of the future name, it reports the case as not built and passes. Once a piece of that name exists the case is run like any other |
+    | Names a piece that is not built yet | To be built | A row that holds many like things, every post or every saddle or every rack, is one case for each of them. The inventory names the one thing in the case that is not built yet, and the declaration names it by the name its body will give it. The check first finds every other thing the case names, and fails if any of them is missing. Only then, if the scene has no piece of the future name, it reports the case as not built and passes. Once a piece of that name exists the case is run like any other |
 
     A thing that a case names and the scene does not have fails the check. The one exception is the thing the inventory names as not built yet, in a case it marks as to be built: nothing else in that case is excused, so the deck's outer face has to be found even while Beholder's platform is not there. A case marked as to be built whose piece does exist is run. One row can be in a fourth state, which is not a state of a case: its design is waiting. Such a row names a point of the critique that the documents have not yet said how to answer. No case is declared for it and the check does not count it. It is replaced by rows of checked cases when its design is recorded. Nothing is waiting, nothing is to be built and no row's design is waiting when the work is finished, and the last checkpoint fails if any of the three is not so.
 
@@ -426,11 +422,12 @@ proposed-design:
     | K3 | The same supports and the sphere | Apart | Each support against the vault's sphere | Rest | Guards: each clears it by 0.3 m today | 05a |
     | K4 | The pipe does not meet the leg's joint | Bears on | The foot of every saddle the trunk has on the keel's hull. There are five at least, one beside each leg, and two more at any bend the loop makes round a joint | Rest | To be built: the thing not built yet is the saddles. The hull is there today | 05a |
     | K5 | The trunk and its saddles stand clear of the legs | Apart | The trunk, and every saddle it has, against every part of each of the five legs, with a gap of 0.2 m | Rest | The trunk as the check finds it. The saddles are to be built. Through a stride, by eye at the ground | 05a |
-    | C1 | The cabin's plate floats | Meets | Where a seat is fitted, the definition plate against its seat and the seat against the cabin's front wall, both with no gap; where none is, the plate against the front wall | All six | Waiting at all six. Measured through the plate into the wall, the gap is 4.54 m at the closed pose and 0.13 m at each of the five steps, so the plate floats in every accepted picture as well | 05b |
-    | C2 | Two plugs hang in the air | Bears on, or Meets | Each Wyrwood root's plug bearing on its cradle where it is drawn back, and meeting its socket where it is in | All six | To be built at the closed pose and the first step: the thing not built yet is the cradles, and the plugs are there today. Guards from the second step on. That each lead hangs, by eye at the cabins stop | 05b |
-    | C3 | The dish passes through the cabin's shell | Apart | The Trowel dish and its post against the cabin's shell as it is today, which is its roof and its front shutter | All six | Waiting at the closed pose: the dish's rim is in the shell. The five steps as the check finds them | 05b |
-    | C4 | The dish and the gear | Apart | The Trowel dish and its post against the Dagu gear | All six | Guards: they stand 0.27 m apart at the closed pose | 05b |
-    | C5 | The cabin's end is to be closed | none yet | What closes the end, against the base, the roof, the dish and its post, the gear, the workflows machine, the bench machine and the events cable | Not yet named | Design waiting: `docs/features/joints-and-fittings.yml` has the operator's choice and no design. No case is declared for this row, and it becomes rows of checked cases when the design is recorded there | The piece that closes the end, after 05b and 06, before the last checkpoint |
+    | C1 | A rack stands on nothing | Bears on | Each of the six racks on the frame's sill, and the frame's sill on the container's floor | The frame from step 3 and each rack from its own step, through rest | To be built: the thing not built yet is the racks, and for the frame the frame | The container |
+    | C2 | A root's plug hangs in the air | Meets | Each Wyrwood root's plug against its socket on the strip | Steps 10 and 11, and rest | To be built: the thing not built yet is the strip | The container |
+    | C3 | A lead passes through the closed side | Apart | Everything inside, which is the frame, the racks, their units and leads, against the side and the shell, with a gap of 0.02 m. A case's declaration leaves out the frame's sill on the floor | Step 1 and rest | To be built: the thing not built yet is the side | The container |
+    | C4 | The container and what hangs round it | Apart | The container, its strip, its loose end and the lifting bar against the cabin rack and its cabins, the crane's tower, Wyrwood and the overlay deck's rail, with a gap of 1 m. The lowered side against the same | All twelve | To be built: the thing not built yet is the container's shell | The container |
+    | C5 | The bar carries the container | Meets | Each of the four rods against its corner casting and against the bar; the registry line's end against the bar | Rest | To be built: the thing not built yet is the bar | The container |
+    | C12 | The loose end and the side | Apart | The telemetry lead and its plug against the side, with a gap of 0.02 m | All twelve | To be built: the thing not built yet is the side | The container |
     | C6 | The crane's inboard feet are sunk in the deck | Bears on | Each of the tower's two inboard feet on the overlay deck's top face | Rest | Waiting: each foot's bottom is at 22.00 m and the deck's top face is at 22.12 m, so each post runs 12 cm into the deck | 05b |
     | C7 | The crane's outboard feet hang past the deck's corner | Bears on | Each of the tower's two outboard feet on the top face of the plinth at the deck's cut corner | Rest | To be built: the thing not built yet is the plinth. The two feet are there today, past the corner with nothing under them | 05b |
     | C8 | The plinth is carried by the deck | Meets | The plinth's bracket against the overlay deck's outer face at the cut corner | Rest | To be built: the thing not built yet is the bracket. The deck's outer face is there today | 05b |
@@ -439,6 +436,8 @@ proposed-design:
     | C11 | The plinth and the trunk's saddles | Apart | The plinth and its bracket against every saddle the trunk has | Rest | Not declared today: neither the plinth nor a saddle is built, and a case may name only one thing not built. The piece that builds first declares it as to be built, naming the other piece's thing as the one not built yet, which is the saddles if the plinth came first and the plinth if the saddles did. The piece that builds second then has both, and the case runs like any other | 05a and 05b: the first declares it, the second makes it run |
     | W1 | The Credentials wire's turn by the crane | none | As `docs/features/a-traced-wire.yml`, "The Credentials wire goes round the crane by the crane" | Rest | By eye, by the design lead, from the Credentials wire's desk view and its phone view | 06 |
     | W2 | The wires look like lines drawn over the picture | none | As the other rules of `docs/features/a-traced-wire.yml` | Rest | By eye, by the design lead, from each of the six wires' desk view and phone view | 06 |
+
+    A body and the rows about it change in one commit, here and in the inventory the scene's tests hold. No row's design is waiting.
 
     A cable against a body is not in this table. It is the cable check's, which `docs/features/a-traced-wire.yml` says how to hold for a cable with a thickness.
 
@@ -518,7 +517,7 @@ proposed-design:
     |---|---|---|---|
     | Transferred before the frame paints | 150 kB | 133 kB in the proof | Held |
     | Transferred before the scene is interactive | 1 MB, of which script 450 kB | 312 kB and 184 kB, with four parts finished | Held; grows with each body |
-    | Source triangles, whole Rig | 350,000 | About 133,000 drawn at arrival; the cabin is 60,552. The benchmark's copies took the paint pass to 424,554 and to 570,422 on the Radeon 610M | Working limit: the readings give no reason to cut it. Verified when finished bodies are read |
+    | Source triangles, whole Rig | 350,000 | About 133,000 drawn at arrival. The workspace container's share is not known: `design/briefs/cabin.md` has what its drawings submitted. The benchmark's copies took the paint pass to 424,554 and to 570,422 on the Radeon 610M | Working limit: the readings give no reason to cut it. Verified when finished bodies are read |
     | Submitted for one frame | 1,000,000 triangles without the part index and 1,450,000 with it. Draw calls have no limit of their own | On the scene assembled from the parts list, at build `00565a5dddbc`, the peaks of the arrival and the climb, each measured on its own and not on one frame: 468,402 triangles in a frame that draws the part index, 329,472 in a frame that does not, and 992 draw calls as the most any frame of the phase submitted | A planning figure, not what decides. An earlier figure of 250 draw calls was a guess made before the scene was built, and the reading on the Radeon 610M replaced it: nothing in that reading shows the count costing a frame. The benchmark prints one peak of draw calls for each phase, and the 992 is the arrival's and the climb's. It prints the peak of triangles twice, for frames that draw the part index and for frames that do not |
     | Frame time in each phase of the fixed run, as the benchmark prints it, with the buffer at its cap, on the Radeon 610M at sixty frames a second | 20 ms mean and 33.4 ms at the 95th percentile. Frames that draw the part index are read apart and held to the same two | On the benchmark's copies at 6 megapixels, with the index, at four times the proof's triangles: means of 16.8 to 19.4 ms and a 95th percentile of 33.3 ms or less | Working limit. Verified on the finished scene |
     | Drawing buffer | 6 megapixels, and a device pixel ratio of 2 | Uncapped in the proof; the benchmark caps it by a switch | Working limit |
@@ -618,7 +617,7 @@ proposed-design:
     When a frame cannot be held, the buffer's cap is lowered before any
     rule of the look is changed. The phone's budgets are in `frames`.
   focus-and-copies: |-
-    A place that focuses a carrier lights only the copies on that carrier. Focusing a repeated part lights every copy. What a cabin carries is drawn once, in the opened cabin.
+    A place that focuses a carrier lights only the copies on that carrier. Focusing a repeated part lights every copy. What a cabin carries is drawn once, in the container on the hook.
   the-first-milestone: |
     The first piece of the build is the scene made from the parts list,
     and both frame sets rendered from it. It finishes no part. It is done
