@@ -25,6 +25,7 @@ rules:
           - when: the picture is drawn
           - then: the whole bench deck and its rail are inside the frame
           - and: the mast's foot is seen rising from the deck
+          - but: the corner the crane's tower rises past is cut back and its rail follows the cut, as `docs/features/joints-and-fittings.yml` says
           - and: the top of the cabin scaffold is seen below the deck, so the bench reads as the level above the cabins
       the-stop-looks-at-the-racks-and-not-down-on-them:
         description: At the first milestone the desk's camera stood close to the deck's corner and looked down at 36 degrees, so the nearest rack was seen from above and the far racks were small.

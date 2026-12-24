@@ -8,7 +8,7 @@ properties:
   overlay-deck: >-
     The deck the cabin rack stands on: the shared overlay network, across which the Caddy gate reaches every workspace.
   cabin-rack: >-
-    The scaffold on the overlay deck that holds the cabins.
+    The scaffold on the overlay deck that holds the cabins. It is cut back at the corner where the crane's tower rises beside it.
   cabin: >-
     One workspace: a long-running Dev Container for one product or theme, holding several projects and repositories. A cabin is a shipping container with lit windows. On the rack it carries its workspace's real name where the parts list gives one, and is unmarked otherwise.
   menagerie-crane: >-
