@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { PerspectiveCamera } from "three";
+import { wholeBox } from "../../src/rig/frame-fit.ts";
 import { motionPaths, motionPlayer, pathPose, rest } from "../../src/scene/motion-paths.js";
 import { newPhases, recordCounts } from "../../src/proof/benchmark.js";
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
-import { advanceFlight, cameraOrbit, ease, flightSeconds, startFlight } from "../../src/scene/camera.js";
+import { advanceFlight, cameraOrbit, ease, flightSeconds, placeCamera, startFlight } from "../../src/scene/camera.js";
 import { pace } from "../../src/scene/pace.js";
 import { inspectScene, inspectionViews, readPace } from "../../src/scene/checkpoint.js";
 import { shotKeys } from "../../src/rig/shots.ts";
@@ -172,7 +174,12 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     location: { search },
     requestAnimationFrame: callback => { frame = callback; },
     matchMedia: () => ({ matches: reduced }),
-    Option: class { remove() {} },
+    Option: class {
+      constructor(label, value) { this.value = value; }
+      get selected() { return view.value === this.value; }
+      set selected(selected) { if (selected) view.value = this.value; }
+      remove() {}
+    },
   };
   Object.assign(globalThis, globals);
   t.after(() => { for (const key of Object.keys(globals)) delete globalThis[key]; });
@@ -196,6 +203,7 @@ async function inspectionClock(t, search = "?pace=0.8,0.8,linear", reduced = fal
     },
     choose(key, afterMs = 0) {
       now += afterMs;
+      if (view.value === key) return;
       view.value = key;
       view.dispatchEvent(new Event("change"));
     },
@@ -355,6 +363,18 @@ test("the camera bounds desk yaw about the same subject, with optional shorter s
   assert.deepEqual(cameraOrbit(views, "phone", "bench", 1), cameraOrbit(views, "phone", "bench"));
 });
 
+test("the renderer clamps Workbench turns on desk and ignores them on phone", () => {
+  function position(set, yaw) {
+    const camera = new PerspectiveCamera();
+    placeCamera(camera, scene.views, { set, camera: "bench", yaw }, wholeBox({ width: 960, height: 600 }));
+    return camera.position;
+  }
+  const limit = position("desk", 15 * Math.PI / 180);
+  assert.notDeepEqual(limit, position("desk", 0));
+  assert.deepEqual(position("desk", Math.PI), limit);
+  assert.deepEqual(position("phone", Math.PI), position("phone", 0));
+});
+
 test("where follows the turned bench and the rendered part index agrees", async t => {
   const { dev } = await import("astro");
   const { chromium } = await import("@playwright/test");
@@ -459,6 +479,34 @@ test("keys use control over 120 ms, stop at the arc and return in 400 ms", async
     clock.tick(120);
     assert.equal(degrees(clock.yaw), 40);
   }
+});
+
+test("an arrow interrupts Escape from the visible angle", async t => {
+  const clock = await inspectionClock(t);
+  for (let i = 0; i < 8; i++) clock.press("ArrowRight");
+  clock.tick(120);
+  clock.press("Escape");
+  clock.tick(100);
+  assert.ok(degrees(clock.yaw) > 35 && degrees(clock.yaw) < 40);
+  clock.press("ArrowRight");
+  clock.tick(120);
+  assert.equal(degrees(clock.yaw), 40);
+});
+
+test("choosing the same place still resets after a drag interrupts the first reset", async t => {
+  const clock = await inspectionClock(t);
+  for (let i = 0; i < 4; i++) clock.press("ArrowRight");
+  clock.tick(120);
+  clock.choose("ground");
+  clock.tick(200);
+  clock.canvas.onpointerdown(pointer(480));
+  clock.canvas.onpointermove(pointer(360));
+  clock.canvas.onpointerup(pointer(360));
+  clock.tick(0);
+  assert.ok(Math.abs(degrees(clock.yaw) - 15) < 1e-5);
+  clock.choose("ground");
+  clock.tick(400);
+  assert.equal(clock.yaw, 0);
 });
 
 test("reduced motion turns immediately, phones and the manifest stay authored", async t => {

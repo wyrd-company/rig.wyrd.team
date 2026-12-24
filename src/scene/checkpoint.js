@@ -120,12 +120,14 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   // A native select only sends change for a different option. While
   // turned, leave the authored option available to choose again.
   function showTurn() {
-    if (yaw && !turnedOption) {
-      turnedOption = new Option(label(goal, choices.get(goal), parts) + " (turned)", "");
-      turnedOption.hidden = turnedOption.disabled = true;
-      select.add(turnedOption);
-      turnedOption.selected = true;
-    } else if (!yaw && turnedOption) {
+    if (yaw) {
+      if (!turnedOption) {
+        turnedOption = new Option(label(goal, choices.get(goal), parts) + " (turned)", "");
+        turnedOption.hidden = turnedOption.disabled = true;
+        select.add(turnedOption);
+      }
+      if (!turnedOption.selected) turnedOption.selected = true;
+    } else if (turnedOption) {
       turnedOption.remove();
       turnedOption = null;
       select.value = goal;
@@ -214,7 +216,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
       yaw = to;
     } else {
       // DESIGN's control and plate-enter share cubic-bezier(.2,0,0,1).
-      turn = { from: yaw, to, start: performance.now(), ms: returning ? 400 : 120,
+      turn = { from: yaw, to, returning, start: performance.now(), ms: returning ? 400 : 120,
         curve: returning ? "flight" : "plate-enter" };
     }
     wake();
@@ -232,7 +234,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     } else if (canTurn() && ["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) {
       event.preventDefault();
       if (event.key === "Escape") turnTo(0, true);
-      else turnTo((turn?.to ?? yaw) + (event.key === "ArrowLeft" ? -1 : 1) * Math.PI / 36);
+      else {
+        const start = turn?.returning ? drawnYaw : (turn?.to ?? yaw);
+        turnTo(start + (event.key === "ArrowLeft" ? -1 : 1) * Math.PI / 36);
+      }
     }
   });
   canvas.onpointerdown = event => {
