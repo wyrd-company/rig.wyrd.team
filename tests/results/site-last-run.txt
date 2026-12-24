@@ -194,5 +194,4 @@ fatal: not a git repository (or any of the parent directories): .git
 
   13 skipped
   171 passed (3.8m)
-RIG_DIST= rig-heavy pnpm exec playwright test --config tests/site.config.ts  525.09s user 133.99s system 139% cpu 7:52.57 total
 exit 0
