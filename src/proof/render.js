@@ -45,6 +45,9 @@ void main(){
  float k=sun>.54?1.:(sun>-.10?.70:.41);
  vec3 paint=mix(p*k,shadeSky,.09*(1.-k));
  paint=mix(paint,p,id.w); paint*=mix(1.,mix(.36,1.,id.w),night);
+ #ifdef CARRIER_PAINT
+ color=vec4(paint,.25);
+ #else
  float keep=max(weights[0],max(weights[int(id.x)],max(id.y>0.?weights[int(id.y)]:0.,id.z*weights[9])));
  keep=max(keep,selected.r);
  vec3 drawing=mix(ghost,mix(navy,windowBlue,id.w),blueprint);
@@ -52,6 +55,7 @@ void main(){
  #ifndef CONTOUR_INK
  float line=mix(mix(.42,1.,blueprint),1.,keep)*(1.-id.w);
  surface=vec4(n*.5+.5,line);
+ #endif
  #endif
 }`;
 
@@ -263,9 +267,52 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     stencilZPass: T.ReplaceStencilOp,
   }) : null;
   const mask = faceMask(1), carrierMask = faceMask(2);
-  const tint = (ref, bits, opacity) => canWash ? new T.MeshBasicMaterial({
+  // Replay only the carrier at the winning depth. Consume its mark so
+  // even coincident triangles blend just once. Mark 6 stays for the wash.
+  const carrierPaint = canWash ? new T.RawShaderMaterial({
+    ...paint,
+    defines: { ...defines, CARRIER_PAINT: 1 },
+    transparent: true,
+    forceSinglePass: true,
+    depthFunc: T.EqualDepth,
+    depthWrite: false,
+    stencilWrite: true,
+    stencilRef: 2,
+    stencilFuncMask: 7,
+    stencilFunc: T.EqualStencilFunc,
+    stencilZPass: T.ZeroStencilOp,
+  }) : null;
+  // Focused paint uses LEQUAL, so the last face submitted wins a tie.
+  // The first replay to consume the mark must be that same face. Record
+  // the actual batch order after culling, and reverse triangles within
+  // each assembled batch without changing their winding or vertex data.
+  const replay = new T.Scene(), copies = new Map();
+  if (canWash) carrierMask.onBeforeRender = (_renderer, _scene, _camera, geometry, mesh) => {
+    let copy = copies.get(mesh);
+    if (!copy) {
+      const reversed = new T.BufferGeometry();
+      reversed.attributes = geometry.attributes;
+      reversed.boundingSphere = geometry.boundingSphere;
+      const index = geometry.index.clone();
+      for (let i = 0; i < index.count; i += 3) {
+        const j = index.count - i - 3;
+        index.array[i] = geometry.index.array[j];
+        index.array[i + 1] = geometry.index.array[j + 1];
+        index.array[i + 2] = geometry.index.array[j + 2];
+      }
+      reversed.setIndex(index);
+      copy = new T.Mesh(reversed, carrierPaint);
+      copy.matrixAutoUpdate = copy.frustumCulled = false;
+      copies.set(mesh, copy);
+    }
+    copy.matrix.copy(mesh.matrixWorld);
+    copy.matrixWorldNeedsUpdate = true;
+    copy.renderOrder = -replay.children.length;
+    replay.add(copy);
+  };
+  const tint = (ref, bits) => canWash ? new T.MeshBasicMaterial({
     color: colors["focus-line-drawing"],
-    opacity,
+    opacity: 0.08,
     transparent: true,
     depthTest: false,
     depthWrite: false,
@@ -274,7 +321,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     stencilFuncMask: bits,
     stencilFunc: T.EqualStencilFunc,
   }) : null;
-  const wash = tint(1, 3, 0.08), carrierWash = tint(2, 7, 0.20), crossingWash = tint(6, 7, 0.08);
+  const wash = tint(1, 3), crossingWash = tint(6, 7);
   const carrierInk = canWash ? new T.RawShaderMaterial({
     ...strokeMaterialOptions,
     defines: { CARRIER: 1 },
@@ -406,12 +453,16 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       if (drawWash)
         for (const mesh of contextBodies) {
           mesh.renderOrder = 1;
-          mesh.material = drawCarriers && carriers.has(mesh.geometry.attributes.owner.getX(0))
-            ? carrierMask : mask;
+          const carrier = drawCarriers && carriers.has(mesh.geometry.attributes.owner.getX(0));
+          mesh.material = carrier ? carrierMask : mask;
         }
       renderer.render(scene, cam);
       mat.stencilWrite = false;
       if (drawWash) {
+        if (drawCarriers) {
+          renderer.render(replay, cam);
+          replay.clear();
+        }
         for (const mesh of contextBodies) {
           mesh.renderOrder = 0;
           mesh.material = mat;
@@ -419,8 +470,6 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
         quad.material = wash;
         renderer.render(pass, screen);
         if (drawCarriers) {
-          quad.material = carrierWash;
-          renderer.render(pass, screen);
           quad.material = crossingWash;
           renderer.render(pass, screen);
         }
@@ -480,7 +529,8 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       carrierInk?.dispose();
       crossingInk?.dispose();
       carrierMask?.dispose();
-      carrierWash?.dispose();
+      carrierPaint?.dispose();
+      for (const copy of copies.values()) copy.geometry.dispose();
       crossingWash?.dispose();
       mask?.dispose();
       wash?.dispose();

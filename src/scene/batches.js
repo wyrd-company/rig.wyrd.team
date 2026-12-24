@@ -205,9 +205,12 @@ export function makeBatches(model) {
       const ids = [];
       for (const [id, instance] of owners.entries()) {
         for (let at = instance; at; at = at.carrier) {
-          if (!slugs.includes(at.part.slug)) continue;
-          ids.push(id);
-          break;
+          if (slugs.includes(at.part.slug)) {
+            ids.push(id);
+            break;
+          }
+          // A leg's role runs the landmark, but the landmark stands elsewhere.
+          if (at.part.kind === "landmark" && at.carrier?.part.kind === "leg") break;
         }
       }
       return ids;

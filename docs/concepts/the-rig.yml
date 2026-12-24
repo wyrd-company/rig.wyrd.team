@@ -126,9 +126,7 @@ features:
     Arriving at a level drains the colour from the other three and names the
     level's parts with callouts.
   select-a-part: >-
-    Choosing a part, by pointer, touch or keyboard, frames it, turns the rest
-    of the Rig to line drawing and opens its plate. Closing the plate returns
-    the visitor to where they were.
+    Choosing a part, by pointer, touch or keyboard, frames it, turns what is outside its view's focus to line drawing, except what carries it, which keeps part of its paint, and opens its plate. A part's view keeps the part and what stands on it in paint, as `docs/technical-designs/the-scene.yml` says under `focus`. Closing the plate returns the visitor to where they were.
   open-a-cabin: >-
     The container on the crane's hook lowers its side and is put together in twelve steps, from the empty template to a workspace running. One press plays them, and any step can be picked (`docs/features/the-workspace-opens.yml`).
   trace-a-wire: >-

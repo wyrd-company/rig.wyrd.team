@@ -8,9 +8,7 @@ description: >-
   workspace depends on. It holds what `docs/foundation/homelab.md` describes.
 properties:
   leg: >-
-    One host role. A leg has a foot, a shin painted with its number and role, a
-    knee and a thigh, and carries a pod for each service the role runs. The
-    legs stand for kinds of host, not for particular machines.
+    One host role. A leg has a foot, a shin painted with its number and role, a knee and a thigh, and carries a pod for each service the role runs that is housed on the leg. A service the role runs may have its one body elsewhere: Xolotl is on the hull at the prow, and Menagerie's crane is on the overlay deck. The legs stand for kinds of host, not for particular machines.
   leg-01-infra: >-
     The core services role. Its pods are the Swarm manager, the Caddy gate,
     Pocket ID, the Wyrwood controller and the Actions runner. The role also runs Xolotl, which is mounted on the hull at the prow and not on this leg.
@@ -70,8 +68,6 @@ features:
     In focus, seven callouts name the five legs, each with its number, its
     role and the services it carries, the OpenBao vault and Xolotl.
   show-a-leg-close: >-
-    Selecting a leg frames it from the side so its pods stand in a row, each
-    called out by name.
+    Selecting a leg frames it from the side so its pods stand in a row, each called out by name. A landmark the leg's role runs, Xolotl for leg 01 and the Menagerie crane for leg 04, is not on the leg. It is mounted elsewhere and stays line drawing in the leg's view.
   show-what-carries-what: >-
-    Every plate on the Rig names the leg that carries its part, and selecting
-    that name takes the visitor to the leg.
+    A pod's plate says what carries it, its leg, and the pod's page links to the leg as "Carried by". A leg has no such link. A landmark that a leg's role runs is mounted on another body: its plate names the role and the mount separately, and its page links to the leg as "Run by".
