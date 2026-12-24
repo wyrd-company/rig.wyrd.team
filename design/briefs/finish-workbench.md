@@ -7,21 +7,21 @@ allowances:
   rack-evidence-publishing: 300
   rack-shell-data-infra: 300
   rack-workspace-commands: 300
-  hoist-homebrew: 600
-  hoist-npm: 600
-  hoist-uv: 600
-  hoist-vendor-script: 600
-  beholder: 6350
+  hoist-homebrew: 800
+  hoist-npm: 800
+  hoist-uv: 800
+  hoist-vendor-script: 800
+  beholder: 6700
   boat: 6500
   deck-horn: 3100
   seek-light: 2000
   gh: 150
   gitpr: 150
   intentional: 150
-  kanban-md: 150
-  lefthook: 100
+  kanban-md: 170
+  lefthook: 120
   pipx: 100
-  prettier: 100
+  prettier: 120
   rumdl: 150
   go-task: 150
   toha: 100
@@ -33,7 +33,7 @@ allowances:
   mnemonic-mcp: 200
   t3c: 200
   discli: 150
-  agent-svgtools: 150
+  agent-svgtools: 170
   awscli: 200
   freeze: 300
   gifsicle: 150
@@ -41,7 +41,7 @@ allowances:
   imagemagick: 150
   vhs: 250
   postplan: 100
-  dotenvx: 150
+  dotenvx: 180
   envconsul: 150
   gum: 300
   jq: 250
@@ -49,9 +49,9 @@ allowances:
   otel-cli: 150
   ripgrep: 250
   usql: 200
-  yq: 100
-  zellij: 100
-  git-shim: 150
+  yq: 120
+  zellij: 120
+  git-shim: 170
   gh-shim: 200
   ledger: 200
   skills-sync: 150
@@ -164,10 +164,10 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 |---|---|
 | Plate | The outline given for it, 0.12 m thick, in the one paint given. Sharp edges |
 | Holes | Cut right through |
-| Raised pieces | Laid on the front, 0.04 m proud, each in the paint given. Two or three kinds on each tool, and no more |
+| Raised pieces | Laid on the front in the order listed, each in the paint given. The plate's front is 0.06 m from its middle. A piece that lies on the plate comes out to 0.10. A piece that lies over any part of an earlier one comes out to 0.12, so no two faces are in one plane, and nothing lies three deep. Every piece overlaps what holds it by a centimetre or more. Two or three kinds on each tool, and no more |
 | Light | The paint named `window` is only paint here. One plate is lit, the lantern of `skills-sync`, because the skills wire arrives in it |
 | Hanger | A hook in iron that goes over the rail, as now. It ends 4 cm behind the plate's top edge on the middle line, so it is never seen through a hole. On `opencode` it runs on to the middle, where it holds the square |
-| Tag | The bone tag with the painted name, where it is, 0.22 m out from the rail. Nothing on a plate comes further out than 0.12 m, **so no tool can stand over its own name** |
+| Tag | The bone tag with the painted name, where it is, 0.22 m out from the plate's middle. Nothing on a plate comes further out than 0.12 m, **so no tool can stand over its own name** |
 
 The points are at the end of this brief, in centimetres from the plate's middle, and are to be used as they are. A curve in them is given as points that already meet the rule. Put them in one file, `src/scene/levels/workbench/tool-plates.js`, as data, and draw every plate with one function.
 
@@ -240,7 +240,7 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 | `ledger` | An open book, five lines ruled in it and a ribbon hanging from the spine |
 | `skills-sync` | The lantern of the rigging, flat. It is lit: this is where the skills arrive |
 
-**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so its lit pane comes out to there. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
+**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
 
 **The extensions** are 35 pixels at most, so each is a brass tab, 0.086 by 0.18 m, told from the others only by how its foot is cut: `gh-download` to a point, `gh-poi` round, `gh-pr-review` with a notch, `gh-stack` in two steps, `gh-vault-agent-app-token` forked. They hang from the five contacts on `gh`, where they hang now.
 
@@ -248,12 +248,19 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 
 **Bare today:** two posts, a beam, a rail and a slab.
 
-One body, in five widths and paints:
+One body, in five widths and paints. Metres. Heights are from the rack's own origin, but for the foot, which stands on the deck: a rack rises above or below it by the `rise` in `deck.scene.js`. `x` runs along the rack and `z` toward its front.
 
-- posts on foot plates with four flat bolts, braced to the back by a cut gusset in place of the solid block;
-- the top beam in the rack's paint, with an iron cap at each end and an iron plate with four flat bolts where a post meets it;
-- the lower rail as now;
-- the shelf in planks, by three flat seams, with an iron strip along its front edge.
+| Piece | Figures | Paint |
+|---|---|---|
+| Two posts | As now: 0.25 square, their middles 0.25 in from the rack's ends, up to 3.6 | Iron |
+| Foot plates | One under each post, 0.5 along the rack, 1.5 across it and 0.05 thick. Four flat bolts, 0.08 across, 0.09 in from its corners | Iron |
+| Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate | Iron |
+| Top beam | As now: the rack's width by 0.3 by 0.5, its middle at 3.7 | The rack's |
+| Beam caps | One over each end, 0.06 thick, 0.36 high and 0.56 deep | Iron |
+| Beam plates | On the beam's front where a post meets it, 0.45 along the rack, 0.24 high and 0.03 thick. Four flat bolts, 0.06 across | Iron |
+| Lower rail | As now: 0.12 square, its middle at 2.1 | Iron |
+| Shelf | As now: 0.25 thick and 1.6 deep, its middle at 0.85. Three flat seams on its top, 0.02 wide, along the whole of it at `z` -0.4, 0 and 0.4, so it is four planks | The pale bone it has |
+| Shelf strip | Along the front edge, 0.1 high and 0.03 thick, level with the top | Iron |
 
 The shelf is empty and stays empty: nothing on the list stands on it.
 
@@ -261,9 +268,29 @@ The shelf is empty and stays empty: nothing on the list stands on it.
 
 **Bare today:** a leaning bar, a cylinder and a stick.
 
-One body for the four: a foot plate, a leaning post with a brace, a drum of 22 sides between two flanges with a brass hub, a crank, a rope and a hook. The rope hangs outside the rail, as now, with its hook at (0, 0.79, 0.92).
+**It is small in paint and large in line.** At its nearest painted view a hoist is 53 pixels, and three of the four stand about 300 pixels tall in front of other parts as line. `finish-rules.md` has a line for that: it gets two or three details for the line drawing, and one paint besides the iron. The details are the drum, the crank and the load.
 
-**What hangs on the hook tells which installer it is.** Homebrew's is a cask, npm's a strapped box, uv's a canister and the vendor script's a tied sack. Each is about 0.46 m across and hangs below the hook.
+One body for the four, all of it iron but the load. Metres, from the hoist's own origin, with `z` toward the deck's edge:
+
+| Piece | Figures |
+|---|---|
+| Foot plate | 0.4 by 0.7 and 0.04 thick, from `z` -0.45 to 0.25, with four flat bolts 0.07 across |
+| Post | As now: 0.13 square, from (0, 0, 0) to (0, 1.6, 0.62) |
+| Stay | 0.07 square, from (0, 0.04, -0.35) to (0, 1.1, 0.43), behind the post |
+| Drum | Across the post's top, its middle at (0, 1.6, 0.62). 0.3 in radius and 0.46 long, 22 sides |
+| Flanges | One at each end of it, 0.36 in radius and 0.04 thick, 22 sides |
+| Crank | On the drum's `x` side: an arm 0.05 square and 0.28 long, straight up from the axis, and a handle on its end 0.03 in radius and 0.14 long, 8 sides |
+| Rope | 0.05 square, from the drum at `z` 0.92 down to the hook |
+| Hook | A flat hook 0.04 thick, 0.14 high and 0.12 wide, its seat at (0, 0.79, 0.92) |
+
+**What hangs on the hook tells which installer it is.** Each is 0.46 m across and 0.5 high, and hangs from 0.74 down to 0.24:
+
+| Hoist | Load | Paint |
+|---|---|---|
+| Homebrew | A cask: 0.18 in radius at the ends and 0.23 at the middle, 20 sides in four bands, with two iron hoops 0.04 wide | Mustard |
+| npm | A box, 0.46 by 0.5 by 0.46, with an iron strap 0.05 wide round it each way | Oxide |
+| uv | A canister, 0.23 in radius, 20 sides, with a domed end 0.08 high top and bottom and one iron band | Teal |
+| Vendor script | A tied sack: 0.08 in radius at the neck, 0.12 under its top, where an iron tie 0.03 high goes round it. Then 0.20 at 0.2 under it, 0.23 at 0.38 and 0.18 at the foot. 20 sides. The gathered top above the tie is 0.13 in radius | Bone |
 
 ## The landmarks
 
@@ -272,7 +299,7 @@ One body for the four: a foot plate, a leaning post with a brace, a drum of 22 s
 **Bare today:** an eye whose lid is a cap of twenty sides, a neck of eight sides with rough lumps on it, and a flat iris.
 
 - **The eye** is a ball of 44 sides, 1.7 m in radius as now. **The lid** is a shell of 44 sides over the upper half, with a rolled edge that dips toward the iris at each side, one seam from front to back, and a brass hinge pin at each temple.
-- **The bezel** stays as it is: a raised brass ring with six bolts. Behind it the iris is set 0.1 m deep, green, with its ring of ticks. **The pupil is an aperture of six iron blades**, half closed, with one small highlight. It measures, so it should look like an instrument and not like a creature.
+- **The bezel** keeps its place, its size and its six bolts, with 40 sides round and 10 round its bar: today's 32 show in its own view. The ball is cut open behind it, and the iris stands in the opening, 1.58 m from the ball's middle, where the ball's front is at 1.70. It is green, with its ring of ticks. **The pupil is an aperture of six iron blades**, half closed, with one small highlight, 2 cm in front of the iris. It measures, so it should look like an instrument and not like a creature.
 - **The neck** is a tube of 18 sides with five turned iron collars, closer together where it bends most.
 - **The foot** is the iron base and the brass ring as now, 28 sides, on the oxide plate, with four bolts.
 
@@ -294,7 +321,7 @@ The portholes are new lamps. The reason: a disposable machine that is ready to u
 
 **Bare today:** a cone of twelve sides on a pole. It is the largest thing in Own's phone picture that is only line, and its bell is blank there.
 
-- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. The lip is no wider than 1.5 m in radius and no further out than now, because the registry line passes it closely when the levels draw apart.
+- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is about 0.2 m clear of the post and of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Declare the horn and the tower as a case, at 0.15 m.
 - **The driver** at its back is an iron drum with three cooling fins.
 - **The yoke** holds it by two brass pins on the pole. The pole has two brass collars and a foot plate with four bolts.
 
@@ -312,7 +339,7 @@ The turn of each landmark stays: the Beholder toward the cabins, the horn toward
 
 **Bare today:** two plates and a rail.
 
-The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches with a ring, on open deck and clear of every way between the racks. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. An iron collar with eight bolts where the mast stands. The oxide plate below stays as it is.
+The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches, 1.0 m square, level with the deck and told by a flat seam round them, an iron ring handle 0.12 m in radius and a flat bolt at each corner. One has its middle at (-4.6, 5.2), between the two front racks, and one at (3.9, -2.5), beside the mast. Both can be walked over. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. Nothing is added round the mast: its foot is the rigging's, and `design/briefs/finish-rigging.md` has it. The oxide plate below stays as it is.
 
 ## What must not move
 
@@ -325,11 +352,13 @@ Besides what `finish-rules.md` keeps for every part:
 
 **Names the checks use.** Deck: `deck` and `rail`. Beholder: `platform`, `bracket` and `base`. All four landmarks: `hardware`, for the machine, and `peg`, for the plate on the rack.
 
+**New cases to declare:** the loads of `hoist-uv` and `hoist-vendor-script` hang 4 cm from the rail's posts, and so do the feet and caps those posts get, which stand out no more than 2 cm on that side; the horn and the crane's tower.
+
 **Clearances.** Every rack stands 0.3 m or more from Wyrwood and from the mast. The Beholder's platform and foot stay clear of the rail.
 
 ## What piece 04 builds, in order
 
-1. The split of the folder that the plan asks for: `racks.scene.js` for the racks' and hoists' bodies, `racks.solids.js` and `landmarks.solids.js`. No picture changes.
+1. The split of the folder that the plan asks for: `racks.scene.js` for the racks' and hoists' bodies, `racks.solids.js` and `landmarks.solids.js`. `deck.scene.js` goes on exporting `racks`, because the cameras' file imports it from there, and every case in `bench.solids.js` is kept in one of the two new files. No picture changes.
 2. The function that draws a plate from its points, with the four workspace commands. Look at the rack's own view, and at the bench stop beside it.
 3. The rack.
 4. The vendor script's hoist, with its sack. Look at the agent tools' rack, where it stands in front as line.
@@ -338,7 +367,7 @@ The other tools keep their present bodies until piece 10a.
 
 ## What this level gives back
 
-The allowances come to 30,600 triangles of a share of 78,000. A plate that is told by its outline costs little, and this level needs no more. The rest is not a target for anyone here.
+The allowances come to 31,920 triangles of a share of 78,000. A plate that is told by its outline costs little, and this level needs no more. The rest is not a target for anyone here.
 
 **It is the first place to look when another level runs short.** One move has been made: 2,000 triangles to the rigging, for its five landings, which takes this level's share from 80,000 to 78,000 and the rigging's from 40,000 to 42,000. `design/briefs/finish-rigging.md` records the same.
 
@@ -396,9 +425,9 @@ kanban-md:
     - box: [0, 6, 12, 24]
     - box: [19, 10, 12, 16]
   raised:
-    - { paint: bone, box: [-19, 14, 12, 6] }
-    - { paint: oxide, box: [0, 14, 12, 6] }
-    - { paint: teal, box: [19, 14, 12, 6] }
+    - { paint: bone, box: [-19, 14, 14, 6] }
+    - { paint: oxide, box: [0, 14, 14, 6] }
+    - { paint: teal, box: [19, 14, 14, 6] }
 lefthook:
   paint: slate
   outline: [[-15, 32], [2, 34], [2, 1], [22, -8], [30, 10], [30, -15], [16, -30], [-12, -20]]
@@ -469,9 +498,9 @@ ntfy:
     - { paint: brass, disc: [0, 30, 4] }
 opencode:
   paint: slate
-  outline: [[-36, -26], [-36, 26], [-10, 26], [-10, 16], [-25, 16], [-25, -16], [-10, -16], [-10, -26], [10, -26], [10, -16], [25, -16], [25, 16], [10, 16], [10, 26], [36, 26], [36, -26]]
+  outline: [[-36, -26], [-36, 26], [-10, 26], [-10, 16], [-25, 16], [-25, -16], [-10, -16], [-10, -21], [10, -21], [10, -16], [25, -16], [25, 16], [10, 16], [10, 26], [36, 26], [36, -26]]
   raised:
-    - { paint: iron, box: [0, -21, 20, 9] }
+    - { paint: iron, box: [0, -21, 24, 9] }
     - { paint: window, box: [0, 0, 16, 16] }
 skate:
   paint: oxide
@@ -521,7 +550,7 @@ seek-light:
   raised:
     - { paint: window, poly: [[14, -22], [34, -28], [34, 28], [14, 22]] }
     - { paint: iron, disc: [-16, 0, 6] }
-    - { paint: iron, box: [-4, -27, 7, 12] }
+    - { paint: iron, box: [-4, -25, 7, 16] }
 ```
 
 ### Evidence and publishing
@@ -533,11 +562,11 @@ agent-svgtools:
   holes:
     - disc: [0, 1, 4]
   raised:
-    - { paint: iron, box: [0, -16, 2, 26] }
+    - { paint: iron, box: [0, -16, 3, 26] }
     - { paint: brass, box: [0, 24, 22, 5] }
     - { paint: bone, box: [-28, 24, 8, 8] }
     - { paint: bone, box: [28, 24, 8, 8] }
-    - { paint: iron, box: [0, 24, 58, 2] }
+    - { paint: iron, box: [0, 24, 58, 3] }
 awscli:
   paint: bone
   outline: [[-26, 14], [-19, -30], [19, -30], [26, 14]]
@@ -558,7 +587,7 @@ freeze:
     - { paint: slate, disc: [18.2, 10.5, 3.5] }
 gifsicle:
   paint: oxide
-  outline: [[-18, -14], [-18, 14], [-18, 14], [-17.2, 19.4], [-14.7, 24.3], [-11, 28.3], [-6.2, 30.9], [-0.8, 32], [4.7, 31.4], [9.7, 29.2], [13.8, 25.6], [10, 18], [8, 10], [18, 6], [18, -14], [5, -14], [5, -33], [-5, -33], [-5, -14]]
+  outline: [[-18, -14], [-18, 14], [-17.2, 19.4], [-14.7, 24.3], [-11, 28.3], [-6.2, 30.9], [-0.8, 32], [4.7, 31.4], [9.7, 29.2], [13.8, 25.6], [10, 18], [8, 10], [18, 6], [18, -14], [5, -14], [5, -33], [-5, -33], [-5, -14]]
   raised:
     - { paint: mustard, box: [-8, 2, 5, 24] }
     - { paint: mustard, box: [6, -4, 5, 14] }
@@ -566,8 +595,8 @@ glow:
   paint: window
   outline: [[14.1, -8.9], [18.6, -3.8], [21.3, 2.3], [22, 9], [20.7, 15.5], [17.5, 21.4], [12.6, 26], [6.6, 29], [0, 30], [-6.6, 29], [-12.6, 26], [-17.5, 21.4], [-20.7, 15.5], [-22, 9], [-21.3, 2.3], [-18.6, -3.8], [-14.1, -8.9], [-9, -16], [9, -16]]
   raised:
-    - { paint: iron, box: [0, -20, 20, 6] }
-    - { paint: iron, box: [0, -27, 14, 6] }
+    - { paint: iron, box: [0, -19, 20, 8] }
+    - { paint: iron, box: [0, -26, 14, 8] }
     - { paint: oxide, poly: [[-7, -10], [-9, 6], [-3, 0], [0, 8], [3, 0], [9, 6], [7, -10], [5, -10], [6, 0], [2, -5], [-2, -5], [-6, 0], [-5, -10]] }
 imagemagick:
   paint: slate
@@ -598,8 +627,7 @@ dotenvx:
   paint: mustard
   outline: [[-26, -32], [-26, 30], [10, 30], [26, 14], [26, -32]]
   holes:
-    - disc: [0, -2, 6]
-    - box: [0, -13, 5, 16]
+    - poly: [[-2.5, -21], [2.5, -21], [2.5, -7.5], [4.5, -6], [5.7, -3.8], [6, -1.3], [5.2, 1], [3.5, 2.9], [1.2, 3.9], [-1.2, 3.9], [-3.5, 2.9], [-5.2, 1], [-6, -1.3], [-5.7, -3.8], [-4.5, -6], [-2.5, -7.5]]
   raised:
     - { paint: bone, poly: [[10, 30], [26, 14], [10, 14]] }
     - { paint: iron, disc: [-15, 20, 4] }
@@ -631,7 +659,7 @@ bao:
   paint: bone
   outline: [[-34, -12], [-31.9, -7], [-30.2, 1.2], [-26.7, 8.7], [-21.6, 15.1], [-15.2, 19.9], [-7.8, 23], [0, 24], [7.8, 23], [15.2, 19.9], [21.6, 15.1], [26.7, 8.7], [30.2, 1.2], [31.9, -7], [34, -12]]
   raised:
-    - { paint: mustard, poly: [[-36, -12], [36, -12], [32, -30], [-32, -30]] }
+    - { paint: mustard, poly: [[-36, -10], [36, -10], [32, -30], [-32, -30]] }
     - { paint: iron, box: [0, -21, 66, 3] }
     - { paint: oxide, disc: [0, 14, 5] }
     - { paint: iron, poly: [[-3, 16], [-22, 4], [-20, 1], [-2, 12]] }
@@ -649,10 +677,10 @@ ripgrep:
   holes:
     - disc: [-6, 8, 15]
   raised:
-    - { paint: bone, poly: [[-20, 6], [-15, 12], [-10, 6], [-5, 12], [0, 6], [5, 12], [8, 6], [8, 3], [-20, 3]] }
+    - { paint: bone, poly: [[-23, 7], [-15, 12], [-10, 6], [-5, 12], [0, 6], [5, 12], [11, 7], [11, 3], [-23, 3]] }
 usql:
   paint: slate
-  outline: [[-24, -20], [-24, 20], [-24, 20], [-22.8, 22.8], [-19.4, 25.3], [-14.1, 27.3], [-7.4, 28.6], [0, 29], [7.4, 28.6], [14.1, 27.3], [19.4, 25.3], [22.8, 22.8], [24, 20], [24, -20], [14, -26], [14, -36], [7, -36], [7, -27], [-7, -27], [-7, -36], [-14, -36], [-14, -26]]
+  outline: [[-24, -20], [-24, 20], [-22.8, 22.8], [-19.4, 25.3], [-14.1, 27.3], [-7.4, 28.6], [0, 29], [7.4, 28.6], [14.1, 27.3], [19.4, 25.3], [22.8, 22.8], [24, 20], [24, -20], [14, -26], [14, -36], [7, -36], [7, -27], [-7, -27], [-7, -36], [-14, -36], [-14, -26]]
   raised:
     - { paint: bone, box: [0, 10, 46, 3.5] }
     - { paint: bone, box: [0, -4, 46, 3.5] }
@@ -681,8 +709,7 @@ git-shim:
   paint: mustard
   outline: [[-34, -30], [34, -30], [34, -14], [-20, 28], [-34, 28]]
   holes:
-    - disc: [-20, 8, 6.5]
-    - box: [-20, -4, 5, 18]
+    - poly: [[-22.5, -13], [-17.5, -13], [-17.5, 2], [-15.3, 3.6], [-13.9, 5.9], [-13.5, 8.6], [-14.3, 11.2], [-16.2, 13.2], [-18.6, 14.4], [-21.4, 14.4], [-23.8, 13.2], [-25.7, 11.2], [-26.5, 8.6], [-26.1, 5.9], [-24.7, 3.6], [-22.5, 2]]
   raised:
     - { paint: iron, box: [14, -22, 30, 5] }
     - { paint: brass, disc: [25, -22, 5] }
@@ -707,8 +734,8 @@ ledger:
     - { paint: iron, box: [0, -3, 3.5, 42] }
 skills-sync:
   paint: iron
-  outline: [[-28, -31], [28, -31], [28, -24], [24, -24], [17, 14], [22, 14], [8, 27], [5, 27], [6.6, 26.6], [6.9, 29.9], [5.7, 33], [3.2, 35.2], [0, 36], [-3.2, 35.2], [-5.7, 33], [-6.9, 29.9], [-6.6, 26.6], [-5, 27], [-8, 27], [-22, 14], [-17, 14], [-24, -24], [-28, -24]]
+  outline: [[-28, -31], [28, -31], [28, -24], [24, -24], [17, 14], [22, 14], [8, 27], [6.7, 27], [6.9, 29.9], [5.7, 33], [3.2, 35.2], [0, 36], [-3.2, 35.2], [-5.7, 33], [-6.9, 29.9], [-6.7, 27], [-8, 27], [-22, 14], [-17, 14], [-24, -24], [-28, -24]]
   raised:
-    - { paint: window, poly: [[-20, -22], [20, -22], [14, 12], [-14, 12]] }
-    - { paint: iron, box: [0, -5, 3, 34] }
+    - { paint: window, poly: [[-20, -22], [20, -22], [17.5, -8], [-17.5, -8]] }
+    - { paint: window, poly: [[-16.8, -4], [16.8, -4], [14, 12], [-14, 12]] }
 ```
