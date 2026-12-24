@@ -84,6 +84,28 @@ test("script off: the new cabin's steps carry their own pictures", async ({ page
   await expect.poll(() => step2.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 });
 
+test("script off: the container's page brings its twelve pictures once each, inside the limits", async ({ page }) => {
+  const sizes = new Map<string, number[]>();
+  let rest = 0;
+  page.on("requestfinished", async (request) => {
+    const { responseBodySize, responseHeadersSize } = await request.sizes();
+    if (responseBodySize <= 0) return;
+    const shot = /\/frames\/(container-step-\d+)\.phone\.[^/]*\.webp$/.exec(request.url())?.[1];
+    if (shot) sizes.set(shot, [...(sizes.get(shot) ?? []), responseBodySize]);
+    if (!shot || shot === "container-step-12") rest += responseBodySize + responseHeadersSize;
+  });
+  await rigPage(page, "/parts/new-cabin/");
+  await page.waitForLoadState("networkidle");
+  expect([...sizes.keys()].sort()).toEqual(Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`).sort());
+  for (const [shot, bytes] of sizes) {
+    expect(bytes, shot).toHaveLength(1);
+    expect(bytes[0], shot).toBeLessThan(150_000);
+  }
+  expect(rest).toBeLessThan(160_000);
+  // With nothing to run it, there is no control that plays them.
+  await expect(page.locator("[data-play-steps]")).toBeHidden();
+});
+
 test("script off: a note has no frame, and its links are the site's", async ({ page }) => {
   const response = await page.goto("/notes/");
   expect(response?.status()).toBe(200);

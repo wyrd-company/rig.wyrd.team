@@ -106,6 +106,8 @@ test("a cold entry, each further stop and the whole climb are within their limit
     await settledOn(page, await shotOf(page, address));
     stops.push({ address, at: await arrived(page) });
   }
+  // The container's step pictures are not among the climb's.
+  expect([...requests.values()].filter((r) => /\/frames\/container-step-/.test(r.url))).toEqual([]);
   await page.waitForTimeout(500);
   const end = Date.now() + 1;
 

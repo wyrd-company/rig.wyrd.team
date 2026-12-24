@@ -28,6 +28,8 @@ export type FramesData = {
 
 type Loaded = { key: string; img: HTMLImageElement; record: FrameRecord };
 
+const isStep = (key: string | undefined) => !!key?.startsWith("container-step-");
+
 /** How long a picture may take before the stage says it failed. */
 export const PICTURE_TIMEOUT_MS = 8000;
 
@@ -193,9 +195,21 @@ export class FramesStage implements Stage {
 
   /** Swaps the picture and its record in together, and settles. */
   private swap(loaded: Loaded, address: string) {
+    // One of the container's steps fades over the one before it. Any other
+    // picture takes the place of the last, which a veil may have covered.
+    const old = this.root.querySelector<HTMLImageElement>("img.frame-picture:not(.leaving)");
+    const fades = !!old && this.veil.hidden && isStep(this.current?.key) && isStep(loaded.key) && old !== loaded.img;
+    for (const img of this.root.querySelectorAll("img.frame-picture")) if (img !== old || !fades) img.remove();
     this.current = loaded;
-    this.root.querySelector("img.frame-picture")?.remove();
+    loaded.img.classList.remove("leaving");
     this.root.prepend(loaded.img);
+    if (fades) {
+      // Leave a copy to fade, since the picture itself can be asked for again.
+      const leaving = old.cloneNode() as HTMLImageElement;
+      leaving.classList.add("leaving");
+      old.replaceWith(leaving);
+      leaving.addEventListener("animationend", () => leaving.remove(), { once: true });
+    }
     this.place();
     this.veil.hidden = true;
     this.log.push({ key: loaded.key, address, at: performance.now() });
@@ -233,6 +247,12 @@ export class FramesStage implements Stage {
       height: `${p.h}px`,
       transform: `translate(${p.x}px, ${p.y}px)`,
     });
+  }
+
+  /** Fetches the picture of a place that is about to be shown. */
+  prefetch(place: Place) {
+    const { entry } = this.lookup(place);
+    if (entry && !this.decoded.has(entry[0])) void this.load(entry[0]).catch(() => {});
   }
 
   /** Fetches the next stop of the climb ahead, when the browser is idle. */
