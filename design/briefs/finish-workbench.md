@@ -339,7 +339,7 @@ The turn of each landmark stays: the Beholder toward the cabins, the horn toward
 
 **Bare today:** two plates and a rail.
 
-The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches, 1.0 m square, level with the deck and told by a flat seam round them, an iron ring handle 0.12 m in radius and a flat bolt at each corner. One has its middle at (-4.6, 5.2), between the two front racks, and one at (3.9, -2.5), beside the mast. Both can be walked over. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. Nothing is added round the mast: its foot is the rigging's, and `design/briefs/finish-rigging.md` has it. The oxide plate below stays as it is.
+The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches, 1.0 m square, level with the deck and told by a flat seam round them, an iron ring handle 0.12 m in radius and a flat bolt at each corner. One has its middle at (-4.6, 5.2), between the two front racks, and one at (4.2, 3.2), on the open corner past the mast. Nothing stands on either or over it up to 2 m. Both can be walked over. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. Nothing is added round the mast: its foot is the rigging's, and `design/briefs/finish-rigging.md` has it. The oxide plate below stays as it is.
 
 ## What must not move
 
