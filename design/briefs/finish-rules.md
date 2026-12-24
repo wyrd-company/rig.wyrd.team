@@ -28,7 +28,7 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 |---|---|
 | No facet shows on a curve | The outline of a curve is never further from the true curve than half a pixel where it is painted, and one pixel where it is only a hairline. A full circle of radius `r` pixels then needs `3.2 × √r` sides in paint and `2.25 × √r` in line: at 25 pixels 16 and 12, at 50 23 and 16, at 100 32 and 23, at 200 46 and 32. The larger of the two holds. A radius under 12 pixels is not judged, if it has six sides, and from 12 to 17 pixels ten sides are enough. Normals are smooth round the curve. A shape that is meant to have flats, such as a hex bolt, a lantern or an eight-sided tube, is not a curve |
 | No large face is bare | Take a flat face. Take out of it every seam, fixing, vent, letter and mark of wear at least 1.5 pixels thick. The largest connected piece that is left is no more than a tenth of the picture: 230,400 square pixels on the desk, 131,664 on the phone. A row of fixings counts as a cut along its line where the gaps in it are 40 pixels or less, and otherwise takes out only itself |
-| Hard edges carry the line | Every edge a view shows has one line, unbroken, and never two. A sharp edge always does. See below |
+| Hard edges carry the line | Every hard edge that is at least 12 pixels long in the view has one line, unbroken, and never two. A shorter one gets none, by `DESIGN.md`, and none is asked of it. A square edge has its line without help. See below |
 | Its pieces differ by shape | Filled in black at the size of the nearest painted view, no two pieces of a group can be taken for each other, nor can two parts that stand side by side on one carrier |
 | Painted lettering is readable or absent | Its capitals are at least 10 pixels tall in some painted view, and it is not cut by an edge or bent over one. Otherwise it is not there. A part's name is the callout's job. The container is the exception, and its own rule stands |
 | Edges are clean | No two faces lie within 2 cm of each other unless one is laid on as paint. Nothing modelled is thinner than 1.5 pixels in the nearest painted view. No two parallel lines are nearer than 4 pixels |
@@ -77,7 +77,7 @@ Two more things to look at, which no test says:
 
 `src/scene/levels/cabins/cast.js` holds the container's castings: `sheet`, `prism`, `rod`, `turned`, `ring`, `disc`, `lead`, `group`, `add` and `flat`. Any level may import them as they are. Nobody edits that file. Its lettering is the container's alone.
 
-These are missing, and more than one level needs them. **They are built first**, in `src/scene/shapes.js`, as a piece of its own that all five samples wait for:
+These are missing, and more than one level needs them. **They are built first**, in `src/scene/shapes.js`, as piece 03s, the shared shapes, which all five samples wait for:
 
 | Shape | What it is | Triangles |
 |---|---|---|
@@ -118,5 +118,5 @@ Measured against the rule on curves, the container passes, and Xolotl has two th
 
 Two lines of "A part is finished when", both proposed with these rules and both for the operator to see at the first sitting:
 
-- **A part's faces are judged only where it is painted.** The hull and the pipe fill a picture only as line drawing, where a face has no paint to be bare.
-- **A hard edge has one ink line, and need not be bevelled.** The line used to be asked for by way of a bevel. This renderer gives it to a sharp edge, and an ordinary bevel takes it away.
+- **A part's faces, pieces and lettering are judged where it is painted**, at the nearest view that paints it. The hull and the pipe fill a picture only as line drawing, where a face has no paint to be bare.
+- **A hard edge long enough for an ink line has one, and need not be bevelled.** The line used to be asked for by way of a bevel. This renderer gives it to a sharp edge, and an ordinary bevel takes it away.
