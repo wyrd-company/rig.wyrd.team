@@ -57,8 +57,8 @@ export default function install({ defineView }) {
     camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 8, [0.46, 0.48]),
     camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 11.5, [0.5, 0.48]));
   stop("Merge",
-    camera([0.83, 60.84, -9.19], [4.54, 61.7, -3.25], 2, 8.1, [0.35, 0.48]),
-    camera([-2.36, 60.3, -15.43], [4.54, 61.7, -3.25], 2, 12.3, [0.44, 0.54]));
+    camera([3.1, 60.6, 42], [4.54, 61.7, -3.25], 2, 8.1, [0.66, 0.48]),
+    camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]));
 
   // Hold the camera still through the five stages so the separation of
   // shell, modules and crates accounts for all the motion in the picture.
