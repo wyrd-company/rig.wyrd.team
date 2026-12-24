@@ -227,10 +227,11 @@ Besides what `finish-rules.md` keeps for every part:
 
 ## Order of building, in piece 03
 
-1. `src/scene/shapes.js`, on its own.
-2. The leg's function, on leg 03, with the drums and the girder first. Look at leg 03's own view before going on.
-3. The tank and its cradle.
-4. The foot, on all five legs, and the host agent on it.
+It starts when `src/scene/shapes.js` has merged, and takes from that piece whether the uneven bevel is used. If it is not, the shin has four sides.
+
+1. The leg's function, on leg 03, with the drums and the girder first. Look at leg 03's own view before going on.
+2. The tank and its cradle.
+3. The foot, on all five legs, and the host agent on it.
 
 ## What would make this wrong
 

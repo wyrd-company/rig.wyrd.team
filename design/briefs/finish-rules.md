@@ -19,7 +19,7 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 
 - A part is **painted** in a view when it is in that view's focus, or when the view has no focus: the ground and the manifest. In every other view it counts as line drawing here, and so does what carries the subject, though that keeps a quarter of its paint.
 - The **nearest view** is the one that draws the part largest, whether painted or in line. The **nearest painted view** is the largest of those where it is painted.
-- Curves and clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` does not make that distinction today. The sentence proposed for it is at the end.
+- Curves and clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` says so too.
 - A part with several copies is checked at its largest copy.
 
 ## The six checks, made exact
@@ -77,7 +77,7 @@ Two more things to look at, which no test says:
 
 `src/scene/levels/cabins/cast.js` holds the container's castings: `sheet`, `prism`, `rod`, `turned`, `ring`, `disc`, `lead`, `group`, `add` and `flat`. Any level may import them as they are. Nobody edits that file. Its lettering is the container's alone.
 
-These are missing, and more than one level needs them. **Piece 03 builds them first**, in `src/scene/shapes.js`, as a pull request of its own before its bodies, so that the other four samples can start on it:
+These are missing, and more than one level needs them. **They are built first**, in `src/scene/shapes.js`, as a piece of its own that all five samples wait for:
 
 | Shape | What it is | Triangles |
 |---|---|---|
@@ -114,6 +114,9 @@ A part passes when all six do. A part that cannot pass one says which and why, a
 
 Measured against the rule on curves, the container passes, and Xolotl has two thin braces of six sides that miss it: at 11 pixels in radius they are under the size that is judged. The lantern on the container's Skills unit has six sides on purpose. So both accepted bodies pass, and piece 02's table can be held to that.
 
-## For `DESIGN.md`
+## What these rules changed in `DESIGN.md`
 
-These rules read "A part is finished when" in one place more narrowly than it is written. The sentence proposed for it, for the orchestrator to place: "Where a view draws a part only in line, its outline is judged there and its faces are not." Until it is there, the design lead stands behind the reading.
+Two lines of "A part is finished when", both proposed with these rules and both for the operator to see at the first sitting:
+
+- **A part's faces are judged only where it is painted.** The hull and the pipe fill a picture only as line drawing, where a face has no paint to be bare.
+- **A hard edge has one ink line, and need not be bevelled.** The line used to be asked for by way of a bevel. This renderer gives it to a sharp edge, and an ordinary bevel takes it away.
