@@ -50,6 +50,7 @@ export function buildLedges(frame) {
     const top = y + trunkHeight - 22 - drop;
     const yaw = Math.atan2(x, z);
     const ledge = add(frame, new Group(), x, top, z);
+    ledge.name = "ledge-" + seat;
     ledge.rotation.y = yaw;
     box(ledge, 0.8, 0.24, 1.6, C.dark, 0, -0.12, -0.4);
     // The low seats reach farther inboard, past the hip castings.

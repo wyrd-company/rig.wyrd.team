@@ -22,7 +22,7 @@ function hullCourse(frame, height, depth, sx, sz, paint) {
     bevelEnabled: false,
   });
   shell.rotateX(Math.PI / 2);
-  add(frame, new Mesh(shell, M(paint)), 0, height, 0);
+  return add(frame, new Mesh(shell, M(paint)), 0, height, 0);
 }
 
 // This frame is the keel's deck seat. The cabin level adds the surface
@@ -37,7 +37,7 @@ const keel = {
   },
   build({ frame, joint }) {
     buildLedges(frame);
-    hullCourse(frame, 0, 2, 1, 1, C.bone);
+    hullCourse(frame, 0, 2, 1, 1, C.bone).name = "hull";
     hullCourse(frame, -0.7, 0.7, 1.035, 1.06, C.oxide);
     box(frame, 15, 4.6, 8.4, C.tealD, 0.5, -4.3, 0);
     for (let x = -6; x <= 7; x += 2.2)
