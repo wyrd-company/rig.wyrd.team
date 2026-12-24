@@ -121,7 +121,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   let drawnYaw = 0;
   let drag, turn, turnedOption, turnedOf;
   let focusSeconds = 0.6, drawnFocus;
-  let pulse = null;
+  let pulseAt, pulseSeconds;
   // How far the picture has moved over for the list of steps, from 0 to 1.
   let beside = 0, besideFrom = 0;
   let resizes = 0;
@@ -242,7 +242,7 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     yaw = 0;
     showTurn();
     focusSeconds = 0;
-    pulse = null;
+    pulseAt = null;
     goal = select.value = key;
     elapsed = 0;
     if (!bench) {
@@ -262,6 +262,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     flight = null;
     elapsed = yaw = 0;
     advance = motionPlayer();
+  }
+  function startPulse(clock) {
+    pulseAt = clock;
+    pulseSeconds = 0;
   }
   function draw(key, seconds, track, cameraSeconds = seconds) {
     go(key);
@@ -312,15 +316,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     moving = !!flight || !!turn || (!reduced && focusSeconds < 0.6) || short || (!!step && (arriving || player.moving)) || (goal === "ground" && !reduced && elapsed < 3);
     const next = { ...pose, ...geometry, camera, yaw };
     if (!bench && !reduced && pose.focus?.wire) {
-      // Start at the first fitting once the camera and sockets have settled.
-      // That draw measures the complete route, excluding gaps between runs.
-      // Use the proof’s 58 m/s even when a slow frame caps the joint motion.
-      if (!flight && !short) {
-        const length = stage.wireLength;
-        if (pulse === null) pulse = 0;
-        else pulse = length ? Math.min(1, pulse + 58 * seconds / length) : 1;
-      }
-      next.pulse = pulse ?? 0;
+      if (pulseAt) pulseSeconds += seconds;
+      next.pulse = pulseAt ? pulseAt(pulseSeconds) : 0;
       moving ||= next.pulse < 1;
     }
     // One picture fades over another where the sequence cuts, and where whoever
@@ -332,7 +329,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     drawn = next;
     // What the page shows of the container, for the suite to read.
     if (!bench) root.dataset.container = next.container.step.toFixed(3);
-    const stats = stage.drawPose(next, drawnFocus = bench || reduced ? undefined : focusSeconds);
+    // Measure once on the first draw with camera and sockets at rest.
+    const launch = next.pulse === 0 && !pulseAt && !flight && !short;
+    drawnFocus = bench || reduced ? undefined : focusSeconds;
+    const stats = stage.drawPose(next, drawnFocus, launch ? startPulse : undefined);
     drawnYaw = yaw;
     steps?.show(step && !flight ? player.step : step);
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;

@@ -9,6 +9,64 @@ import { defaultBodies } from "./defaults.js";
 import { centreline, divisions } from "./wires/span.js";
 import { makeTrace } from "./wires/trace.js";
 
+// Clip the centreline before projecting it, including spans that go behind the eye.
+function visibleSpan(a, b, planes) {
+  let from = 0, to = 1;
+  for (const plane of planes) {
+    const x = plane.distanceToPoint(a), y = plane.distanceToPoint(b);
+    if (x < 0 && y < 0) return;
+    if (x < 0) from = Math.max(from, x / (x - y));
+    if (y < 0) to = Math.min(to, x / (x - y));
+    if (from >= to) return;
+  }
+  return [from, to];
+}
+
+// Capture the camera and fittings at launch. The pose still addresses the
+// whole route by distance, including the stretches the clock skips over.
+export function pulseClock(paths, length, camera) {
+  const projection = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const { planes } = new T.Frustum().setFromProjectionMatrix(projection);
+  // The camera's view offset crops the authored frame to the actual canvas.
+  const aspect = camera.projectionMatrix.elements[5] / camera.projectionMatrix.elements[0];
+  const spans = [];
+  let elapsed = 0;
+  for (const { points, start } of paths) {
+    let metres = start, widths = 0;
+    const run = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], distance = a.distanceTo(b);
+      const visible = visibleSpan(a, b, planes);
+      if (visible) {
+        const [p, q] = visible.map(t => new T.Vector4().copy(a.clone().lerp(b, t)).applyMatrix4(projection));
+        const size = Math.hypot(q.x / q.w - p.x / p.w, (q.y / q.w - p.y / p.w) / aspect) / 2;
+        const [from, to] = visible.map(t => (metres + t * distance) / length);
+        if (size > 0) run.push({ from, to, size, w0: p.w, w1: q.w });
+        widths += size;
+      }
+      metres += distance;
+    }
+    if (!widths) continue;
+    const duration = Math.max(0.6, widths / 0.7);
+    for (const span of run) {
+      elapsed += duration * span.size / widths;
+      spans.push({ ...span, end: elapsed });
+    }
+  }
+  return seconds => {
+    let start = 0;
+    for (const { from, to, w0, w1, end } of spans) {
+      if (seconds < end) {
+        const t = (seconds - start) / (end - start);
+        // Invert perspective so equal time steps cover equal picture distances.
+        return T.MathUtils.lerp(from, to, t * w0 / ((1 - t) * w1 + t * w0));
+      }
+      start = end;
+    }
+    return 1;
+  };
+}
+
 export function makeCables(model, defs) {
   const scene = new T.Scene(),
     pins = new T.Scene(),
@@ -142,9 +200,7 @@ export function makeCables(model, defs) {
     runs.push({ cables, ends, name, pulse, arrivals, trace });
   }
 
-  let activeLength = 0;
-  function draw(pose, camera, height, still = false) {
-    activeLength = 0;
+  function draw(pose, camera, height, still = false, startPulse) {
     for (const { cables, ends, name, pulse, arrivals, trace } of runs) {
       const active = pose.focus?.wire === name;
       let length = 0;
@@ -177,13 +233,18 @@ export function makeCables(model, defs) {
         instanceStart.data.needsUpdate = true;
         line.geometry.instanceCount = points.length - 1;
       }
-      if (active) activeLength = length;
+      let progress = pose.pulse;
+      if (active && startPulse) {
+        const clock = pulseClock(paths, length, camera);
+        startPulse(clock);
+        progress = clock(0);
+      }
       trace(active, paths, resolve, height, still);
       for (const [i, end] of ends.entries()) {
         end.marker.visible = end.index.visible = active && drawn(end.wp);
         // The Skills step marker occupies the lantern itself. Leave it
         // unlit until the pulse has reached the bench.
-        if (end.arrival) end.marker.material.color.set(pose.pulse != null && pose.pulse < 1
+        if (end.arrival) end.marker.material.color.set(progress != null && progress < 1
           ? colors["blueprint-window"] : colors["wire-" + name]);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
@@ -209,21 +270,21 @@ export function makeCables(model, defs) {
       }
       // A handoff leaves the lamp lit. Other runs, including Telemetry's
       // loose plug, keep the pulse at their last fitting.
-      pulse.visible = active && length > 0 && pose.pulse != null && (!arrivals.length || pose.pulse < 1);
+      pulse.visible = active && length > 0 && progress != null && (!arrivals.length || progress < 1);
       // Where a run ends and the next starts inside, that end lights as the
       // pulse gets there. With no pulse in the picture the whole route is lit.
       for (const { mesh, wp, run } of arrivals) {
         const start = run === cables.length ? 1 : cables[run].start / length;
-        mesh.visible = active && drawn(wp) && (pose.pulse == null || pose.pulse >= start - 1e-6);
+        mesh.visible = active && drawn(wp) && (progress == null || progress >= start - 1e-6);
         mesh.position.copy(resolve(wp));
       }
       if (pulse.visible) {
-        let distance = T.MathUtils.clamp(pose.pulse, 0, 1) * length;
+        let distance = T.MathUtils.clamp(progress, 0, 1) * length;
         pulse.position.copy(paths.at(-1).points.at(-1));
         follow: for (const { points } of paths) {
           for (let i = 1; i < points.length; ++i) {
             const a = points[i - 1], b = points[i], span = a.distanceTo(b);
-            if (span && distance <= span) {
+            if (span && distance < span) {
               pulse.position.copy(a).lerp(b, distance / span);
               break follow;
             }
@@ -236,7 +297,6 @@ export function makeCables(model, defs) {
   }
   return {
     ready,
-    get length() { return activeLength; },
     scene,
     pins,
     steps,

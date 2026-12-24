@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Color, LessEqualDepth, PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { Color, CurvePath, LessEqualDepth, LineCurve3, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { colors } from "../../proof/tokens.js";
 import { edgeSide, fit, fixFrom, wholeBox } from "../../rig/frame-fit.ts";
 import { placeMarkers } from "../../rig/marker-layout.ts";
-import { makeCables } from "../cables.js";
+import { makeCables, pulseClock } from "../cables.js";
 import { centreline } from "./span.js";
 import { withoutPixels } from "../../../tests/scene/paintless.js";
 import { rest } from "../motion-paths.js";
 import { placeCamera } from "../camera.js";
 import { inspectScene } from "../checkpoint.js";
 import { endpoint, obstacles, prepared, waypointShown } from "../../../tests/scene/clearance.js";
+import { screenSegment } from "../../../tests/scene/wire-crossings.js";
 import { surfaceIntervals } from "../../../tests/scene/clearance-distance.js";
 import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
@@ -165,9 +166,33 @@ test("the strip takes a traced cable only once its socket is ready, except for t
   }
 });
 
-test("selecting a wire in the inspection view plays each handoff within 100 ms", async t => {
+test("a run behind the eye takes no time and a turn after launch leaves the clock alone", () => {
+  const camera = new PerspectiveCamera(90, 1, 0.5, 100);
+  const run = (start, z) => ({ start, points: [new Vector3(-1, 0, z), new Vector3(1, 0, z)] });
+  const clock = pulseClock([run(0, -4), run(2, 4), run(4, -4)], 6, camera);
+  camera.rotateY(Math.PI);
+  camera.updateMatrixWorld();
+  assert.ok(Math.abs(clock(0.3) - 1 / 6) < 1e-8);
+  assert.ok(Math.abs(clock(0.9) - 5 / 6) < 1e-8);
+  assert.equal(clock(1.2), 1);
+});
+
+// Build an independent ruler in picture widths from the crossing test's clipped strokes.
+function pictureRun(run, at, camera, picture) {
+  const path = new CurvePath();
+  for (let i = 1; i < run.length; i++) {
+    const a = run[i - 1], b = run[i], points = centreline(at(a), at(b), a, b);
+    for (let j = 1; j < points.length; j++) {
+      const ends = screenSegment(points[j - 1], points[j], camera);
+      if (ends) path.add(new LineCurve3(...ends.map(picture)));
+    }
+  }
+  return path;
+}
+
+async function inspection(t, width, height, reduced = false) {
   const { model, ready, defs } = await assembly(t);
-  const cables = makeCables(model, defs), camera = new PerspectiveCamera();
+  const cables = makeCables(model, defs), camera = new PerspectiveCamera(32, 1, 0.5, 2400);
   t.after(() => cables.dispose());
 
   // Run the inspection page's own select handler and animation loop. Replace
@@ -177,24 +202,24 @@ test("selecting a wire in the inspection view plays each handoff within 100 ms",
   document.fonts = { load() {} };
   const globals = {
     window: new EventTarget(), location: { search: "" },
-    matchMedia: () => ({ matches: false }), Option: class {},
+    matchMedia: () => ({ matches: reduced }), Option: class {},
     requestAnimationFrame: callback => { frame = callback; },
   };
   Object.assign(globalThis, globals);
   t.after(() => { for (const name of Object.keys(globals)) delete globalThis[name]; });
   const view = Object.assign(new EventTarget(), { replaceChildren() {} });
   const controls = {
-    canvas: Object.assign(new EventTarget(), { clientWidth: 960, clientHeight: 600, style: {} }),
+    canvas: Object.assign(new EventTarget(), { clientWidth: width, clientHeight: height, style: {} }),
     "[data-view]": view, "[name=curve]": { add() {} }, "[name=shortest]": {}, "[name=longest]": {},
     "[data-line]": {}, "[data-next]": {}, "[data-prev]": {},
   };
   const root = { querySelector: key => controls[key], dataset: {} };
   const stage = {
     resize() {}, sampleIndex() {},
-    get wireLength() { return cables.length; },
-    drawPose(pose) {
+    drawPose(pose, seconds, startPulse) {
       model.pose(pose);
-      cables.draw(pose, camera, 600);
+      placeCamera(camera, defs.views, pose, wholeBox({ width, height }));
+      cables.draw(pose, camera, height, false, startPulse);
       progress = pose.pulse;
     },
   };
@@ -204,37 +229,100 @@ test("selecting a wire in the inspection view plays each handoff within 100 ms",
     frame = null;
     draw(now += ms);
   }
-  for (const wire of ["events", "skills"]) {
+  const at = pin => endpoint(model, defs, pin).position;
+  const picture = p => new Vector3(p.x / 2, p.y * height / (2 * width), 0);
+  return wire => {
     view.value = "wire-" + wire;
     view.dispatchEvent(new Event("change"));
     tick();
+    const { cables: runs, steps } = ready.get(wire);
+    const arrival = runs.find(run => run[0].lights)?.[0] ?? steps.find(step => step.reached === "inside");
+    const lamp = arrival && cables.scene.children.find(o => o.renderOrder === 0 && o.position.distanceTo(at(arrival)) < 1e-8);
+    if (wire === "events" || wire === "skills") assert.ok(lamp, wire);
+    const bead = () => cables.scene.children.find(o => o.visible && o.renderOrder === 2);
+    if (reduced) {
+      assert.ok(lamp.visible && !bead(), wire);
+      assert.equal(frame, null);
+      return;
+    }
     assert.equal(progress, 0, wire + " starts at the first fitting");
-    const { cables: [outside, inside], steps } = ready.get(wire);
-    const at = pin => endpoint(model, defs, pin).position;
-    const arrival = at(inside?.[0] ?? steps.at(-1));
-    const lamp = cables.scene.children.find(o => o.renderOrder === 0 && o.position.distanceTo(arrival) < 1e-8);
-    assert.equal(lamp.visible, false, wire);
-    const distance = runLength(outside, at);
-    const marker = cables.steps.get(wire + "/5").marker;
-    if (!inside) assert.notEqual(marker.material.color.getHex(), lamp.material.color.getHex());
-    let first, lit, last = 0, insideSeen = false;
+    const marker = cables.steps.get(wire + "/5")?.marker;
+    if (wire === "skills") assert.notEqual(marker.material.color.getHex(), lamp.material.color.getHex());
+    const samples = [];
+    let start, launch;
     const deadline = now + 20000;
     while (frame && now < deadline) {
-      const ms = progress > 0.2 && progress < 0.4 ? 160 : 20;
+      const ms = samples.length === 5 && wire === "ingress" ? 160 : 20;
       tick(ms);
-      if (progress > 0) first ??= now - ms;
-      const metres = progress * stage.wireLength;
-      if (progress > 0 && progress < 1) assert.ok(Math.abs(metres - last - ms * 58 / 1000) < 1e-6, wire);
-      if (lamp.visible) lit ??= now;
-      if (lamp.visible && progress < 1) insideSeen = true;
-      last = metres;
+      const head = bead()?.position.clone().project(camera);
+      if (progress === 0) {
+        launch = { seconds: 0, progress, head, lit: lamp?.visible };
+        if (lamp) assert.equal(lamp.visible, false, wire);
+        continue;
+      }
+      if (start == null) {
+        start = now - ms;
+        samples.push(launch);
+      }
+      samples.push({ seconds: (now - start) / 1000, progress, head, lit: lamp?.visible });
     }
     assert.equal(progress, 1, wire + " reaches the last fitting");
     assert.equal(frame, null, wire + " stops requesting frames");
-    const delay = lit - (first + distance / 58 * 1000);
-    assert.ok(delay >= -1e-6 && delay <= 100, wire + " arrival in " + delay + " ms");
-    assert.equal(insideSeen, !!inside, wire);
-    if (!inside) assert.equal(marker.material.color.getHex(), lamp.material.color.getHex());
-    assert.ok(lamp.visible && !cables.scene.children.some(o => o.renderOrder === 2 && o.visible));
-  }
-});
+    if (lamp) assert.ok(lamp.visible && !bead(), wire);
+    if (wire === "skills") assert.equal(marker.material.color.getHex(), lamp.material.color.getHex());
+    if (wire === "telemetry") assert.ok(bead().position.distanceTo(at(runs.at(-1).at(-1))) < 1e-8);
+    const paths = runs.map(run => pictureRun(run, at, camera, picture));
+    const metres = runs.map(run => runLength(run, at));
+    const total = metres.reduce((a, b) => a + b);
+    let distance = 0;
+    const ends = metres.map(length => (distance += length) / total);
+    const times = ends.map(end => samples.find(s => s.progress >= end - 1e-9).seconds);
+    t.diagnostic(wire + " finishes at " + times.join(", ") + " seconds");
+    return { wire, samples, picture, paths, times };
+  };
+}
+
+for (const [set, width, height] of [["desk", 960, 600], ["phone", 390, 844]]) {
+  test("inspection pulses on " + set, async t => {
+    const play = await inspection(t, width, height);
+    const traces = ["events", "skills", "telemetry", "model-exchanges", "credentials", "ingress"].map(play);
+    await t.test("the bead travels equal picture distances in equal time within each run", () => {
+      for (const { wire, samples, picture, paths } of traces) {
+        let start = 0;
+        for (const path of paths) {
+          const duration = Math.max(0.6, path.getLength() / 0.7);
+          for (const { seconds, head } of samples) {
+            if (seconds < start || seconds >= start + duration - 1e-9) continue;
+            const expected = path.getPoint((seconds - start) / duration);
+            assert.ok(head && picture(head).distanceTo(expected) * width < 0.1, wire + " at " + seconds + " s");
+          }
+          start += duration;
+        }
+        assert.ok(Math.abs(samples.at(-1).seconds - start) < 0.021, wire);
+      }
+    });
+    await t.test("every visible run lasts at least 0.6 seconds", () => {
+      for (const { wire, times } of traces) for (const [i, end] of times.entries()) {
+        assert.ok(end - (times[i - 1] ?? 0) >= 0.6 - 1e-9, wire + " run " + (i + 1));
+      }
+    });
+    await t.test("no draw spends time on cable outside the picture", () => {
+      for (const { wire, samples } of traces) for (const { seconds, head, progress } of samples) {
+        if (progress === 1) continue;
+        assert.ok(head && Math.max(Math.abs(head.x), Math.abs(head.y), Math.abs(head.z)) <= 1 + 1e-8, wire + " at " + seconds + " s");
+      }
+    });
+    await t.test("handoffs light on the first draw to reach the end of the outside run", () => {
+      for (const { wire, samples, paths } of traces.filter(trace => ["events", "skills"].includes(trace.wire))) {
+        const arrival = Math.max(0.6, paths[0].getLength() / 0.7);
+        for (const { seconds, lit } of samples) assert.equal(lit, seconds >= arrival, wire + " at " + seconds + " s");
+      }
+    });
+  });
+
+  test("reduced motion lights both handoffs immediately on " + set, async t => {
+    const play = await inspection(t, width, height, true);
+    play("events");
+    play("skills");
+  });
+}
