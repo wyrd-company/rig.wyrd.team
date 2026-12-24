@@ -25,7 +25,7 @@ rules:
       a-part-pressed-in-the-picture:
         steps:
           - given: the live stage at rest at any stop or part
-          - when: the visitor presses a part and lets go without moving the pointer more than 6 pixels
+          - when: the visitor presses a part and lets go without moving the pointer more than 4 pixels, as on the inspection page
           - then: that part is chosen, and it is the one nearest the camera at that point
           - and: a press on something a part carries chooses the thing carried, as a pod and not its leg
           - and: a part in line can be pressed as well as one in paint
@@ -44,8 +44,8 @@ rules:
       a-drag-is-not-a-press:
         steps:
           - given: the pointer pressed on a part
-          - when: it moves more than 6 pixels before it is let go
-          - then: the view turns, or the page scrolls, and no part is chosen
+          - when: it moves more than 4 pixels before it is let go
+          - then: the view has turned with it from the first pixel, or the page has scrolled, and no part is chosen
       nothing-is-read-until-a-press:
         description: Finding what is under the pointer costs a drawing of the whole Rig.
         steps:
@@ -73,18 +73,26 @@ rules:
           - when: it is opened on the live stage
           - then: the camera comes to rest at the view that `frames` gives that address on the desk
           - and: what is painted there is what is painted in that view's picture
+          - but: a part chosen in a view that already shows it is opened there, as the scenario on the next part in the same view says
       a-part-in-another-parts-view-is-marked:
         steps:
           - given: a part with no view of its own, such as Pocket ID, seen in Leg 01's view
           - when: it is opened
           - then: a marker with its name stands on it, by the rule for markers in `DESIGN.md`
-          - and: a part in its own view has no marker, since it is what the view is about
+          - and: a part in its own view has its marker too, as its page's picture has
       the-next-part-in-the-same-view:
         steps:
           - given: a part open in a view
           - when: the visitor chooses another part shown in that same view
           - then: the camera does not move, or turns back to the authored view if it was turned
           - and: the marker goes to the new part, and its plate takes the place of the last
+      a-part-that-stands-in-several-places:
+        description: The Arcane agent, the Docker socket proxy and the Wyrwood agent stand on several legs, and each has one address. Its page's picture is Leg 02's view.
+        steps:
+          - given: a pod chosen while Leg 04 is open
+          - when: its plate opens
+          - then: the camera stays at Leg 04
+          - but: reloaded, opened from its address, or come to again with Back or Forward, it is shown in the view its page's picture has, since an address says which part and not where it was seen
       a-light-on-the-horizon:
         steps:
           - given: one of the five lights
@@ -113,7 +121,7 @@ rules:
           - when: the camera is at rest
           - then: the plate reaches from under the three modes to the foot of the window
           - and: the part's marker, or the middle of a part in its own view, is left of it
-          - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level
+          - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level, or the ground for one of the five lights
           - and: the stop's names and sentence are put away while the plate is open
       a-narrow-window:
         steps:
@@ -167,7 +175,8 @@ rules:
         steps:
           - given: a part's page opened from another site
           - when: it is closed
-          - then: the camera flies to the stop of the part's level, and the browser's Back still leaves the site
+          - then: the camera flies to the stop of the part's level, or to the ground for one of the five lights, which are on no level
+          - and: the browser's Back still leaves the site
   - rule: The view turns, and what names it follows
     description: >-
       The turn is the one accepted on the inspection page, with its arc of 40 degrees each way and the narrower limits some views have. What this adds is what the page round it does.

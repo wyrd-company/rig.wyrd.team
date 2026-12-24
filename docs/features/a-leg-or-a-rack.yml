@@ -50,17 +50,32 @@ rules:
           - given: the own view of any of the five racks, in a window of 1280 by 800
           - when: the camera is at rest
           - then: each tool on the rack has a tag with its name, set over the painted name under it, so that the name is seen once
+          - and: a tag is 14 pixel `label-name` lettering set close, at -0.015 em, with 3 pixels round it and the ink border, as in the proof
           - and: all the tags show together, with no leader, and no two touch
           - and: every tag is whole, and left of the plate
       a-landmarks-plate-is-a-tool-here:
         description: The Beholder, Boat, the Deck horn and the Seek light each have a cut plate on a rack and a machine on the deck.
         steps:
-          - given: the planning rack or the agent tools' rack
+          - given: the planning rack or the agent tools' rack, on the live stage
           - when: its tags are laid out
           - then: the landmark's plate has a tag under it, as a tool has
           - and: the tag is at the plate, and never at the machine on the deck
+      a-rack-has-the-width-to-itself:
+        description: With the plate open a rack takes all the width that is left, and the names at its left end come to where the altimeter stands.
+        steps:
+          - given: a rack's own view, or a tool open in it
+          - when: the picture is shown
+          - then: the altimeter is put away, and comes back when the rack is left
+          - and: Climb among the modes, and the link to the level in the plate, still lead to the climb
+      over-the-frames-stage:
+        description: A picture's record holds one place for each part. A tool's is the middle of its body, and a landmark's is its machine on the deck.
+        steps:
+          - given: a rack's own view on the frames stage
+          - when: its tags are laid out
+          - then: each tool's tag stands just under its recorded place, and may cover a part of the tool but not another tag
+          - and: a landmark's plate has no tag, and the landmark is listed behind the control that says how many more there are
       a-window-too-narrow-for-the-rack:
-        description: At 1024 by 768, with the plate open, one of the planning rack's eleven tools is outside the picture, and four of the shell rack's ten.
+        description: At 1024 by 768, with the plate open, one tool is outside the picture on the planning rack and one on the agent tools' rack, and four on the shell rack.
         steps:
           - given: a window in which the plate leaves less than the rack's whole width
           - when: the tags are laid out
