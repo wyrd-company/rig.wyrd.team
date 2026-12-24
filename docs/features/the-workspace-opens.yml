@@ -288,10 +288,10 @@ rules:
           - when: the visitor presses "Play the steps"
           - then: each still is held for about two and a half seconds and cross-fades to the next
           - and: any press pauses it, as on the desk
-      the-pictures-load-when-they-are-asked-for:
-        description: The limit of 1.8 MB is for the ten stops of the climb, as `docs/technical-designs/frames.yml` says. The twelve pictures are not among them, and they must not become so by being fetched ahead.
+      the-pictures-load-when-they-are-about-to-be-seen:
+        description: The limit of 1.8 MB is for the ten stops of the climb. The twelve pictures are not among them, and they must not become so by being fetched ahead. `docs/technical-designs/frames.yml`, `the-containers-step-pictures`, has the rule in full.
         steps:
           - given: a visitor climbing the Rig on a phone
           - when: they pass the container without choosing a step
           - then: none of the twelve pictures is loaded for them
-          - and: a step's picture is fetched when the step is picked, and the next step's with it once the sequence plays
+          - and: on the container's own page a step's picture is fetched when the step is picked, when its item in the list is scrolled into view, or as the step before it is shown while the sequence plays
