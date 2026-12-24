@@ -40,7 +40,7 @@ Piece 03 builds leg 03, its tank, the host agent and the foot. Piece 09 builds t
 
 Two drawings go with this. They fix the outlines and what stands where, and not the finished detail:
 
-- [Leg 03 from the side, with the girder, the bevel and the foot](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-leg-03-r3.png)
+- [Leg 03 from the side, with the girder, the bevel and the foot](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-leg-03-r4.png)
 - [The eighteen pods, by outline](https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/finish-pods.png)
 
 ## What the level is for
@@ -164,7 +164,7 @@ Heights are above the bracket, in metres, after each pod's own scale.
 
 **PostgreSQL**, on leg 03, in 40 sides. It should look as if it holds more than anything else on the Rig, and never moves.
 
-**The tank stands level and the girder slopes at 24.9 degrees**, so at today's height its uphill edge is 0.7 m inside the beam. The solid girder hid that. An open one does not. It cannot simply be raised, because the container on the crane's hook hangs a metre above its top. So **its top disc's upper face stays where it is, at 4.11 m, and the discs are shallower**, on a cradle that takes up the slope. This is an exception to what a body keeps.
+**The tank stands level and the girder slopes at 24.9 degrees**, so at today's height its uphill edge is 0.7 m inside the beam. The solid girder hid that. An open one does not. It cannot simply be raised either. The container on the crane's hook hangs over it, 1.6 m clear while the Rig stands. When the Rig walks, leg 03's swing lifts the tank toward it, and today's tank goes into it by 7 cm for a moment. So **the discs are shallower and the tank gets lower**: its top disc's upper face comes down from 4.16 m to 4.02, and the top of the whole from 4.90 to 4.30. That leaves about 7 cm in the swing. It stands on a cradle that takes up the slope. This is an exception to what a body keeps.
 
 Heights are above the pod's own origin, as today.
 
@@ -172,10 +172,10 @@ Heights are above the pod's own origin, as today.
 |---|---|
 | Cradle | Two iron cheeks, 0.2 m thick, standing on the girder's top flange 0.8 m to each side of its middle and running 1.8 m up and down the slope. Their tops are level at 1.05 m, so they are wedges: about 0.3 m high at the uphill end and 1.9 at the other |
 | Plate | Round, iron, 2.25 m in radius, from 1.05 to 1.25 m. It clears the girder by 6 cm at its uphill edge |
-| Three discs, teal, bone and teal | 2.0 m in radius and 0.85 high, their middles at 1.675, 2.68 and 3.685 m. Round the top and bottom of each a lip, 0.08 m high and standing out 0.03 |
+| Three discs, teal, bone and teal | 2.0 m in radius and 0.82 high, their middles at 1.66, 2.635 and 3.61 m. Round the top and bottom of each a lip, 0.08 m high and standing out 0.03 |
 | Two iron necks between them | 1.75 m in radius, 0.155 high |
-| Four iron tie rods | 0.07 m in radius, 2.12 m from the middle, at the four corners between up-slope and across it, from the plate to the top disc's upper face, each with a nut on top |
-| Ladder, on the side that faces the knee | Two rails 0.55 m apart from the plate to the top, seven rungs |
+| Four iron tie rods | 0.07 m in radius, 2.12 m from the middle, at the four corners between up-slope and across it, from the plate up to 3.96 m, where each goes through a lug on the top disc's lip, 0.2 m wide and 0.06 thick. A nut on each, 0.12 m across and 0.04 high, so its top is at 4.06 and nothing at the rim is higher |
+| Ladder, across the slope, on the side leg 03's own camera stands on, which is `+x` in the pod's frame | Two rails 0.55 m apart from the plate to the top, seven rungs. It stands between two of the rods, on the 0.22 m of plate outside the lips |
 | Cover on the top disc | 0.6 m in radius and 0.28 high, 24 sides, eight flat bolts. It is the top of the tank, as the cap is now |
 | Relief valve, brass, beside the cover | 0.28 m high, no higher than the cover |
 
