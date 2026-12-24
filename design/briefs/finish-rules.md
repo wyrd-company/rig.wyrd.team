@@ -19,7 +19,7 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 
 - A part is **painted** in a view when it is in that view's focus, or when the view has no focus: the ground and the manifest. In every other view it counts as line drawing here, and so does what carries the subject, though that keeps a quarter of its paint.
 - The **nearest view** is the one that draws the part largest, whether painted or in line. The **nearest painted view** is the largest of those where it is painted.
-- Curves and clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` says so too.
+- Curves and clean edges are checked in the nearest view, because an outline shows in line drawing too. Bare faces, pieces and lettering are checked in the nearest painted view, because a face with no paint on it cannot be bare. `DESIGN.md` says so too. The nearest painted view can hide a part's largest face, so the finish table takes the painted view in which that face is largest.
 - A part with several copies is checked at its largest copy.
 
 ## The six checks, made exact
@@ -110,9 +110,23 @@ The pictures, for each part: its nearest painted view and its largest view in li
 
 A part passes when all six do. A part that cannot pass one says which and why, and goes back to the design lead. It is not passed with a note.
 
-## Two bodies that are excused
+## The accepted bodies are held where they are
 
-Measured against the rule on curves, the container passes, and Xolotl has two thin braces of six sides that miss it: at 11 pixels in radius they are under the size that is judged. The lantern on the container's Skills unit has six sides on purpose. So both accepted bodies pass, and piece 02's table can be held to that.
+The workspace container and Xolotl were accepted before these rules were written. Measured by the letter of them, nine of the container's parts and Xolotl miss a limit:
+
+| Part | What misses | By |
+|---|---|---|
+| Connection strip | Its plate runs on round its lettering, the keypad and the sockets, so the face is not cut | 18.1% of the desk's picture and 16.5 of the phone's, where a tenth is allowed |
+| Toha template | The same: the board runs on round its words | 10.4% of the desk's |
+| Xolotl | The long lines of the muzzle and the brow | 1.96 pixels off where half a pixel is allowed |
+| Six parts with small turned or bent pieces | Tank ends, and the bends of leads and roots | 0.52 to 1.26 pixels off |
+| The lantern on the Skills unit | Six sides, on purpose | Not a curve by these rules, but its body does not say so to the table |
+
+The container's own body passes: its curves are within 0.34 pixels, and its largest bare face is 8.1% of the picture. The others were judged by eye and they hold. **The rules are not loosened for them**, since each limit is where a new body would begin to look unfinished. The finish table keeps these ten on a list, each at its figure today, and fails one only if it gets worse. Nobody adds to that list without the operator's acceptance, and nobody mends these parts to shorten it.
+
+**Lettering cuts a face only where it parts it**, as a seam does. A word in the middle of a plate takes out its own strokes and leaves the plate in one piece.
+
+**A new body says where its flats are meant.** Where a round shape has few sides on purpose, such as a hex bolt, a lantern or square bar, give its mesh `userData.flats = true`, and the finish table does not judge it as a curve. The thirteen lanterns of the rigging and every hex bolt are such shapes.
 
 ## What these rules changed in `DESIGN.md`
 
