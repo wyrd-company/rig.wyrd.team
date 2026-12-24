@@ -17,6 +17,12 @@ background:
 
 
     All of it is the live stage's, on the desk. A phone and the frames stage show the ground's picture and nothing moves.
+
+
+    This changes what two documents say of the arrival. `docs/concepts/the-rig.yml` has the Rig walk into view, with the title, the altimeter and the legend appearing then, and `DESIGN.md`, in its motion section, has it take its last steps. Here it is in view from the first paint, with the words, and takes one step.
+
+
+    The scene cannot do three things this asks for yet. The Rig has no distance: `src/scene/stage.js` needs one that the hull, the camera, the shadow, the cables and the plain share. Its night is there or not there: `stage.js` has to pass on how far it has fallen, which the renderer can already draw. And a leg moves its foot forward of a hull that stays, so a foot that is planted slides once the hull moves: `src/scene/levels/legs-and-keel/legs.scene.js` has to take the distance off the foot before it works out the knee. That last change is made with the finish of the legs and not with the walk, together with a clearance check over a foot's new range, from 7.1 metres behind its place to 6.5 in front. Until both are in, the feet slide, and `a-foot-on-the-ground-does-not-slide` is judged once they are.
   steps:
     - given: the ground, on the desk, with the live Rig ready
     - and: the visitor has not asked for reduced motion
@@ -56,8 +62,8 @@ rules:
           - given: the front page from its first paint
           - when: the Rig arrives
           - then: the title, the sentence, the altimeter, the modes and the wire legend have been there all along
-          - and: once the Rig stands, the line `Scroll to climb · Drag to look round · Select any part` appears under the sentence
-          - and: it goes for the rest of the visit as soon as the visitor has done any one of the three
+          - and: once the Rig stands, the line `Scroll to climb · Drag to look round · Select any part` appears under the sentence, in room that was kept for it from the first paint, so that nothing moves
+          - and: it goes for the rest of the visit as soon as the visitor has done any one of the three, and its room stays
   - rule: Left alone, night falls and the Rig walks on
     description: >-
       This is for someone who has stopped and is looking. It must not start while they are reading or about to do something, and it must be over the moment they want the page back.
@@ -67,7 +73,8 @@ rules:
           - given: the ground, with the Rig standing and no plate open
           - when: 18 seconds pass in which the visitor has not scrolled, pressed, typed, moved the pointer over the page or moved the keyboard's focus
           - then: night begins to fall
-          - but: it does not while the page is in a tab that is not shown, while text on it is selected, or while focus is in its words
+          - but: it does not while the page is in a tab that is not shown, while text on it is selected, or while the visitor has put focus in its words
+          - and: focus that the page itself put on the title, as after the altimeter or a link, holds nothing back
       night-falls-and-then-it-sets-off:
         steps:
           - given: night beginning to fall
@@ -115,6 +122,7 @@ rules:
           - when: the visitor brings the dusk back
           - then: it finishes the stride it is in at twice its pace, and stands with all five feet planted
           - and: it does not step backward, and no foot is put down where it was not going
+          - and: a move to another pose begins only then, since the scene's own player would take an unfinished stride back the way it came
           - and: the levels do not part for the manifest, nor the container open, until it stands
       it-can-fall-again:
         steps:
