@@ -296,3 +296,68 @@ rules:
           - then: none of the twelve pictures is loaded for them
           - and: on the container's own page a step's picture is fetched when the step is picked, when its item in the list is scrolled into view, or as the step before it is shown while the sequence plays
           - but: a page read with script off fetches all twelve as it opens, since a browser defers a picture only while scripting is on; step 12's, the picture at the top, counts toward the page's 160 kB and the other eleven do not, as `the-containers-step-pictures` says
+  - rule: In the site the steps are beside the container
+    description: >-
+      The rules above say what the container does and what the controls read, and none of them changes here. This one says where the controls stand on the site's desk, what else can be chosen in the picture, and what the browser's history holds. The container's plate stands where every part's does, as `docs/features/a-part-up-close.yml` says.
+    scenarios:
+      the-plate-has-the-steps-in-it:
+        steps:
+          - given: the container opened on the desk, live or from frames
+          - when: its plate is shown
+          - then: the control that plays stands first after the container's sentence, and the twelve steps follow it under their five headings, before the plate's rows
+          - and: the control stays in sight at the head of the plate while the steps are scrolled
+          - and: the whole container is seen in what the plate leaves of the window, closed and running
+      the-list-keeps-up:
+        steps:
+          - given: the sequence playing
+          - when: it comes to a step that is out of sight in the plate
+          - then: the plate scrolls until that step can be seen, and nothing else on the page moves
+          - and: its title is announced once to a screen reader, politely
+          - and: focus stays on the control
+      a-press-on-the-rig-while-it-plays:
+        steps:
+          - given: the sequence playing on the live stage
+          - when: the visitor presses a part in the picture
+          - then: the sequence pauses, and nothing is chosen by that press
+          - and: the next press on a part chooses it
+      turned-and-then-carried-on:
+        steps:
+          - given: the sequence paused, and the view turned by the visitor
+          - when: they press "Carry on"
+          - then: the view goes back to its own angle first, in 0.4 seconds, and the sequence goes on from where it stopped
+      the-wires-can-be-followed-from-inside:
+        description: Six wires meet the workspace, and each does so at one place a visitor can see when the side is down.
+        steps:
+          - given: the container held at step 11 with its side down
+          - when: the picture is shown
+          - then: a callout with each wire's colour and name stands at the wire's own place there, which are the Caddy socket, the two roots, the Trowel unit, the Xolotl socket, the loose end and the Skills unit
+          - and: choosing one opens that wire at the step that stands at that place, as `content-and-pages` says under `navigation`
+          - and: Back returns to the container at step 11
+          - but: at any other step, and while the sequence plays, none of the six is shown
+      the-agents-can-be-stopped:
+        description: The four screens go on changing for as long as the side is down, so there has to be a way to stop them.
+        steps:
+          - given: the container at step 11 on the live stage with its side down, whether from its own plate or because a part inside it is open
+          - when: the agents are at work
+          - then: a control that reads "Stand still" stands at the foot of the picture, in the middle of what the plate leaves, and beside the control that resets a turned view where both are shown
+          - and: once pressed it reads "Carry on", and pressed again it lets them go on
+          - but: while the sequence itself plays or is paused, its own control does both and this one is not shown
+      steps-in-the-history:
+        steps:
+          - given: a visitor who opened the container from the cabins stop, picked step 5 and then step 8
+          - when: they press Back
+          - then: the container is held at the end of step 5, by a cross-fade, and nothing plays
+          - and: Back again is the container as it opened, at step 12, and Back once more is the cabins stop
+          - and: "`Close plate` goes from any of them to the cabins stop at once"
+      closing-with-the-side-down:
+        steps:
+          - given: the container open at any step, playing or not
+          - when: the visitor closes its plate
+          - then: the camera sets off at once and the side closes on the way, as `the-scene` says of a visitor who leaves
+      by-keyboard:
+        steps:
+          - given: the container's plate, open
+          - when: the visitor moves through it with Tab
+          - then: the order is `Close plate`, the control that plays, the twelve steps, and then the plate's other links
+          - and: Enter on a step does what a press on it does, and focus stays on that step
+          - and: Space or Enter pauses a sequence that is playing, wherever focus is, and does nothing else with that one press but where focus is on a link or a step
