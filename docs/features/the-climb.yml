@@ -141,7 +141,7 @@ rules:
           - when: the visitor stops scrolling
           - then: the camera, the names, the sentence, the callouts and the altimeter are the nearest stop's, since the Rig's own data has them
           - and: the address and the title stay those of the last stop whose words came
-          - and: `Open plate` loads the nearest stop's page in full, as any link does whose words cannot be had
+          - and: choosing `Open plate` loads the nearest stop's page in full, as any link does whose words cannot be had
           - and: they are asked for again the next time the page comes to rest
           - but: nothing is reported and the page is not loaded again, since the visitor asked for no page
       a-turn-is-left-behind:
