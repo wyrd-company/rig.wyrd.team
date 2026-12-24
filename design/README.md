@@ -37,7 +37,7 @@ Carried into the build as named items, not as work now:
 - **The benchmark's peaks by kind of frame, and a label on any added load.** Both are conditions of piece 10.
 - **The Rig pauses as it first appears.** Seen on both machines. For piece 1's contract and the arrival's feature document.
 - **A stall every thirty seconds and two stretches at one frame a second on the Radeon machine.** Not the scene's, and not explained. Not pursued.
-- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show. The operator's critique of the assembled climb has since revised both, and three more were written for the polish, which are not about one view: `docs/features/joints-and-fittings.yml` for the keel's joints and the closed cabin, `docs/features/a-traced-wire.yml` for what makes a wire read as a cable, and `docs/features/moving-between-places.yml` for a flight's time and the turn by dragging. Three choices in them were the operator's, made on 2026-12-16: the bench's racks all face the visitor, the cabin's end is to be closed, and a drag turns the view 40 degrees each way. The second of the three no longer applies: on 2026-12-23 the operator approved a shipping container in place of that cabin, whose side is one wall that closes. `docs/features/the-workspace-opens.yml` is its feature document and `design/briefs/cabin.md` its brief. It is not built.
+- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show. The operator's critique of the assembled climb has since revised both, and three more were written for the polish, which are not about one view: `docs/features/joints-and-fittings.yml` for the keel's joints and the closed cabin, `docs/features/a-traced-wire.yml` for what makes a wire read as a cable, and `docs/features/moving-between-places.yml` for a flight's time and the turn by dragging. Three choices in them were the operator's, made on 2026-12-16: the bench's racks all face the visitor, the cabin's end is to be closed, and a drag turns the view 40 degrees each way. The second of the three no longer applies: on 2026-12-23 the operator approved a shipping container in place of that cabin, whose side is one wall that closes. `docs/features/the-workspace-opens.yml` is its feature document and `design/briefs/cabin.md` its brief. It is not built. What that decision changed is under "The workspace container" below.
 - **The plan for the rest of the build:** the finish of the parts, the phone's scroll-driven climb, the look of the pages, publication. After the first milestone.
 
 ## What is settled
@@ -703,6 +703,22 @@ Not checked: addresses written with character entities or percent-encoding insid
 3. Landscape is the reading layout. There is no second, wide set of frames.
 4. The altimeter stays on the right. The dock is in reach of either thumb, and a setting for handedness is more than an abbreviated experience needs.
 5. A phone uses authored frames only. The operator's answer on phones covers it.
+
+## The workspace container, 2026-12-23
+
+The operator told the twelve steps, saw three rounds of drawings, and approved the third the same day. What was decided, and by whom:
+
+| Decided | By |
+|---|---|
+| A shipping container replaces the cabin that opened in five steps. Its long side folds down, and it is 12.2 m long so that six racks fit | The operator |
+| `menagerie` on the crane's lifting bar, in place of the Toha template's sign on its tower. Nothing on the container's roof | The operator |
+| The twelve steps, the six racks, and the units of the first three | The operator |
+| No plaque for Claude, Codex, Antigravity and Pi, and each lights in its own colours, at random. Grok is left out, since it is on its way out | The operator |
+| The strip shows only what connects the workspace to the outside: Caddy, SSH, T3 Code, Xolotl, Telemetry | The operator |
+| The units of Toolchain, Projects and Repos | The design lead; approved in the pictures |
+| The events and skills cables end outside, and their last steps light inside | The design lead |
+| At rest the container is closed and running, and selecting something inside it lowers the side | The design lead |
+| The rules about the earlier cabin's plate, cradles, dish and open end are dropped, with the choice of 2026-12-16 to close that end | Follows from the first |
 
 ## Names
 

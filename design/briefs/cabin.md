@@ -186,6 +186,12 @@ The film's times, in seconds, as starting points.
 
 Of the time a frame or a rack takes, its outline and paint have about the first half and its roll the second.
 
+## What changes with it
+
+- **The solids inventory.** Its rows C1 to C5 and C12 are about the container. The scene's tests still hold the rows about the earlier cabin's plate, plugs, dish, gear and open end, with six poses. Remove that body, those rows and those poses, and add the container's rows and its twelve poses, in one commit.
+- **The kind `crate`.** No part has it once the crates are gone, so it leaves the schema and the scene.
+- **The parts check.** It lets a landmark stand on a group, for the Toha template alone.
+
 ## What goes
 
 - **The earlier cabin's body:** its shell and shutter, its six machines, the definition plate, the key rail, the cradle and four crates, the dish and the roof's cleat, and the Toha board on the crane's tower.
@@ -201,7 +207,7 @@ None of these is decided, and none was checked in the drawings.
 - **Night.** Not drawn.
 - **The six wires' views.** Not drawn with the container in them. With its side down in the blueprint, the units inside have to be found at their steps' markers, and the pulse has to be followed across the two places where it leaves one cable and appears at a unit.
 - **Balance with the side down.** The side and what stands on it move the weight off the bar's line. Nobody has worked out by how much, or whether the bar should be drawn off centre.
-- **Frame time.** Not measured. The container's share of the level's 120,000 triangles has to be found.
+- **Frame time.** Not measured. The container's share of the level's 120,000 triangles has to be found. The earlier cabin was 60,552. The drawings were not built to a budget: in all passes together they submitted up to 285,000 triangles for a picture of the whole container and 402,000 at the cabins stop.
 - **Picture sizes.** Encoded at Q76, the drawings made phone pictures of 31 to 68 kB against a limit of 150 kB. On the desk step 11 made 118 kB against a limit of 120 kB, with its cables hidden, so it is likely to go over.
 - **Clash of flashes.** The count was made on the film at 24 frames a second. It has to be made again on the live scene.
 - **Kiroshi in a workspace.** Kiroshi's plate says what it is. Nothing read so far shows that a workspace installs it.

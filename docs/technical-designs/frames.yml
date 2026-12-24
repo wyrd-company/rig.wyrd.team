@@ -39,10 +39,7 @@ design-challenges:
     in the same look. A frame is therefore a drawing made by the live
     stage, not a rendering made beside it.
   a-frame-for-every-address: >-
-    There are 189 Rig addresses, 40 steps within them, and a few dozen
-    pictures. Each address and step has to resolve to one picture in each
-    frame set, with its thing findable in it, and that has to be checked,
-    not hoped.
+    There are 189 Rig addresses, 40 steps within them, and a few dozen pictures. Each address and step has to resolve to one picture in each frame set, with its thing findable in it, and that has to be checked, not hoped.
   a-picture-a-finger-can-use: >-
     A frame carries where each part is and whether it can be seen, by the
     same definition the live stage uses, so the tour sets tags and markers
@@ -111,7 +108,7 @@ proposed-design:
     renderer wrote 38 desk shots and 35 phone shots, the five horizon
     views among them.
 
-    The container was approved in drawings on 2026-12-23 and its twelve shots have not been rendered from the scene. Its page opens on the picture of step 12, the container closed and running, so with script and without it the page starts from the same picture. Its phone cameras, and which steps come nearer, are in `design/briefs/cabin.md`. The twelve are not stops of the climb: no page or stage fetches one until a step is picked or the sequence is played, and none counts toward the climb's limit. In a wire's shot the container is at step 11.
+    The workspace container's page opens on the picture of step 12, the container closed and running, so with script and without it the page starts from the same picture. Its phone cameras, and which steps come nearer, are in `design/briefs/cabin.md`. The twelve are not stops of the climb: no page or stage fetches one until a step is picked or the sequence is played, and none counts toward the climb's limit. In a wire's shot the container is at step 11.
 
     The phone set is 780 pixels wide. The spike rendered it at 780 and at
     1170: at 1170 the set is over its limit and one picture is over the
@@ -174,12 +171,7 @@ proposed-design:
     shortened as views are added. A picture existing for an address is
     not the test; the suite asserts the strict result.
 
-    The check resolves every one of the 189 Rig addresses and every step
-    fragment, 28 on the wires and 12 on the container, in both frame sets,
-    against the accepted frames, each time the site is built. It also
-    fails when a place's callout is not seen in that place's own shot:
-    the proof's legs view names the Caddy gate, and the part index shows
-    it covered there.
+    The check resolves every one of the 189 Rig addresses and every step fragment, 28 on the wires and 12 on the container, in both frame sets, against the accepted frames, each time the site is built. It also fails when a place's callout is not seen in that place's own shot: the proof's legs view names the Caddy gate, and the part index shows it covered there.
 
     On the desk that holds for every callout of every place. On a phone a place may declare the callouts it shows as tags, five at most. The scene's views module exports that table beside the table of close views, and the check holds each declared callout to be one of the place's own. A place that declares none shows all of its callouts as tags. Five places declare a subset: the legs their five legs, the mast the five callouts its level's sentence turns on, the cabins the Menagerie crane, the new cabin, a cabin on the rack, the connection strip and Wyrwood, the bench its five racks, and Own its figure with the task authoring and epic planning lanterns. No place shows more than five tags on a phone, and the site suite holds every place to that count with script and without it. The callouts a phone does not show as tags are listed with their captions and links behind the control that says how many more parts the view holds, with script and without it. Choosing the tags does not loosen the check: every callout of a place, shown as a tag or listed, is still held to be seen in the place's phone shot, so the bench's Boat and Beholder are checked as its racks are. The one exception is a callout recorded as outside the phone frame. That record is a list of its own, apart from the table of tags, and a callout on it is seen instead in the picture its part has in the phone set by the milestone's fourth condition. Today it holds two callouts, Own's task ownership and epic orchestration lanterns, as `own-on-phone` records.
 
@@ -407,20 +399,7 @@ proposed-design:
     takes to decode one is not yet measured; the spike's check page reads
     it.
   stills-for-pages: >-
-    `Page.astro` reads the records at build. For an address it emits the
-    picture `shotFor` gives in each set as one `picture` element, with the
-    phone and desk files, their sizes, and the page's highest fetch
-    priority. For each of `shotFor`'s marks it places an ink marker over
-    the picture at the recorded position, or at the picture's edge for a
-    mark that is out, so a page read with script off shows where its
-    thing is. With script off the picture is shown whole, at its own
-    proportions, so the recorded fractions place a marker exactly. A page
-    built ahead of time cannot choose a picture from a fragment, so two
-    pages are built to need no choice. A wire's page shows the wire's one
-    picture with every step's marker numbered, which is right whichever
-    step the address names. The new cabin's page shows the container closed and running, and each step in its list, under its five headings, carries its own small picture, loaded
-    when it is scrolled to, so the step an address names shows the container
-    as it stands at that step.
+    `Page.astro` reads the records at build. For an address it emits the picture `shotFor` gives in each set as one `picture` element, with the phone and desk files, their sizes, and the page's highest fetch priority. For each of `shotFor`'s marks it places an ink marker over the picture at the recorded position, or at the picture's edge for a mark that is out, so a page read with script off shows where its thing is. With script off the picture is shown whole, at its own proportions, so the recorded fractions place a marker exactly. A page built ahead of time cannot choose a picture from a fragment, so two pages are built to need no choice. A wire's page shows the wire's one picture with every step's marker numbered, which is right whichever step the address names. The new cabin's page shows the container closed and running, and each step in its list, under its five headings, carries its own small picture, loaded when it is scrolled to, so the step an address names shows the container as it stands at that step.
   accepted-frames: |
     Frames are not committed and are not rebuilt by a deployment. What is
     committed is `frames.lock.json`:

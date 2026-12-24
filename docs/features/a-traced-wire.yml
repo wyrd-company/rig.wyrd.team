@@ -62,7 +62,7 @@ rules:
           - but: where no camera shows every step, the step's marker stands at the fitting with its numeral at full strength, and the case is recorded
   - rule: A cable enters the workspace container only by its connection strip
     description: |
-      The container's strip has five sockets, which the operator listed on 2026-12-23: Caddy, SSH, T3 Code, Xolotl and Telemetry. It shows only what connects a workspace to the outside, and two roots stand above it. Events and Skills are not on it. Both wires ended inside the earlier cabin, at a dish and a cleat on its roof, and the container's roof is bare. So each of the two now ends as a cable at the last part it reaches outside, and its remaining steps light inside, at the units that do the work. The reason is what the foundation notes say happens. A workspace's Trowel goes out and consumes events from NATS, and the workspace's own `skills sync` clones the skills repository and publishes the result inside it. Nothing is sent in through a fitting of its own, so a cable drawn into the container would show a connection the stack does not have. The two other answers were worse. A cable that ended at the strip without a socket would contradict the operator's list, and a wire that lost its last steps would no longer say what a push sets off or where a skill is read.
+      The container's strip has five sockets, which are the operator's list: Caddy, SSH, T3 Code, Xolotl and Telemetry. It shows only what connects a workspace to the outside, and two roots stand above it. Events and Skills are not on it, and nothing lands on the container's roof. So each of the two ends as a cable at the last part it reaches outside, and its remaining steps light inside, at the units that do the work. The reason is what the foundation notes say happens. A workspace's Trowel goes out and consumes events from NATS, and the workspace's own `skills sync` clones the skills repository and publishes the result inside it. Nothing is sent in through a fitting of its own, so a cable drawn into the container would show a connection the stack does not have. The two other answers are worse. A cable that ended at the strip without a socket would contradict the operator's list, and a wire without its last steps would not say what a push sets off or where a skill is read.
 
       | Wire | Its cable's end at the workspace | What lights inside, and at which step |
       |---|---|---|
@@ -110,9 +110,9 @@ rules:
       the-lanterns-lines-to-the-rack-stay:
         steps:
           - given: the lantern lines that run from the masthead to the cabins on the rack
-          - when: the container is built
-          - then: they stay as they are, since the lanterns hang on them
-          - but: the one line that ran to the earlier cabin on the hook goes
+          - when: they are followed down
+          - then: they reach the cabins on the rack, since the lanterns hang on them
+          - but: none reaches the container on the hook
   - rule: A route is spans between points that hold the cable
     description: >-
       These words are used by the three rules that follow. A cable's route is a chain of routing points, the places the route is authored to pass through: the fittings at its steps, and any fairlead or clamp between them. A span is the length of cable between one routing point and the next. A bend is a routing point at which the spans on either side differ in direction by more than 5 degrees. The curve of a hanging span is not a bend, since the cable is held at neither end of it by anything but its own weight. The first epic's limits count bends as defined here and they stand: at most four bends between one numbered fitting and the next, and at every bend an opening of at least 30 degrees.

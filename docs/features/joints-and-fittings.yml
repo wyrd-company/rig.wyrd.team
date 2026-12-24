@@ -8,7 +8,7 @@ world-schema:
   judged-from: string
 background:
   description: >-
-    The operator climbed the assembled Rig and found places where it could not have been built as drawn: supports that stop short of what they hold, a pipe that does not meet a joint, and fittings that float beside the cabin. This document says what must be true of the keel's joints, of the crane, and of the workspace container that hangs from it, so that the pieces that build them can be judged. The container replaced the earlier cabin on 2026-12-23, when the operator approved its pictures. The rules about that cabin's plate, its dish, its cradles and its open end went with it: the container has no plate and no dish, its side is one wall that closes, and its roots hang free until they are plugged in. This document does not say how to model anything. The numbers are floors and limits to judge against, and each rule says what happens where it cannot be met. `docs/concepts/legs-and-keel.yml` and `docs/concepts/cabins.yml` say what these parts are, `docs/features/the-workspace-opens.yml` says what the container does, and `design/briefs/cabin.md` has its sizes. The cases a check holds, and their tolerances, are listed in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
+    The operator climbed the assembled Rig and found places where it could not have been built as drawn: supports that stop short of what they hold, a pipe that does not meet a joint, and fittings that float beside a cabin. This document says what must be true of the keel's joints, of the crane, and of the workspace container that hangs from it, so that the pieces that build them can be judged. This document does not say how to model anything. The numbers are floors and limits to judge against, and each rule says what happens where it cannot be met. `docs/concepts/legs-and-keel.yml` and `docs/concepts/cabins.yml` say what these parts are, `docs/features/the-workspace-opens.yml` says what the container does, and `design/briefs/cabin.md` has its sizes. The cases a check holds, and their tolerances, are listed in `docs/technical-designs/the-scene.yml`, `bodies-apart-and-joints-that-meet`.
   steps:
     - given: the scene is assembled from the parts list
     - and: the container has twelve steps, and at rest it stands at the twelfth, closed
@@ -71,7 +71,7 @@ rules:
           - when: it is looked at
           - then: its lowest edge is at the lowered side's top face, and it is wholly over that side
       a-root-is-plugged-in-or-out-of-sight:
-        description: The earlier cabin held its unplugged roots out level in the air. The container shows none until step 10.
+        description: A lead held out level in the air looks held by nothing, so a root that is not plugged in is not drawn.
         steps:
           - given: the container at any step
           - when: the two Wyrwood roots are looked for
@@ -92,7 +92,7 @@ rules:
           - and: a stay at each end runs from the container's head to the side's outer edge, taut
   - rule: The side closes on nothing
     description: >-
-      Everything goes in through the long side, and the side then closes over all of it. The first drawings had the events lead pass through the closed side's edge. This rule guarantees that nothing does.
+      Everything goes in through the long side, and the side then closes over all of it. This rule guarantees that nothing passes through the side or its edge when it is shut.
     scenarios:
       what-is-inside-stays-inside:
         steps:
@@ -135,13 +135,13 @@ rules:
           - but: it is not shortened, and where neither move clears it the case goes to the design lead with the distance it misses by
   - rule: The lifting bar carries the container and the crane's name
     description: >-
-      The operator asked for `menagerie` "on the cross bars of the structure holding the workspace", in place of the Toha template's sign. A crane lifts a long container by a spreader, a bar with a rod to each corner, so the name is on that bar. The bar is the crane's in the words, and in the scene it is built in the container's body, so that the two are painted together in every view that shows either. It faces the way the container's long side faces, so the two names are read together.
+      The operator asked for `menagerie` "on the cross bars of the structure holding the workspace", where they will be read with the container. A crane lifts a long container by a spreader, a bar with a rod to each corner, so the name is on that bar. The bar is the crane's in the words, and in the scene it is built in the container's body, so that the two are painted together in every view that shows either. It faces the way the container's long side faces, so the two names are read together.
     scenarios:
       the-bar-holds-the-container-by-its-corners:
         steps:
           - given: the container at any step
           - when: what holds it is followed upward
-          - then: four rods run from its upper corner castings to the ends of the bar, each meeting both
+          - then: four rods run up from its four upper corner castings, one from each, two to each end of the bar, and each meets its casting and the bar
           - and: the crane's slings run from the bar to the hook
           - and: nothing else holds the container up
       the-registry-line-lands-on-the-bar:
@@ -155,7 +155,7 @@ rules:
         steps:
           - given: the crane's tower
           - when: it is looked at from any view
-          - then: the Toha template's stencil board is gone from it
+          - then: it carries no sign, and the Toha template's name is on the container's back wall instead
   - rule: The crane's tower stands on the deck
     description: >-
       The Menagerie crane's tower is a square lattice on four posts, and it stands at a corner of the overlay deck where the deck's edge is cut across. The words said it stood on Leg 04's shoulder. As rendered and as measured, it stands at the deck's corner, with Leg 04's shoulder beside its base. None of its four feet is seated. Every post's bottom is at 22.00 m and the deck's top face is at 22.12 m. The two inboard posts run 12 cm into the deck. The two outboard posts miss the deck and end in the air past the cut corner, beside the hull's side. This rule guarantees that each foot stands on a face that is seen, and that the tower, its jib and its hook stay where the accepted pictures have them, since the container hangs from the jib and every picture of it follows. The plinth is new geometry in two accepted pictures, the cabins stop and the crane's own view. It is a small shelf at the deck's corner under the tower's base, where today two posts end beside the hull.
@@ -184,7 +184,7 @@ rules:
           - then: no point of the plinth or its bracket is within the margin of the pipe
           - but: where no plinth at that corner can clear it, the case is named in the piece's reply with the distance it misses by, and the tower is not moved
       the-plinth-stands-clear-of-the-trunks-saddles:
-        description: The keel joints piece gives the trunk saddles, and the cabin fittings piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
+        description: The keel joints piece gives the trunk saddles, and the crane's feet piece builds the plinth. Neither is built today, and the two pieces run side by side, so either may land first. A case may name only one thing that is not built, so this one is declared by whichever piece builds first and is run by whichever builds second.
         steps:
           - given: the plinth and its bracket, and every saddle the trunk has
           - when: the first of the two pieces is built
