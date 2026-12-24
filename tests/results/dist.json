@@ -1,17 +1,17 @@
 {
-  "build": "3b452c58a806",
-  "files": 341,
-  "pages": 192,
-  "bytes": 5921166,
-  "links": 2576,
-  "anchors": 590,
+  "build": "b23a6c688eb0",
+  "files": 373,
+  "pages": 196,
+  "bytes": 7790172,
+  "links": 2703,
+  "anchors": 608,
   "byKind": {
-    "html": 193,
+    "html": 197,
     "astro": 3,
-    "frames": 140,
-    "framesBytes": 4648837
+    "frames": 168,
+    "framesBytes": 6464182
   },
-  "phoneSet": 1413950,
+  "phoneSet": 1944512,
   "linksOut": {
     "sourcesPublic": [],
     "shown": 0,
@@ -20,23 +20,23 @@
   "largestPages": [
     [
       "wires/events/index.html",
-      5628
-    ],
-    [
-      "wires/skills/index.html",
-      5604
-    ],
-    [
-      "wires/model-exchanges/index.html",
-      4801
-    ],
-    [
-      "wires/ingress/index.html",
-      4623
+      6042
     ],
     [
       "wires/credentials/index.html",
-      4501
+      5743
+    ],
+    [
+      "wires/model-exchanges/index.html",
+      5054
+    ],
+    [
+      "wires/ingress/index.html",
+      4539
+    ],
+    [
+      "wires/skills/index.html",
+      4502
     ]
   ],
   "failures": []

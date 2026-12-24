@@ -5,46 +5,42 @@
     "climb": 1800000
   },
   "first": {
-    "bytes": 70707,
+    "bytes": 74681,
     "items": [
       {
         "what": "page /",
         "bytes": 1510
       },
       {
-        "what": "script/style rig.nq1NwYvr.css",
-        "bytes": 3576
+        "what": "script/style rig.BMd79O6e.css",
+        "bytes": 3891
       },
       {
         "what": "picture ground",
         "bytes": 0
       },
       {
-        "what": "script/style Page.astro_astro_type_script_index_0_lang.B-xxSxGG.js",
+        "what": "script/style Page.astro_astro_type_script_index_0_lang.Dum-iGa4.js",
         "bytes": 945
       },
       {
         "what": "picture ground",
-        "bytes": 36769
+        "bytes": 37927
       },
       {
-        "what": "script/style the-rig.D83gYc8k.js",
-        "bytes": 12162
+        "what": "script/style the-rig.4xqhIWdz.js",
+        "bytes": 14057
       },
       {
         "what": "data file",
-        "bytes": 10804
+        "bytes": 11316
       },
       {
         "what": "record ground",
-        "bytes": 4941
+        "bytes": 5035
       },
       {
         "what": "picture ground",
-        "bytes": 0
-      },
-      {
-        "what": "data file",
         "bytes": 0
       }
     ]
@@ -52,33 +48,37 @@
   "further": [
     {
       "address": "/levels/legs-and-keel/",
-      "bytes": 48352,
+      "bytes": 51827,
       "items": [
         {
+          "what": "data file",
+          "bytes": 0
+        },
+        {
           "what": "record legs",
-          "bytes": 5008
+          "bytes": 5055
         },
         {
           "what": "picture legs",
-          "bytes": 41339
+          "bytes": 44765
         },
         {
           "what": "page /levels/legs-and-keel/",
-          "bytes": 2005
+          "bytes": 2007
         }
       ]
     },
     {
       "address": "/levels/cabins/",
-      "bytes": 73872,
+      "bytes": 78315,
       "items": [
         {
           "what": "record cabins",
-          "bytes": 4994
+          "bytes": 5084
         },
         {
           "what": "picture cabins",
-          "bytes": 66855
+          "bytes": 71253
         },
         {
           "what": "data file",
@@ -86,21 +86,21 @@
         },
         {
           "what": "page /levels/cabins/",
-          "bytes": 2023
+          "bytes": 1978
         }
       ]
     },
     {
       "address": "/levels/workbench/",
-      "bytes": 65736,
+      "bytes": 76565,
       "items": [
         {
           "what": "record bench",
-          "bytes": 4925
+          "bytes": 5058
         },
         {
           "what": "picture bench",
-          "bytes": 58041
+          "bytes": 68739
         },
         {
           "what": "data file",
@@ -108,21 +108,21 @@
         },
         {
           "what": "page /levels/workbench/",
-          "bytes": 2770
+          "bytes": 2768
         }
       ]
     },
     {
       "address": "/levels/rigging/",
-      "bytes": 107399,
+      "bytes": 83568,
       "items": [
         {
           "what": "record mast",
-          "bytes": 4965
+          "bytes": 5070
         },
         {
           "what": "picture mast",
-          "bytes": 100420
+          "bytes": 75971
         },
         {
           "what": "data file",
@@ -130,21 +130,21 @@
         },
         {
           "what": "page /levels/rigging/",
-          "bytes": 2014
+          "bytes": 2527
         }
       ]
     },
     {
       "address": "/landings/frame/",
-      "bytes": 34150,
+      "bytes": 44717,
       "items": [
         {
           "what": "record Frame",
-          "bytes": 4636
+          "bytes": 4630
         },
         {
           "what": "picture Frame",
-          "bytes": 27593
+          "bytes": 37695
         },
         {
           "what": "data file",
@@ -152,21 +152,21 @@
         },
         {
           "what": "page /landings/frame/",
-          "bytes": 1921
+          "bytes": 2392
         }
       ]
     },
     {
       "address": "/landings/own/",
-      "bytes": 38252,
+      "bytes": 37591,
       "items": [
         {
           "what": "record Own",
-          "bytes": 5051
+          "bytes": 5078
         },
         {
           "what": "picture Own",
-          "bytes": 30991
+          "bytes": 29945
         },
         {
           "what": "data file",
@@ -174,21 +174,21 @@
         },
         {
           "what": "page /landings/own/",
-          "bytes": 2210
+          "bytes": 2568
         }
       ]
     },
     {
       "address": "/landings/prove/",
-      "bytes": 44196,
+      "bytes": 57585,
       "items": [
         {
           "what": "record Prove",
-          "bytes": 4845
+          "bytes": 4903
         },
         {
           "what": "picture Prove",
-          "bytes": 37289
+          "bytes": 49973
         },
         {
           "what": "data file",
@@ -196,21 +196,21 @@
         },
         {
           "what": "page /landings/prove/",
-          "bytes": 2062
+          "bytes": 2709
         }
       ]
     },
     {
       "address": "/landings/review/",
-      "bytes": 34827,
+      "bytes": 42837,
       "items": [
         {
           "what": "record Review",
-          "bytes": 5046
+          "bytes": 4921
         },
         {
           "what": "picture Review",
-          "bytes": 27771
+          "bytes": 35361
         },
         {
           "what": "data file",
@@ -218,21 +218,21 @@
         },
         {
           "what": "page /landings/review/",
-          "bytes": 2010
+          "bytes": 2555
         }
       ]
     },
     {
       "address": "/landings/merge/",
-      "bytes": 31537,
+      "bytes": 45858,
       "items": [
         {
           "what": "record Merge",
-          "bytes": 5020
+          "bytes": 5104
         },
         {
           "what": "picture Merge",
-          "bytes": 24573
+          "bytes": 38329
         },
         {
           "what": "data file",
@@ -240,13 +240,13 @@
         },
         {
           "what": "page /landings/merge/",
-          "bytes": 1944
+          "bytes": 2425
         }
       ]
     }
   ],
   "climb": {
-    "bytes": 549028,
+    "bytes": 593544,
     "requests": 46
   }
 }
