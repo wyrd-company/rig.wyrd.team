@@ -224,7 +224,7 @@ rules:
         steps:
           - given: the thirteen cabins on the rack's three floors, staggered along it
           - when: each cabin's sill is followed down at its outer end and at the aisle
-          - then: it rests on a cross beam at both, with a gap of 1 cm or less and without sinking into the beam
+          - then: it stands on a cross beam at both, by a foot flush with its underside, no more than 1 cm above the beam's top or below it
           - and: no cabin reaches more than 1.1 m past the beam that holds it
       a-cabin-by-the-tower-keeps-its-landing:
         description: Two cabins have their landings at that end of the rack, where the tower is.

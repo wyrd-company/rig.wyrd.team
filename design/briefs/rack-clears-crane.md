@@ -38,22 +38,22 @@ The landing keeps its door. Each of those cabins has its door on the half of its
 
 ### What each cabin stands on
 
-As built no cabin is held at both ends. The middle and upper floors float 0.08 m above their beams, the lower floor is sunk 0.05 m into them, and the cabins are staggered by up to 0.3 m, so most of them miss a beam altogether at one end or both. The new heights and widths above seat all thirteen. Each cabin's sill rests on a cross beam at two places, on these lines, along the middle of the cabin:
+As built no cabin is held at both ends. The middle and upper floors float 0.08 m above their beams, the lower floor is sunk 0.05 m into them, and the cabins are staggered by up to 0.3 m, so most of them miss a beam altogether at one end or both. The new heights and widths above seat all thirteen. Each cabin rests on a cross beam by two feet, on these lines, in the middle of the cabin's width. A foot is a plate 0.10 m along the hull and 0.60 m across it, let into the sill so that its underside is flush with the sill's. It is part of the cabin and in the sill's paint.
 
-| Cabins | The seat at the outer end | The seat at the aisle |
+| Cabins | The outer foot | The aisle foot |
 |---|---|---|
 | The two in the tower's corner | `x` -11.60 | `x` -5.64 |
 | The other four on that side of the aisle | `x` -12.36 | `x` -5.64 |
 | The seven on the other side | `x` 4.22 | `x` -2.22 |
 
-The two that move reach 1 m past their aisle seat. That is the longest overhang, and it is on the aisle's side.
+The two that move reach 1 m past their aisle foot. That is the longest overhang, and it is on the aisle's side.
 
 ### Names the solids cases need
 
 - **The bench deck** registers its top plate as the joint `deck` and its rail as the joint `rail`, the names the overlay deck uses. The plate is no longer a plain box, so the selectors in `src/scene/levels/workbench/bench.solids.js` that look for one stop finding it. This piece changes them: B5's plate becomes `bench-deck.deck` and B3's rail becomes `bench-deck.rail`. B5's seat stays where it is, on the plate's outer face at `x` 5.50, which the notch does not touch.
 - **Wyrwood** registers its trunk as the joint `trunk`: the trunk itself and its extension down to the vault, without the limbs and the crown.
 - **The crane** already has the joint `tower` from its feet's piece.
-- **The cabins** register each sill as `sill-1` to `sill-13`, in the order of the lantern lines' roofs.
+- **The cabins** register their feet as `foot-1-outer`, `foot-1-aisle` and so on to 13, in the order of the lantern lines' roofs. C19 holds each with `Bears on`, not `Meets`: `Meets` lets a sill sink into its beam as long as it does not come out below, and `Bears on` allows 1 cm either way. The whole foot has to lie on the beam, which is why the case is on a foot and not on the sill. Keep a test beside the case that puts a cabin's sill 5 cm into its beam and shows that C19 fails.
 
 ### The cable the post holds
 
@@ -75,7 +75,7 @@ One cable is held by the post that moves. The Credentials cable's branch from Wy
 
 - **The container.** At rest its gap to the cabins stays 2.55 m, to the rack 2.35 m and to the bench deck 1.15 m. The least allowed is 1 m. The container's build holds the bench deck to that in row C4, with its plates and rail, at all twelve steps. Those cases, and the ones for the rack and the cabins, must still pass with the new shapes, and so must the continuous sweep, which covers the container's own motion.
 - **The cables.** The check of cables and spans at its set poses found nothing crossing, with the new beams and the clamp's new foot and offset, on the cables as they stood on their own branch with the container of the day. The continuous sweep has not been run, and neither has any check on the four pieces merged together.
-- **The seats.** Measured down each of the 26 lines, every sill meets its beam with no gap and no overlap. On the shapes as built all 26 fail.
+- **The seats.** C19 passes for all 26 feet on the new beams. With the new corner and the beams at their old heights all 26 fail: the lower floor's because they are sunk 5 cm, and the others because they float 8 cm.
 - **Nothing new touches.** Comparing every pair of bodies that involves the rack, the cabins, the bench deck, the lantern lines, the crane or the tree, no pair meets that did not meet before.
 - **The landings.** With the landings piece's lanes for the lantern lines, moving that one line leaves the Task ownership and Review lanterns where they are in the landings', the mast's and the bench's pictures, and covers no more of any landing.
 
