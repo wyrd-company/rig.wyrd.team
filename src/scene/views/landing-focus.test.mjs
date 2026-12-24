@@ -35,6 +35,14 @@ test("each landing paints its callouts and exactly the figure on that landing", 
     for (const part of [...required, ...place.callouts.map(callout => callout.part)]) {
       assert.ok(painted.includes(part), key + " should paint " + part);
     }
+    if (key === "Prove") {
+      const [boat] = model.instances.get("boat");
+      const hardware = batches.focusCopies([{ part: "boat", joint: "hardware" }]);
+      assert.deepEqual(ids.filter(id => batches.covers(boat, id)), hardware);
+      assert.ok(!ids.includes(boat.id));
+      assert.ok(!painted.includes("bench-deck") && !painted.includes(boat.part.on));
+      assert.deepEqual(batches.carriers(focus.parts[0]).map(id => batches.index.names[id]), ["mast"]);
+    } else assert.ok(!painted.includes("boat"));
     const actor = model.instances.get("operators-and-agents").find(copy => copy.carrier?.part.slug === place.part);
     const actors = ids.filter(id => batches.index.names[id] === "operators-and-agents");
     assert.equal(actors.length, 1, key);

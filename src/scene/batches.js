@@ -1,4 +1,5 @@
 import * as T from "three";
+import { focusedJoints } from "./shot-pose.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { appendEdges, makeStrokeGeometry } from "../proof/edges.js";
 
@@ -83,7 +84,7 @@ function bake(mesh, transform, id, art, lines) {
   return geo;
 }
 
-export function makeBatches(model) {
+export function makeBatches(model, joints = focusedJoints) {
   const art = atlas(model.world);
   const objects = [],
     strokes = [],
@@ -97,6 +98,23 @@ export function makeBatches(model) {
       const id = i ? names.push(slug) - 1 : instance.id;
       owners[id] = instance;
       paintIds.set(instance, id);
+    }
+  }
+  // A joint with an offset stores the pin inside its moving root.
+  const jointSlots = new Map(), roots = new Map();
+  for (const { part, joint } of joints) {
+    for (const copy of model.instances.get(part) ?? []) {
+      const pin = copy.joints.get(joint);
+      if (!pin) throw Error(part + " lacks focus joint " + joint);
+      const root = model.motion.has(pin) ? pin : pin.parent;
+      if (roots.has(root)) continue;
+      const id = names.push(part) - 1;
+      owners[id] = copy;
+      roots.set(root, id);
+      if (!jointSlots.has(part)) jointSlots.set(part, new Map());
+      const slots = jointSlots.get(part);
+      if (!slots.has(joint)) slots.set(joint, []);
+      slots.get(joint).push(id);
     }
   }
   const groups = new Map();
@@ -123,6 +141,8 @@ export function makeBatches(model) {
   const partners = new Map();
   function slotOf(root) {
     const instance = model.motion.get(root), { opens, paintedWith } = root.userData;
+    for (let node = root; node && node !== instance.frame; node = node.parent)
+      if (roots.has(node)) return roots.get(node);
     if (!opens && !paintedWith) return paintIds.get(instance);
     const id = names.push(opens ?? instance.part.slug) - 1;
     owners[id] = instance;
@@ -202,9 +222,17 @@ export function makeBatches(model) {
       if (!copies) return [];
       const copy = copies.length === 1 ? copies[0] : copies.find(seen);
       const support = copy?.body.fixedTo ? copy.primary(copy.body.fixedTo) : copy?.carrier;
-      return support ? [paintIds.get(support)] : [];
+      return support ? [...owners.keys()].filter(id => owners[id] === support) : [];
     },
     focusCopies(slugs) {
+      const selected = new Set();
+      for (const entry of slugs) {
+        if (typeof entry === "string") continue;
+        const { part, joint } = entry;
+        const ids = jointSlots.get(part)?.get(joint);
+        if (!ids) throw Error(part + " lacks focus joint " + joint);
+        for (const id of ids) selected.add(id);
+      }
       const inFocus = instance => {
         for (let at = instance; at; at = at.carrier) {
           if (slugs.includes(at.part.slug)) return true;
@@ -213,9 +241,10 @@ export function makeBatches(model) {
         }
         return false;
       };
-      return [...owners.keys()].filter(id => inFocus(owners[id]) && (!partners.has(id) || inFocus(partners.get(id))));
+      return [...owners.keys()].filter(id => selected.has(id) ||
+        (inFocus(owners[id]) && (!partners.has(id) || inFocus(partners.get(id)))));
     },
-    index: { names, contains: (key, id) => key === id },
+    index: { names, contains: (key, id) => key === id, copyOf: id => paintIds.get(owners[id]) ?? id },
     covers(instance, id) {
       for (let at = owners[id]; at; at = at.carrier)
         if (at === instance) return true;

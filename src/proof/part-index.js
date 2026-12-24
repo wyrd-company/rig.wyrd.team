@@ -36,7 +36,7 @@ export function bodies(rig) {
   };
 }
 
-export function makePartIndex(renderer, scene, camera, overlay) {
+export function makePartIndex(renderer, scene, camera, overlay, copyOf = id => id) {
   const target = new T.WebGLRenderTarget(1, 1, {
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
@@ -75,16 +75,20 @@ export function makePartIndex(renderer, scene, camera, overlay) {
       const k = 4 * (i + j * width);
       return bytes[k] + 256 * bytes[k + 1];
     };
-    let best = at(x, y),
-      max = 0;
+    // Give a copy all its votes, then let the winning surface answer a press.
+    const centre = at(x, y), slots = new Map();
     for (let j = Math.max(0, y - 1); j <= Math.min(height - 1, y + 1); j++)
       for (let i = Math.max(0, x - 1); i <= Math.min(width - 1, x + 1); i++) {
-        const id = at(i, j),
-          n = (counts.get(id) || 0) + 1;
-        counts.set(id, n);
+        const id = at(i, j), copy = copyOf(id);
+        counts.set(copy, (counts.get(copy) ?? 0) + 1);
+        slots.set(id, (slots.get(id) ?? 0) + 1);
       }
-    for (const [id, n] of counts)
-      if (n > max || (n === max && id === at(x, y))) {
+    let winner = copyOf(centre);
+    for (const [copy, n] of counts)
+      if (n > counts.get(winner)) winner = copy;
+    let best = centre, max = 0;
+    for (const [id, n] of slots)
+      if (copyOf(id) === winner && (n > max || (n === max && id === centre))) {
         best = id;
         max = n;
       }

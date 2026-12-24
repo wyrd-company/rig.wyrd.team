@@ -31,7 +31,7 @@ export type Pose = {
   yaw: number;
   focus:
     | { level: string }
-    | { parts: string[] }
+    | { parts: (string | { part: string; joint: string })[] }
     | { wire: string; step: number | null }
     | null;
   ground: "dusk" | "blueprint" | "night";

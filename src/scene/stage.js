@@ -48,8 +48,8 @@ export function createStage(canvas, parts, defs) {
   });
   const look = makeRenderer(canvas, batches, renderer, true, { hairlineContext: true });
   look.scene.onBeforeRender = batches.selectShadowMeshes;
-  const index = makePartIndex(renderer, look.scene, look.cam, () =>
-    renderer.render(cables.pins, look.cam),
+  const index = makePartIndex(renderer, look.scene, look.cam,
+    () => renderer.render(cables.pins, look.cam), batches.index.copyOf,
   );
   let box, area, current, focal;
   function resize(value, cap = 4) {
@@ -160,7 +160,7 @@ export function createStage(canvas, parts, defs) {
           terminal.projectRoute(look.cam),
         );
     }
-    const landing = name === "operators-and-agents" && current.focus?.parts?.find(part => part.startsWith("landing-"));
+    const landing = name === "operators-and-agents" && current.focus?.parts?.find(part => typeof part === "string" && part.startsWith("landing-"));
     let first = null;
     for (const instance of model.instances.get(name) ?? []) {
       if (landing && instance.carrier?.part.slug !== landing) continue;
