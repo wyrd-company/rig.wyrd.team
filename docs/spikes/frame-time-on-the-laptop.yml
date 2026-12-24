@@ -380,6 +380,24 @@ findings:
       The baseline the technical design asked for. Taken over all frames, the scene's real layout holds on the weaker machine with default bodies: how much of the frame it covers, how its bodies overlap and how much moves at once. Read as the technical design reads it, with index frames apart, the mean limit was missed in four phases, each time by what one long interval accounts for, and the cause of the long intervals is not known. It does not verify the finished look, since most bodies are not finished. That is the second reading, made as they are.
     evidence:
       - design/proof/benchmark/radeon-610m-assembled-matrix-index.txt
+  radeon-610m-first-appearance:
+    what-was-read: >-
+      The built scene before and after its first-use work was moved ahead of the arrival, on the Radeon 610M, on 2026-12-24. Both builds are inspection builds of piece 11 of the epic in `design/epics/the-rig-holds-together/` and carry the same reporting: `f390a5c94446` is before and `e525a7fe00ad` after. Each was read once as `/proof/assembled/?bench=matrix`, five runs of 42 seconds without the part index, under the contour line with four samples, in a maximised window of 3840 by 2039 pixels at a device pixel ratio of 1. Chrome was version 159 on Mesa 26.3.2, on mains power, and it stayed visible and in focus. Runs 1 and 2 used the whole window, 7.8 megapixels. Run 3 was capped at 6 megapixels, which is the cap the live page uses, run 4 at 4 and run 5 at 2.
+    what-is-missing: >-
+      The reading with the part index, which was to be the first page of a freshly started Chrome. It was left 44 seconds in, on both builds, so no report of it exists. Two things follow. These figures are of a second page in a window that had already drawn the scene, so they are not a cold start. And the live page always draws the index, so they are not yet what a visitor gets.
+    first-appearance: >-
+      Before, the arrival opened with one interval of 1,049.9 ms, of which 83.0 ms was the draw. The benchmark set it aside as a gap, and it gives no cause for the rest. The next three were 16.6 to 16.7 ms. After, the first four intervals were 16.6 to 16.8 ms. The opening picture was submitted at 891.8 ms from navigation instead of 1,346.4, and the first steady draw came at 928.5 ms instead of 1,347.5. So on a warm window and without the index the pause is gone, and it was not traded for a longer wait. After a change of cap, which only the benchmark makes, the first steady draw comes at 49 to 66 ms instead of 15 to 21, since the scene now waits for its first picture there too.
+    phases: >-
+      The two builds agree to within 0.3 ms on every phase's mean, so the change costs the running scene nothing. At 6 megapixels every phase is inside its limits of 20 ms mean and 33.4 ms at the 95th percentile, and the cabin has nothing to spare: a mean of 18.8 to 18.9 ms and a 95th percentile of 33.4. The other five are at 16.7 ms. At the whole window, over the cap, the cabin's mean is 23.3 to 23.4 ms and the climb's 18.3 to 18.7. At 4 and 2 megapixels every phase is at 16.7 ms. In the reading of build `00565a5dddbc` the cabin's mean was 16.7 ms at 6 megapixels with the index drawn. Since then the workspace container has replaced the cabin and the cabin phase's peak of draw calls went from 891 to 1,075. The browser and the window changed too, so the two readings do not show by themselves what the container costs.
+    room-in-a-frame: >-
+      The time spent submitting a frame, which is the page's own work and not the graphics chip's, had means of 3.2 to 6.7 ms in five phases and 9.6 to 11.0 ms on the climb. Its 95th percentile was at most 14.7 ms, on the climb. So it fits in a frame of 16.7 ms, with the least room on the climb. In the cabin it was 4.7 to 5.8 ms whatever the size of the buffer, while the frame time fell as the buffer got smaller. So the cabin is held back by drawing pixels and not by the number of draw calls, and merging draw calls would not help it.
+    long-frames: >-
+      Apart from the opening interval before the change, neither build had a frame over 50 ms, in 210 seconds of running each. The reading of build `00565a5dddbc` had eight phases with an interval of 100 to 500 ms, and it drew the part index. The stall every thirty seconds that earlier readings found on this machine did not appear either. This reading cannot say whether that is because the index was not drawn or because the machine's software has changed.
+    what-it-settles: >-
+      The scene's first-use work now happens before the motion starts, and doing it there costs nothing afterwards. It does not settle the cold start, the frames that draw the index, or the cause of the long frames. The run with the index settles those.
+    evidence:
+      - design/proof/benchmark/radeon-610m-first-appearance-before.txt
+      - design/proof/benchmark/radeon-610m-first-appearance-after.txt
 conclusion: >-
   On the frozen production build under the contour line, the Apple M3 held
   every load at the display's interval, with the part index, in a window of
@@ -408,6 +426,8 @@ conclusion: >-
   found that it overstated what had passed; the design map records its six
   findings and what was changed.
 next-steps:
+  - >-
+    From the first-appearance reading. Read `/proof/assembled/?bench=matrix&index=1` on the Radeon 610M, on the same two builds, as the first page of a freshly started Chrome, and leave it until the page prints its report. It answers three questions: whether the pause is gone on a cold start, whether the cabin holds its limits at 6 megapixels when the index is drawn, and whether the long frames come with the index. The likelihood in `docs/risks/the-look-does-not-hold-in-real-time.yml` is rated again from it.
   - >-
     From the built scene's reading. Move the scene's first-use work ahead of the arrival, so the Rig does not pause as it first appears. Have the benchmark report every frame over 50 ms with its phase and the time into the run at which it fell, so that a stall that returns every thirty seconds can be told from one the scene causes. Have it report the time to the first frame, and the time spent submitting a frame in each phase, so that a reading locked to the display's rate still says how much room a frame has. Then read the Radeon 610M again on two builds that both report those figures. This is piece 11 of the epic in `design/epics/the-rig-holds-together/`, whose task states the run step by step.
   - >-
