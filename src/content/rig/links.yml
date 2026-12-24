@@ -1,5 +1,6 @@
-# The sources the site may link to, kept by hand. Edit only to record the
-# operator's answer. A link out of a page is shown as a link only where its
+# The sources the site may link to, kept by hand. Every source the notes cite
+# is listed, as not public until the operator says otherwise; `public` and
+# `confirmed` are edited only to record the operator's answer. A link out of a page is shown as a link only where its
 # address is under a source here that is marked `public`; any other is shown as
 # its text, with no address in the page. A source not listed here is treated as
 # not public. See docs/technical-designs/content-and-pages.yml, `links-out`.
@@ -18,6 +19,11 @@
 devcontainers:
   name: Dev Containers
   prefix: https://github.com/wyrd-company/devcontainers
+  public: false
+  confirmed: null
+kiroshi:
+  name: Kiroshi
+  prefix: https://github.com/wyrd-company/kiroshi
   public: false
   confirmed: null
 skills:
