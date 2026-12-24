@@ -10,3 +10,33 @@ tasks:
     desc: Install dependencies
     cmds:
       - pnpm install
+
+  frames:render:
+    desc: Render phone and desk frames for review in .astro/frames
+    cmds:
+      - |
+        if test -f public/frames/index.json; then
+          mkdir -p .astro/frames
+          cp -R public/frames/. .astro/frames/
+          test -f .astro/frames/proof-index.json || cp public/frames/index.json .astro/frames/proof-index.json
+        fi
+      - node scripts/frames.mjs
+      - |
+        if test -f public/frames/index.json; then
+          # Keep alternate widths and flight unless the old records name retired parts.
+          if node scripts/check-rig.mjs --frames public/frames >/dev/null 2>&1; then
+            jq -s '.[0] + .[1]' public/frames/index.json .astro/frames/index.json > .astro/frames/merged.json
+            mv .astro/frames/merged.json .astro/frames/index.json
+          else
+            echo 'The previous catalogue failed check-rig. Keeping the old entries only in the frozen proof.' >&2
+          fi
+        fi
+      - node scripts/check-frames.mjs --candidate --frames .astro/frames
+
+  frames:install:
+    desc: Install the reviewed render and update frames.lock.json
+    cmds:
+      - node scripts/check-frames.mjs --candidate --frames .astro/frames
+      - node scripts/check-rig.mjs --frames .astro/frames
+      - node scripts/install-frames.mjs .astro/frames
+      - cp .astro/frames/frames.lock.json frames.lock.json
