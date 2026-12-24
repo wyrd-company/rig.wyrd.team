@@ -38,6 +38,97 @@ test("indexed and ordinary triangle peaks come from complete individual frames",
   assert.equal(phase.passes.index.triangles, 100);
 });
 
+async function replay(t, stamps) {
+  const { runBenchmark } = await import("../../src/scene/checkpoint-benchmark.js");
+  let time = 0, frame = 0;
+  t.mock.method(performance, "now", () => time);
+  globalThis.document = { hasFocus: () => true };
+  globalThis.requestAnimationFrame = callback => {
+    assert.ok(frame < stamps.length);
+    callback(time = stamps[frame++]);
+  };
+  t.after(() => { delete globalThis.document; delete globalThis.requestAnimationFrame; });
+  const pass = { triangles: 1, calls: 1 };
+  const result = await runBenchmark({
+    params: new URLSearchParams("bench=1&index=1"), revision: "test", reduced: false,
+    reset() {}, resize() {}, resizeCount: () => 0, show() {},
+    draw() {
+      time += 4;
+      return {
+        buffer: { width: 960, height: 600, viewportWidth: 960, viewportHeight: 600 },
+        passes: { paint: pass, shadow: pass, ink: pass, wires: pass }, triangles: 4, calls: 4,
+      };
+    },
+    stage: {
+      async sampleIndex(points, stats) {
+        time += 2;
+        stats.passes.index = pass;
+        stats.calls++;
+        stats.triangles++;
+      },
+    },
+  });
+  assert.equal(frame, stamps.length);
+  return result;
+}
+
+test("the assembled benchmark keeps the original headline, phases and index split", async t => {
+  // Animation timestamps from the indexed 960 × 600 SwiftShader run at 908cce4.
+  // The expected figures below are from that build's unmodified report.
+  const stamps = [
+    772.37, 972.3, 1005.7, 1622.4, 2339, 2372.3, 2688.9, 3355.6, 3372.3, 3738.9,
+    4422.2, 4438.9, 5105.6, 5122.2, 5472.2, 5805.5, 6472.1, 6488.8, 6822.1, 7488.8,
+    7505.4, 8155.4, 8538.7, 8922, 9288.7, 9638.6, 10005.4, 10355.3, 10721.9, 11071.9,
+    11438.6, 11788.6, 12188.5, 12555.2, 12938.5, 13305.2, 13688.6, 14055.2, 14421.8, 14805.1,
+    15188.4, 15571.8, 15938.4, 16321.7, 16721.7, 17105, 17488.3, 17855.1, 18205, 18588.3,
+    18805, 19038.3, 19271.6, 19504.9, 19738.3, 19971.6, 20204.9, 20421.6, 20654.9, 20888.2,
+    21121.6, 21354.9, 21588.2, 21821.5, 22071.5, 22304.8, 22538.2, 22771.5, 23004.8, 23238.2,
+    23471.4, 23704.8, 23938.1, 24188.1, 24638, 24988.1, 25321.4, 25654.7, 25988, 26321.4,
+    26654.6, 26988, 27321.3, 27654.6, 27987.9, 28321.3, 28671.2, 29004.6, 29337.9, 29654.5,
+    29971.2, 30287.8, 30604.5, 30904.5, 31237.8, 31571.1, 31871.1, 32171.1, 32454.4, 32737.8,
+    33004.4, 33287.7, 33571.1, 33854.4, 34154.4, 34437.7, 34937.6, 35304.3, 35954.3, 37137.6,
+    37770.9, 38087.5, 38370.9, 38654.2, 38954.2, 39220.9, 39504.2, 39787.5, 40070.8, 40354.1,
+    40637.5, 40904.1, 41187.4, 41470.7, 41754, 42037.4, 42337.4, 42620.7, 42904.1,
+  ];
+  const { runs: [run], readings } = await replay(t, stamps);
+  assert.equal(run.headline, "Fixed run, 30 s · contour ink\nMean 324.0 ms\n95th percentile 666.7 ms");
+  const rounded = ms => Number(ms.toFixed(1));
+  assert.deepEqual(Object.values(run.phases).map(p => [
+    p.intervals, rounded(p.mean), rounded(p.p95), rounded(p.worst),
+    p.indexed.intervals, rounded(p.indexed.mean), rounded(p.others.mean),
+  ]), [
+    [18, 336.1, 716.6, 716.6, 9, 251.8, 420.4],
+    [29, 380.4, 650, 666.7, 15, 406.7, 352.4],
+    [25, 243.3, 349.9, 383.3, 12, 244.4, 242.3],
+    [21, 331.7, 350.1, 449.9, 11, 321.2, 343.3],
+    [16, 389.6, 1183.3, 1183.3, 8, 414.6, 364.6],
+    [19, 303.5, 633.3, 633.3, 9, 283.3, 321.7],
+  ]);
+  assert.equal(run.gapMs, 0);
+  assert.equal(run.startupMs, stamps[0]);
+  assert.equal(run.firstFrameMs, stamps[0] + 4);
+  assert.deepEqual(run.openingMs.map(rounded), [199.9, 33.4, 616.7, 716.6]);
+  assert.deepEqual(run.phases.arrival.submissionMs, { mean: 5, p95: 6 });
+  assert.equal(run.phases.arrival.callsWithIndex, 5);
+  assert.equal(run.phases.arrival.callsWithoutIndex, 4);
+  assert.deepEqual(run.longFrames.map(f => f.atMs), stamps.filter((s, i) => stamps[i + 1] - s > 50));
+  assert.match(readings, /arrival\t772.4\t199.9\t4.0\t2.0\tcause not known/);
+  assert.match(readings, /arrival\t5.0\t6.0\t5\t4/);
+});
+
+test("long frames keep their actual times through a start-up reset and a later gap", async t => {
+  const { runs: [run] } = await replay(t, [
+    100, 1100, 1150, 1200, 1250, 1300, 2300, ...Array.from({ length: 839 }, (_, i) => 2350 + i * 50),
+  ]);
+  assert.equal(run.startupMs, 1100);
+  assert.deepEqual(run.startupGaps, [1000]);
+  assert.deepEqual(run.phases.arrival.gaps, [1000]);
+  assert.equal(run.phases.arrival.mean, 50);
+  assert.deepEqual(run.longFrames.map(f => [f.phase, f.atMs, f.intervalMs, f.indexMs]), [
+    ["arrival", 100, 1000, 2], ["arrival", 1300, 1000, null],
+  ]);
+});
+
 test("the matrix exports each drawn buffer and asks to repeat only resized runs", async t => {
   const { runBenchmark } = await import("../../src/scene/checkpoint-benchmark.js");
   let time = 0, run = 0, draws = 0, resizes = 0;
