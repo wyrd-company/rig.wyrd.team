@@ -452,9 +452,11 @@ plates_changed:
     carried_by: "Each cabin's Automation rack; configured by Workspace Ansible."
     wired_to: "Loose end at the Telemetry socket; not connected to leg 02 in checked-in templates."
   homebrew-feature:
+    sentence: "A tank in each cabin's Toolchain rack; it supplies brew so chezmoi can stock tools from the workspace Brewfile."
     kicker: "Level 02 · Toolchain unit"
     carried_by: "Each cabin's Toolchain rack; installed at image build."
   node-feature:
+    sentence: "A tank in each cabin's Toolchain rack, selected alongside Homebrew in the workspace template."
     kicker: "Level 02 · Toolchain unit"
     carried_by: "Each cabin's Toolchain rack; installed at image build."
   optional-toolchains:
@@ -489,6 +491,8 @@ plates_changed:
     wired_to: "Memory (organisation Mnemonic vault), Kaizen locker and Dagu memory pushes."
   git-shim:
     wired_to: "Operator key, T3 Code registrations in State, Wyrwood SSH socket and GitHub light."
+  rack-workspace-commands:
+    wired_to: "Wyrwood roots, Identity keypad, Skate store and the skills wire."
   kanban-md:
     wired_to: "No shared service; writes the boards in Tasks and for the Own landing."
   workspace-overlay:
@@ -496,6 +500,7 @@ plates_changed:
     what_it_is: "Host-backed workspace skill overlay, scoped to its named workspace."
     wired_to: "Skills wire, skills sync, Backup and Project overlay rings."
   project-overlays:
+    carried_by: "Threaded onto the lantern lines above the cabin rack."
     wired_to: "Skills wire, Projects rack, skills sync and cabin harness skill views."
   landing-own:
     wired_to: "kanban-md, Tasks and Task authoring, Task ownership and Epic lanterns."
@@ -527,6 +532,13 @@ level_cabins:
 
 # Steps that change, by number.
 wires:
+  credentials:
+    steps:
+      "5":
+        part: "identity-keys"
+        title: "Identity keypad"
+        line: "bao reads secrets, gh shim mints Transit-signed App tokens and git commits as operator."
+        source: "docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/development.md#worktrees-and-github-identity"
   ingress:
     steps:
       "5":
