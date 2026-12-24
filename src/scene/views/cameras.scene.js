@@ -1,3 +1,4 @@
+import { racks } from "../levels/workbench/deck.scene.js";
 import { places } from "../../proof/places.js";
 import { phoneCameras } from "../../proof/shots.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
@@ -38,8 +39,8 @@ export default function install({ defineView }) {
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 31, [0.5, 0.45]),
     camera([2.5, 35.2, -64.7], [-3, 31, 0], 30, 48, [0.54, 0.45]));
   stop("bench",
-    camera([-10.28, 47.36, -12.74], [-5.5, 45.8, 1.8], 1, 45.5, [0.665, 0.45]),
-    { ...camera([-9.6, 45.6, -9.8], [-2.5, 36.8, 0], 4, 58, [0.57, 0.332]), turn: { dragLeft: 15, dragRight: 40 } });
+    camera([-12.65, 52.82, 33.64], [-3, 36.5, 0], 2, 31, [0.54, 0.43]),
+    { ...camera([-17.03, 58.88, 45.91], [-3, 36.5, 0], 2, 45, [0.55, 0.446]), turn: { dragLeft: 5, dragRight: 17 } });
   stop("mast",
     camera([-10.29, 42, -64.01], [1, 50, 0], 2, 22, [0.4, 0.48]),
     camera([-10.29, 42, -64.01], [1, 50, 0], 2, 66, [0.5, 0.48]));
@@ -47,19 +48,19 @@ export default function install({ defineView }) {
   // Follow the ladder around the mast. Keep the floor near the middle as the horizon drops.
   stop("Frame",
     camera([6.39, 39.9, 5.86], [5.71, 37.7, 1.92], 2, 8, [0.5, 0.48]),
-    camera([5.36, 39.7, 13.91], [5.71, 37.7, 1.92], 2, 12, [0.5, 0.48]));
+    { ...camera([5.36, 39.7, 13.91], [5.71, 37.7, 1.92], 2, 12, [0.5, 0.48]), turn: { dragLeft: 2, dragRight: 13 } });
   stop("Own",
     camera([-23.8, 43.55, -7.09], [-1.78, 42.7, 0.37], 2, 8, [0.41, 0.48]),
     { ...camera([-23.8, 43.55, -7.09], [-1.78, 42.7, 0.37], 2, 12.7, [0.59, 0.48]), turn: { dragLeft: 5, dragRight: 0 } });
   stop("Prove",
-    camera([9, 48.1, -6.6], [5.3, 47.7, -2.53], 2, 8, [0.48, 0.48]),
-    camera([7.57, 48.1, -6.42], [5.3, 47.7, -2.53], 2, 12, [0.5, 0.46]));
+    camera([8.59, 48.1, -4.43], [5.3, 47.7, -2.53], 2, 8.4, [0.54, 0.45]),
+    camera([8.59, 48.1, -4.43], [5.3, 47.7, -2.53], 2, 13.5, [0.52, 0.41]));
   stop("Review",
     camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 8, [0.46, 0.48]),
     camera([4.18, 53.1, 14.82], [-0.69, 53.7, 2.77], 2, 11.5, [0.5, 0.48]));
   stop("Merge",
     camera([3.1, 60.6, 42], [4.54, 61.7, -3.25], 2, 8.1, [0.66, 0.48]),
-    camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]));
+    { ...camera([3.1, 60.3, 42], [4.54, 61.7, -3.25], 2, 12.8, [0.58, 0.58]), turn: { dragLeft: 40, dragRight: 18 } });
 
   // The workspace container's twelve steps, each where its telling stands.
   for (const [i, view] of containerCameras.entries()) defineView("container-step-" + (i + 1), view);
@@ -82,10 +83,10 @@ export default function install({ defineView }) {
       desk: camera([15, 41.5, -43], [-10, 39, -8], 43, 23, [0.47, 0.48]),
       phone: camera([15, 41.5, -43], [-10, 39, -8], 43, 27, [0.55, 0.43]),
     },
-    beholder: close([25, 44, -9], [10.1, 40.5, -7.2], 29, 6.5),
-    boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
-    "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
-    "seek-light": close([13, 39, 8], [3, 37, 6], 38, 6.5),
+    beholder: close([1.5, 39, 11], [9, 38.65, -7.15], 34, 10, 9),
+    boat: close([-8, 32, 29], [-1.6, 34.4, 10.85], 30, 15.6),
+    "deck-horn": close([-7, 37.5, 16.8], [-14, 38, -3.1], 36, 7),
+    "seek-light": close([10, 39, 5], [3.3, 37, -2.75], 38, 6.5),
     // The words on the empty container's back wall.
     "toha-template": {
       desk: containerView([0.72, 1.7, -1.6], 7, 7, 12.6, [0.47, 0.5]),
@@ -107,18 +108,11 @@ export default function install({ defineView }) {
   for (const [slug, desk] of Object.entries(thighs))
     defineView(CLOSE_VIEWS.desk[slug], { desk, phone: { ...desk, focal: [0.5, 0.43] } });
 
-  // Both rails span 6.9 m. Keep the eye inside the neighbouring row.
-  // Approach the commands rack from negative Z to clear the Wyrwood trunk.
-  const racks = [
-    ["rack-plan-build-release", -7.7, -7.7, -4],
-    ["rack-agents-search-comms", -9.95, 4.6, 2.5],
-    ["rack-evidence-publishing", 1.5, 4.6, 2.6],
-    ["rack-shell-data-infra", 1.5, -4.6, 3.7],
-    ["rack-workspace-commands", -5, 0.5, -3.5],
-  ];
-  for (const [slug, x, z, distanceZ] of racks) {
-    const target = [x, 36.6, z];
-    defineView(CLOSE_VIEWS.desk[slug], close([x, 36.8, z + distanceZ], target, 32, 11.5));
+  // Keep the eye inside the aisle and square to both tool rails.
+  for (const [slug, { x, z, rise, width }] of Object.entries(racks)) {
+    const y = 36.6 + rise;
+    const target = [x, y, z];
+    defineView(CLOSE_VIEWS.desk[slug], close([x, y + (z > 0 ? 0.42 : 0.2), z + (z > 0 ? 2.45 : 3)], target, 32, width + 4.6));
   }
 
   // Wire cameras frame the run on the machine. A horizon endpoint has an

@@ -126,7 +126,7 @@ export function samplePhoneBench(parts) {
       stage.resize(wholeBox({ width: 390, height: 844 }));
       stage.drawPose(pose);
       const gl = canvas.getContext("webgl2");
-      const x = Math.floor(canvas.width * 120 / 780), y = Math.floor(canvas.height * 535 / 1688);
+      const x = Math.floor(canvas.width * 26 / 780), y = Math.floor(canvas.height * 390 / 1688);
       const data = pixels(gl, x - 1, canvas.height - y - 2, 3, 3);
       return [0, 1, 2].map(c => {
         let total = 0;
