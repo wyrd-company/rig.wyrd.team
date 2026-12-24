@@ -4,7 +4,7 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { colors } from "../proof/tokens.js";
 import { inspectRoutes, stepWaypoint } from "./routes.js";
-import { location } from "./assembly.js";
+import { location, shown } from "./assembly.js";
 
 export function makeCables(model, defs) {
   const scene = new T.Scene(),
@@ -25,6 +25,11 @@ export function makeCables(model, defs) {
     if (!point) throw Error("Missing named point " + (wp.open ?? wp.ground));
     return point.isVector3 ? point.clone() : new T.Vector3(...point);
   }
+  // A run ends at a rack or a root only while that is in its place.
+  const drawn = wp => {
+    const name = wp.at ?? wp.open, instance = name && model.instances.get(name)?.[0];
+    return !instance || shown(instance, wp.fitting);
+  };
   const { ready } = inspectRoutes(defs, model.entries);
   for (const [name, route] of ready) {
     const color = new T.Color(colors["wire-" + name]);
@@ -82,8 +87,9 @@ export function makeCables(model, defs) {
       marker.renderOrder = 1;
       scene.add(marker);
       pins.add(index);
-      const [run, point] = route.steps[n];
-      const path = route.cables[run - 1];
+      // No cable reaches a step inside the container, so nothing leads from it.
+      const [run, point] = Array.isArray(route.steps[n]) ? route.steps[n] : [];
+      const path = run ? route.cables[run - 1] : [];
       const toward = point === path.length ? path.slice(0, -1).reverse() : path.slice(point);
       const step = {
         projectRoute(camera) {
@@ -105,11 +111,21 @@ export function makeCables(model, defs) {
       steps.set(name + "/" + (n + 1), step);
       return step;
     });
-    runs.push({ cables, ends, name, pulse });
+    const inside = route.steps.filter(step => step.reached === "inside");
+    const arrivals = [
+      ...route.cables.flatMap(([wp], run) => wp.lights ? [{ wp, run }] : []),
+      ...inside.map(wp => ({ wp, run: route.cables.length })),
+    ].map(arrival => {
+      const mesh = new T.Mesh(bead, new T.MeshBasicMaterial({ color, toneMapped: false }));
+      mesh.scale.setScalar(0.13);
+      scene.add(mesh);
+      return { ...arrival, mesh };
+    });
+    runs.push({ cables, ends, name, pulse, arrivals });
   }
 
   function draw(pose, camera, height) {
-    for (const { cables, ends, name, pulse } of runs) {
+    for (const { cables, ends, name, pulse, arrivals } of runs) {
       const active = pose.focus?.wire === name;
       const paths = [];
       for (const { line, waypoints } of cables) {
@@ -122,6 +138,7 @@ export function makeCables(model, defs) {
           instanceEnd.setXYZ(i - 1, b.x, b.y, b.z);
         }
         instanceStart.data.needsUpdate = true;
+        line.visible = waypoints.every(drawn);
         line.geometry.computeBoundingBox();
         line.geometry.computeBoundingSphere();
         line.material.linewidth = active ? 6 : 1;
@@ -133,7 +150,7 @@ export function makeCables(model, defs) {
           paths.at(-1).add(new T.LineCurve3(points[i - 1], points[i]));
       }
       for (const [i, end] of ends.entries()) {
-        end.marker.visible = end.index.visible = active;
+        end.marker.visible = end.index.visible = active && drawn(end.wp);
         end.marker.position.copy(resolve(end.wp));
         end.index.position.copy(end.marker.position);
         const z = -end.marker.position
@@ -151,10 +168,18 @@ export function makeCables(model, defs) {
         end.index.scale.copy(end.marker.scale);
       }
       pulse.visible = active && pose.pulse != null;
+      // Where a run ends and the next starts inside, that end lights as the
+      // pulse gets there. With no pulse in the picture the whole route is lit.
+      const total = paths.reduce((n, path) => n + path.getLength(), 0);
+      for (const { mesh, wp, run } of arrivals) {
+        const start = paths.slice(0, run).reduce((n, path) => n + path.getLength(), 0) / total;
+        mesh.visible = active && drawn(wp) && (pose.pulse == null || pose.pulse >= start - 1e-6);
+        mesh.position.copy(resolve(wp));
+      }
       if (pulse.visible) {
         let distance =
           T.MathUtils.clamp(pose.pulse, 0, 1) *
-          paths.reduce((n, path) => n + path.getLength(), 0);
+          total;
         for (const path of paths) {
           if (distance <= path.getLength() || path === paths.at(-1)) {
             pulse.position.copy(

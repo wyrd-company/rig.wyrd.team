@@ -36,8 +36,8 @@ function fixture() {
   const owner = { body: {}, part: { slug: "landing" }, frame: world, joints: new Map() };
   const model = {
     world, instances: new Map([["landing", [owner]]]), motion: new Map([[world, owner]]),
-    pose({ cabin }) {
-      post.position.y = cabin === 0.6 ? 0.8 : 2;
+    pose({ container }) {
+      post.position.y = container.step === 3 ? 0.8 : 2;
       world.updateMatrixWorld();
     },
   };
@@ -49,7 +49,7 @@ function fixture() {
   const a = { body: "landing", piece: "floor" }, b = { body: "landing", piece: "post" };
   const rule = { id: "seat", kind: "apart", a, b };
   const level = { default: () => [rule] };
-  const inventory = Array.from({ length: 6 }, (_, step) => ({ id: rule.id, kind: rule.kind, step }));
+  const inventory = Array.from({ length: 12 }, (_, step) => ({ id: rule.id, kind: rule.kind, step }));
   const run = stops => checkSolids(model, [level], inventory, stops);
   return { run, owner, floor, post, rule, inventory, level };
 }
@@ -57,7 +57,7 @@ function fixture() {
 test("two pieces of one body clash only at step three, with a world witness", () => {
   const { run, level } = fixture();
   const report = run();
-  assert.equal(report.passed.length, 5);
+  assert.equal(report.passed.length, 11);
   assert.equal(report.failures.length, 1);
   assert.match(report.failures[0], /^seat step-3 at \(-?[\d.]+, -?[\d.]+, -?[\d.]+\) less than 0.02 m apart/);
   level.waiting = ["seat step-3"];
@@ -68,11 +68,11 @@ test("two pieces of one body clash only at step three, with a world witness", ()
 
 test("a skipped pose, a missing declaration and an empty selector all fail", () => {
   const { run, rule, level } = fixture();
-  assert.throws(() => run([0, 0.2, 0.6, 0.8, 1]), /missing case or pose: seat step-2/);
+  assert.throws(() => run([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), /missing case or pose: seat step-2/);
   level.default = ({ step }) => step === 4 ? [] : [rule];
   assert.throws(() => run(), /missing case or pose: seat step-4/);
   rule.a.pick = () => [];
-  assert.throws(() => run(), /seat closed missing piece landing.floor/);
+  assert.throws(() => run(), /seat step-1 missing piece landing.floor/);
 });
 
 test("a missing space or allowed piece fails even when the case is waiting", () => {
@@ -80,7 +80,7 @@ test("a missing space or allowed piece fails even when the case is waiting", () 
   level.waiting = ["seat closed"];
   for (const row of inventory) row.kind = "clear";
   Object.assign(rule, { kind: "clear", body: "landing", allow: [{ body: "landing", piece: "figure" }] });
-  assert.throws(() => run(), /seat closed missing space/);
+  assert.throws(() => run(), /seat step-1 missing space/);
   rule.space = () => ({ kind: "cylinder", bottom: new Vector3(), radius: 1, height: 2 });
   assert.throws(() => run(), /missing piece landing.figure/);
 });
@@ -91,7 +91,7 @@ test("allowing one piece does not excuse another on the same body", () => {
   Object.assign(rule, { kind: "clear", body: "landing", allow: [rule.a],
     space: () => ({ kind: "box", bottom: new Vector3(), width: 1, depth: 1, height: 1, yaw: 0 }) });
   const report = run();
-  assert.equal(report.passed.length, 5);
+  assert.equal(report.passed.length, 11);
   assert.equal(report.failures.length, 1);
   assert.match(report.failures[0], /seat step-3 .*landing in clear space/);
 });
@@ -100,9 +100,9 @@ test("only the inventory's future joint is excused, and only until built", () =>
   const { run, owner, rule, inventory, post } = fixture();
   for (const row of inventory) row.future = "landing.platform";
   rule.a.piece = "platform";
-  assert.equal(run().unbuilt.length, 6);
+  assert.equal(run().unbuilt.length, 12);
   owner.joints.delete("post");
-  assert.throws(() => run(), /seat closed missing piece landing.post/);
+  assert.throws(() => run(), /seat step-1 missing piece landing.post/);
   owner.joints.set("post", post);
   rule.a.piece = "typo";
   assert.throws(() => run(), /missing piece landing.typo/);

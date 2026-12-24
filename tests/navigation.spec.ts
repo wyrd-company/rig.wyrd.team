@@ -74,11 +74,11 @@ test("Close on a part opened directly goes to its level", async ({ page }) => {
 test("Escape closes the plate (keyboard)", async ({ page }) => {
   await page.goto(ADDRESSES.level.path);
   await ready(page);
-  await activate(page, "#callout-crates", "keyboard");
-  await shown(page, `${P}/parts/crates/`);
+  await activate(page, "#callout-identity-keys", "keyboard");
+  await shown(page, `${P}/parts/identity-keys/`);
   await page.keyboard.press("Escape");
   await shown(page, ADDRESSES.level.path);
-  expect((await shot(page)).focus).toBe("callout-crates");
+  expect((await shot(page)).focus).toBe("callout-identity-keys");
 });
 
 test("Tab reaches a callout and the plate's Close (keyboard only)", async ({ page }) => {
@@ -244,7 +244,7 @@ for (const via of VIAS) {
   });
 
   test(`select when the fetched page is from another build: a full load (${via})`, async ({ page }) => {
-    await page.route(`**${P}/parts/crates/`, async (route) => {
+    await page.route(`**${P}/parts/identity-keys/`, async (route) => {
       if (route.request().resourceType() !== "fetch") return route.continue();
       const response = await route.fetch();
       const body = (await response.text()).replace(/data-build="[^"]+"/g, 'data-build="a-newer-build"');
@@ -252,11 +252,11 @@ for (const via of VIAS) {
     });
     await page.goto(ADDRESSES.level.path);
     await ready(page);
-    const doc = page.waitForResponse((r) => r.url().endsWith("/parts/crates/") && r.request().resourceType() === "document");
-    await activate(page, "#callout-crates", via);
+    const doc = page.waitForResponse((r) => r.url().endsWith("/parts/identity-keys/") && r.request().resourceType() === "document");
+    await activate(page, "#callout-identity-keys", via);
     expect((await doc).status()).toBe(200);
     await ready(page);
-    await shown(page, `${P}/parts/crates/`);
+    await shown(page, `${P}/parts/identity-keys/`);
   });
 }
 

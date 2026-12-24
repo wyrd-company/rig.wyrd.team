@@ -1,5 +1,4 @@
 // Run the authored geometry paths before merging a complete assembly.
-import { existsSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { Box3, Ray } from "three";
 import { motionPaths } from "../../src/scene/motion-paths.js";
@@ -10,14 +9,13 @@ import { convexCasting } from "./closed-shells.js";
 import { certifyInterval } from "./certify-interval.js";
 import { spanProfile } from "./clearance-distance.js";
 import { pathGeometry } from "./path-geometry.js";
+import { cuts as containerCuts } from "../../src/scene/levels/cabins/sequence.js";
+import { movers } from "../../src/scene/levels/cabins/motion.js";
 
 const ink = new Proxy({ measureText: () => ({ width: 0 }) }, { get: (obj, key) => obj[key] ?? (() => {}) });
 globalThis.document = { createElement: () => ({ getContext: () => ink }) };
 const defs = await sceneDefinitions(), callbacks = [];
 const scene = prepared(readSceneParts(), defs, callbacks);
-const shutterModule = new URL("../../src/scene/levels/cabins/shutter.js", import.meta.url);
-const shutter = existsSync(shutterModule) ? (await import(shutterModule)).shutterSpeedBounds : [];
-if (scene.model.entries.has("cabin-shell") && !shutter.length) throw Error("The shutter needs a motion bound");
 const failures = new Map(), started = performance.now();
 const observed = new Set();
 for (const pair of pendingPairs) console.log(pair.label);
@@ -41,9 +39,14 @@ function rate(g, m, coordinate, t) {
   return speed + m.speed(t);
 }
 
+// A span's own paint, and the lead that a wire runs in, which is that wire's.
+const own = (g, m) => m.node === g.self || (g.wire && m.node.userData.lead === g.wire);
+
 function sweep(name, path) {
-  const start = performance.now(), { set, meshes, segments, cuts, deformedCarrier } = pathGeometry(scene, defs, callbacks, path.coordinate, shutter);
-  const knots = [...new Set([...path.stops, ...cuts, ...Array.from({ length: 65 }, (_, i) => i / 64)])].sort((a, b) => a - b);
+  const start = performance.now(), { set, meshes, segments, cuts, deformedCarrier } = pathGeometry(scene, defs, callbacks, path, movers);
+  const from = path.stops[0], to = path.stops.at(-1);
+  const authored = path === motionPaths.container ? containerCuts : [];
+  const knots = [...new Set([...path.stops, ...cuts, ...authored, ...Array.from({ length: 65 }, (_, i) => from + (to - from) * i / 64)])].sort((a, b) => a - b);
   const done = new Map(segments.map(g => [g, new Set()]));
   let exact = 0, samples = 0;
   let current;
@@ -65,7 +68,7 @@ function sweep(name, path) {
   }
   function probe(g, m, t, drift, halfWidth) {
     pose(t);
-    if ((g.painted && !g.painted.update().visible) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
+    if ((g.painted && !g.painted.update().visible) || (g.drawn && !g.drawn()) || !m.update().visible || !near(g, m, margin + drift)) return "clear";
     const seats = [g.a.seat(g.self), g.b.seat(g.self)];
     const stable = halfWidth && seats.includes(m.node) ? [g.a.stableSeat(g.self, t, halfWidth), g.b.stableSeat(g.self, t, halfWidth)] : seats;
     if (stable.includes(m.node) && convexCasting(m.mesh)) return "clear";
@@ -108,13 +111,15 @@ function sweep(name, path) {
     }
     for (const g of segments) {
       for (const m of meshes) {
-        if (m.node === g.self || done.get(g).has(m)) continue;
+        if (own(g, m) || done.get(g).has(m)) continue;
         const relative = rate(g, m, path.coordinate, midpoint);
         if (!near(g, m, margin + relative * width)) continue;
         const speed = Math.max(relative, seatSpeed(g.a), seatSpeed(g.b));
         if (speed === 0) {
           held(g, m, first);
-          if (m.group === g.a.group && m.group === g.b.group && !g.a.seatChanges && !g.b.seatChanges) done.get(g).add(m);
+          // A pair that keeps its places is settled once it has been drawn.
+          if (m.group === g.a.group && m.group === g.b.group && !g.a.seatChanges && !g.b.seatChanges &&
+              m.update().visible && (!g.drawn || g.drawn())) done.get(g).add(m);
         } else candidates.push({ g, m, relative, speed });
       }
     }
@@ -131,17 +136,19 @@ function sweep(name, path) {
     // adjacent floats. Check the newly deployed cap in its actual pose.
     if (right - left < 1e-14) {
       for (const t of [first, right]) for (const g of segments) for (const m of meshes)
-        if (m.node !== g.self) held(g, m, t);
+        if (!own(g, m)) held(g, m, t);
     }
     pose(right); // Include the final stop even when every remaining pair was held.
     if (name === "walk" && left === 0) {
-      for (const g of segments) for (const m of meshes) if (m.node !== g.self) held(g, m, 0);
+      for (const g of segments) for (const m of meshes) if (!own(g, m)) held(g, m, 0);
     }
   }
   console.log(name, samples, "joint evaluations,", exact, "narrow-phase tests,", ((performance.now() - start) / 1000).toFixed(2), "s");
 }
 
-for (const [name, path] of Object.entries(motionPaths)) sweep(name, path);
+const chosen = process.argv.slice(2);
+for (const name of chosen) if (!Object.hasOwn(motionPaths, name)) throw Error("Unknown path " + name);
+for (const [name, path] of Object.entries(motionPaths)) if (!chosen.length || chosen.includes(name)) sweep(name, path);
 for (const pair of stalePairs(scene.ready, observed)) throw Error("Remove stale pending pair: " + pair.label);
 console.log(failures.size, "unexpected pairs in", ((performance.now() - started) / 1000).toFixed(2), "s");
 process.exitCode = Number(failures.size > 0);

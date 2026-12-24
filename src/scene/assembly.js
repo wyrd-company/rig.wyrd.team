@@ -156,4 +156,4 @@ export function assemble(parts, defs) {
   };
 }
 
-export { location } from "./fittings.js";
+export { location, shown } from "./fittings.js";

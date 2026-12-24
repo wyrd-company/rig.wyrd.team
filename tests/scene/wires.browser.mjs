@@ -23,14 +23,13 @@ export async function captureWires(capture) {
     }
     const held = wire === "model-exchanges" || wire === "events";
     const pose = { camera, set: "desk", focus: { wire, step: held ? null : defs.routes.get(wire).cabin },
-      ground: "blueprint", pulse: held ? null : 1 };
+      ground: "blueprint", container: { step: 11 }, pulse: held ? null : 1 };
     const frame = await capture(camera, pose, 1280, 800);
     if (wire === "model-exchanges") {
       await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
       await capture("model-cheek", { ...pose, camera: "model-cheek" }, 1280, 800);
     }
-    // The preview fittings use different positions until the cabin is installed.
-    if (wire === "events" && entries.has("cabin-shell")) {
+    if (wire === "events" && entries.has("t3-code")) {
       const phone = await capture(camera + "-phone", { ...pose, set: "phone" }, 390, 844);
       const ends = [4, 5].map(n => {
         const hit = phone.read[wire + "/" + n];

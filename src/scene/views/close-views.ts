@@ -11,7 +11,7 @@ const shared = {
   "deck-horn": "part-deckHorn",
   "seek-light": "part-seek",
   "toha-template": "part-toha",
-  "new-cabin": "cabin-step-5",
+  "new-cabin": "container-step-12",
 };
 
 export const CLOSE_VIEWS: CloseViews = {

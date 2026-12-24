@@ -8,18 +8,17 @@ export type Spot = [x: number, y: number];
 export const WHERE: Record<string, Record<string, Spot>> = {
   "levels-cabins": {
     "menagerie-crane": [0.30, 0.22],
-    "toha-template": [0.24, 0.36],
     "new-cabin": [0.40, 0.42],
     cabin: [0.56, 0.52],
     wyrwood: [0.70, 0.40],
-    crates: [0.58, 0.70],
+    "group-connection-strip": [0.34, 0.60],
     "identity-keys": [0.47, 0.60],
   },
   "wires-events": {
     "horizon-github": [0.08, 0.18],
     "trowel-pod": [0.30, 0.62],
     "nats-trunk": [0.48, 0.74],
-    "trowel-dish": [0.64, 0.46],
+    "trowel-unit": [0.64, 0.46],
     dagu: [0.80, 0.40],
   },
 };

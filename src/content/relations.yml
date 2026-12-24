@@ -17,8 +17,8 @@
 #   reaches: <slug> for a light on the horizon: the part its line reaches,
 #                   which is the part `shotFor` shows the light from
 #
-# A part that is one of a set stands on the set: a crate on the crates, a key
-# on the identity keys, a pennant on the instruction pennants.
+# A part that is one of a set stands on the set: a key on the identity keypad, a
+# pennant on the instruction pennants.
 #
 # `speaks_to` follows each plate's `wired_to` sentence and lists only the
 # parts and wires it names by name. It is written for 18 parts so far.
@@ -46,7 +46,7 @@ actions-runner:
   on: leg-01-infra
 nats:
   on: leg-02-worker
-  speaks_to: [nats-trunk, trowel-pod, xolotl, clickhouse, trowel-dish, events, model-exchanges]
+  speaks_to: [nats-trunk, trowel-pod, xolotl, clickhouse, trowel-unit, events, model-exchanges]
 trowel-pod:
   on: leg-02-worker
   speaks_to: [horizon-github, nats-trunk, events]
@@ -91,7 +91,7 @@ openbao-vault:
   on: keel
 nats-trunk:
   on: keel
-  speaks_to: [trowel-pod, xolotl, clickhouse, trowel-dish, events, model-exchanges]
+  speaks_to: [trowel-pod, xolotl, clickhouse, trowel-unit, events, model-exchanges]
 # Leg 01's role runs it. The hull holds it at the prow, which its body in the
 # scene declares as `fixedTo`; see DESIGN.md, "What carries the subject". A
 # landmark on a leg, this one and the Menagerie crane, is linked from its page
@@ -128,22 +128,18 @@ cabin-rack:
   on: overlay-deck
 cabin:
   on: cabin-rack
-  speaks_to: [caddy-door, wyrwood-roots, trowel-dish, ingress, credentials, events, model-exchanges, telemetry, skills]
+  speaks_to: [group-connection-strip, caddy-socket, wyrwood-roots, ingress, credentials, events, model-exchanges, telemetry, skills]
 new-cabin:
   on: menagerie-crane
-  speaks_to: [registry-line, toha-template, menagerie-crane, cabin-shell, crates]
-cabin-shell:
+  speaks_to: [registry-line, toha-template, menagerie-crane, devcontainer-frame, group-connection-strip]
+devcontainer-frame:
   on: cabin
-configuration-owners:
-  on: cabin
-# Runs from the registry's light and is made fast at the new cabin.
+# Runs from the registry's light and is made fast on the new cabin's lifting bar.
 registry-line:
   on: new-cabin
-crates:
-  on: cabin
-  speaks_to: [t3-code, dagu, menagerie-backup]
-menagerie-backup:
-  on: crates
+backup:
+  on: group-repos
+  speaks_to: [menagerie-crane]
 identity-keys:
   on: cabin
   speaks_to: [credentials, wyrwood-roots, git-shim, gh-shim, dagu]
@@ -153,79 +149,96 @@ telemetry-loose-end:
   on: cabin
 menagerie-crane:
   on: leg-04-menagerie
-  speaks_to: [toha-template, new-cabin, wyrwood, xolotl, menagerie-backup, credentials]
+  speaks_to: [toha-template, new-cabin, wyrwood, xolotl, backup, credentials]
+group-connection-strip:
+  on: cabin
+  speaks_to: [ingress, credentials, model-exchanges, telemetry, t3-code, xolotl]
 toha-template:
-  on: menagerie-crane
+  on: new-cabin
+  also_on: [group-setup]
   speaks_to: [new-cabin]
 # The tree rises from the OpenBao vault; its controller is a pod of its own
 # on leg 01.
 wyrwood:
   on: openbao-vault
   speaks_to: [openbao-vault, menagerie-crane, wyrwood-roots]
-group-setup-access:
+group-setup:
   on: cabin
-group-agent-sessions:
+features:
+  on: group-setup
+group-automation:
   on: cabin
-group-workflows-events:
+nats-unit:
+  on: group-automation
+  speaks_to: [nats-trunk, trowel-unit, events]
+group-toolchain:
   on: cabin
-group-toolchains:
-  on: cabin
-group-docker:
-  on: cabin
-group-local-build:
-  on: cabin
+docker:
+  on: group-toolchain
 ansible-feature:
-  on: group-setup-access
+  on: group-setup
 chezmoi:
-  on: group-setup-access
+  on: group-setup
 sshd:
-  on: group-setup-access
-caddy-door:
-  on: group-setup-access
+  on: group-connection-strip
+caddy-socket:
+  on: group-connection-strip
 caddy-header-auth:
-  on: group-setup-access
+  on: group-setup
 t3-code:
-  on: group-agent-sessions
+  on: cabin
+  speaks_to: [group-connection-strip, xolotl, state, model-exchanges]
+kiroshi:
+  on: t3-code
 codex-cli:
-  on: group-agent-sessions
+  on: t3-code
 claude-code-cli:
-  on: group-agent-sessions
-grok-cli:
-  on: group-agent-sessions
+  on: t3-code
 antigravity-cli:
-  on: group-agent-sessions
+  on: t3-code
 pi:
-  on: group-agent-sessions
+  on: t3-code
 dagu:
-  on: group-workflows-events
-  speaks_to: [caddy-door, trowel-dish, t3-code, events]
+  on: group-automation
+  speaks_to: [caddy-socket, trowel-unit, t3-code, events]
 vector:
-  on: group-workflows-events
+  on: group-automation
 otel-collector:
-  on: group-workflows-events
-trowel-dish:
-  on: group-workflows-events
-  speaks_to: [nats-trunk, dagu, events]
+  on: group-automation
+trowel-unit:
+  on: group-automation
+  speaks_to: [nats-unit, dagu, events]
 homebrew-feature:
-  on: group-toolchains
+  on: group-toolchain
 node-feature:
-  on: group-toolchains
+  on: group-toolchain
 optional-toolchains:
-  on: group-toolchains
+  on: group-toolchain
 docker-in-docker:
-  on: group-docker
+  on: group-toolchain
 docker-outside-of-docker:
-  on: group-docker
+  on: group-toolchain
 local-build-feature:
-  on: group-local-build
-crate-workspace:
-  on: crates
-crate-state:
-  on: crates
-crate-shared-mounts:
-  on: crates
-crate-repos:
-  on: crates
+  on: group-setup
+group-projects:
+  on: cabin
+tasks:
+  on: group-projects
+state:
+  on: group-repos
+memory:
+  on: group-projects
+references:
+  on: group-projects
+skills-unit:
+  on: group-projects
+  speaks_to: [skills, skills-sync]
+group-repos:
+  on: cabin
+clones:
+  on: group-repos
+worktrees:
+  on: group-repos
 key-operator:
   on: identity-keys
 key-harness-app:

@@ -7,7 +7,7 @@ import type { Rig } from "./content.ts";
 import { site } from "./routes.ts";
 import { stillsFor, framesData } from "./site.ts";
 import { phoneCallouts } from "../scene/views/phone-callouts.ts";
-import { CABIN, CABIN_STEPS } from "./shots.ts";
+import { CABIN, CONTAINER_STEPS } from "./shots.ts";
 
 export type SiteType = "ground" | "level" | "landing" | "part" | "wire" | "manifest";
 
@@ -74,7 +74,7 @@ export async function sitePage(type: SiteType, slug = "") {
   }
   const data = await siteData(rig);
   const stepStills = type === "part" && slug === CABIN
-    ? Array.from({ length: CABIN_STEPS }, (_, i) => stillsFor(rig, `${address}#step-${i + 1}`))
+    ? Array.from({ length: CONTAINER_STEPS }, (_, i) => stillsFor(rig, `${address}#step-${i + 1}`))
     : undefined;
   return {
     rig,

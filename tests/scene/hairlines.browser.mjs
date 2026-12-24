@@ -174,8 +174,8 @@ export function sampleSupports(parts) {
       }
       results[key] = { post: Math.max(...post.map(s => s.hits)), ladder: Math.max(...ladder.map(s => s.hits)) };
     }
-    for (let i = 1; i <= 5; i++) {
-      const key = "cabin-step-" + i, sample = compare(key);
+    for (const i of [1, 5, 9, 11, 12]) {
+      const key = "container-step-" + i, sample = compare(key);
       const span = (slug, name, feed) => {
         const joint = body(slug).joints.get(name);
         return sample(joint.localToWorld(new T.Vector3(0, 0, -0.5)), joint.localToWorld(new T.Vector3(0, 0, 0.5)), feed);

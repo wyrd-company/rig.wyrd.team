@@ -237,6 +237,10 @@ test("the applied displacement extends the seam exclusion independently of the b
   assert.equal(interiorVote(row.mesh, row.topology, pin), undefined);
 });
 
+// A path of one authored slide, for a machine whose engine moves by itself.
+const sliding = { coordinate: "slide", stops: [0, 1] };
+const engineSlides = () => [["engine", t => t >= 0.4 && t < 0.63 ? 2 * 1.5 / 0.23 : 0]];
+
 test("a swept parent scale revokes and restores the weld allowance on the same carrier", () => {
   const geometry = offsetWall(1, 32).rows[0].node.geometry;
   for (const reverse of [false, true]) {
@@ -248,11 +252,11 @@ test("a swept parent scale revokes and restores the weld allowance on the same c
     const owner = { frame, part: { slug: "machine", kind: "machine" },
       body: { fittings: { out: "pin" } }, joints: new Map([["engine", engine], ["pin", pin]]) };
     const motion = new Map([[frame, owner]]), instances = new Map([["machine", [owner]]]);
-    function apply({ cabin }) { engine.scale.setScalar(0.125); engine.scale.x *= 1 + (reverse ? 1 - cabin : cabin); }
+    function apply({ slide = 0 }) { engine.scale.setScalar(0.125); engine.scale.x *= 1 + (reverse ? 1 - slide : slide); }
     const model = { world, motion, instances, pose(pose) { apply(pose); world.updateMatrixWorld(true); } };
     const cable = [{ at: "machine", fitting: "out" }, { through: [1, 0, 0] }];
     const ready = new Map([["wire", { cables: [cable] }]]);
-    const path = pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [{ frame, apply }], "cabin", []);
+    const path = pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [{ frame, apply }], sliding, engineSlides);
     const [segment] = path.segments, [row] = path.meshes;
     for (const t of [0, 1, 0.02, 0]) {
       path.set(t);
@@ -263,7 +267,7 @@ test("a swept parent scale revokes and restores the weld allowance on the same c
       const fresh = obstacles(model), expected = socketCasting(fresh, a);
       const allowed = (reverse ? 1 - t : t) < 0.04;
       assert.equal(expected === mesh, allowed);
-      assert.equal(seat === mesh, allowed, "sweep seat at cabin " + t);
+      assert.equal(seat === mesh, allowed, "sweep seat at  " + t);
       assert.equal(swept.topology?.weldDisplacement, fresh[0].topology?.weldDisplacement);
       assert.equal(meshHits([swept], a, b, undefined, [seat, undefined]).length, allowed ? 0 : 1);
     }
@@ -321,10 +325,10 @@ function slidingBox(apply) {
   const owner = { frame, part: { slug: "machine", kind: "machine" },
     body: { fittings: { out: "engine" } }, joints: new Map([["engine", engine]]) };
   const motion = new Map([[frame, owner]]), instances = new Map([["machine", [owner]]]);
-  const callback = { frame, apply: ({ cabin }) => apply(engine, cabin) };
+  const callback = { frame, apply: ({ slide = 0 }) => apply(engine, slide) };
   const model = { world, motion, instances, pose(pose) { callback.apply(pose); world.updateMatrixWorld(true); } };
   const ready = new Map([["wire", { cables: [[{ at: "machine", fitting: "out" }, { at: "machine", fitting: "out", offset: [3, 0, 0] }]] }]]);
-  return { engine, mesh, path: pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [callback], "cabin", []) };
+  return { engine, mesh, path: pathGeometry({ model, ready, spans: [] }, { points: new Map() }, [callback], sliding, engineSlides) };
 }
 
 test("shared translation can revoke a seat during an otherwise rigid cable departure", () => {

@@ -2,11 +2,12 @@ import { WebGLRenderer } from "three";
 import { makeRenderer } from "../proof/render.js";
 import { makePartIndex } from "../proof/part-index.js";
 import { fixFrom, wholeBox } from "../rig/frame-fit.ts";
-import { assemble, location } from "./assembly.js";
+import { assemble, location, shown } from "./assembly.js";
 import { makeBatches } from "./batches.js";
 import { makeCables } from "./cables.js";
 import { scenery } from "./scenery.js";
 import { placeCamera } from "./camera.js";
+import { rest } from "./motion-paths.js";
 
 export const standing = {
   set: "desk",
@@ -14,7 +15,7 @@ export const standing = {
   yaw: 0,
   focus: null,
   ground: "dusk",
-  cabin: 0,
+  container: rest.container,
   pulse: null,
   apart: 0,
   stride: 0,
@@ -137,8 +138,7 @@ export function createStage(canvas, parts, defs) {
     return result;
   }
   function locate(instance) {
-    const joint = instance.joints.get(instance.body.anchor);
-    if (joint && !joint.visible) return null;
+    if (!shown(instance)) return null;
     return fix(location(instance), (id) => batches.covers(instance, id));
   }
   function where(name) {

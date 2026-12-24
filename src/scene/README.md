@@ -15,7 +15,7 @@ const stage = createScene(canvas, parts);
 stage.resize({ width: 1920, height: 1200, clear: { top: 0, right: 0, bottom: 0, left: 0 } });
 stage.drawPose({
   set: "desk", camera: "leg02", yaw: 0, focus: { parts: ["leg-02-worker"] },
-  ground: "dusk", cabin: 0, apart: 0, stride: 0, pulse: null,
+  ground: "dusk", container: { step: 12 }, apart: 0, stride: 0, pulse: null,
 });
 const pod = stage.where("trowel-pod");
 const record = stage.fixAll();
@@ -37,7 +37,7 @@ export default function install({ include }) {
 }
 ```
 
-Each level owns the kind-wide definitions for its single-level kinds. Legs and keel owns leg and pod, horizon owns light, cabins owns group, module, crate and key, workbench owns rack, tool, hoist and extension, and rigging owns landing, lantern and pennant. Structure and landmark span levels. Give either a body with `defineBody(slug, body)` and a placement with `placePart(slug, rule)`. Installers cannot replace their built-in defaults by kind.
+Each level owns the kind-wide definitions for its single-level kinds. Legs and keel owns leg and pod, horizon owns light, cabins owns group, module and key, workbench owns rack, tool, hoist and extension, and rigging owns landing, lantern and pennant. Structure and landmark span levels. Give either a body with `defineBody(slug, body)` and a placement with `placePart(slug, rule)`. Installers cannot replace their built-in defaults by kind.
 
 An included slug gets its kind’s default body and placement. Add `defineBody(slug, body)` to use a part’s own geometry. The body declares all the [fittings for its kind](./defaults.js). The placement rule receives the carrier instance and all included siblings of the same kind on that carrier, in parts-list order. The instance frame starts attached to its carrier. A rule may move it onto a joint. Use `placePart(slug, rule)` for an individual placement or `definePlacement(kind, rule)` for a kind. During partial assembly a `placeUntilCarried(slug, rule)` provides a surveyed position when a carrier has yet to be built. A part marked `on_unknown` needs a named placement.
 
@@ -50,26 +50,34 @@ Use `surveyed(x, y, z)` from `fittings.js` with `placePart` for an established s
 | mount | General seat for a child on this carrier. |
 | rail | Front tool rail on a rack. |
 | line | Cable or suspension point on a light, lantern or pennant. |
-| collector | The cabin's telemetry cable outlet. |
+| collector | The workspace's telemetry cable outlet. |
 
-The built-in row rules for landmark, structure, group, module, crate, key, hoist, rack and extension start at the carrier's `mount`. Pod uses `thigh` and tool uses `rail`. Leg and light are root placements. Landing, lantern and pennant use offsets in the carrier frame. A missing fitting on a present carrier raises an error naming the child, carrier and fitting. Give a landmark such as the Menagerie crane on a leg a per-slug rule at the intended fitting.
+The built-in row rules for landmark, structure, group, module, key, hoist, rack and extension start at the carrier's `mount`. Pod uses `thigh` and tool uses `rail`. Leg and light are root placements. Landing, lantern and pennant use offsets in the carrier frame. A missing fitting on a present carrier raises an error naming the child, carrier and fitting. Give a landmark such as the Menagerie crane on a leg a per-slug rule at the intended fitting.
 
 Each `also_on` adds an instance with the same picking index. The primary carrier answers first. A visible secondary takes precedence over a hidden primary. `where` and `fixAll` report CSS pixels through the same clear-area decoder as the frames stage.
 
 Use `defineRoute(name, { cables, steps, cabin })` to register a wire. Number steps, cables and waypoints from one. For example, `steps: [[1, 2]]` puts the first step at the second waypoint of the first cable. `stepWaypoint(route, n)` reads that waypoint. A route waits until all of its parts, fittings and named ends are available. The stage draws the remaining routes and `check-rig` lists what the omitted wire needs. In strict mode an omitted wire fails the check. Fittings move with their bodies. `through` accepts a vector or a coordinate triple. `definePoint` supplies world coordinates for ground or open ends. Each cable has its own path, so a pulse can run along disconnected lengths without drawing a connection.
 
-The shared cabin contract in [routes.js](./routes.js) names each wire's step, fitting on `new-cabin`, and physical waypoint. The cabins installer spreads `...cabinFittings` into the opened cabin body's fittings. These are references to the actual fittings on its parts, so the named cabin port follows the same moving geometry. The wires installer uses `cabinPorts[wire].waypoint` and `cabinPorts[wire].step`. Step markers pick the physical part. For telemetry the cable leaves the separate `collector` outlet and terminates at the open end below the door.
+The shared contract in [routes.js](./routes.js) names each wire's step at the workspace, its fitting on `new-cabin`, and the physical waypoint. The cabins installer spreads `...cabinFittings` into the container body's fittings. These are references to the actual fittings on its parts, so a named port follows the same geometry. The wires installer uses `cabinPorts[wire].waypoint` and `cabinPorts[wire].step`. Step markers pick the physical part. The telemetry cable leaves the strip's Telemetry socket and terminates at the open end below it. A step that no cable reaches is written as its fitting with `reached: "inside"`, as the skills wire's last step is. A cable that starts inside marks its first waypoint with `lights: true`, and that end lights as the pulse gets there.
 
 | Wire | Cabin step | Cabin fitting | Physical body and fitting |
 | --- | ---: | --- | --- |
-| ingress | 5 | caddy-door | caddy-door.in |
+| ingress | 5 | caddy | caddy-socket.in |
 | credentials | 4 | roots | wyrwood-roots.in |
-| events | 4 | roof-dish | trowel-dish.in |
-| model-exchanges | 1 | harness-out | group-agent-sessions.out |
+| events | 4 | trowel | trowel-unit.in |
+| model-exchanges | 1 | xolotl | t3-code.out |
 | telemetry | 3 | loose-end | telemetry-loose-end.out (open end) |
-| skills | 5 | lantern-in | group-agent-sessions.in |
+| skills | 5 | skills | skills-unit.in |
 
 Use `defineView(name, { desk, phone })` to add a camera. Both sets declare an eye, target, field of view, minimum subject width and fractional focal point. A pose can name one view or interpolate between two by `{ from, to, t }`.
+
+## The workspace container
+
+A pose's `container` says how far the workspace on the crane's hook has been put together. `{ step: 12 }` is rest. [sequence.js](./levels/cabins/sequence.js) is the one place that turns it into what is drawn, how far a thing has rolled and what is lit, and [measures.js](./levels/cabins/measures.js) has the sizes. A body reads `workspace(pose.container)` in its `onPose` callback. A joint that moves of its own accord is listed in [motion.js](./levels/cabins/motion.js) with a bound on its speed, which the clearance sweep uses.
+
+A joint that is hidden hides whatever stands on it, and a cable is drawn only while every fitting it is held by is. A piece can open another part's plate: set `node.userData.opens` to that part's slug before registering the node as a joint. It keeps its own body's focus. A lead that a traced wire runs in carries the wire's name in `mesh.userData.lead`, and the clearance check excuses that wire's cable from it, and no other.
+
+The letters and marks are flat polygons in `outlines.js`. To paint a new word, add it to the list in [outlines.py](./levels/cabins/outlines.py) and run the command at its head.
 
 ## Verify a slice
 
@@ -86,7 +94,7 @@ export default async function verify({ draw, expectPick }) {
 
 ## Declare where solids meet or stay apart
 
-Put a `*.solids.js` file in the level’s folder. The [scene tests](../../tests/scene/README.md#solids-and-joints) discover its default export and call it after each pose. Return one [SolidCase](./contracts.ts) per applicable entry in the [inventory](../../tests/scene/solid-inventory.js). Step zero is the closed Rig at rest. Steps one through five open the cabin. Use `instance(slug, on)` to read a posed body, giving the carrier slug for a repeated body.
+Put a `*.solids.js` file in the level’s folder. The [scene tests](../../tests/scene/README.md#solids-and-joints) discover its default export and call it after each pose. Return one [SolidCase](./contracts.ts) per applicable entry in the [inventory](../../tests/scene/solid-inventory.js). Step zero is the Rig at rest, with the container at its twelfth step. Steps one through eleven are the container's own. Use `instance(slug, on)` to read a posed body, giving the carrier slug for a repeated body.
 
 ```js
 /** @type {import("../../contracts.ts").SolidInstaller} */

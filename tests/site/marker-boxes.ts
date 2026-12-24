@@ -223,7 +223,7 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
   const set = size.width <= 700 ? "phone" : "desk";
   const staged = scripts && !(size.width > size.height && size.height <= 500);
   const addresses = Object.keys(shots);
-  expect(addresses).toHaveLength(218);
+  expect(addresses).toHaveLength(229);
   const records = new Map<string, FrameRecord>();
   for (const address of addresses) {
     const [shot, names] = shots[scripts ? address : address.split("#")[0]][set];

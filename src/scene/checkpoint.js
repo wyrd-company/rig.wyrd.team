@@ -4,7 +4,7 @@ import { pace } from "./pace.js";
 import { advanceFlight, cameraOrbit, curves, startFlight } from "./camera.js";
 import { shotPose } from "./shot-pose.js";
 import { motionPlayer, motionPaths, pathPose } from "./motion-paths.js";
-import { CLOSE_VIEWS, STOPS } from "../rig/shots.ts";
+import { CLOSE_VIEWS, INSIDE, STOPS } from "../rig/shots.ts";
 import { wholeBox } from "../rig/frame-fit.ts";
 import { runBenchmark } from "./checkpoint-benchmark.js";
 
@@ -52,7 +52,7 @@ export function inspectionViews(scene, set) {
 }
 
 function label(key, subject, parts) {
-  if (key.startsWith("cabin-step-")) return "Cabin step " + key.slice(11);
+  if (key.startsWith("container-step-")) return "Container step " + key.slice(15);
   if (subject) return parts[subject].name;
   const stops = { legs: "Legs and keel", bench: "Workbench", mast: "Rigging" };
   return stops[key] ?? key[0].toUpperCase() + key.slice(1).replaceAll("-", " ");
@@ -144,7 +144,8 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const pose = shotPose(goal, camera, set, choices.get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3)) : pose;
     const geometry = advance(target, dt, reduced);
-    moving = !!flight || Object.keys(geometry).some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
+    moving = !!flight || ["stride", "apart"].some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
+      || Math.abs(geometry.container.step - Math.max(INSIDE, target.container.step)) > 1e-7
       || (goal === "ground" && !reduced && elapsed < 3);
     const stats = stage.drawPose({ ...pose, ...geometry, yaw });
     if (!bench && !flight && root.dataset.place !== goal) root.dataset.place = goal;

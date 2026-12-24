@@ -11,12 +11,12 @@ import { readSceneParts } from "../../src/scene/parts.node.js";
 
 test("an interrupted climb retraces just one path and pursues the latest destination", () => {
   const advance = motionPlayer();
-  const walk = pathPose(motionPaths.walk, 1), apart = pathPose(motionPaths.manifest, 1), cabin = pathPose(motionPaths.cabin, 1);
+  const walk = pathPose(motionPaths.walk, 1), apart = pathPose(motionPaths.manifest, 1), inside = pathPose(motionPaths.container, 11);
   assert.deepEqual(advance(walk, 1), { ...rest, stride: 0.5 });
   assert.deepEqual(advance(apart, 0.25), { ...rest, stride: 0.25 });
-  assert.deepEqual(advance(cabin, 0.25), rest);
-  assert.deepEqual(advance(cabin, 1), { ...rest, cabin: 0.5 });
-  assert.deepEqual(advance(apart, 1), { ...rest, apart: 0.25 });
+  assert.deepEqual(advance(inside, 0.25), rest);
+  assert.deepEqual(advance(inside, 1), { ...rest, container: { step: 11.4 } });
+  assert.deepEqual(advance(apart, 1), { ...rest, apart: 0.2 });
 });
 
 test("indexed and ordinary triangle peaks come from complete individual frames", () => {
@@ -79,7 +79,7 @@ test("picture distance adds travel, framed width and one metre per three degrees
   assert.ok(Math.abs(flightSeconds(a, b, "desk", pace) - (pace.shortest + pace.longest) / 2) < 1e-8);
   for (const [from, to] of [["legs", "cabins"], ["bench", "mast"]])
     assert.ok(fly(from, to).duration > 1.6);
-  assert.equal(fly("cabin-step-1", "cabin-step-2").duration, pace.shortest);
+  assert.equal(fly("container-step-1", "container-step-2").duration, pace.shortest);
   assert.equal(fly("manifest", "legs").duration, pace.longest);
   assert.equal(fly("legs", "manifest").duration, pace.longest);
 });
@@ -242,8 +242,8 @@ test("steady three-frame-per-second rendering keeps short and long flights withi
     }
     assert.fail("did not reach " + key);
   }
-  travel("cabin-step-1");
-  const short = travel("cabin-step-2");
+  travel("part-toha");
+  const short = travel("container-step-12");
   travel("legs");
   const long = travel("cabins");
   for (const [elapsed, duration] of [[short, pace.shortest], [long, pace.longest]]) {

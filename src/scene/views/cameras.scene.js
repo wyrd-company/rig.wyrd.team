@@ -1,6 +1,7 @@
 import { places } from "../../proof/places.js";
 import { phoneCameras } from "../../proof/shots.js";
 import { CLOSE_VIEWS } from "./close-views.ts";
+import { containerCameras, containerView } from "../levels/cabins/cameras.js";
 
 function camera(eye, target, fov, width, focal) {
   return { eye, target, fov, width, focal };
@@ -60,16 +61,8 @@ export default function install({ defineView }) {
     camera([3, 56, -26.1], [3.87, 61.64, -1.75], 2, 7.5, [0.5, 0.48]),
     camera([9.3, 57.6, 14.9], [3.87, 61.64, -1.75], 2, 12.7, [0.5, 0.48]));
 
-  // Hold the camera still through the five stages so the separation of
-  // shell, modules and crates accounts for all the motion in the picture.
-  const cabin = {
-    desk: { ...deskFromProof("cabin"), far: places.cabin.far },
-    phone: {
-      ...camera(places.cabin.eye, places.cabin.target, places.cabin.fov, places.cabin.width, [0.5, 0.5]),
-      far: places.cabin.far,
-    },
-  };
-  for (let step = 1; step <= 5; step++) defineView("cabin-step-" + step, cabin);
+  // The workspace container's twelve steps, each where its telling stands.
+  for (const [i, view] of containerCameras.entries()) defineView("container-step-" + (i + 1), view);
 
   // Read the muzzle from below so the sky clears its silhouette.
   const head = places.xolotl.target;
@@ -88,7 +81,11 @@ export default function install({ defineView }) {
     boat: close([-12, 32, 27], [-5.4, 34.4, 9.2], 30, 15.6),
     "deck-horn": close([-7, 37.5, 16.8], [-13.5, 38, 5.5], 36, 7),
     "seek-light": close([13, 39, 8], [3, 37, 6], 38, 6.5),
-    "toha-template": close([-10, 27.5, -14], [-13, 27.5, -6.7], 31, 6.4),
+    // The words on the empty container's back wall.
+    "toha-template": {
+      desk: containerView([0.72, 1.7, -1.6], 7, 7, 12.6, [0.47, 0.5]),
+      phone: containerView([0.72, 1.7, -1.6], 7, 9, 11.4, [0.5, 0.42]),
+    },
   };
   for (const [slug, view] of Object.entries(landmarks)) {
     defineView(CLOSE_VIEWS.desk[slug], view);

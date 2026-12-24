@@ -113,7 +113,7 @@ test("with no source marked public, no built file holds a repository's address, 
   expect(checked).toBe(223);
   // The plates keep their repository's name and revision, as words.
   const index = plateIndex(distNone);
-  expect(index.size).toBe(173);
+  expect(index.size).toBe(177);
   for (const [slug, p] of Object.entries(parts)) {
     const html = readFileSync(join(distNone, index.get(slug)!), "utf8");
     for (const r of p.source_repo) expect(html, `${slug}: ${r}`).toContain(`<li>${r}</li>`);

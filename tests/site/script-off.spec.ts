@@ -77,7 +77,7 @@ test("script off: the new cabin's steps carry their own pictures", async ({ page
   await rigPage(page, "/parts/new-cabin/#step-2");
   const shots = await page.locator("ol.steps > li img[data-frame-img]").evaluateAll((imgs) =>
     imgs.map((i) => [i.getAttribute("data-shot-phone"), i.getAttribute("loading")]));
-  expect(shots).toEqual([1, 2, 3, 4, 5].map((n) => [`cabin-step-${n}`, "lazy"]));
+  expect(shots).toEqual(Array.from({ length: 12 }, (_, i) => [`container-step-${i + 1}`, "lazy"]));
   // The step the address names shows the cabin as it stands at that step.
   const step2 = page.locator("#step-2 img[data-frame-img]");
   await expect(step2).toBeInViewport();

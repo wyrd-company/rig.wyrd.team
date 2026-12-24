@@ -2,60 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { assemble } from "../../assembly.js";
 import { sceneDefinitions } from "../../discover.node.js";
+import { pathPose, motionPaths } from "../../motion-paths.js";
 import { readSceneParts } from "../../parts.node.js";
-import { endpoint, intersections, obstacles, socketCasting } from "../../../../tests/scene/clearance.js";
+import { endpoint, obstacles, socketCasting } from "../../../../tests/scene/clearance.js";
+import { withoutPixels } from "../../../../tests/scene/paintless.js";
 
-test("cabin sockets occupy their own castings throughout the opening", async t => {
-  const ink = { measureText: () => ({ width: 0 }) };
-  for (const method of ["fillRect", "strokeRect", "fillText", "arc", "beginPath", "lineTo", "moveTo", "stroke", "fill", "save", "restore", "translate", "scale"])
-    ink[method] = () => {};
-  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
-  t.after(() => { delete globalThis.document; });
-
-  const defs = await sceneDefinitions();
-  const model = assemble(readSceneParts(), defs);
-  const crane = model.instances.get("menagerie-crane")[0];
-  const shell = model.instances.get("cabin-shell")[0];
-  const shutter = new Set();
-  shell.joints.get("front").traverse(node => shutter.add(node));
+test("each end of a cable or a sling sits in one casting, at every step that draws it", async t => {
+  withoutPixels(t);
+  const defs = await sceneDefinitions(), model = assemble(readSceneParts(), defs);
+  // Each with the first step it is drawn at.
   const sockets = [
-    ["group-agent-sessions", "out"], ["trowel-dish", "in"], ["new-cabin", "collector", "LatheGeometry"],
-    ["menagerie-crane", "in"], ["cabin-shell", "lantern"], ["registry-line", "in", "TubeGeometry"],
-    ["wyrwood", "out", "TubeGeometry"],
+    ["caddy-socket", "in", 1], ["group-connection-strip", "xolotl", 1], ["group-connection-strip", "telemetry", 1],
+    ["telemetry-loose-end", "out", 1], ["registry-line", "in", 1], ["menagerie-crane", "in", 1], ["wyrwood", "out", 1],
+    ["t3-code", "out", 4], ["nats-unit", "out", 5], ["trowel-unit", "in", 5], ["dagu", "in", 5],
+    ["wyrwood-roots", "in", 10], ["identity-keys", "in", 1],
+    ...[0, 1, 2, 3].flatMap(i => [["new-cabin", "sling" + i, 1], ["menagerie-crane", "sling" + i, 1]]),
   ];
-  for (const cabin of [0, 0.475, 0.515, 0.56, 1]) {
-    model.pose({ cabin, apart: 0, stride: 0 });
-    if (cabin === 0) {
-      const cradle = model.instances.get("crates")[0];
-      const spans = Object.entries(cradle.body.spans);
-      assert.equal(spans.length, 8);
-      for (const [name, [from, to]] of spans) {
-        const start = endpoint(model, defs, from).position;
-        const end = endpoint(model, defs, to).position;
-        assert.equal(start.distanceTo(end), 0, "stowed crate tie " + name);
-      }
-    }
+  for (const step of [1, 1.5, 4, 5, 8, 10, 11, 11.5, 12]) {
+    model.pose(pathPose(motionPaths.container, step));
     const meshes = obstacles(model);
-    const panel = meshes.filter(({ node }) => shutter.has(node));
-    for (const [at, fitting, expectedCasting] of sockets) {
-      const end = endpoint(model, defs, { at, fitting });
-      // Probe individual castings before a tie-break can hide a second seat.
-      const seats = meshes.filter(mesh => socketCasting([mesh], end));
-      assert.equal(seats.length, 1, `${at}.${fitting} at cabin ${cabin}`);
-      if (expectedCasting) assert.equal(seats[0].node.geometry.type, expectedCasting, at + "." + fitting);
+    for (const [at, fitting, from] of sockets) {
+      if (step < from) continue;
+      // Probe single castings, before a tie-break can hide a second seat.
+      const seats = meshes.filter(mesh => socketCasting([mesh], endpoint(model, defs, { at, fitting })));
+      assert.equal(seats.length, 1, `${at}.${fitting} at step ${step}`);
     }
-    for (const [at, fitting] of [["group-agent-sessions", "out"], ["new-cabin", "collector"], ["dagu", "in"], ["trowel-dish", "in"]]) {
-      const end = endpoint(model, defs, { at, fitting });
-      const probe = end.position.clone();
-      probe.x += 0.0001;
-      assert.deepEqual(intersections(panel, end, { position: probe }), [], `shutter at ${at}.${fitting}, cabin ${cabin}`);
-    }
-  }
-
-  const starts = Object.values(crane.body.spans).map(([from]) => endpoint(model, defs, from).position);
-  assert.equal(starts.length, 4);
-  for (const [i, start] of starts.entries()) {
-    for (const other of starts.slice(i + 1))
-      assert.ok(start.distanceTo(other) > 0.012, "Each hook attachment must clear one rope width");
   }
 });

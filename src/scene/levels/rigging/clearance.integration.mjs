@@ -6,6 +6,7 @@ import { Ray, Vector3 } from "three";
 import { assemble, location } from "../../assembly.js";
 import { sceneDefinitions } from "../../discover.node.js";
 import { readSceneParts } from "../../parts.node.js";
+import { rest } from "../../motion-paths.js";
 
 function cutsBox(mesh, start, end) {
   const a = mesh.worldToLocal(start.clone());
@@ -46,7 +47,7 @@ test("every bank line clears the assembled bench deck and thirteen cabin boxes u
   const names = new Map([...lines.joints].map(([name, node]) => [node, name]));
   const failures = [];
   for (const apart of [0, 0.5, 1]) {
-    model.pose({ apart, cabin: 0, stride: 0 });
+    model.pose({ ...rest, apart });
     for (const segment of lengths.filter(mesh => mesh.visible)) {
       const label = names.get(segment) ?? "upper line";
       const { min, max } = segment.geometry.boundingBox;

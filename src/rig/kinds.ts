@@ -3,7 +3,7 @@
 // Plain TypeScript with no imports, so Node can load it by stripping types.
 
 export const KINDS = [
-  "leg", "pod", "landmark", "structure", "group", "module", "crate", "key",
+  "leg", "pod", "landmark", "structure", "group", "module", "key",
   "hoist", "rack", "tool", "extension", "landing", "lantern", "pennant",
   "light",
 ] as const;
@@ -18,7 +18,6 @@ export const MAY_STAND_ON: Record<Kind, (Kind | null)[]> = {
   pod: ["leg"],
   group: ["structure"],
   module: ["group"],
-  crate: ["structure"],
   key: ["structure"],
   hoist: ["structure"],
   rack: ["structure"],
@@ -28,6 +27,10 @@ export const MAY_STAND_ON: Record<Kind, (Kind | null)[]> = {
   lantern: ["structure"],
   pennant: ["structure"],
 };
+
+/** A part that may also stand on a kind the table does not give its own. The
+ * Toha template is a landmark, and its second place is a unit in a rack. */
+const ALSO: Record<string, Kind> = { "toha-template": "group" };
 
 type Partish = { kind: Kind; on?: string | null; also_on?: string[] };
 
@@ -51,7 +54,7 @@ export function onProblems(parts: Record<string, Partish>): string[] {
     for (const other of part.also_on ?? []) {
       const second = parts[other];
       if (!second) problems.push(`${slug} also stands on ${other}, which is not a part`);
-      else if (!allowed.includes(second.kind))
+      else if (!allowed.includes(second.kind) && ALSO[slug] !== second.kind)
         problems.push(`${slug} (${part.kind}) also stands on ${other} (${second.kind}), which its kind does not allow`);
       if (other === part.on) problems.push(`${slug} names ${other} as both its carrier and another`);
     }

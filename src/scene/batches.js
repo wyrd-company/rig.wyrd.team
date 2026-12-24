@@ -117,8 +117,17 @@ export function makeBatches(model) {
     mounts.push([mesh, root]);
     return mesh;
   }
+  // A piece that opens another part's plate stays its own body's to focus, and
+  // answers a press with the part it names.
+  function slotOf(root) {
+    const instance = model.motion.get(root), { opens } = root.userData;
+    if (!opens) return paintIds.get(instance);
+    const id = names.push(opens) - 1;
+    owners[id] = instance;
+    return id;
+  }
   for (const [root, sources] of groups) {
-    const id = paintIds.get(model.motion.get(root));
+    const id = slotOf(root);
     const inverse = root.matrixWorld.clone().invert();
     const lines = {
       start: [],
@@ -161,7 +170,7 @@ export function makeBatches(model) {
       stroke.userData.rope = rope;
     }
     if (model.shadows.has(model.motion.get(root).frame))
-      shadowSelection.push({ mesh, root, shadowOnly: false });
+      shadowSelection.push({ mesh, shadowOnly: false });
   }
   for (const [frame, proxy] of model.shadows) {
     proxy.updateMatrixWorld(true);
@@ -175,7 +184,7 @@ export function makeBatches(model) {
     if (pieces.length) {
       const mesh = attach(mergeGeometries(pieces), frame, objects);
       mesh.visible = false;
-      shadowSelection.push({ mesh, root: frame, shadowOnly: true });
+      shadowSelection.push({ mesh, shadowOnly: true });
     }
   }
   names.length = Math.max(256, 2 ** Math.ceil(Math.log2(names.length)));
@@ -210,16 +219,22 @@ export function makeBatches(model) {
       return false;
     },
     sync() {
+      // A joint that is hidden hides what stands on it.
+      const drawn = new Map([[null, true]]);
+      const isDrawn = node => {
+        if (!drawn.has(node)) drawn.set(node, node.visible && isDrawn(node.parent));
+        return drawn.get(node);
+      };
       for (const [mesh, root] of mounts) {
-        mesh.visible = root.visible;
+        mesh.visible = mesh.userData.drawn = isDrawn(root);
         mesh.matrix.copy(root.matrixWorld);
         mesh.matrixWorldNeedsUpdate = true;
       }
     },
     // Three calls this before it culls and submits the scene for each pass.
     selectShadowMeshes() {
-      for (const { mesh, root, shadowOnly } of shadowSelection)
-        mesh.visible = root.visible && mesh.material.uniforms.shadow.value === shadowOnly;
+      for (const { mesh, shadowOnly } of shadowSelection)
+        mesh.visible = mesh.userData.drawn && mesh.material.uniforms.shadow.value === shadowOnly;
     },
   };
 }

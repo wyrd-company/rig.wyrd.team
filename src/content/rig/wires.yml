@@ -22,9 +22,9 @@ ingress:
       title: Overlay deck
       line: Caddy gate crosses the shared overlay network to reach the workspace container.
       source: docs/foundation/homelab.md#how-a-browser-reaches-a-workspace
-    - at: caddy-door
-      title: Caddy door
-      line: Routes T3 Code directly, wildcards to Caddy door and Dagu via client certificate.
+    - at: caddy-socket
+      title: Caddy socket
+      line: Takes wildcard hosts and the Dagu route; T3 Code's host has its own socket.
       source: docs/foundation/homelab.md#how-a-browser-reaches-a-workspace
 credentials:
   name: Credentials
@@ -49,13 +49,13 @@ credentials:
       line: Bind-mounted Vault and SSH agent sockets enforce the container binding's policy.
       source: docs/foundation/homelab.md#how-a-workspace-gets-credentials
     - at: identity-keys
-      title: Identity keys
+      title: Identity keypad
       line: bao reads secrets, gh shim mints Transit-signed App tokens and git commits as operator.
       source: docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/development.md#worktrees-and-github-identity
 events:
   name: Events
   title: What a push to main sets off
-  sentence: Signed GitHub webhooks ride NATS JetStream to each cabin, where Trowel dish queues sequential Dagu updates for matching repositories.
+  sentence: Signed GitHub webhooks ride NATS JetStream to each cabin, where Trowel queues sequential Dagu updates for matching repositories.
   source: docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes
   table_headings:
     caption: Updates by repository on a push to main
@@ -88,10 +88,10 @@ events:
       title: NATS trunk
       line: NATS JetStream carries published GitHub events round the keel to every cabin.
       source: docs/foundation/homelab.md#events-and-telemetry
-    - at: trowel-dish
-      title: Trowel dish
-      line: The cabin's Trowel dish selects events for its configured repositories.
-      source: docs/foundation/development.md#updates-from-git-pushes
+    - at: trowel-unit
+      title: Trowel unit
+      line: Inside the cabin, Trowel takes its repositories' events from NATS outside.
+      source: docs/foundation/homelab.md#events-and-telemetry; docs/foundation/development.md#updates-from-git-pushes
     - at: dagu
       title: Dagu
       line: Checks the default-branch ref and queues update jobs on a shared queue.
@@ -102,10 +102,10 @@ model-exchanges:
   sentence: Configured harnesses send model and tool traffic through Xolotl, which exports each exchange to NATS and ClickHouse.
   source: docs/foundation/development.md (intro); docs/foundation/homelab.md#events-and-telemetry
   steps:
-    - at: group-agent-sessions
-      title: Agent sessions
-      line: A configured harness retrieves its Xolotl client key through the Vault socket.
-      source: docs/foundation/homelab.md#how-a-workspace-gets-credentials
+    - at: t3-code
+      title: T3 Code
+      line: Configured Claude, Codex and Antigravity sessions leave the cabin by the Xolotl socket.
+      source: docs/foundation/homelab.md#how-a-workspace-gets-credentials; docs/foundation/workspaces.md#where-configuration-belongs; docs/foundation/workspaces.md#added-after-the-survey
     - at: xolotl
       title: Xolotl
       line: The figurehead at the prow acts as model and tool gateway.
@@ -157,7 +157,7 @@ skills:
       source: docs/foundation/skills.md#how-skills-reach-agents
     - at: workspace-overlay
       title: Workspace overlay ring
-      line: Host-backed workspace skill overlay mounted at /skills.
+      line: Host-backed workspace skill overlay, appended onto the base.
       source: docs/foundation/skills.md#how-skills-reach-agents
     - at: project-overlays
       title: Project overlay rings
@@ -167,7 +167,7 @@ skills:
       title: skills sync
       line: Calls the builder, checks merged files in staging and switches the symlink atomically.
       source: docs/foundation/skills.md#how-skills-reach-agents
-    - at: group-agent-sessions
-      title: Agent sessions
+    - at: skills-unit
+      title: Skills unit
       line: Published at ~/.agents/skills for Codex and Pi, with per-skill links from ~/.claude/skills.
       source: docs/foundation/skills.md#how-skills-reach-agents

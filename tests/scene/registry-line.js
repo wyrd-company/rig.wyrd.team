@@ -21,7 +21,7 @@ export const registryLineFixture = definitions([api => {
       box(roof, 3, 0.5, 2, C.teal, 0, 0, 0);
       joint("roof-feed", roof, new Vector3(-1, 0.3, 0));
       joint("roof-pin", roof, new Vector3(1, 0.3, 0));
-      onPose(p => roof.position.y = 1 + 4 * p.cabin);
+      onPose(p => roof.position.y = 1 + 4 * (12 - p.container.step));
     },
   });
   const light = { at: "horizon-registry", fitting: "line" };
