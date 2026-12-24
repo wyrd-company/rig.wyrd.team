@@ -107,7 +107,9 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
   const { join } = await import("node:path");
   const { execFileSync } = await import("node:child_process");
   const { createHash } = await import("node:crypto");
-  const work = mkdtempSync(join(process.cwd(), "node_modules/.rigsite/rig-wire-page-"));
+  // Node strips TypeScript in the fixture's sources only outside node_modules.
+  const { tmpdir } = await import("node:os");
+  const work = mkdtempSync(join(tmpdir(), "rig-wire-page-"));
   const frames = join(work, "frames"), dist = join(work, "dist");
   try {
     copyBuildFixture(work);
