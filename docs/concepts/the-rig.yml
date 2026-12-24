@@ -46,30 +46,29 @@ properties:
   landmarks: >-
     The parts that take their body from the name of a Wyrd product. Xolotl is
     the dog-headed figurehead at the prow. Wyrwood is a tree rooted in the
-    OpenBao vault. The Menagerie crane hangs the cabins. Beholder is an eye on
+    OpenBao vault. The Menagerie crane hangs the cabins, by a bar with its name on it. Beholder is an eye on
     a stalk. Boat is a row of lifeboats. The Deck horn is a signal horn. The
-    Seek light is a searchlight. The Toha template is the stencil the crane
-    cuts a cabin to.
+    Seek light is a searchlight. The Toha template is the words on the back wall of an empty workspace container.
   horizon-lights: >-
     Five lights on the horizon, each something the stack depends on and does
     not carry: GitHub, the models, Discord, the container registry and
     Cloudflare R2. A line runs from each light to the part that talks to it:
     GitHub to the Trowel pod, the models to Xolotl's mouth, Discord to the
-    Deck pod, the registry to the new cabin on the crane's hook, R2 to
+    Deck pod, the registry to the lifting bar the new cabin hangs by, R2 to
     `awscli` on the bench. A light's plate says only what the foundation notes
     say of it.
   part: >-
     Any one thing on the Rig a visitor can select: a leg, a pod, a landmark, a
-    cabin module, a crate, a tool, a lantern, a landing, a horizon light. A
+    unit in a workspace, a tool, a lantern, a landing, a horizon light. A
     part has one name, used everywhere, one address and one plate.
   naming: >-
     How a part is named. A part takes the stack's own name for the thing.
     Where two parts would share that name, each adds its body on the Rig: the
-    Trowel pod and the Trowel dish, the Caddy gate and the Caddy door, the
+    Trowel pod and the Trowel unit, NATS on leg 02 and the NATS unit, the Caddy gate and the Caddy socket, the
     Deck pod and the Deck horn, the Seek pod and the Seek light, the Menagerie
     crane and the Menagerie pod, the OpenBao vault and `bao`. The two decks
     are the overlay deck and the bench deck, and the two kinds of rack are the
-    cabin rack and the tool racks. A name is written one way on every surface.
+    cabin rack and the tool racks. The six racks inside the workspace container go by their title cards. A name is written one way on every surface, with one exception: a card on a unit in the container may leave off the word that tells it from another part, since its rack already does, so the Trowel unit's card reads `Trowel`.
   plate: >-
     The panel a selected part opens. It holds a kicker naming the part's level
     and role; the part's name; one sentence that pairs the part's body on the
@@ -123,7 +122,7 @@ properties:
   truth-to-the-stack: >-
     Everything drawn is in the foundation survey. A connection the stack lacks
     is drawn as lacking: the workspace telemetry collector exports to nowhere,
-    so its cable hangs unplugged from the cabin. The site states the survey's
+    so its cable hangs unplugged from the workspace container. The site states the survey's
     date and the source revisions it read, on every plate. A refresh re-runs
     the survey and regenerates the parts list, so a stale site says how stale
     it is and one piece of work brings it current.
@@ -154,8 +153,7 @@ features:
     of the Rig to line drawing and opens its plate. Closing the plate returns
     the visitor to where they were.
   open-a-cabin: >-
-    The cabin on the crane's hook lifts off its shell and sets out its modules
-    and crates in the order a workspace starts.
+    The container on the crane's hook lowers its side and is put together in twelve steps, from the empty template to a workspace running. One press plays them, and any step can be picked (`docs/features/the-workspace-opens.yml`).
   trace-a-wire: >-
     Choosing a wire darkens the Rig to a blueprint and runs a pulse along the
     wire's real route. A panel lists the route's steps, lights each as the

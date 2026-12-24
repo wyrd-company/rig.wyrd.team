@@ -1,0 +1,269 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  step: number
+  group: string
+  operators-words: string
+  picture: string
+  seconds: number
+background:
+  description: >-
+    The container on the Menagerie crane's hook is one workspace. A visitor can watch it being put together in twelve steps, or pick any step. The operator told the twelve steps on 2026-12-23, approved the pictures of them the same day, and asked that they replace the five opening steps the first milestone had. This document says what a visitor sees and can do. `docs/concepts/cabins.yml` says what each thing is, `design/briefs/cabin.md` says how it is drawn, with its sizes, cameras and pictures, and `design/copy/workspace-container.yml` holds the words. The film at https://assets.wyrd.foo/rig.wyrd.team/issue-32/briefs/workspace-film-r3.mp4 shows the whole sequence; it is evidence of the look and the pace, and where it and this document differ, this document is right.
+  steps:
+    - given: the container hangs closed from the crane's lifting bar, in front of the cabin rack
+    - and: its steps are numbered from 1 to 12, and a step's number names the picture the step ends in
+rules:
+  - rule: The container is put together in twelve steps
+    description: |
+      Each step ends in a held picture. The first column of words is the operator's own, and it settles any doubt about what a step shows. The order is the order of the telling and not the order a workspace starts in: the foundation notes have Menagerie bind the container and issue its key before the first start, and the telling plugs the roots in at step 10. So no words on the site say that step 10 happens after the racks, and the line at that step says that the binding comes before the first start.
+
+      | Step | Group | The operator's words | What the step ends in |
+      |---|---|---|---|
+      | 1 | Container | "The container, closed. It has the word `Workspace` on the side. No dish or box on top." | The container closed, its six windows dark, nothing plugged into its sockets but the loose telemetry lead |
+      | 2 | Container | "The side lowers. There is nothing inside except the words `Toha workspace template` on the inside back or bottom." | The long side folded down into a deck, the container empty, the words on its back wall |
+      | 3 | Frame | "A empty rack materialized and is inserted. It says `devcontainer`. It can cover the `Toha workspace template`" | One empty frame with six bays, `devcontainer` on its head |
+      | 4 | Racks | "One rack at a time materializes and is inserted. Each rack has a title card on top, but the bottom has one that says Wyrwood and S6, with elements in-between" | The T3 Code rack in the first bay |
+      | 5 | Racks | As step 4 | The Automation rack in the second bay, with the events lead between its units |
+      | 6 | Racks | As step 4 | The Setup rack in the third bay |
+      | 7 | Racks | As step 4 | The Toolchain rack in the fourth bay |
+      | 8 | Racks | As step 4 | The Projects rack in the fifth bay |
+      | 9 | Racks | As step 4 | The Repos rack in the sixth bay. Everything is in and nothing is lit |
+      | 10 | Credentials | "The 2 roots plugs are inserted and instead of physical keys, lets make it a keypad. The numbers randomly light and then a pixel key forms and stays lit." | Both roots in their sockets, and a green key of pixels on the keypad |
+      | 11 | Running | "The racks light up." | Every rack lit, all four agents lit, and a push shown through the Automation rack |
+      | 12 | Running | "and the door closes." | The side closed, its six windows and the seam round it lit from inside |
+    scenarios:
+      a-thing-appears-before-it-goes-in:
+        description: The operator said that the frame and each rack "materialized and is inserted". It appears in the site's own two manners, line first and then paint.
+        steps:
+          - given: the side is down
+          - when: the frame or a rack arrives, at steps 3 to 9
+          - then: its outline is drawn in window light on the lowered side, in front of its place
+          - and: it fills with paint from the bottom up, and the outline goes when it is whole
+          - and: it then rolls straight in, along one axis, and stops in its place
+          - but: nothing drops from above or fades in where it will stand
+      the-numbers-light-and-then-a-key-forms:
+        steps:
+          - given: both roots have gone into their sockets, one after the other
+          - when: step 10 goes on
+          - then: numbers on the keypad light at random, two at most at a time
+          - and: the numbers go out, and a key is drawn in pixels over the whole keypad, from its bow down to its teeth
+          - and: the key stays lit in the credentials wire's green for as long as the workspace runs
+      power-comes-rack-by-rack:
+        steps:
+          - given: the key is lit
+          - when: step 11 plays
+          - then: the five sockets on the strip light first
+          - and: the racks light from left to right, about 0.15 seconds of the step apart
+          - and: the four agents and the push follow, as the two rules below say
+      the-closed-container-looks-like-its-neighbours:
+        steps:
+          - given: the side closes at step 12
+          - when: it is shut
+          - then: six windows are lit, one for each rack, as the windows of the cabins on the rack behind are
+          - and: a line of light shows round the edge of the side that closed
+          - and: no cable passes through the side or its edge
+  - rule: The container is closed until someone asks
+    description: >-
+      The sequence never starts by itself. The closed container at step 1 and the closed container at step 12 differ only in their light, so what is inside can be taken out or put back behind the closed side without a visitor seeing it done. Everything the site shows of the container at rest is therefore step 12, the workspace running, and the sequence starts by putting the lights out.
+    scenarios:
+      at-rest-the-workspace-is-running:
+        steps:
+          - given: any stop on the climb, the ground's walk, the manifest, or the container's own page as it opens
+          - when: the container is drawn
+          - then: it is at step 12, closed and lit
+      one-press-plays-it:
+        steps:
+          - given: the container's page or its plate, with its steps listed
+          - when: the visitor presses "Play the steps"
+          - then: the windows go dark, and the twelve steps play in order from step 1 and end at step 12
+          - and: the step being played is marked in the list, and its line is shown
+          - and: the control reads "Pause" while it plays
+      any-press-pauses-it:
+        description: A visitor who reaches for anything has stopped watching. The camera must not carry the thing they are reaching for away.
+        steps:
+          - given: the sequence is playing
+          - when: the visitor presses anywhere on the view, presses a key, or uses any control
+          - then: the sequence stops where it is, within a tenth of a second, and the control reads "Carry on"
+          - and: a press on a link or another step also does what that link or step does
+          - but: a scroll that does not leave the container's view does not pause it
+      carrying-on-starts-from-where-it-stopped:
+        steps:
+          - given: the sequence was paused part of the way through a step
+          - when: the visitor presses "Carry on"
+          - then: it plays on from that moment
+      at-the-end-it-can-be-played-again:
+        steps:
+          - given: the sequence has reached step 12
+          - when: it comes to rest
+          - then: the control reads "Play again"
+          - and: nothing repeats until it is pressed
+      leaving-puts-it-back:
+        steps:
+          - given: the container is at any step, playing or paused
+          - when: the visitor goes to a place that does not show its inside
+          - then: it is at step 12 when they see it next
+  - rule: A step can be picked
+    description: |
+      Twelve items in one list are too many to scan, so they stand under five headings. The headings are not links and have no address of their own.
+
+      | Heading | Steps |
+      |---|---|
+      | Container | 1 Closed, 2 Toha workspace template |
+      | Frame | 3 Devcontainer |
+      | Racks | 4 T3 Code, 5 Automation, 6 Setup, 7 Toolchain, 8 Projects, 9 Repos |
+      | Credentials | 10 Wyrwood |
+      | Running | 11 Power, 12 Running |
+    scenarios:
+      the-whole-list-is-always-shown:
+        steps:
+          - given: the container's page or plate, on the desk or in the sheet on a phone
+          - when: the steps are listed
+          - then: all twelve are there under their five headings, each a link to its own address
+          - and: the chosen step is marked with more than colour
+      picking-a-step-plays-that-step-alone:
+        description: A visitor who picks step 8 wants the Projects rack, not the seven steps before it.
+        steps:
+          - given: the container at any step
+          - when: the visitor picks another step
+          - then: the picture cross-fades to the end of the step before the one picked, in `focus-change`'s time
+          - and: the picked step plays once and holds
+          - but: the step that follows the one being held plays at once, with no cross-fade, since the picture is already where it starts
+      a-step-has-an-address:
+        steps:
+          - given: the address of the new cabin with a step's fragment, `#step-1` to `#step-12`
+          - when: a visitor arrives at it, reloads it or comes back to it
+          - then: the container is held at the end of that step, and nothing plays
+      playing-does-not-fill-the-history:
+        steps:
+          - given: the sequence is playing
+          - when: it passes from one step to the next
+          - then: no entry is added to the browser's history
+          - and: when it stops, by a pause or at its end, the current entry's address names the step it stopped in
+  - rule: The inside can be shown without playing anything
+    description: >-
+      A part inside the container, and every wire's route, needs the container open. Step 11 with the side down is the one open picture they all use. Going from step 12 to step 11 is step 12 played backwards, the side lowering on racks that are already lit, so it costs a visitor under two seconds and never shows an empty container.
+    scenarios:
+      a-part-inside-opens-the-side:
+        steps:
+          - given: the container closed at step 12
+          - when: a visitor selects anything that stands inside it, such as Dagu or Kiroshi
+          - then: the side lowers while the camera flies there, and the container is at step 11
+          - and: when they leave for a place that does not show the inside, the side closes
+          - but: something on the outside, which is the connection strip, its sockets, the keypad, the roots or the loose end, does not open the side
+      a-wire-shows-the-container-open:
+        steps:
+          - given: any of the six wires traced, in either set
+          - when: the picture is drawn
+          - then: the container is at step 11 with its side down, in the blueprint
+          - and: the agents and the push are still, since the only thing that moves in a wire's view is the pulse
+  - rule: The four agents light in their own colours, at random
+    description: >-
+      Claude, Codex, Antigravity and Pi are shown by their marks and have no name plaque. The operator's words were "These are logos folks would recognize", and when one mark lit in colour, "Lets light the others up too then. Perhaps they light up randomly." The movement says that agents work at their own pace. It must never cost a visitor the marks themselves, so at most one is ever dim. `design/briefs/cabin.md` has the colours.
+    scenarios:
+      they-come-on-one-by-one:
+        steps:
+          - given: the T3 Code rack has just lit, at step 11
+          - when: its four screens get power
+          - then: each shows its mark dim on a dark screen
+          - and: the first comes on within 0.5 seconds, and the others follow in a shuffled order, 0.5 to 1.2 seconds apart
+          - and: a screen that is on shows its mark, and a thin edge round the screen, in its own colours
+      one-at-a-time-rests:
+        steps:
+          - given: all four are on
+          - when: the container stays at step 11 with its side down
+          - then: after 0.8 to 1.8 seconds one of them, picked at random, goes dim for 0.9 to 1.6 seconds and comes on again
+          - and: this repeats, and the same one is never picked twice in a row
+          - but: two are never dim at once
+      they-hold-still-when-asked:
+        description: Something that moves for more than five seconds by itself has to be able to be stopped.
+        steps:
+          - given: the four agents going on and off
+          - when: the visitor pauses the sequence, or presses "Stand still"
+          - then: all four are on and stay on until the sequence is carried on or the Rig is let move again
+      a-picture-has-all-four-lit:
+        steps:
+          - given: any still, frame or picture that shows the racks lit
+          - when: it is drawn
+          - then: all four are on
+  - rule: A push is seen going through, inside the container
+    description: >-
+      The events lead joins the NATS unit, the Trowel unit and Dagu inside the Automation rack, and does not come out to the connection strip. The strip shows only what connects the workspace to the outside, and the operator's list of what does is "Caddy, SSH, T3 Code, Xolotl, Telemetry". So nothing in the picture shows a push arriving, and the words do: step 11's line says that a push arrives from outside through NATS.
+    scenarios:
+      the-push-passes-from-unit-to-unit:
+        steps:
+          - given: step 11, when the racks and the agents are lit
+          - when: a push is shown
+          - then: the NATS unit's lamp comes on, one streak of light runs up the lead to the Trowel unit, whose lamp comes on, and another runs to Dagu
+          - and: Dagu's window lights and its wheel turns
+          - and: each lamp comes on once and stays on
+      it-shows-once:
+        steps:
+          - given: the push has reached Dagu
+          - when: the container stays at step 11
+          - then: the push does not run again until step 11 is played again
+          - and: Dagu's wheel goes on turning, slowly, until the side closes or the visitor stops it
+  - rule: Nothing flashes three times in a second
+    description: >-
+      The limit is under three flashes in any one second, at any spot on the picture. It is stricter than the usual rule for the web, which lets a small area flash faster, because this is a machine left running beside words. Two ways of drawing a push failed it before the approved one passed: a row of separate arrows passing one point, and lamps that blinked off as the arrows left.
+    scenarios:
+      how-it-is-counted:
+        steps:
+          - given: the sequence as it plays, captured at 24 frames a second and 1280 by 800
+          - when: the picture is cut into squares of 10 pixels and each square's mean brightness is followed
+          - then: a flash is two changes in opposite directions, each of a tenth of full brightness or more
+          - and: no square has three flashes or more in any second in which the camera is still
+          - but: a square that changes because a rack, the side or the camera moves past it is not counted as a light, and is named in the reply with its count
+      the-agents-are-far-inside-it:
+        steps:
+          - given: the times in the rule above
+          - when: one agent's screen is followed
+          - then: it changes at most once in any second
+      dagus-wheel-turns-slowly:
+        steps:
+          - given: Dagu's wheel turning over its lit window
+          - when: its speed is set
+          - then: fewer than three of its teeth pass a spot in a second
+  - rule: Reduced motion shows twelve stills
+    description: >-
+      A visitor who has asked for reduced motion gets every step and nothing that moves.
+    scenarios:
+      each-step-is-its-still:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they pick a step
+          - then: the picture changes to that step's still, by a cross-fade
+          - and: no outline, roll, number, streak or agent plays
+      there-is-nothing-to-play:
+        steps:
+          - given: the same visitor
+          - when: the steps are listed
+          - then: there is no control that plays them
+      all-four-agents-are-lit:
+        steps:
+          - given: the same visitor at step 11
+          - when: the still is shown
+          - then: all four agents are lit and the push is drawn as one arrow on each length of its lead
+  - rule: A phone plays the same twelve pictures
+    description: >-
+      A phone draws the Rig from frames, so its sequence is its twelve stills. The racks are too small to read with the whole container in an upright frame, so the camera comes nearer for what goes inside. The table in `design/briefs/cabin.md` gives each step's camera.
+    scenarios:
+      where-the-phone-camera-stands:
+        steps:
+          - given: the phone's set of frames
+          - when: the twelve pictures are rendered
+          - then: steps 1, 2, 3 and 12 show the whole container
+          - and: steps 4, 5 and 6 show the first three racks, and steps 7, 8 and 9 the last three
+          - and: step 10 shows the connection strip, with both roots, the keypad and the five sockets
+          - and: step 11 shows the strip and the first racks, where the agents and the push are
+      a-press-plays-the-stills:
+        steps:
+          - given: a phone, or a desktop browser that cannot draw the live scene
+          - when: the visitor presses "Play the steps"
+          - then: each still is held for about two and a half seconds and cross-fades to the next
+          - and: any press pauses it, as on the desk
+      the-pictures-load-when-they-are-asked-for:
+        description: The limit of 1.8 MB is for the ten stops of the climb, as `docs/technical-designs/frames.yml` says. The twelve pictures are not among them, and they must not become so by being fetched ahead.
+        steps:
+          - given: a visitor climbing the Rig on a phone
+          - when: they pass the container without choosing a step
+          - then: none of the twelve pictures is loaded for them
+          - and: a step's picture is fetched when the step is picked, and the next step's with it once the sequence plays

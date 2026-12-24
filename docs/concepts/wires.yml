@@ -6,7 +6,7 @@ description: >-
   The six wires of the Rig. Each is one real way the stack's parts talk, drawn
   as a coloured cable along its real route, and each answers one question a
   visiting engineer asks. A wire's route is a fixed, ordered list of steps,
-  each at a named part.
+  each at a named part. A cable enters the workspace container only by its connection strip, so two of the wires end as cables outside it and light their last steps inside, as `docs/features/a-traced-wire.yml` says.
 properties:
   wire: >-
     A cable in one colour that runs between named parts along the Rig's
@@ -23,32 +23,27 @@ properties:
     its own engine and the workers' socket proxies; Pocket ID on leg 01, where
     the Dagu route asks for a login and an edge authorisation policy; the
     overlay deck, the shared overlay edge Caddy crosses to reach the
-    container; the Caddy door of the cabin, where the T3 Code host goes to its
-    server, a wildcard subdomain goes on to a development server, and the Dagu
-    route arrives with a client certificate that is verified before it is
-    forwarded to loopback Dagu.
+    container; the Caddy socket on the workspace's connection strip, where a wildcard subdomain goes on to a development server, and the Dagu route arrives with a client certificate that is verified before it is forwarded to loopback Dagu. The T3 Code host goes to its server by the T3 Code socket beside it.
   credentials: >-
     Green. How a workspace gets a secret. Steps: the OpenBao vault; the
     Wyrwood controller on leg 01 and the Wyrwood agent on the cabin's host;
     the Menagerie crane, which selects the policies and binds the container;
-    the two roots into the cabin, a Vault socket that authenticates callers
+    the two roots into the workspace's connection strip, a Vault socket that authenticates callers
     under the binding's policy and an SSH agent socket that offers the
-    Transit-backed identities the policy allows; the keys by the cabin door,
+    Transit-backed identities the policy allows; the keypad under them,
     where `bao` reads secrets, the `gh` shim mints its App token through
     Transit signing, and Git commits and pushes as the operator.
   events: >-
     Magenta. What a push to main sets off. Steps: the GitHub light, a signed
     webhook; the Trowel pod on leg 02, which accepts it and publishes it; the
-    NATS trunk; the Trowel dish on a cabin's roof, which takes the events for
-    its repositories; Dagu in the cabin, which checks for the default-branch
+    NATS trunk, where the cable ends; the Trowel unit in the workspace's Automation rack, which takes the events for
+    its repositories from NATS outside; Dagu beside it, which checks for the default-branch
     ref and queues the job on the shared update queue. The panel carries the
     table of which repository's push leads to which action. A reply in a Deck
-    conversation also arrives at the cabin's relay, where it wakes the T3 Code
+    conversation also arrives at the workspace's relay, where it wakes the T3 Code
     thread it belongs to.
   model-exchanges: >-
-    Violet. Where an agent's request goes. Steps: the Agent sessions machine
-    in a cabin, where a harness's helper retrieves the Xolotl client key
-    through the Vault socket; Xolotl at the prow, the model gateway and tool
+    Violet. Where an agent's request goes. Steps: the T3 Code rack in a workspace, where the sessions of Claude, Codex and Antigravity leave by the Xolotl socket. The first two retrieve a client key through the Vault socket, and T3 Code points the third at Xolotl's forward proxy; Xolotl at the prow, the model gateway and tool
     gateway; the models light; the NATS trunk, to which Xolotl exports each
     exchange; the ClickHouse tank on leg 02, which loads the stream into
     `xolotl.exchanges`.
@@ -57,7 +52,7 @@ properties:
     gateway pod on leg 02, which accepts OTLP traces, logs and metrics over
     TLS; the ClickHouse tank, in its `otel` database; the loose end at the
     cabin, where the workspace collector in the checked-in template has a
-    local receiver and a `nop` exporter, so its cable hangs unplugged. The
+    local receiver and a `nop` exporter, so its cable hangs unplugged from the Telemetry socket. The
     wire starts at the gateway: the foundation notes do not say which services
     send to it.
   skills: >-
@@ -65,8 +60,8 @@ properties:
     repository at the masthead, cloned as the base; the workspace overlay ring
     at `/skills`; the project overlay rings from each project's `.skills` folder, in
     project-path order; `skills sync` on the bench, whose builder checks the
-    merged files in a staging directory and switches its output in one step;
-    the Agent sessions machine inside the cabin, where the harnesses read
+    merged files in a staging directory and switches its output in one step, and where the cable ends;
+    the Skills unit in the workspace's Projects rack, a lantern, where the harnesses read
     `~/.agents/skills` and the links from `~/.claude/skills`.
   dark-rig: >-
     The Rig as it stands in the wire view: a dark blueprint in pale blue line,
