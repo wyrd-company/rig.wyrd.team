@@ -158,7 +158,7 @@ What waits for the operator and what does not: after the first sitting's page is
 ## Triangles and frame time
 
 - **A level's share is its limit.** A level that needs more asks the design lead, who may move allowance from another level. The total does not move. The workbench is the likely giver and the cabins the likely taker: a tree, a crane, a rack and its cabins have 35,000 between them.
-- **The container at step 11 has no frame time to spare.** The last epic's final reading, at `b23a6c6` with the buffer at its cap of 6 megapixels and the part index drawn, is 19.9997 ms mean and 33.40 ms at the 95th percentile, against limits of 20 and 33.4. Every phase at 4 megapixels holds 16.7 ms. So this epic plans on a lower cap, and does not hope to avoid one: piece 08 reads the samples at 6, 5 and 4 megapixels, step 11 first, and the cap becomes the largest of the three that holds with room for what piece 12 will add. The change of cap is made in piece 08, and the design lead judges its sharpness on a large window. No level's detail is cut to keep 6.
+- **The container at step 11 has no frame time to spare.** The last epic's final reading, at `b23a6c6` with the buffer at its cap of 6 megapixels and the part index drawn, is 20.0 ms mean and 33.4 ms at the 95th percentile over all frames, against limits of 20 and 33.4. Read apart, the frames that do not draw the index are at 20.3 ms, over the mean by 0.3. Every phase at 4 megapixels holds 16.7 ms. So this epic plans on a lower cap, and does not hope to avoid one: piece 08 reads the samples at 6, 5 and 4 megapixels, step 11 first, and the cap becomes the largest of the three that holds with room for what piece 12 will add. The change of cap is made in piece 08, and the design lead judges its sharpness on a large window. No level's detail is cut to keep 6.
 - **If a reading is over**, the order is fixed by `docs/technical-designs/the-scene.yml`: the drawing buffer's cap is lowered first, and 4 megapixels held in the last reading. Then detail comes off the parts that are always small. No rule of the look is changed.
 
 ## Review
@@ -174,7 +174,7 @@ Neither stops the plan or pieces 01 and 02. Both are asked of checkpoint 14 of t
 
 | Needed | For | If it differs from what is expected |
 |---|---|---|
-| The Radeon 610M's reading of the merged scene, the container's step 11 above all | The room the cabins have, in pieces 06 and 12 | It came on 2026-12-24: step 11 is at its limits and not over them. The cap is lowered in piece 08, as "Triangles and frame time" says |
+| The Radeon 610M's reading of the merged scene, the container's step 11 above all | The room the cabins have, in pieces 06 and 12 | It came on 2026-12-24: step 11 is at its limits over all frames, and 0.3 ms over the mean for frames that do not draw the index. The cap is lowered in piece 08, as "Triangles and frame time" says |
 | Its table of the critique, and anything the operator says at acceptance | Piece 01, which should not finish a part whose place or shape is about to change | A point about a part's look joins that level's brief. A point about a place, a joint or a camera is closed in the old epic first |
 
 ## Where each follow-up goes
