@@ -622,8 +622,10 @@ test("a step waits for a turned view to come back before it plays on", async t =
     const clock = await inspectionClock(t);
     clock.choose("container-step-6");
     for (let i = 0; i < 80 && clock.camera !== "container-step-6"; i++) clock.tick(100);
-    for (let i = 0; i < 8; i++) clock.press("ArrowRight");
-    clock.tick(120);
+    clock.canvas.onpointerdown(pointer(960));
+    clock.canvas.onpointermove(pointer(0));
+    clock.canvas.onpointerup(pointer(0));
+    clock.tick(1);
     assert.equal(degrees(clock.yaw), 40);
     clock.choose("container-step-7");
     // What is drawn turns back a little at a time, on a picture that stands still.
