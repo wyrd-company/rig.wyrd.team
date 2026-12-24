@@ -12,7 +12,7 @@ dependencies, and no browser and no build.
 
   node scripts/finish-table.mjs                         every part, in about 25 seconds
   node scripts/finish-table.mjs rigging                 a level: ${Object.keys(LEVELS).join(", ")}
-  node scripts/finish-table.mjs xolotl feet           parts, by their slugs in the parts list
+  node scripts/finish-table.mjs xolotl feet             parts, by their slugs in the parts list
   node scripts/finish-table.mjs beholder --set desk     one frame set: desk (1920 by 1200) or phone (780 by 1688)
 
 It ends with status 1 if a part, a level or the Rig is short, and 0 if not.
