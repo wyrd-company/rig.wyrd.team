@@ -37,7 +37,7 @@ Carried into the build as named items, not as work now:
 - **The benchmark's peaks by kind of frame, and a label on any added load.** Both are conditions of piece 10.
 - **The Rig pauses as it first appears.** Seen on both machines. For piece 1's contract and the arrival's feature document.
 - **A stall every thirty seconds and two stretches at one frame a second on the Radeon machine.** Not the scene's, and not explained. Not pursued.
-- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show. The operator's critique of the assembled climb has since revised both, and three more were written for the polish, which are not about one view: `docs/features/joints-and-fittings.yml` for the keel's joints and the closed cabin, `docs/features/a-traced-wire.yml` for what makes a wire read as a cable, and `docs/features/moving-between-places.yml` for a flight's time and the turn by dragging. Three choices in them were the operator's, made on 2026-12-16: the bench's racks all face the visitor, the cabin's end is to be closed, and a drag turns the view 40 degrees each way. How the cabin's end is closed is not designed yet, and is marked as waiting where it stands.
+- **One feature document for each view.** The design lead's, after piece 10. The first two are written, because the piece that sets cameras needed them: `docs/features/the-landing-stops.yml` for the five landings and `docs/features/the-bench-stop.yml` for the bench. They say what each stop must show. The operator's critique of the assembled climb has since revised both, and three more were written for the polish, which are not about one view: `docs/features/joints-and-fittings.yml` for the keel's joints and the closed cabin, `docs/features/a-traced-wire.yml` for what makes a wire read as a cable, and `docs/features/moving-between-places.yml` for a flight's time and the turn by dragging. Three choices in them were the operator's, made on 2026-12-16: the bench's racks all face the visitor, the cabin's end is to be closed, and a drag turns the view 40 degrees each way. The second of the three no longer applies: on 2026-12-23 the operator approved a shipping container in place of that cabin, whose side is one wall that closes. `docs/features/the-workspace-opens.yml` is its feature document and `design/briefs/cabin.md` its brief. It is not built.
 - **The plan for the rest of the build:** the finish of the parts, the phone's scroll-driven climb, the look of the pages, publication. After the first milestone.
 
 ## What is settled
@@ -47,12 +47,14 @@ Carried into the build as named items, not as work now:
 | The site is one machine, the Rig, seen from outside in open country | `docs/concepts/the-rig.yml` |
 | Four levels and the ground, and what each holds | `docs/concepts/the-rig.yml`, `levels`; one concept for each level |
 | Level 01, the host roles: five legs, pods, keel, OpenBao vault, NATS trunk, Xolotl | `docs/concepts/legs-and-keel.yml` |
-| Level 02, workspaces and Dev Containers: cabin rack, cabins, crane, stencil, the cabin that opens and its six wire ends, Wyrwood, the three identities | `docs/concepts/cabins.yml` |
+| Level 02, workspaces and Dev Containers: cabin rack, cabins, crane and its lifting bar, the workspace container that opens, its six racks and its connection strip, Wyrwood, the three identities | `docs/concepts/cabins.yml` |
 | Level 03, tools: five tool racks, four hoists, forty-four tools and commands as tagged fittings, five `gh` extensions, four landmark tools | `docs/concepts/workbench.yml` |
 | Level 04, technique: lanterns, lantern lines, plumb line, pennants, Kaizen, and the five landings | `docs/concepts/rigging.yml` |
 | Six wires, and every step of all six routes, each step at a part with a plate | `docs/concepts/wires.yml` |
 | Five horizon lights, and where each one's line ends | `docs/concepts/the-rig.yml`, `horizon-lights` |
-| The six machines inside a cabin | `docs/concepts/cabins.yml`, `feature-modules` |
+| The six racks inside the workspace container, and their units | `docs/concepts/cabins.yml`, `racks`; as drawn, `design/briefs/cabin.md` |
+| The twelve steps the container is put together in, what plays and pauses them, the agents' lights and the flash limit | `docs/features/the-workspace-opens.yml` |
+| Which wires enter the container, and where the two that do not enter it end | `docs/features/a-traced-wire.yml` |
 | The ink line: always on a silhouette, on a crease only when it is long enough in the view | `DESIGN.md`, Elevation & Depth |
 | The parts list is `design/copy/copy.yml`, checked by `design/copy/check.mjs` | `docs/risks/the-site-drifts-from-the-stack.yml` |
 | The address of every thing, the page at each, and how the Rig takes its words from the page | `docs/technical-designs/content-and-pages.yml` |
@@ -82,17 +84,17 @@ Carried into the build as named items, not as work now:
 | `homelab.md`, how a browser reaches a workspace | The ingress wire |
 | `homelab.md`, how a workspace gets credentials | The OpenBao vault, Wyrwood, the credentials wire |
 | `homelab.md`, events and telemetry | The events, model exchanges and telemetry wires |
-| `workspaces.md`, how a workspace starts | The order the new cabin opens in |
-| `workspaces.md`, where configuration belongs | The three colours of fitting inside a cabin |
-| `workspaces.md`, what persists | The four crates under a cabin |
-| `devcontainers.md`, base image and startup | The cabin's shell |
-| `devcontainers.md`, Features in the workspace template | The modules inside a cabin, in six groups |
-| `devcontainers.md`, tests and publication | The line from the registry light to the new cabin |
+| `workspaces.md`, how a workspace starts | The twelve steps, told in the operator's order and not the start order |
+| `workspaces.md`, where configuration belongs | The Setup rack's plate |
+| `workspaces.md`, what persists | The Projects and Repos racks |
+| `devcontainers.md`, base image and startup | The devcontainer frame |
+| `devcontainers.md`, Features in the workspace template | The units in the racks, and the Features tray |
+| `devcontainers.md`, tests and publication | The line from the registry light to the lifting bar |
 | `tools.md`, how tools are installed | The four hoists |
 | `tools.md`, the four catalog sections | Four tool racks |
 | `tools.md`, GitHub CLI extensions; workspace commands | The attachments on `gh`; the fifth rack |
-| `development.md`, worktrees and GitHub identity | The three keys by a cabin's door |
-| `development.md`, instructions, skills and records | The pennants; the lanterns; the board, the Mnemonic crate and `ledger` |
+| `development.md`, worktrees and GitHub identity | The keypad's three identities |
+| `development.md`, instructions, skills and records | The pennants; the lanterns; the board, the Memory unit and `ledger` |
 | `development.md`, how a change moves from goal to merge | The five landings on the mast |
 | `development.md`, how multi-task work is coordinated | The Own landing's board and the two epic lanterns |
 | `development.md`, working with upstream projects | The upstream lantern and its line to the GitHub light |
@@ -114,10 +116,10 @@ Each is written into the document it shapes. The reason is given here once.
 6. **The number of legs is the number of hosts,** and repeating parts are placed by rule from one parts list, so the Rig changes when the stack does.
 7. **Callouts are seven a view at most,** and type is no smaller than the interface standard's floor. Signal Moth uses three to five labels a view; the storyboard used up to eleven, some at 10 px.
 8. **No sound.** The storyboard's notes suggested some; the standard counts unprompted audio as a cliché, and nothing on the Rig needs it.
-9. **The five harnesses are named** in the cabin: Codex, Claude Code, Grok, Antigravity and Pi. The storyboard left them out under its brief's rule on model names, which was a rule for that competition.
+9. **The harnesses are named,** each on its own plate: Codex, Claude Code, Antigravity and Pi. In the T3 Code rack they are shown by their marks alone, and Grok is left out, both by the operator on 2026-12-23. The storyboard left them out under its brief's rule on model names, which was a rule for that competition.
 10. **The site's depth stops at the foundation notes.** The operator's answer on reading sets the principle; where "up to a point" falls is this: a plate, then the page at the thing's address, then the notes published as reading pages. Past that a plate links to wyrd.foo where a product has documentation there, and to the source. The notes are published as written, one page each, and not cut up across a hundred part pages, so a refreshed survey replaces them in one step.
 11. **A phone abbreviates the machine and never the words.** The operator allows an abbreviated phone. The cut falls on views of the Rig; every address still reads in full on a phone, so nothing a visitor can learn on a desktop is out of reach there.
-12. **The opened cabin shows all six wires arriving.** The operator's point about workspaces is that the site shows how they work. A workspace is the one place every wire meets, so each wire's end is a named fitting on the opened cabin, and a wire can be traced starting from there.
+12. **Every wire can be traced from the workspace container,** and four of the six plug into it. A workspace is the one place all six concern. Its connection strip shows only what connects it to the outside, by the operator on 2026-12-23, so events and skills, which a workspace fetches for itself, light at the units inside that do the work.
 13. **Cabins carry real names where the parts list has them** and are unmarked otherwise. Nothing depends on the names.
 
 ## The technical design
@@ -222,7 +224,7 @@ Its notes again found the design claiming more than the foundation notes hold. E
 
 ### The opened cabin: accepted; it meets the bar under the contour line
 
-By GPT-6.2 Astra to `design/briefs/cabin.md`. Code in `src/proof/cabin.js`, evidence in `design/proof/cabin/`.
+By GPT-6.2 Astra to `design/briefs/cabin.md` as it then was. This is the cabin the workspace container replaces. Code in `src/proof/cabin.js`, evidence in `design/proof/cabin/`.
 
 The maker scored itself six of six finish checks under the contour line. The design lead checked that score and agrees with it.
 
@@ -714,15 +716,15 @@ The copy notes' nine naming questions are decided by one rule, written in `docs/
 | Rack (level 03) | Tool rack |
 | The vault / OpenBao | OpenBao vault; the command is `bao` |
 | Edge gate / Edge Caddy | Caddy gate |
-| Cabin door / Caddy (workspace) | Caddy door |
+| Cabin door / Caddy (workspace) | Caddy socket |
 | Trowel (leg 02) | Trowel pod |
-| Trowel (cabin) | Trowel dish |
+| Trowel (cabin) | Trowel unit |
 | Deck service / `deck` horn | Deck pod / Deck horn |
 | Seek service / `seek` light | Seek pod / Seek light |
 | Menagerie (leg 05) | Menagerie pod |
 | Legs & keel | Legs and keel |
 | The tool racks | The catalog's own titles: Planning, build and release; Agent tools, search and communication; Evidence and publishing; Shell, data and infrastructure; Workspace commands |
-| Open the cabin | Open cabin |
+| Open the cabin | Play the steps |
 
 ## What is not known yet
 
@@ -796,7 +798,7 @@ Not asked now. Each is asked at the stage it gates, and is kept here so that the
 | `design/briefs/copy.md` | The voice, and one of each kind of surface | Done by Gemini 4 Neon; accepted |
 | `design/briefs/copy-plates.md` | A plate for every part | Done by Gemini 4 Neon; accepted |
 | The finish brief of the second round | The ink line, the cabin and Xolotl | Stopped at the ink line by its own stop condition; replaced by the two below and removed |
-| `design/briefs/cabin.md` | The opened cabin to its finish | Done by GPT-6.2 Astra; accepted |
+| `design/briefs/cabin.md` | At first the opened cabin to its finish, done by GPT-6.2 Astra and accepted. Rewritten for the workspace container that replaces it | To be built |
 | `design/briefs/copy-followups.md` | Seven plates and five corrections | Done by Gemini 4 Neon; accepted |
 | `design/briefs/proof-findings.md` | The proof's fourteen open findings | Done by GPT-6.2 Astra; accepted |
 | `design/briefs/proof-small-fixes.md` | Five small fixes: two leaders, the rack's tags, the meter's wording, one level name over the machine | Done by GPT-6.2 Astra; accepted |
@@ -838,7 +840,7 @@ The storyboard is the reference for the look and the views. Where it and the des
 | Telemetry lines from several pods into the gateway | The telemetry wire starts at the gateway |
 | A caption on the night walk | No caption |
 | Four horizon lights, the registry's line to the crane | Five lights, the registry's line to the new cabin |
-| Small modules in a row inside the cabin | Six machines, each with its fittings |
+| Small modules in a row inside the cabin | Six machines, each with its fittings; since 2026-12-23, six racks of units in a shipping container |
 
 ## Ruled out
 

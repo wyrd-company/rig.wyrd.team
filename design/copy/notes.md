@@ -152,3 +152,14 @@ Added all seven items to `design/copy/copy.yml` (`173 plates, 467 source referen
 
 1. **Placeholder syntax in `controls` patterns.** Are `{name}`, `{rig_name}` and `{stack_name}` the placeholder form you want for `carried_by`, `climb_up`, `climb_down` and `on_level`, and should `climb_up`/`climb_down` take a level's `rig_name` (`Climb up: Cabins`) or its joined name (`Climb up: Cabins · Workspaces`)?
 2. **`design/copy/check.mjs` coverage.** `check.mjs` validates every new `source` reference and enforces limits on `states` and `controls`, but does not yet check length limits on `ground`, `page_not_found`, `wires.events.table_headings` or `plates.new-cabin.steps`. Should `check.mjs` be extended, or will `scripts/check-rig.mjs` take over those checks?
+
+## The workspace container, 2026-12-23
+
+`design/copy/workspace-container.yml` holds the words for the container that replaces the earlier cabin. It is apart from `copy.yml` because `copy.yml` is the parts list the site is built from: a part added there before its body exists breaks the strict build. The piece that builds the container merges it and deletes it, and its own header says how. Merged on a scratch copy, it gives 177 plates and 40 steps, 12 of them the container's.
+
+- **Level 02 goes from 49 plates to 53:** 9 `structure`, 3 `landmark`, 7 `group`, 31 `module` and 3 `key`. No plate is a `crate` any more.
+- **Four facts come from after the survey** and rest on `docs/foundation/workspaces.md`, "Added after the survey": Antigravity's route through Xolotl, the folders of a project, what Kiroshi is, and why Grok is not shown.
+- **Kiroshi's plate says what it is and not that a workspace has it,** because nothing read shows a workspace installing it.
+- **Pi's plate does not mention Xolotl,** for the same reason.
+- **`references` has no `wired_to`:** the project template says what the folder is for, and names no connection.
+- **Step 10 says that Menagerie binds the container before its first start.** The twelve steps are told in the operator's order, which plugs the roots in after the racks, and the words must not make that a claim about the stack.
