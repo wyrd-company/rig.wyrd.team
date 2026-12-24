@@ -158,7 +158,7 @@ Of the time a frame or a rack takes, its outline and paint have about the first 
 ## What goes
 
 - **The earlier cabin's body:** its shell and shutter, its six machines, the definition plate, the key rail, the cradle and four crates, the dish and the roof's cleat, and the Toha board on the crane's tower.
-- **The Grok CLI.** The operator said it is on its way out. The build removes the `grok-cli` part, its body, its relations and its plate, and every count of the harnesses goes from five to four. The foundation notes still list it, because the workspace template did when they were read; `docs/foundation/workspaces.md`, "Added after the survey", says so.
+- **The Grok CLI.** The operator said it is on its way out. The build removes the `grok-cli` part, its body, its relations and its plate, and every count of the harnesses goes from five to four. It also changes `docs/foundation/devcontainers.md`, whose table of Features is read on the site's notes page: Grok CLI leaves the Agent sessions row, and a sentence under the table says that the survey of 2026-12-01 found it selected. `docs/foundation/workspaces.md`, "Added after the survey", already records that the workspace template still installed it on 2026-12-23. That passage is brought up to date if the template has dropped it by then.
 - **Parts that become something else** are listed in `design/copy/workspace-container.yml` with their new slugs. The parts list goes from 173 parts to 177.
 
 ## Open for the build
