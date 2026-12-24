@@ -31,15 +31,18 @@ What the operator is asked for after that, each at the stage it gates:
 | May the Rig's element be a plain custom element | Answered on 2026-12-24: yes | Nothing more |
 | Their critique of each level's look against the bar | In two sittings of the finishing stage: five samples, then every level | Each level's remaining parts, then its acceptance. Until then the accepted container and Xolotl frames are the working standard |
 | The host, and where accepted frames are kept | Answered on 2026-12-24: Cloudflare Pages, and the public assets bucket under `rig.wyrd.team/frames` | Nothing more |
-| Which sources a public site may link to | Answered on 2026-12-24, in three parts under "What the site may link to" below | Nothing more from the operator. The publication milestone does the work: `src/content/rig/links.yml` still marks the seven cited repositories not public |
+| Which sources a public site may link to | Answered on 2026-12-24, in four parts under "What the site may link to" below | Nothing more from the operator. The publication milestone does the work: `src/content/rig/links.yml` still marks the seven cited repositories not public |
 
 ### What the site may link to
 
-The operator's answer of 2026-12-24, in three parts. None of it is in `src/content/rig/links.yml` yet: the publication milestone puts it there, and until then a source shows as text.
+The operator's answer of 2026-12-24, in four parts. None of it is in `src/content/rig/links.yml` yet: the publication milestone puts it there, and until then a source shows as text.
 
 - **The seven repositories the site already cites** may all be links: `devcontainers`, `skills`, `workflows`, `workspace-ansible`, `workspace-dotfiles`, `workspace-template` and `kiroshi`.
 - **Thirteen more public repositories** may be links, each the source of a part the Rig already shows: `menagerie`, `xolotl`, `wyrwood`, `trowel`, `toha`, `deck`, `seek-cli`, `beholder`, `gitpr`, `intentional-cli`, `agent-svgtools`, `t3code-client` and `gh-vault-agent-app-token`. Each needs a citation as well as an entry in `links.yml`: a source row in the parts list, or a line in the foundation note its part comes from.
-- **Third-party tools and services** link to their own website, or to their repository where they have no website.
+- **Third-party tools and services** link to their own website, or to their repository where they have no website. The Rig shows 73 such parts, and each has an official address that was checked on 2026-12-24. The list of them goes to the piece that does this work.
+- **Homelab**, the repository of the infrastructure, is public and may be linked, but only where it is still the only source that says what the part is, once third-party parts link to their vendors. Of the 42 parts that cite it, 11 keep it: the five legs, the feet, the keel, the owner marks, the Docker agent project, the Actions runner and the overlay deck. The other 31 move to the vendor's site or to the product repository of our own that describes them. Where such a pod stands is still said by the leg that carries it.
+
+The piece that does this work has two more things to do. It adds every new source to `src/content/rig/links.yml` with `public: true` and its `confirmed` entry, since the build links nothing else. And it corrects the comment in `tests/site/build-links-out.spec.ts` that says Homelab's repository is not public, with the line under it that leaves Homelab out of the check.
 
 Carried into the build as named items, not as work now:
 
