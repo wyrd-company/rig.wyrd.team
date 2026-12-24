@@ -205,7 +205,7 @@ rules:
           - and: the parts list still puts the crane on Leg 04, whose role runs it
   - rule: The crane's tower stands clear of what is round it
     description: >-
-      The tower rises past the cabin rack and the bench deck, and as built it stands inside them. Two of its posts stand inside two cabins and one of those also passes through the rack's long beams, a third cuts a cabin's landing, the tower comes up through the bench deck's corner, and a lantern line runs through its lattice. At the cabins stop a dark post of the rack shows inside the red tower. No case held the tower against any of them, so the check passed. This rule guarantees that the tower stands beside the rack, with space between them, and that a visitor sees it so. The rack is cut back and does not slide: Wyrwood's trunk stands between its two rows of cabins, and the bench and the mast stand on it. `design/briefs/rack-clears-crane.md` has measures that were tried, and the pictures that change.
+      The tower rises from the overlay deck past the end of the cabin rack and past the corner of the bench deck. Each of them is cut back at that corner to leave it room, as the overlay deck below is cut across there. This rule guarantees that the tower stands beside the rack, with space between them, that a visitor sees it so, and that what is cut back is still held. The crane, the rack and the bench deck keep their places: the container hangs from the crane, Wyrwood's trunk rises between the rack's two rows of cabins, and the bench and the mast stand on the rack. `design/briefs/rack-clears-crane.md` has measures that meet it.
     scenarios:
       the-tower-stands-beside-the-rack:
         steps:
@@ -220,7 +220,12 @@ rules:
           - when: the rack is built
           - then: its corner post stands back from the tower, and the long beams on that side end at that post
           - and: every beam ends at a post or at another beam, and none ends in the air
-          - and: every cabin on the rack is still held under both its ends
+      every-cabin-stands-on-the-rack:
+        steps:
+          - given: the thirteen cabins on the rack's three floors, staggered along it
+          - when: each cabin's sill is followed down at its outer end and at the aisle
+          - then: it rests on a cross beam at both, with a gap of 1 cm or less and without sinking into the beam
+          - and: no cabin reaches more than 1.1 m past the beam that holds it
       a-cabin-by-the-tower-keeps-its-landing:
         description: Two cabins have their landings at that end of the rack, where the tower is.
         steps:
@@ -243,17 +248,17 @@ rules:
           - then: none is within 0.1 m of it
           - but: a line that has to move keeps its lanterns in the stops' pictures, and covers no more of a landing than it did
       the-tree-rises-clear-of-the-rack:
-        description: Two of the rack's cross beams and both flights of its stairs touch Wyrwood's trunk today.
+        description: The trunk rises through the aisle, beside the stairs and through every tier of beams.
         steps:
           - given: Wyrwood's trunk between the two rows of cabins
           - when: the rack, its stairs and the cabins are measured against it
           - then: none is within 0.1 m of the trunk
-          - but: the trunk stays where it is
+          - but: the trunk stays where it is, and its limbs and crown are not part of this rule
       a-cable-held-by-the-moved-post:
         steps:
           - given: the Credentials cable, which a clamp on the rack's corner post guides to the crane
           - when: the post moves
-          - then: the clamp moves with it, and the cable is judged again by the rules of `docs/features/a-traced-wire.yml`
+          - then: the clamp's foot moves with it, and the cable is judged again by the rules of `docs/features/a-traced-wire.yml`
   - rule: Painted words read or are absent
     description: >-
       `DESIGN.md` says painted lettering is readable or absent. The container carries more of it than any other part of the Rig, and each piece is there for one view.

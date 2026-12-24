@@ -815,6 +815,7 @@ Not asked now. Each is asked at the stage it gates, and is kept here so that the
 | `design/briefs/copy-plates.md` | A plate for every part | Done by Gemini 4 Neon; accepted |
 | The finish brief of the second round | The ink line, the cabin and Xolotl | Stopped at the ink line by its own stop condition; replaced by the two below and removed |
 | `design/briefs/cabin.md` | At first the opened cabin to its finish, done by GPT-6.2 Astra and accepted. Rewritten for the workspace container that replaces it | To be built |
+| `design/briefs/rack-clears-crane.md` | The cabin rack, its cabins and the bench deck's corner make room for the crane's tower | To be built |
 | `design/briefs/copy-followups.md` | Seven plates and five corrections | Done by Gemini 4 Neon; accepted |
 | `design/briefs/proof-findings.md` | The proof's fourteen open findings | Done by GPT-6.2 Astra; accepted |
 | `design/briefs/proof-small-fixes.md` | Five small fixes: two leaders, the rack's tags, the meter's wording, one level name over the machine | Done by GPT-6.2 Astra; accepted |
@@ -864,4 +865,5 @@ The storyboard is the reference for the look and the views. Where it and the des
 - **Wells, looms and fate.** Set aside by the operator after the first storyboard round.
 - **A seventh wire for supply.** See decision 3.
 - **Sound.** See decision 8.
+- **Sliding the cabin rack away from the crane, or moving the crane.** Tried on a scratch copy of the scene on 2026-12-23, when the crane's tower was found inside the end of the rack. The cabins meet Wyrwood's trunk when the rack slides a little over 0.3 m, and clear the tower only at about 2 m, and the bench, the mast and the landings would slide with it. The crane holds the container where the operator approved it. The rack's corner is cut back instead: `design/briefs/rack-clears-crane.md`.
 - **A separate reference site beside the Rig.** The addresses make the Rig and the reading pages one site.

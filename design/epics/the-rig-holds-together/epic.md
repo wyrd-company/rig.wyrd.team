@@ -40,10 +40,10 @@ The graph, bottom up:
 ```text
 01 the briefs
 ├── 02 solids that stay apart ──┬── 03 landings ── 03a landing tags on a phone ─┐
-│                               ├── 04 bench layout ───────────────────────────┤
 │                               ├── 05a keel joints ───────────────────────────┤
 │                               └── 05b the crane's feet ──────────────────────┤
 ├── 05c the container's briefs ── 05d the container's build ── 06's cabin ends ┤
+├── 05e the rack clears the crane (after 03, 05b, 05d, 06) ── 04 bench layout ─┤
 ├── 06 wires as cables, but for the cabin's ends ──────────────────────────────┤
 ├── 07 what carries the subject ──┬────────────────────────────────────────────┼── 12 the Rig assembled again ── 14 the polish checked
 ├── 08 the inspection page ───────┴── 09 drag to turn ── 11 first appearance ──┤         │
@@ -56,7 +56,7 @@ The order of work:
 
 1. Piece 01, alone.
 2. Pieces 02, 06 and 08. Piece 06 starts early because it carries the most judgement: the wires took six review rounds in the first epic.
-3. Pieces 03, 04, 05a and 05b once 02 has merged, three at a time, with 03a after 03. Piece 04 also waits for a choice of the operator's. Piece 05c, the workspace container's briefs, comes before 05b, and 05d builds the container from them. Piece 05d defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Piece 06 then reroutes the cabin's cables to them, so it is not finished before 05d has merged. Piece 05e comes after both, since it moves a post that holds one of those cables. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
+3. Pieces 03, 05a and 05b once 02 has merged, with 03a after 03. Piece 04 waits for 05e, and for a choice of the operator's. Piece 05c, the workspace container's briefs, comes before 05b, and 05d builds the container from them. Piece 05d defines the connection strip's sockets as the cabin's ends in `cabinPorts`. Piece 06 then reroutes the cabin's cables to them, so it is not finished before 05d has merged. Piece 05e comes after both, and after 03 and 05b, since it moves a post that holds one of those cables. Piece 04 comes after 05e, which cuts the corner of the deck the bench is laid out on. Pieces 07 and 10 take places as they come free, then 09 after 07 and 08, and 11 after 09.
 4. Piece 12, once every piece before it has merged and none is open. Then 13 if 12 asks for it, then 14.
 
 ## What the operator decided
@@ -96,7 +96,7 @@ Two earlier points where the operator can accept part of the work:
 | 02 | Solids that stay apart | GPT-6.2 Astra, `high` | 01 | A level can declare each kind of case; every checked case on the inventory fails on today's geometry and is listed as waiting; a missing case or pose fails |
 | 03 | Landings | GPT-6.2 Astra, `xhigh` | 01, 02 | All five landings are places a person could stand; the six stops that show them are set. Where a phone's tags stand is not held here |
 | 03a | Landing tags on a phone | GPT-6.2 Astra, `medium` | 01, 03 | On a phone no tag at a landing covers the part it names. This is where the feature document's tag scenarios are held |
-| 04 | Bench layout | GPT-6.2 Astra, `high` | 01, 02, the operator's choice of how the racks face | The racks stand clear of the trunk and face as chosen; the Beholder has its own platform; the bench stop and its close views are set |
+| 04 | Bench layout | GPT-6.2 Astra, `high` | 01, 02, 05e, the operator's choice of how the racks face | The racks stand clear of the trunk and face as chosen; the Beholder has its own platform; the bench stop and its close views are set |
 | 05a | Keel joints | GPT-6.2 Astra, `high` | 01, 02 | The vault's supports and the pipe meet what they hold |
 | 05b | The crane's feet | GPT-6.2 Astra, `high` | 01, 02, 05c | Each of the crane's four feet stands on the deck or on its plinth |
 | 05c | The workspace container: briefs | The design lead | 01 | The approved container is in the design, so that it can be built from the documents alone |
@@ -126,7 +126,7 @@ A file is written by one piece at a time. Where two pieces need the same file, e
 
 | File | Pieces | Rule |
 |---|---|---|
-| `src/scene/levels/workbench/deck.scene.js`, `src/scene/levels/rigging/lanterns.scene.js`, `src/scene/wires/credentials.scene.js` | 05e, beside each folder's own piece | 05e writes the bench deck's plates and rail, the lantern lines' lanes and the clamp on the moved post, and nothing else in them. It and piece 04 are not in progress at the same time |
+| `src/scene/levels/workbench/deck.scene.js`, `src/scene/levels/rigging/lanterns.scene.js`, `src/scene/wires/credentials.scene.js` | 05e, beside each folder's own piece | 05e writes the bench deck's plates and rail, the lantern lines' lanes and the clamp on the moved post, and nothing else in them. Piece 04 starts once 05e has merged, and lays the bench out on the plate and rail it leaves |
 | `src/scene/views/cameras.scene.js` | 03, 04, 05a, 05b, 06 | Each writes only its own stops' entries, named in its task, and rebases onto the epic head before review |
 | `src/scene/checkpoint.js`, `tests/scene/checkpoint.test.mjs` | 08, 09, 11 | In sequence: 08, then 09, then 11 |
 | `src/scene/camera.js` | 08, 09 | In sequence: 08, then 09. Piece 11 does not write it |
