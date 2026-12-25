@@ -1,5 +1,6 @@
-import { Mesh, TorusGeometry } from "three";
-import { Bm, C, V, beam, box, cyl } from "../../../proof/primitives.js";
+import { CylinderGeometry, Mesh, TorusGeometry } from "three";
+import { Bm, C, V, beam, box } from "../../../proof/primitives.js";
+import { add, group } from "../cabins/cast.js";
 import { mountAt } from "../../fittings.js";
 import { structure, yardHeight } from "./structure.js";
 
@@ -102,8 +103,27 @@ const stations = {
   upstream: [10, 44.7], contact: [11, 50.4],
 };
 
-function glass({ frame }) {
-  cyl(frame, 0.22, 0.28, 0.54, 8, C.win, 0, -0.27, 0).material = Bm(C.win);
+/** One tier of a lantern. Its six flats are meant, so each has its own tone. */
+function tier(frame, top, foot, height, paint, y, open = false) {
+  const geometry = new CylinderGeometry(top, foot, height, 6, 1, open).toNonIndexed();
+  geometry.computeVertexNormals();
+  const mesh = add(frame, geometry, paint, 0, y - height / 2, 0, open);
+  mesh.userData.flats = true;
+}
+/** The lantern of the container's Skills unit, which hangs by its ring from the
+ * line at its origin: six lit panes between iron ribs, a cap and a base. */
+function lantern({ frame }) {
+  // The foot of the ring is let into the cap.
+  add(frame, new TorusGeometry(0.06, 0.0075, 5, 12), C.dark, 0, -0.0675, 0);
+  tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08);
+  tier(frame, 0.19, 0.25, 0.36, C.win, -0.21, true);
+  for (let i = 0; i < 6; i++) {
+    // Each lies along the corner between two panes.
+    const corner = group(frame, 0, -0.39, 0);
+    corner.rotation.y = i * Math.PI / 3;
+    box(corner, 0.03, 0.365, 0.03, C.dark, 0, 0, 0.22).rotation.x = -Math.atan2(0.06, 0.36);
+  }
+  tier(frame, 0.28, 0.28, 0.05, C.dark, -0.57);
 }
 export default function install({ defineBody, placePart, defineDefault, definePlacement }) {
   const structures = {
@@ -118,7 +138,8 @@ export default function install({ defineBody, placePart, defineDefault, definePl
     defineBody(slug, body);
     placePart(slug, rule);
   }
-  defineDefault("lantern", { build: glass, shadow: glass, anchor: V(0, -0.27, 0), fittings: { line: V() } });
+  // Its light is at the middle of the panes.
+  defineDefault("lantern", { build: lantern, anchor: V(0, -0.39, 0), fittings: { line: V() } });
   definePlacement("lantern", ({ frame, part, index }) => {
     const [line, y] = stations[part.slug.slice("lantern-".length)] ?? [index % falls.length, 39 + index % 6];
     frame.position.copy(atHeight(falls[line], y));
