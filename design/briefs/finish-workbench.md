@@ -54,7 +54,7 @@ allowances:
   git-shim: 170
   gh-shim: 200
   ledger: 200
-  skills-sync: 150
+  skills-sync: 154
   gh-download: 50
   gh-poi: 50
   gh-pr-review: 50
@@ -240,7 +240,7 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 | `ledger` | An open book, five lines ruled in it and a ribbon hanging from the spine |
 | `skills-sync` | The lantern of the rigging, flat. It is lit: this is where the skills arrive |
 
-**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
+**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. The plate itself is set back 0.025, so that its front is at 0.035 and the cable keeps its 0.08 clear of it. The same two panes are lit on its back as well, because the skills wire's own view sees the lantern from behind, and a wire should not end at a lamp that looks dark. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
 
 **The extensions** are 35 pixels at most, so each is a brass tab, 0.086 by 0.18 m, told from the others only by how its foot is cut: `gh-download` to a point, `gh-poi` round, `gh-pr-review` with a notch, `gh-stack` in two steps, `gh-vault-agent-app-token` forked. They hang from the five contacts on `gh`, where they hang now.
 
@@ -253,11 +253,11 @@ One body, in five widths and paints. Metres. Heights are from the rack's own ori
 | Piece | Figures | Paint |
 |---|---|---|
 | Two posts | As now: 0.25 square, their middles 0.25 in from the rack's ends, up to 3.6 | Iron |
-| Foot plates | One under each post, 0.5 along the rack, 1.5 across it and 0.05 thick. Four flat bolts, 0.08 across, 0.09 in from its corners | Iron |
+| Foot plates | One under each post, 0.5 along the rack, 1.5 across it and 0.05 thick. Four flat bolts, 0.08 across, 0.09 in from its corners | Slate, so that it comes away from the gusset over it. Its bolts bone |
 | Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate. | Iron |
 | Top beam | As now: the rack's width by 0.3 by 0.5, its middle at 3.7 | The rack's |
 | Beam caps | One over each end, 0.06 thick, 0.36 high and 0.56 deep | Iron |
-| Beam plates | On the beam's front where a post meets it, 0.45 along the rack, 0.24 high and 0.03 thick. Four flat bolts, 0.06 across | Iron |
+| Beam plates | On the beam's front where a post meets it, 0.45 along the rack, 0.24 high and 0.03 thick. Four flat bolts, 0.06 across | Iron, its bolts bone: iron on iron has no ink and cannot be seen |
 | Lower rail | As now: 0.12 square, its middle at 2.1 | Iron |
 | Shelf | As now: 0.25 thick and 1.6 deep, its middle at 0.85. Three flat seams on its top, 0.02 wide, along the whole of it at `z` -0.4, 0 and 0.4, so it is four planks | The pale bone it has |
 | Shelf strip | Along the front edge, 0.1 high and 0.03 thick, level with the top | Iron |
@@ -268,7 +268,7 @@ The shelf is empty and stays empty: nothing on the list stands on it.
 
 | Piece | Figures | What it leaves the leads |
 |---|---|---|
-| Shelf | 0.13 thick, its top where it is, at 0.975, so its underside is at 0.845. The strip along its front stays 0.1 high | 6.6 cm |
+| Shelf | 0.13 thick, its top where it is, at 0.975, so its underside is at 0.845. The strip along its front is 0.13 high and covers the whole edge: at 0.1 a sliver of shelf 3 pixels high would show below it | 6.6 cm to the shelf, 5 to the strip |
 | Posts, below the shelf | 0.14 along the rack in place of 0.25, cut from the inner side. Both of them, so that the rack stands evenly | 5.5 cm at the left one |
 | Gussets | On the inner side of the narrower posts, and up to 0.845 | |
 | The left gusset | One step in place of the notch: down to 0.5 in front, and its full height from `z` -0.1 back | 11.9 cm in front, 13.3 at the step |
@@ -279,17 +279,17 @@ At these figures nothing of the rack touches a lead with the Rig at rest. The ot
 
 **Bare today:** a leaning bar, a cylinder and a stick.
 
-**It is small in paint and large in line.** At its nearest painted view a hoist is 53 pixels, and three of the four stand about 300 pixels tall in front of other parts as line. `finish-rules.md` has a line for that: it gets two or three details for the line drawing, and one paint besides the iron. The details are the drum, the crank and the load.
+**It is small in paint and large in line.** At its nearest painted view a hoist is 53 pixels, and three of the four stand about 300 pixels tall in front of other parts as line. `finish-rules.md` has a line for that: it gets two or three details for the line drawing, and one paint besides the iron, the load's. The details are the drum, the crank and the load.
 
-One body for the four, all of it iron but the load. Metres, from the hoist's own origin, with `z` toward the deck's edge:
+One body for the four, iron but for the load, and the drum and the rope that hold it, which take the load's paint. In iron the drum is lost against the rail at the bench stop, and it is by the drum that a hoist is seen there. Metres, from the hoist's own origin, with `z` toward the deck's edge:
 
 | Piece | Figures |
 |---|---|
 | Foot plate | 0.4 by 0.7 and 0.04 thick, from `z` -0.45 to 0.25, with four flat bolts 0.07 across |
 | Post | As now: 0.13 square, from (0, 0, 0) to (0, 1.6, 0.62) |
 | Stay | 0.07 square, from (0, 0.04, -0.35) to (0, 1.1, 0.43), behind the post |
-| Drum | Across the post's top, its middle at (0, 1.6, 0.62). 0.3 in radius and 0.46 long, 22 sides |
-| Flanges | One at each end of it, 0.36 in radius and 0.04 thick, 22 sides |
+| Drum | Across the post's top, its middle at (0, 1.6, 0.62). 0.3 in radius and 0.46 long, 30 sides |
+| Flanges | One at each end of it, 0.36 in radius and 0.04 thick, 30 sides |
 | Crank | On the drum's `x` side: an arm 0.05 square and 0.28 long, straight up from the axis, and a handle on its end 0.03 in radius and 0.14 long, 8 sides |
 | Rope | 0.05 square, from the drum at `z` 0.92 down to the hook |
 | Hook | A flat hook 0.04 thick, 0.14 high and 0.12 wide, its seat at (0, 0.79, 0.92) |
@@ -391,7 +391,7 @@ The allowances come to 31,920 triangles of a share of 78,000. A plate that is to
 
 ## The points
 
-Centimetres from the plate's middle, `x` to the right and `y` up, as the visitor sees it. `disc` is its middle and radius, `box` its middle, width and height, `poly` its corners. A disc over 9 cm in radius has 20 sides, over 5 cm 14, and otherwise 8.
+Centimetres from the plate's middle, `x` to the right and `y` up, as the visitor sees it. `disc` is its middle and radius, `box` its middle, width and height, `poly` its corners. A disc over 9 cm in radius has 20 sides, over 5 cm 14, and otherwise 10.
 
 ### Planning, build and release
 
@@ -735,7 +735,7 @@ gh-shim:
     - { paint: iron, box: [-16, -22, 26, 5] }
 ledger:
   paint: teal
-  outline: [[-36, -24], [-36, 20], [-34.9, 22.1], [-31.1, 24.1], [-25.1, 25.5], [-18, 26], [-10.9, 25.5], [-4.9, 24.1], [-1.1, 22.1], [1.1, 22.1], [4.9, 24.1], [10.9, 25.5], [18, 26], [25.1, 25.5], [31.1, 24.1], [34.9, 22.1], [36, 20], [36, -24], [4, -28], [4, -33], [-4, -30], [-4, -28]]
+  outline: [[-36, -24], [-36, 20], [-35.7, 21.1], [-34.9, 22.1], [-31.1, 24.1], [-25.1, 25.5], [-18, 26], [-10.9, 25.5], [-4.9, 24.1], [-1.1, 22.1], [1.1, 22.1], [4.9, 24.1], [10.9, 25.5], [18, 26], [25.1, 25.5], [31.1, 24.1], [34.9, 22.1], [35.7, 21.1], [36, 20], [36, -24], [4, -28], [4, -33], [-4, -30], [-4, -28]]
   raised:
     - { paint: bone, box: [-18, 10, 24, 3] }
     - { paint: bone, box: [-18, 1, 24, 3] }
