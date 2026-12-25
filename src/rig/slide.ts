@@ -13,9 +13,9 @@ import { shotOf, type RigData } from "./views/view.ts";
 /** The room a marker has to the edge of what is left, and to what stands there. */
 export const MARGIN = 48, BESIDE = 12;
 
-/** How wide the altimeter is and each column of the legend, whatever they mark: a
- * line set in bold is wider. rig.css has the same. */
-const WIDE = { altimeter: 208, wires: 164 };
+/** How wide the altimeter and the legend are, whatever they mark: a line set in
+ * bold is wider. A low window's altimeter has no altitudes. rig.css has the same. */
+const WIDE = { altimeter: 240, low: 168, legend: (columns: number) => 48 + 124 * columns };
 
 /** What a picture is to keep in sight: the part, and what stands at the left of
  * the picture that it is to be clear of. */
@@ -48,7 +48,7 @@ export function keptIn(data: RigData, routes: Routes, place: Place): Kept | null
   };
   return { part, round: [
     // A rack's view puts the altimeter away.
-    ...(shot.startsWith("rack") ? [] : band(".altimeter", WIDE.altimeter)),
-    ...band(".legend", WIDE.wires * size("--columns")),
+    ...(shot.startsWith("rack") ? [] : band(".altimeter", innerHeight < 640 ? WIDE.low : WIDE.altimeter)),
+    ...band(".legend", WIDE.legend(size("--columns"))),
   ] };
 }
