@@ -164,13 +164,14 @@ function holder(g) {
   band(g, 0.26, NECK - 0.01, 1.12, 0.09, C.mustard);
   const sash = Array.from({ length: 9 }, (_, i) => [42 - 9 * i, 1.08 - 0.12 * i]);
   laid(g, body, sash, 0.12, 2, C.mustard);
-  // The key hangs from the sash: a bow, a stem and its bit.
+  // The key hangs from the sash: a bow, a stem and its bit. It is in bone, since
+  // brass is lost on mustard.
   const key = group(seat(g, body, 0, 0.55), 0.04, 0, 0);
-  const bow = turn(key, [[[0.07, -0.05], [0.07, 0]], [[0.07, 0], [0.032, 0]]], C.brass, 12);
+  const bow = turn(key, [[[0.07, -0.05], [0.07, 0]], [[0.07, 0], [0.032, 0]]], C.bone, 12);
   bow.position.y = 0.08;
   bow.rotation.z = -Math.PI / 2;
-  box(key, 0.05, 0.165, 0.04, C.brass, -0.025, -0.0675, 0);
-  box(key, 0.05, 0.06, 0.06, C.brass, -0.025, -0.11, 0.05);
+  box(key, 0.05, 0.165, 0.04, C.bone, -0.025, -0.0675, 0);
+  box(key, 0.05, 0.06, 0.06, C.bone, -0.025, -0.11, 0.05);
   turn(g, [[[0.20, 1.56], [0.36, 1.56]], [[0.36, 1.56], [0.345, 1.63]], [[0.345, 1.63], [0.22, 1.63]]], C.dark, SIDES);
   turn(g, [[[0.237, 1.63], [0.235, 1.67]], [[0.235, 1.67], [0.20, 1.67]]], C.mustard, 24);
   turn(g, [[[0.22, 1.67], [0.205, 1.75]], [[0.205, 1.75], [0, 1.75]]], C.dark, 24);
