@@ -221,8 +221,13 @@ export async function inspectScene(root, parts, { createScene, scene }) {
   function go(view, picked = false) {
     if (stage.view === view && !picked) return;
     if (stepOf(stage.view) && !stepOf(view)) steps.leave();
-    if (picked && stepOf(view)) stage.container.pick(stepOf(view));
-    change({ place: at(view), yaw: 0 });
+    const place = at(view);
+    if (picked && stepOf(view) && stepOf(stage.view)) {
+      stage.container.pick(stepOf(view));
+      // It plays that step now, and naming it is no other choice.
+      stage.container.recorded(place);
+    }
+    change({ place, yaw: 0 });
     name();
   }
   function move(direction) {

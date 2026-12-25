@@ -35,7 +35,8 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
  *   out. It is for a page that gives the whole canvas as its box. Without it a
  *   step is seen in the box's clear area, as any other view is.
  * - `inPage` is for a page that scrolls and has a use of its own for the keys.
- *   It has the arrows and Escape, and a finger that moves up or down.
+ *   It has the arrows and Escape, and a finger that moves up or down. The Rig
+ *   stands at the ground there, as the page's picture does.
  * @param {HTMLCanvasElement} canvas
  * @param {import("../contracts.ts").PartsList} parts
  * @param {import("./contracts.ts").LiveOptions} options */
@@ -79,9 +80,16 @@ export function createLiveStage(canvas, parts, {
 
   /** Sets off for a view. False where the picture stays with the container. */
   function go(view) {
-    const step = stepOf(view), before = stepOf(goal);
-    // The sequence can be in a step the camera is still on its way to see.
-    if (goal === view || (before && step === container.player.step)) return false;
+    const step = stepOf(view), before = stepOf(goal), { player } = container;
+    if (goal === view) {
+      // A step that is chosen is held at its end. The sequence can be part of
+      // the way through it, or in another while the camera is on its way.
+      if (step && (player.step !== step || !["held", "standing"].includes(player.mode))) {
+        if (!flights.flying) cross();
+        player.hold(step);
+      }
+      return false;
+    }
     if (step && before) {
       cross();
       container.player.hold(step);
@@ -132,6 +140,9 @@ export function createLiveStage(canvas, parts, {
     return moved;
   }
 
+  // The hull does not travel yet, so the step ends with the feet ahead of it.
+  const steps = () => goal === "ground" && !reduced && !inPage;
+
   function show(state, dtSeconds, sinceDrawn = dtSeconds) {
     take(state);
     const seconds = Math.min(0.1, dtSeconds);
@@ -149,7 +160,7 @@ export function createLiveStage(canvas, parts, {
       if (!flights.flying) goal = containerShot(at);
     }
     const pose = shotPose(goal, flights.camera, set, subjects[set].get(goal), scene, parts);
-    const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
+    const target = steps() ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
       : step ? pathPose(motionPaths.container, Math.max(INSIDE, step)) : emptied(goal) ? rest : pose;
     const geometry = { ...geometryTo(target, seconds, reduced) };
     const short = ["stride", "apart"].some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
@@ -171,7 +182,7 @@ export function createLiveStage(canvas, parts, {
     // On the way: the camera, the levels, the container's side, the walk, or
     // the sequence from one step to another.
     const { mode } = container.player;
-    const coming = flights.flying || short || (goal === "ground" && !reduced && elapsed < 3)
+    const coming = flights.flying || short || (steps() && elapsed < 3)
       || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
     // What can go on moving once the visitor is there.
     const moving = coming || turn.moving || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
@@ -256,6 +267,7 @@ export function createLiveStage(canvas, parts, {
       press: control(player => player.press()),
       pause: control(player => player.pause()),
       stand: control((player, still) => player.stand(still)),
+      recorded(value) { place = value; },
       pick(step) {
         if (!stepOf(goal)) return;
         container.player.pick(step);

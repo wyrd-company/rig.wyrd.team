@@ -68,6 +68,10 @@ export interface LiveStage extends Stage {
     press(): void;
     pause(): void;
     stand(still: boolean): void;
+    /** The page is about to put this place in the state, to record the step the
+     * sequence has stopped in. Any other place is a choice of the visitor's, and
+     * a step of theirs is held at its end. */
+    recorded(place: Place): void;
     /** Plays one step, while another is the view. A state whose place is a step
      * holds it at its end. */
     pick(step: number): void;

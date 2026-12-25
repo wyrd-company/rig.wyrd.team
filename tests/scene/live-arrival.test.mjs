@@ -10,6 +10,7 @@ import { CLOSE_VIEWS, containerShot, MANIFEST, STOPS, wireShot } from "../../src
 import { sceneDefinitions } from "../../src/scene/discover.node.js";
 import { frameLoop } from "../../src/scene/live/frame-loop.js";
 import { createLiveStage } from "../../src/scene/live/live-stage.js";
+import { geometryForShot } from "../../src/scene/motion-paths.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
 const scene = await sceneDefinitions(), parts = readSceneParts();
@@ -22,11 +23,12 @@ const viewOf = (place, set) => {
 const at = address => site.placeFromAddress(new URL(address, "https://rig.wyrd.team"));
 const cabins = "/levels/cabins/", legs = "/levels/legs-and-keel/", step = n => "/parts/new-cabin/#step-" + n;
 
-let now = 0;
+let now = 0, poses = [];
 /** A live stage over a scene that draws nothing, with pictures a sixtieth of a
  * second apart. `fades` gives it a canvas that can hold its last picture. */
 function live(t, { fades = false, ...options } = {}) {
   t.mock.method(performance, "now", () => now);
+  poses = [];
   const canvas = Object.assign(new EventTarget(), { clientWidth: 1280, clientHeight: 800, width: 1280, height: 800, style: {}, setPointerCapture() {} });
   if (fades) {
     const layer = () => ({ style: {}, setAttribute() {}, remove() {}, getContext: () => ({ drawImage() {} }), animate: () => ({ cancel() {}, play() {}, pause() {} }) });
@@ -37,7 +39,7 @@ function live(t, { fades = false, ...options } = {}) {
   }
   const stage = createLiveStage(canvas, parts, { scene, viewOf, ...options, createScene: () => ({
     resize() {}, frame() {}, async sampleIndex() {}, where: () => null, partAt: () => "xolotl", dispose() {},
-    drawPose(pose, seconds, measure) { measure?.(time => Math.min(1, time)); return {}; },
+    drawPose(pose, seconds, measure) { measure?.(time => Math.min(1, time)); poses.push(pose); return {}; },
   }) });
   let state = { place: at("/"), yaw: 0, walking: false, reducedMotion: false };
   const self = {
@@ -82,6 +84,19 @@ test("the Rig walking and the levels parting have not arrived", t => {
   assert.deepEqual(ground.go("/manifest/"), neither);
   ground.until("arrived");
   assert.deepEqual(ground.show(), both);
+});
+
+test("in a page the Rig stands at the ground as its picture does, when it opens there and when it is come back to", t => {
+  const { show, go, until } = live(t, { inPage: true }), { stride } = geometryForShot("ground");
+  const strides = [];
+  assert.deepEqual(show(), both, "there is no step to wait for");
+  for (let i = 0; i < 240; i++) { show(); strides.push(poses.at(-1).stride); }
+  go(legs);
+  until("settled");
+  go("/");
+  until("settled");
+  for (let i = 0; i < 240; i++) { show(); strides.push(poses.at(-1).stride); }
+  assert.deepEqual([...new Set(strides)], [stride]);
 });
 
 test("a view being turned, or on its way back, stays arrived", t => {
@@ -132,8 +147,10 @@ test("a play pressed on the way to the container starts there: the flight ends, 
     assert.equal(stage.container.mode, "playing");
     if (paused) {
       stage.container.pause();
-      // As the page does, which names the step a play has stopped in.
-      go(step(1));
+      // As the page does, which records the step a play has stopped in.
+      const place = at(step(1));
+      stage.container.recorded?.(place);
+      show({ place });
       assert.equal(stage.container.mode, "paused");
     }
     assert.ok(stage.flying);
@@ -147,6 +164,41 @@ test("a play pressed on the way to the container starts there: the flight ends, 
     for (let i = 0; i < 60 * 4; i++) show();
     assert.ok(stage.container.step >= 2 && stage.container.mode === "playing", `step ${stage.container.step}`);
     assert.equal(stage.view, containerShot(stage.container.step));
+  }
+});
+
+test("a step that is chosen is held at its end, whatever the sequence was doing in it or in another", t => {
+  const held = (stage, n) => assert.deepEqual([stage.container.step, stage.container.mode, stage.container.control], [n, "held", "play_steps"]);
+  // The step the camera is on its way to, once a play has left it.
+  for (const paused of [false, true]) {
+    const { show, go, until, stage } = live(t);
+    go(cabins);
+    until("settled");
+    go(step(12));
+    for (let i = 0; i < 20; i++) show();
+    stage.container.press();
+    if (paused) stage.container.pause();
+    go(step(12));
+    assert.ok(stage.flying, "the flight goes on");
+    held(stage, 12);
+    until("arrived");
+    assert.equal(stage.view, containerShot(12));
+    held(stage, 12);
+  }
+  // The step it is playing, or is paused in, as with Back.
+  for (const paused of [false, true]) {
+    const { show, go, until, stage } = live(t);
+    go(step(5));
+    until("settled");
+    stage.container.press();
+    while (stage.container.step < 3) show();
+    for (let i = 0; i < 10; i++) show();
+    if (paused) stage.container.pause();
+    go(step(3));
+    held(stage, 3);
+    for (let i = 0; i < 300; i++) show();
+    held(stage, 3);
+    assert.equal(poses.at(-1).container.step, 3);
   }
 });
 
