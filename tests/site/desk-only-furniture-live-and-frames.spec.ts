@@ -121,6 +121,22 @@ test("a visitor who has gone down to a stop's words stays there until there is a
   await expect(plate(page)).toBeHidden();
 });
 
+test("until there is a stage the links round the view are the browser's own", async ({ page }) => {
+  test.skip(!isLive(), "the frames stage is there as soon as it is asked for");
+  const live = await hold(page, LIVE);
+  await page.goto(CRANE);
+  await expect.poll(live.asked).toBe(1);
+  await page.waitForTimeout(500);
+  await page.locator(".skip").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.evaluate(() => { document.title = "the page that was"; });
+  await page.locator('[data-mode="climb"]').click();
+  await expect(page).toHaveURL(new RegExp(`${CABINS}$`));
+  await expect(page).toHaveTitle(/Cabins/);
+  expect(await page.evaluate(() => history.state?.inside ?? null), "a page of its own").toBe(null);
+});
+
 /** What is marked as current: the mode, the level and the wire. */
 const current = (page: Page) => page.locator("nav > [aria-current=true]").evaluateAll((links) => links.map((link) => link.textContent!.replace(/\s*[\d–]+ m$/, "").trim()));
 const entries = (page: Page) => page.evaluate(() => history.length);

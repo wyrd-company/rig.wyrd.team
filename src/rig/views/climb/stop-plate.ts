@@ -139,10 +139,10 @@ export function stopPlate(rig: Rig, entry: Entry) {
     const target = event.target as Element;
     if (!plain(event) || NOT_DESK.matches) return;
     if (plate && target.closest(".open-plate") === plate.trigger) open();
-    else if (target.closest(".skip")) {
+    else if (rig.words && target.closest(".skip")) {
       // The words are not where the link leads once the Rig is there.
       if (plate) open();
-      else rig.words?.querySelector("h1")?.focus();
+      else rig.words.querySelector("h1")?.focus();
     } else return;
     event.preventDefault();
   }, true);

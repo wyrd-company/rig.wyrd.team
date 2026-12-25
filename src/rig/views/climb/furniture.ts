@@ -51,7 +51,8 @@ export function furniture(rig: Rig, entry: Entry) {
   // nowhere, and makes no entry in the history: it brings the authored view back.
   document.addEventListener("click", (event) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>(".modes a, .altimeter a");
-    if (!link || !plain(event)) return;
+    // Until the Rig is there every link is the browser's.
+    if (!link || !plain(event) || !("round" in body.dataset)) return;
     const { place } = rig.state;
     if (link === climb && place.at !== "climb") rig.navigator.close();
     else if (link.pathname === location.pathname && place.at !== "wire") {
