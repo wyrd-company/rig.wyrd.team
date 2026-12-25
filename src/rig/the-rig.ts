@@ -13,6 +13,7 @@ import type { State, TourEvent } from "./state.ts";
 import { StageHost } from "./host.ts";
 import type { Stages } from "./host.ts";
 import { Tour } from "./tour.ts";
+import { keptPart } from "./slide.ts";
 import { shotOf } from "./views/view.ts";
 import type { Events, Rig, RigData } from "./views/view.ts";
 import { Navigator } from "./navigator.ts";
@@ -100,9 +101,10 @@ export class TheRig extends HTMLElement implements Rig {
   private stages(): Stages {
     const { data, routes } = this;
     const pictured = (place: Place) => this.tour.pictured(place);
+    const kept = (place: Place) => keptPart(data, routes, place);
     const pictures = { ...routes, addressFromPlace: (place: Place) => routes.addressFromPlace(pictured(place)) };
     return {
-      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing),
+      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing, kept),
       live: async (container, box, drew, lost, unwanted) => {
         if (!draws()) throw Error("The browser gives no WebGL 2 context");
         const { liveStage } = await import("./live.ts");
@@ -110,6 +112,7 @@ export class TheRig extends HTMLElement implements Rig {
         const running = await liveStage(container, {
           parts: data.parts as PartsList,
           viewOf: (place) => shotOf(data, routes, pictured(place))!.desk[0],
+          kept,
           state: () => this.state,
           box, drew, lost, unwanted,
         });

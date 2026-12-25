@@ -14,6 +14,7 @@ export type LiveOptions = {
   createScene(canvas: HTMLCanvasElement, parts: PartsList, scene: Definitions): SceneStage;
   scene: Definitions;
   viewOf(place: Place, set: FrameSet): string;
+  kept?(place: Place): string | null;
   setFor?(box: Box): FrameSet;
   pace?(): Pace;
   covers?(open: boolean): number;

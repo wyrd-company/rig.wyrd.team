@@ -36,6 +36,10 @@ for (let from = 0; from < list.length; from += AT_ONCE) {
           return box ? (box.left + box.right) / 2 : null;
         }, slug);
         if (at !== null) expect.soft(at, slug).toBeLessThanOrEqual(plate);
+        // The picture slides until its marker is on it. A light can be past the
+        // horizon's end, and a rack's own marker past the rack's.
+        const off = await page.locator(`.callouts > .marker[data-mark="${slug}"][data-seen="off"]`).count();
+        if (kind !== "light" && kind !== "rack") expect.soft(off, `${slug} is cut off by its plate`).toBe(0);
         await expect(page.locator(".panel h1")).toBeFocused();
       }
       await page.goBack();

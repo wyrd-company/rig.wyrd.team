@@ -19,6 +19,8 @@ type Options = {
   parts: PartsList;
   /** The view a place is shown in, as the build's table of shots has it. */
   viewOf(place: Place): string;
+  /** The part its picture slides to keep in sight, as slide.ts has it. */
+  kept(place: Place): string | null;
   state(): State;
   box: Box;
   /** Called after each picture. */
@@ -43,7 +45,7 @@ function built(faces: FontFace[], build: () => LiveStage) {
 
 /** The live stage in `container`, with its opening picture drawn. Rejects where
  * it cannot be drawn, and leaves nothing behind. */
-export async function liveStage(container: HTMLElement, { parts, viewOf, state, box, drew, lost, unwanted }: Options): Promise<Running & { stage: LiveStage }> {
+export async function liveStage(container: HTMLElement, { parts, viewOf, kept, state, box, drew, lost, unwanted }: Options): Promise<Running & { stage: LiveStage }> {
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
   await Promise.all(lettering.map((face) => face.load()));
@@ -60,7 +62,7 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
   let undo = () => root.remove();
   try {
     const stage = Object.assign(
-      built(lettering, () => createLiveStage(canvas, parts, { createScene, scene, viewOf, inPage: true })),
+      built(lettering, () => createLiveStage(canvas, parts, { createScene, scene, viewOf, kept, inPage: true })),
       { steps: sequence },
     );
     const loop = frameLoop(stage, state, drew);

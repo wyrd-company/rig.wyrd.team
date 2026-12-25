@@ -42,8 +42,8 @@ const FRESH = 100;
  * part the view is of. `turned()` says whether the view is away from its own
  * angle, or on its way. */
 export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
-  const camera = new PerspectiveCamera(32, 1, 0.5, 2400), at = new Vector3();
-  let pose, box, area, asked = 0, changes = 0;
+  const camera = new PerspectiveCamera(32, 1, 0.5, 2400), authored = camera.clone(), at = new Vector3();
+  let pose, box, area, framed, asked = 0, changes = 0;
   /** What is known of each name asked for since the view was last at its own
    * angle: where it hangs, whether it is seen, and how many readings in a row
    * have said it is not. */
@@ -66,8 +66,14 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
       const fix = place(spot), seen = !!fix && fix.seen !== "off" && covers(part, fix);
       return { fix: fix && seen ? { ...fix, seen: "seen" } : fix, spot };
     }
-    const fix = drawing.where(part);
+    let fix = drawing.where(part);
     if (!fix) return { fix };
+    // A picture that is slid is placed by another clear area than the page has.
+    if (framed !== box) {
+      const own = fixFrom([fix.x / area.w, fix.y / area.h, 0, fix.route], area);
+      if (own.seen !== "off" && (fix.seen === "seen" || (fix.seen === "off" && covers(part, own)))) own.seen = "seen";
+      fix = own;
+    }
     // The one of its copies that this is the place of.
     const copy = (copies.get(part) ?? []).find(copy => {
       const own = shown(copy) && place({ copy });
@@ -91,14 +97,15 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
   }
 
   return {
-    /** A picture has been drawn. True while a name asked for in a turn is still
+    /** A picture has been drawn, as if in `nextFramed`, for a page that has
+     * `nextBox`. True while a name asked for in a turn is still
      * to be read at the angle the view has come to. */
-    drew(next, nextBox) {
-      const still = pose && next.yaw === pose.yaw && nextBox === box;
-      ({ pose, box } = { pose: next, box: nextBox });
+    drew(next, nextFramed, nextBox) {
+      const still = pose && next.yaw === pose.yaw && nextBox === box && nextFramed.clear.left === framed.clear.left;
+      ({ pose, box, framed } = { pose: next, box: nextBox, framed: nextFramed });
       const { width, height, clear } = box;
       area = { x: 0, y: 0, w: width, h: height, left: clear.left, right: width - clear.right, top: clear.top, bottom: height - clear.bottom };
-      placeCamera(camera, views, pose, box);
+      placeCamera(camera, views, pose, framed);
       if (!turned()) {
         known.clear();
         return false;
@@ -119,6 +126,15 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
         }
       }
       return names.some(name => !name.settled);
+    },
+    /** How far across a view's own picture a part comes to stand, in the pixels of
+     * the box, or null. */
+    along(part, view, value) {
+      const all = copies.get(part), copy = all?.find(copy => copy.on === carrier()) ?? all?.[0];
+      if (!copy) return null;
+      placeCamera(authored, views, { set: "desk", camera: view, yaw: 0 }, value);
+      at.copy(location(copy)).project(authored);
+      return at.z < -1 || at.z > 1 ? null : (1 + at.x) / 2 * value.width;
     },
     /** Goes up as a name is covered, or seen again, in a turn. */
     get changes() { return changes; },
