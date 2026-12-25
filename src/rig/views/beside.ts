@@ -36,7 +36,13 @@ export function besides(rig: Rig, layer: Layer) {
     // where they stood themselves.
     for (const { el } of names) delete el.dataset.keepClear;
     if (!turned) standing.clear();
+    const { x, y } = layer.root.getBoundingClientRect();
     const occupied = [...clear(layer.root, area, !!liveOf(rig)), ...taken];
+    // The controls at the foot, where they stand now.
+    for (const control of rig.foot.children) {
+      const box = control.getBoundingClientRect();
+      if (box.width) occupied.push(new DOMRect(box.x - x, box.y - y, box.width, box.height));
+    }
     for (const { el, fix, spot } of names) {
       const at = standing.get(el.id), width = el.offsetWidth, height = el.offsetHeight;
       let box: DOMRect | null = null;

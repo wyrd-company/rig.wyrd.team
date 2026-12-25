@@ -63,7 +63,7 @@ export class Markers {
       text: m.caption.getBoundingClientRect() }));
     // On the desk the way round the Rig stands over the picture. On a phone
     // nothing does.
-    const over = clear(this.layer.root, area, false).filter(box => box.right > area.left && box.left < area.right
+    const over = clear(this.layer.root, null, false).filter(box => box.right > area.left && box.left < area.right
       && box.bottom > area.top && box.top < area.bottom);
     const positions = placeMarkers(sizes, area, over);
     const labels = placeNames(positions.map(p => p.pin), sizes, area,

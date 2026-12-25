@@ -33,5 +33,7 @@
 /* The wires that meet the open container, and what is missing on one. */
 .wire-name { display: inline-flex; align-items: center; gap: 6px; }
 .wire-name::before { content: ""; width: 16px; height: 5px; border-radius: 9999px; background: var(--wire); outline: 1px solid var(--ink); }
+/* A leader can be seen on the dark roof and over the racks. */
+.picture-leader[id^="leader-name-wire-"] { box-shadow: 0 0 0 1px var(--paper); }
 .gap-name { background: var(--bp-surface); color: var(--bp-on); border: 1.5px dashed var(--bp-on); }
 .picture-leader[id="leader-name-gap"] { background: var(--bp-on); }
