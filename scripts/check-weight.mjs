@@ -4,7 +4,7 @@
 // what the page names, compressed as tests/serve.mjs sends it, and fails over:
 //
 // - 150 kB for the page, its style and its picture, which is what comes before
-//   the picture paints;
+//   the picture paints, 12 kB of it for the page and its style;
 // - 55 kB for the fonts;
 // - 450 kB for the script, with every chunk the page can come to ask for;
 // - 1 MB for all of it and the data file, before the Rig can be used.
@@ -15,7 +15,7 @@
 // hides them at every size of a desk's window (docs/technical-designs/frames.yml,
 // `the-containers-step-pictures`). desk-style.mjs reads that from the built style.
 //
-// It also holds a desk picture to its limit, 142 kB for step 11 of the
+// It also holds a desk picture to its limit, 140 kB for step 11 of the
 // workspace container. It reports a phone's page too, which has no limit here:
 // what it transfers may not grow, and `--against` says whether it has.
 //
@@ -23,9 +23,6 @@
 // holds them to what Chromium transfers.
 //
 //   node scripts/check-weight.mjs [dist] [--against another dist] [--json file]
-//
-// The page and its style have 8 kB of the 150 in the feature document. The check
-// says which pages are over that, and does not fail on it.
 //
 // scripts/check-dist.mjs runs it as the last step of a build.
 
@@ -35,16 +32,14 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 import { hiddenOnDesk } from "./desk-style.mjs";
 
-export const LIMITS = { painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
-const picture = (file) => (file.startsWith("container-step-11.") ? 142_000 : 120_000);
+export const LIMITS = { words: 12_000, painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
+const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 120_000);
 /** Only a desk asks for these chunks, and for what only they name. */
 const LIVE = /^live\.[^/]+\.js$/, READER = /^reader\.[^/]+\.js$/;
 /** A phone's page is set in the letters it has. The style names fonts for a desk. */
 const FONT = /\.woff2$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
-/** What the feature document gives the page and its style, of the 150 kB. */
-export const WORDS = 8_000;
 
 /** What each Rig page of a built site transfers, by address. */
 export function weigh(dist) {
@@ -128,11 +123,9 @@ export function checkWeight(dist) {
   }
   if (!Object.keys(pages).length) failures.push("no Rig page was weighed");
   if (!readdirSync(join(dist, "_astro")).some((name) => LIVE.test(name))) failures.push("the live Rig's script has another name than live.*.js, and a phone's weight was taken with it");
-  const words = Object.entries(pages).map(([address, { desk }]) => ({ address, bytes: desk.words })).sort((a, b) => b.bytes - a.bytes);
-  const wordy = `page and style: ${words[0]?.bytes} bytes at most (${words[0]?.address}), and ${words.filter(({ bytes }) => bytes > WORDS).length} of ${words.length} pages over the ${WORDS} of the feature document`;
-  return { pages, most, wordy, failures };
+  return { pages, most, failures };
 }
-const SAYS = { painted: "page, style and picture", fonts: "fonts", script: "script", usable: "everything before the Rig can be used" };
+const SAYS = { words: "page and style", painted: "page, style and picture", fonts: "fonts", script: "script", usable: "everything before the Rig can be used" };
 
 const n = (bytes) => bytes.toLocaleString("en-GB");
 
@@ -141,11 +134,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const after = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dist = resolve(args[0]?.startsWith("--") || !args[0] ? join(root, "dist") : args[0]);
-  const { pages, most, wordy, failures } = checkWeight(dist);
+  const { pages, most, failures } = checkWeight(dist);
   console.log(`${relative(process.cwd(), dist) || "."}: ${Object.keys(pages).length} Rig pages\n\nOn the desk, the most of any page:`);
   for (const [what, { bytes, address }] of Object.entries(most))
     console.log(`  ${SAYS[what].padEnd(38)} ${n(bytes).padStart(9)} of ${n(LIMITS[what]).padStart(9)}, ${n(LIMITS[what] - bytes).padStart(9)} left  (${address})`);
-  console.log(`  ${wordy}`);
   const against = after("--against");
   if (against) {
     const before = weigh(resolve(against));
