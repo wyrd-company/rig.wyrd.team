@@ -54,6 +54,8 @@ export class StageHost {
   private started = () => {};
   /** Set when the live stage was refused or lost; it returns on the next load. */
   private liveGone = false;
+  /** Set where a script of the Rig did not come, and no stage is to. */
+  private over = false;
   /** Set until the page has said that it shows pictures to save data. */
   private saving = savesData();
   private queries = [matchMedia(READING), matchMedia(PHONE)];
@@ -120,6 +122,7 @@ export class StageHost {
    * or when asked to (`force`), as a test of replacement does. */
   async evaluate(why: Why, force = false): Promise<void> {
     const choice = this.want();
+    if (this.over) return;
     if (choice === this.choice && !force) return;
     this.asked.abort();
     const { signal } = (this.asked = new AbortController());
@@ -146,8 +149,15 @@ export class StageHost {
       // For load.ts: nothing is waited for any more but the visitor.
       dispatchEvent(new Event("rig:drawn"));
       // The words of any other place are in a plate before and after.
-      if (this.state().place.at === "climb") await import("./reader.ts").then(({ wordsLeft }) => wordsLeft(signal), () => {});
+      const reader = this.state().place.at === "climb" && await import("./reader.ts").catch(() => null);
+      await (reader && reader.wordsLeft(signal));
       if (signal.aborted) return next?.stage.dispose();
+      if (reader === null) {
+        // Nobody can say whether the words are being read. The page stays one.
+        this.over = true;
+        dispatchEvent(new Event("rig:failed"));
+        return next?.stage.dispose();
+      }
     }
     if (choice === "frames-phone" || choice === "frames-desk") {
       if (choice === "frames-desk" && this.saving) {
