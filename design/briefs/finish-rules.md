@@ -107,17 +107,19 @@ A part passes when all six do. A part that cannot pass one says which and why, a
 
 ## The accepted bodies are held where they are
 
-The workspace container and Xolotl were accepted before these rules were written. Measured by the letter of them, nine of the container's parts and Xolotl miss a limit:
+The workspace container and Xolotl were accepted before these rules were written. Measured by the letter of them, eleven of the container's parts and Xolotl miss a limit:
 
 | Part | What misses | By |
 |---|---|---|
-| Connection strip | Its plate runs on round its lettering, the keypad and the sockets, so the face is not cut | 18.1% of the desk's picture and 16.5 of the phone's, where a tenth is allowed |
+| Connection strip | Its plate runs on round its lettering, the keypad and the sockets, so the face is not cut | 18.1% of the desk's picture and 16.6 of the phone's, where a tenth is allowed |
 | Toha template | The same: the board runs on round its words | 10.4% of the desk's |
 | Xolotl | The long lines of the muzzle and the brow | 1.96 pixels off where half a pixel is allowed |
 | Six parts with small turned or bent pieces | Tank ends, and the bends of leads and roots | 0.52 to 1.26 pixels off |
 | The lantern on the Skills unit | Six sides, on purpose | Not a curve by these rules, but its body does not say so to the table |
+| Dagu's gear | It is cut from a sheet and shaded flat, with 105 sides to the circle, and its body does not say that flats are meant | 0.01 pixels off |
+| The mark on the Claude Code card | One rounded corner, laid on flat | 0.73 pixels off |
 
-The container's own body passes: its curves are within 0.34 pixels, and its largest bare face is 8.1% of the picture. The others were judged by eye and they hold. **The rules are not loosened for them**, since each limit is where a new body would begin to look unfinished. The finish table keeps these ten on a list, each at its figure today, and fails one only if it gets worse. Nobody adds to that list without the operator's acceptance, and nobody mends these parts to shorten it.
+The container's own body passes: its curves are within 0.34 pixels, and its largest bare face is 8.1% of the picture. The others were judged by eye and they hold. **The rules are not loosened for them**, since each limit is where a new body would begin to look unfinished. The finish table keeps these twelve on a list, each at its figure today, and fails one only if it gets worse. The last two are ones the table found, and the operator accepted them on 2026-12-24. Nobody adds to that list without the operator's acceptance, and nobody mends these parts to shorten it.
 
 **Lettering cuts a face only where it parts it**, as a seam does. A word in the middle of a plate takes out its own strokes and leaves the plate in one piece.
 
