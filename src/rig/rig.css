@@ -355,6 +355,8 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
     left: clamp(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--focal-x), 0px);
     top: calc(max(0px, (100cqh - var(--h)) / 2) + min(0px, clamp(100cqh - var(--h), 50cqh - var(--h) * var(--focal-y), 0px)));
   }
+  /* A rack has the altimeter's room too, from the first paint. */
+  .rig-site:not([data-round]):has(img[data-shot-desk^="rack"]) .altimeter { display: none; }
   /* It slides until its part's marker is clear of the plate: src/rig/slide.ts. */
   .rig-site .frame[style*="--mark-x"] > .still {
     --x: clamp(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--focal-x), 0px);

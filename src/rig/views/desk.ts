@@ -10,7 +10,8 @@ import { clear, downward, inOrder, nearest, touches } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import { placeTags } from "./tool-tags.ts";
 import { shotOf, type Rig } from "./view.ts";
-import "./desk.css";
+// Inline, so that it comes with this chunk. A plain import is put in every page.
+import style from "./desk.css?inline";
 
 /** A view names seven things at most. A rack names every tool. */
 const MOST = 7;
@@ -64,6 +65,9 @@ function carriedBy(parts: Record<string, PartInfo>, carrier: string) {
 export type Desk = ReturnType<typeof desk>;
 
 export function desk(rig: Rig) {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(style);
+  document.adoptedStyleSheets.push(sheet);
   const { data, routes } = rig, parts = data.parts as unknown as Record<string, PartInfo>;
   const address = (part: string) => routes.addressOf({ part, kind: parts[part].kind });
   const live = () => (rig.stage?.kind === "live" ? (rig.stage as unknown as LiveStage) : null);
