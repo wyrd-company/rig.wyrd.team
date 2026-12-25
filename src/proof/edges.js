@@ -243,9 +243,11 @@ void main() {
   // How fast the edge runs away from the camera past this end of it.
   float away=(q.z/q.w-p.z/p.w)/segmentLength*(last ? 1. : -1.);
   // This bias reaches farther the farther off it is. Hold it to a few pixels,
-  // or an edge comes out through what stands in front of it.
+  // or an edge comes out through what stands in front of it. The edge of a floor
+  // is let 2 cm into its wall and shows where they meet, so leave it that much.
   float most=.000008+.00006/w, nearer=most;
-  if(rim && !rope) nearer=min(most,2.5*pixel+clamp(-away*extent,0.,.5*pixel));
+  if(rim && !rope)
+   nearer=min(most,clamp(.022*metre,2.5*pixel,4.*pixel)+clamp(-away*extent,0.,.5*pixel));
   if(!rim) {
    // A crease lies half on each of its faces. Fold it along the edge, so that
    // each half has the depth of its own face and needs little bias.
@@ -253,14 +255,18 @@ void main() {
     /(viewport*vec2(projectionMatrix[0][0],projectionMatrix[1][1]));
    float l=dot(n.xy,rate)/front, r=dot(m.xy,rate)/back;
    float rise=position.y>0. ? l : position.y<0. ? -r : 0.;
+   nearer=min(most,2.*pixel);
+   // What is left for the slopes below: about a centimetre close up, and from
+   // far off what the bias was held back by. A steep face needs more to follow
+   // it, except where the bias is already wide enough to cover the stroke.
+   float spare=max(most-nearer,max(0.,.012*metre-.5*nearer));
+   float lean=min(2.*pixel,most>1.5*pixel ? max(most-nearer,.004*metre) : .02*metre);
    // Stop at an end that is near, before the slope of the edge carries it out
    // in front of its body. Whatever meets it there has ink of its own.
-   if(away<0.) cap=clamp(.5*pixel/-away-.5,-.5*segmentLength,extent);
-   // The rasterizer moves corners by part of a pixel, which tells on a steep
-   // face. A few millimetres make up for it.
-   float slack=min(.15*min(max(abs(l),abs(r)),10.*pixel),.006*metre);
-   nearer=min(most,2.*pixel)+slack-cap*min(away,32.*pixel)
-    +extent*clamp(rise,-2.*pixel,.4*pixel/extent);
+   if(away<0.) cap=clamp(min(.5*pixel,spare)/-away-.5,-.5*segmentLength,extent);
+   // The rasterizer moves corners by part of a pixel, which tells on a steep face.
+   float slack=min(.15*min(max(abs(l),abs(r)),10.*pixel),min(.006*metre,spare));
+   nearer+=slack-cap*min(away,32.*pixel)+extent*clamp(rise,-lean,min(.4*pixel,spare)/extent);
   }
   float along=last ? cap : -cap, across=position.y*extent;
   gl_Position.xy+=2.*(tangent*along+vec2(-tangent.y,tangent.x)*(across+rimOffset))/viewport*w;

@@ -74,22 +74,38 @@ export function walk(shape, view, others = []) {
     const left = at("left", i).dot(toEye) > 0, right = at("right", i).dot(toEye) > 0;
     // A silhouette, or a hard edge between two faces in sight.
     if (left === right && !(left && long[lines.runs[i]] >= 12)) continue;
-    const p = picture.place(a), q = picture.place(b), along = q.clone().sub(p), length = along.length();
-    if (length < 0.05) continue;
-    along.divideScalar(length);
-    const across = new T.Vector2(-along.y, along.x);
     // The line stands outside a silhouette and over the middle of a crease.
     const middle = left === right ? 0 : left ? -0.75 : 0.75;
-    for (let s = 0.5 * Math.min(1, length); s < length; s++) {
-      const on = p.clone().addScaledVector(along, s).addScaledVector(across, middle);
-      let ink = 0;
-      for (let d = -2; d <= 2; d += 0.25) {
-        ink += 0.25 * picture.covered(on.x + across.x * d, on.y + across.y * d);
-      }
-      found.push({ ink, crease: left === right, x: Math.round(on.x), y: Math.round(on.y) });
-    }
+    for (const at of samples(picture, a, b, middle)) found.push({ ...at, crease: left === right });
   }
   return found;
+}
+
+/** The ink across a line at each pixel along it. */
+function* samples(picture, a, b, middle) {
+  const p = picture.place(a), q = picture.place(b), along = q.clone().sub(p), length = along.length();
+  if (length < 0.05) return;
+  along.divideScalar(length);
+  const across = new T.Vector2(-along.y, along.x);
+  for (let s = 0.5 * Math.min(1, length); s < length; s++) {
+    const on = p.clone().addScaledVector(along, s).addScaledVector(across, middle);
+    let ink = 0;
+    for (let d = -2; d <= 2; d += 0.25) ink += 0.25 * picture.covered(on.x + across.x * d, on.y + across.y * d);
+    yield { ink, x: Math.round(on.x), y: Math.round(on.y) };
+  }
+}
+
+/** The line where the container's floor meets its back wall, with the floor let
+ * into the wall by some depth, framed as Toha's view on the desk frames it from
+ * 50 m. Another distance keeps the frame and changes the lens. */
+export function meeting(depth, away = 50) {
+  const turn = 7 * Math.PI / 180, target = [0.72, 1.7, -1.6], width = 1920, height = 480;
+  const eye = [Math.cos(turn) * Math.sin(turn), Math.sin(turn), Math.cos(turn) ** 2].map((v, i) => target[i] + away * v);
+  const fov = 2 * Math.atan(12.6 * height / width / 2 / away) * 180 / Math.PI;
+  const back = -1.68 - depth, floor = { geometry: solids.box(10.46, 0.14, 3.34), at: [0.77, 0.23, back + 1.67] };
+  const wall = { geometry: solids.box(11.9, 3.06, 0.04), at: [0, 1.7, -1.7], ink: false, paint: [0.6, 0.7, 0.8] };
+  const picture = draw([floor, wall], { eye, target, fov, width, height, focused: false });
+  return [...samples(picture, new T.Vector3(-4.23, 0.3, back), new T.Vector3(5.77, 0.3, back), 0.375)];
 }
 
 /** The most ink anywhere inside a cover that stands in front of a body. */
@@ -106,6 +122,38 @@ export function through(body, cover, view) {
     pixels++;
   }
   return { most, pixels, where };
+}
+
+/** The two front uprights of a shin behind a plate: how much of each, where the
+ * plate covers it, has ink on the plate, and the most there is. */
+export function uprights(deep, view) {
+  const [w, h, d] = [1.2, 8, 1.2], plate = { size: [2.9, 10, 0.05], at: [0, 0, d / 2 + deep - 0.025] };
+  const picture = draw([{ geometry: solids.box(w, h, d) }, { geometry: solids.box(...plate.size), at: plate.at }], view);
+  return [-1, 1].map(side => {
+    const [a, b] = [-1, 1].map(end => picture.place(new T.Vector3(side * w / 2, end * h / 2, d / 2)));
+    let most = 0, inked = 0, rows = 0;
+    for (let y = Math.ceil(Math.max(0, a.y)); y < Math.min(b.y, view.height); y++, rows++) {
+      const x = a.x + (b.x - a.x) * (y + 0.5 - a.y) / (b.y - a.y);
+      let ink = 0;
+      for (let u = -3; u <= 3; u++) ink = Math.max(ink, picture.covered(x + u, y));
+      most = Math.max(most, ink);
+      if (ink > 0.15) inked++;
+    }
+    return { most, share: inked / rows };
+  });
+}
+
+/** The edge of the disc under the brass ring in the container's Automation rack:
+ * the ink along its left side, as step 11 on the desk draws it. */
+export function wheel() {
+  const x = -0.12, y = 0.08, r = 0.215, front = 0.035, size = 240;
+  const picture = draw([
+    { geometry: new T.BoxGeometry(0.72, 0.69, 0.05), at: [0, 0, -0.025], ink: false, paint: [0.3, 0.35, 0.44] },
+    { geometry: new T.CylinderGeometry(r, r, 0.05, 40).rotateX(Math.PI / 2), at: [x, y, 0.01], paint: [0.17, 0.16, 0.24] },
+    { geometry: new T.TorusGeometry(0.205, 0.018, 10, 40), at: [x, y, 0.034], ink: false, paint: [0.81, 0.6, 0.24] },
+  ], { eye: [-3.758, 8.662, 49.616], target: [x, y, 0], fov: 2.0625, width: size, height: size });
+  const at = i => new T.Vector3(x + r * Math.cos(i * Math.PI / 20), y + r * Math.sin(i * Math.PI / 20), front);
+  return Array.from({ length: 12 }, (_, i) => [...samples(picture, at(i + 14), at(i + 15), 0)]).flat();
 }
 
 const solids = {

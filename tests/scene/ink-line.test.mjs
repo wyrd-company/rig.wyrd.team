@@ -75,6 +75,42 @@ test("the ink line on hard edges", async t => {
     for (const { ink, x, y } of found) assert.ok(ink > 0.9, `${ink.toFixed(2)} pixels of ink at ${x}, ${y}`);
   });
 
+  // How far in front of its body the line was brought before it was held to a few
+  // pixels. Edges let into another by less than this are meant to show.
+  const reach = metres => 0.00006 * metres + 0.000008 * metres ** 2;
+
+  await t.test("a hidden upright has no line on the plate in front of it, near or far, through a wide lens or a long one", async () => {
+    // Distance and lens. The upright came through first at 60 m.
+    for (const [distance, fov] of [[60, 60], [20, 60], [30, 60], [30, 20], [45, 60], [50, 9], [50, 30], [90, 14], [90, 45], [120, 38.7], [150, 31], [285, 16.6]]) {
+      const pixel = 2 * distance * Math.tan(fov * Math.PI / 360) / 844;
+      // Two centimetres past that reach is hidden, and from far off three pixels are.
+      const hidden = Math.min(reach(distance) + 0.02, 3.1 * pixel);
+      for (const more of [0, 0.01, 0.03, 0.1]) for (const up of [0.2, 0.1]) {
+        const deep = hidden + more;
+        const eye = [0.25, up, 0.95].map(v => v * distance);
+        const [, right] = await run("uprights", deep, { target: [0, 0, 0], width: 780, height: 844, fov, eye });
+        // A pixel on its own is not a line.
+        assert.ok(right.share < 0.01, `${(100 * right.share).toFixed(1)}% of it shows from ${distance} m, ${deep.toFixed(3)} m behind, lens ${fov}`);
+      }
+    }
+  });
+
+  await t.test("a floor let into a wall keeps the hairline where they meet, near or far", async () => {
+    // The container's own, at 50 m, is let in by 2 cm.
+    for (const [distance, deep] of [[50, 0.02], [30, 0.005], [50, 0.01], [90, 0.02], [285, 0.02]]) {
+      const found = await run("meeting", deep, distance);
+      assert.ok(found.length > 1450, "the whole line is in sight");
+      for (const { ink, x, y } of found) assert.ok(ink > 0.12, `${ink.toFixed(2)} pixels of ink at ${x}, ${y} from ${distance} m, ${deep} m in`);
+    }
+    for (const { ink, x, y } of await run("meeting", 0.05)) assert.ok(ink < 0.02, `${ink.toFixed(2)} pixels of ink at ${x}, ${y}, 5 cm in`);
+  });
+
+  await t.test("the disc under the brass ring in the Automation rack has its whole edge", async () => {
+    const found = await run("wheel");
+    assert.ok(found.length > 30);
+    for (const { ink, x, y } of found) assert.ok(ink > 0.95, `${ink.toFixed(2)} pixels of ink at ${x}, ${y}`);
+  });
+
   await t.test("an edge drawn as context has one hairline, not two", async () => {
     for (const shape of [landing, block]) {
       const found = await run("walk", shape, { ...near, eye: [4, 3, 9], focused: false });
