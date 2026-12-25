@@ -10,7 +10,7 @@ world-schema:
   arc-each-way-in-degrees: number
 background:
   description: >-
-    A visitor to the live Rig goes from one place to another: up the climb, to a part, to a wire. The camera flies there. The operator climbed the assembled Rig on its inspection page and found two moves too fast, from the workbench to the rigging and from the legs to the cabins, and found that interrupting a move "seems to tween very fast sometimes". Every move on that page takes 0.75 seconds, whatever the distance. The operator also asked how a visitor looks round a stop whose angle hides something, and chose a bounded turn by dragging. This document says how long a flight takes, what happens when a move is interrupted, and how a drag turns the view, so that the two pieces that build them can be judged. It covers flights between places a visitor chooses. The climb in the site's pages follows the scroll and has no duration of its own, as `DESIGN.md` says. Until the live scene is mounted in those pages, all of this is seen on the inspection page.
+    A visitor to the live Rig goes from one place to another: up the climb, to a part, to a wire. The camera flies there. The operator climbed the assembled Rig on its inspection page and found two moves too fast, from the workbench to the rigging and from the legs to the cabins, and found that interrupting a move "seems to tween very fast sometimes". Every move on that page takes 0.75 seconds, whatever the distance. The operator also asked how a visitor looks round a stop whose angle hides something, and chose a bounded turn by dragging. This document says how long a flight takes, what happens when a move is interrupted, and how a drag turns the view, so that the two pieces that build them can be judged. It covers flights between places a visitor chooses. The climb in the site's pages follows the scroll and has no duration of its own, as `DESIGN.md` says; `docs/features/the-climb.yml` describes it, and says which of a flight and a scroll has the camera when they meet. The operator accepted all of this on the inspection page, and the site has it unchanged. The last rule says what is different there.
   steps:
     - given: the live scene, with an authored view for every place
     - and: each authored view has a subject it looks at and a width it frames there
@@ -199,3 +199,53 @@ rules:
           - given: a visitor who has asked for reduced motion
           - when: they drag or press an arrow key
           - then: the view turns with the drag, and by 5 degrees at once for each key press, since the motion is the visitor's own
+  - rule: The site has the accepted moves, and the page round them
+    description: >-
+      The site's desk runs the same live stage as the inspection page, so a flight, an interruption and a turn are the same. What differs is that the site's places have addresses and its page scrolls. This rule names each difference, so that nothing else is taken for one.
+    scenarios:
+      the-pace-has-no-controls-in-the-site:
+        steps:
+          - given: any page of the site on the desk
+          - when: the visitor goes from place to place
+          - then: each flight is timed by the pace in the scene's file of values
+          - and: no control for the pace is shown, and a pace written into the address does nothing
+      a-flight-sets-off-when-the-words-have-come:
+        steps:
+          - given: a place chosen by a link in the site
+          - when: its page of words has been fetched and accepted
+          - then: the flight sets off as the address, the title and the words change
+          - but: where the words cannot be had there is no flight, and the visitor is told, as `content-and-pages` says under `navigation`
+      back-and-forward-fly:
+        steps:
+          - given: a visitor who has gone from one place to another in the site
+          - when: they press Back or Forward
+          - then: the camera flies to the place that entry holds, timed as any other flight, or as a retrace where the last flight is still under way
+      a-scroll-ends-a-flight:
+        steps:
+          - given: a flight toward a stop of the climb
+          - when: the visitor scrolls the page
+          - then: the climb governs, in `docs/features/the-climb.yml` under the rule that choosing a place flies there
+          - but: a flight toward a part, a wire or the manifest is not ended by a scroll, since the page does not scroll there
+          - and: before a flight sets off, a scroll gives up the choice whatever was chosen, as the same rule says
+      escape-does-one-thing-at-a-time:
+        description: In the site Escape also closes what is open.
+        steps:
+          - given: a view that has been turned, with a plate or a panel open beside it
+          - when: the visitor presses Escape
+          - then: the plate or the panel closes, and the view goes where closing leads
+          - and: at a stop with nothing open, Escape brings the authored view back
+          - and: the control `Reset view` stands on the picture while the view is turned, and brings the authored view back with the plate left open
+      a-finger-on-the-desk:
+        description: Some laptops have a touch screen.
+        steps:
+          - given: a stop on the desk, on a touch screen
+          - when: the visitor moves a finger on the Rig
+          - then: a movement that starts sideways turns the view, and one that starts up or down scrolls the page
+          - and: neither changes into the other before the finger is lifted
+      the-frames-stage-neither-flies-nor-turns:
+        steps:
+          - given: the frames stage, on the desk or on a phone
+          - when: the visitor chooses a place, drags on the picture or presses a side arrow
+          - then: a chosen place's picture replaces the one shown, as `frames` says
+          - and: a drag or an arrow turns nothing
+          - and: the control `Reset view` is not shown
