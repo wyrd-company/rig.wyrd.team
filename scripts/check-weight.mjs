@@ -35,6 +35,8 @@ export const LIMITS = { painted: 150_000, fonts: 55_000, script: 450_000, usable
 const picture = (file) => (file.startsWith("container-step-11.") ? 142_000 : 120_000);
 /** Only a desk asks for these chunks, and for what only they name. */
 const LIVE = /^live\.[^/]+\.js$/, READER = /^reader\.[^/]+\.js$/;
+/** A phone's page is set in the letters it has. The style names fonts for a desk. */
+const FONT = /\.woff2$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
 /** The rule that leaves the steps' pictures out beside the Rig. */
@@ -101,7 +103,7 @@ export function weigh(dist) {
       picture: basename(desk),
       desk: weights(desk, HIDDEN.test(style(text)) ? [] : others),
       // The frames stage asks for its picture's record too.
-      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, READER]),
+      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, READER, FONT]),
     };
   }
   return pages;
