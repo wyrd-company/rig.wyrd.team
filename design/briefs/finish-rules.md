@@ -31,7 +31,7 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 | Hard edges carry the line | Every hard edge that is at least 12 pixels long in the view has one line, unbroken, and never two. A shorter one gets none, by `DESIGN.md`, and none is asked of it. A square edge has its line without help. See below |
 | Its pieces differ by shape | Filled in black at the size of the nearest painted view, no two pieces of a group can be taken for each other, nor can two parts that stand side by side on one carrier |
 | Painted lettering is readable or absent | Its capitals are at least 10 pixels tall in some painted view, and it is not cut by an edge or bent over one. Otherwise it is not there. A part's name is the callout's job. The container is the exception, and its own rule stands |
-| Edges are clean | No two faces lie within 2 cm of each other unless one is laid on as paint. Nothing modelled is thinner than 1.5 pixels in the nearest painted view. No two parallel lines are nearer than 4 pixels |
+| Edges are clean | No two faces lie within 2 cm of each other unless one is laid on as paint. Nothing modelled is thinner than 1.5 pixels in the nearest painted view. No two parallel lines are nearer than 4 pixels, but for the two outlines of one thin bar or cable, which read as a single line |
 
 **Edges are sharp.** The renderer draws a line along a square edge from every side, whether the edge is inside the shape or on its outline. So a plain box passes, and it is 12 triangles. The container is mostly made of them.
 
