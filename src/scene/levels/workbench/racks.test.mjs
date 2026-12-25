@@ -14,9 +14,9 @@ test("both bench stops see five rack fronts with a clear aisle between rows", as
   const model = assemble(readSceneParts(), defs);
   const racks = [...model.instances.values()].flat().filter(i => i.part.kind === "rack");
   assert.equal(racks.length, 5);
-  const shelves = racks.map(({ frame }) => {
+  const shelves = racks.map(({ frame, joints }) => {
     const box = new Box3();
-    for (const mesh of frame.children) if (mesh.isMesh) box.expandByObject(mesh);
+    for (const node of frame.children) if (node.isMesh || node === joints.get("shelf")) box.expandByObject(node);
     return box;
   });
   for (const [i, a] of shelves.entries()) {
