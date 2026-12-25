@@ -2,14 +2,14 @@
 // draws in the assembled scene.
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
-import { PerspectiveCamera } from "three";
+import { OrthographicCamera, PerspectiveCamera } from "three";
 import { assemble } from "../assembly.js";
 import { makeCables } from "../cables.js";
 import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
 import { rest } from "../motion-paths.js";
 import { watched } from "./places.js";
-import { stepPlaces } from "./route.js";
+import { stepPlaces, stepSpots } from "./route.js";
 
 // Painting the tags and engraving textures needs a canvas, and nothing else does.
 const ink = new Proxy({}, { get: (_, key) => key === "measureText" ? () => ({ width: 1 }) : () => {}, set: () => true });
@@ -23,7 +23,7 @@ test("the pulse stands at each step's fitting, and lights nothing that comes aft
   const camera = new PerspectiveCamera();
   let looked = 0;
   for (const [wire, route] of defs.routes) {
-    const places = stepPlaces(route, copies, defs.points);
+    const places = stepPlaces(route, copies, defs.points), spots = stepSpots(route, copies, defs.points);
     assert.equal(places.length, route.steps.length, wire);
     assert.deepEqual([places[0], places.at(-1)], [0, 1], wire);
     for (const [i, pulse] of places.entries()) {
@@ -32,7 +32,11 @@ test("the pulse stands at each step's fitting, and lights nothing that comes aft
       const bead = cables.scene.children.find(mesh => mesh.visible && mesh.renderOrder === 2 && mesh.material.depthTest === false && mesh.scale.x === 0.4);
       const inside = route.steps[i].reached === "inside";
       // The pulse has gone out at the end of a wire that ends inside.
-      const { marker } = cables.steps.get(`${wire}/${i + 1}`);
+      const { marker, projectRoute } = cables.steps.get(`${wire}/${i + 1}`);
+      assert.ok(spots[i].world.distanceTo(marker.position) < 1e-9, `${wire}/${i + 1} is where the scene has its pin`);
+      // Everything is in front of this one, so that the whole way is given.
+      const wide = new OrthographicCamera(-1e3, 1e3, 1e3, -1e3, -1e4, 1e4), way = projectRoute(wide);
+      assert.deepEqual(spots[i].way.map(point => { const p = point.clone().project(wide); return [(1 + p.x) / 2, (1 - p.y) / 2]; }), way, `${wire}/${i + 1} goes on as its cable does`);
       if (bead) assert.ok(bead.position.distanceTo(marker.position) < 1e-3, `${wire}/${i + 1} is ${bead.position.distanceTo(marker.position)} m off`);
       else assert.ok(i === places.length - 1, `${wire}/${i + 1} has a pulse`);
       const lit = cables.scene.children.filter(mesh => mesh.visible && mesh.scale.x === 0.13);

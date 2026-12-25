@@ -16,7 +16,7 @@ import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
 import { namePlaces, watched } from "./places.js";
 import { wirePulse } from "./pulse.js";
-import { stepPlaces } from "./route.js";
+import { stepPlaces, stepSpots } from "./route.js";
 import { keyTurn, viewTurn } from "./turn.js";
 
 /** The lettering is engraved as the scene is built. Wait for this first. */
@@ -80,6 +80,10 @@ export function createLiveStage(canvas, parts, {
   const names = namePlaces({
     drawing, copies: built.copies, views: scene.views, parts,
     carrier: () => subjects[set].get(goal),
+    step(name) {
+      const [wire, n] = name.split("/");
+      return n && wire === wireOf(goal) ? stepSpots(scene.routes.get(wire), built.copies, scene.points)[n - 1] : null;
+    },
     turned: () => turn.moving || turn.drawn !== 0,
   });
   // Keep the picture that is showing, to fade it over the one drawn next.

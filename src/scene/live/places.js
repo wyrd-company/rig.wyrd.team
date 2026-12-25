@@ -39,9 +39,10 @@ export function watched(defs) {
 const FRESH = 100;
 
 /** `drawing` is the scene's stage and `copies` what it built. `carrier()` is the
- * part the view is of. `turned()` says whether the view is away from its own
+ * part the view is of, and `step(name)` the spot of a step of the wire it traces, or
+ * null. `turned()` says whether the view is away from its own
  * angle, or on its way. */
-export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
+export function namePlaces({ drawing, copies, views, parts, carrier, step = () => null, turned }) {
   const camera = new PerspectiveCamera(32, 1, 0.5, 2400), at = new Vector3();
   let pose, box, area, asked = 0, changes = 0;
   /** What is known of each name asked for since the view was last at its own
@@ -50,10 +51,17 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
   const known = new Map();
 
   function place(spot) {
-    at.copy(spot.point ? spot.node.localToWorld(spot.point.clone()) : location(spot.copy, spot.fitting));
+    // A step that is outside the picture is marked where its cable leaves it.
+    const way = [];
+    for (const point of spot.way ?? []) {
+      at.copy(point).project(camera);
+      if (at.z < -1 || at.z > 1) break;
+      way.push([(1 + at.x) / 2, (1 - at.y) / 2]);
+    }
+    at.copy(spot.world ?? (spot.point ? spot.node.localToWorld(spot.point.clone()) : location(spot.copy, spot.fitting)));
     const away = at.distanceTo(camera.position);
     at.project(camera);
-    return at.z < -1 || at.z > 1 ? null : { ...fixFrom([(1 + at.x) / 2, (1 - at.y) / 2, 0], area), away };
+    return at.z < -1 || at.z > 1 ? null : { ...fixFrom([(1 + at.x) / 2, (1 - at.y) / 2, 0, way], area), away };
   }
   /** Whether the part, or one that stands on it, is what is drawn there. */
   function covers(part, { x, y }) {
@@ -62,6 +70,9 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
   }
   /** Asks the index. */
   function read(part, spot) {
+    // The scene draws a step's own pin in the index, which is no part.
+    const pin = spot?.world ? spot : step(part);
+    if (pin) return { fix: drawing.where(part), spot: pin };
     if (spot) {
       const fix = place(spot), seen = !!fix && fix.seen !== "off" && covers(part, fix);
       return { fix: fix && seen ? { ...fix, seen: "seen" } : fix, spot };
