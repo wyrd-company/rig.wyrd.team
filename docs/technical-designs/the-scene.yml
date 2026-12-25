@@ -211,7 +211,7 @@ proposed-design:
     | What is going on | `arrived` | `settled` |
     |---|---|---|
     | A flight, or the climb's camera on its way between two stops or easing into one | false | false |
-    | The climb's camera at rest between two stops, where the visitor left the page | false | true |
+    | The climb's camera still between two stops, in the moment before the page is carried on | false | true |
     | The levels parting or closing, the container's side going up or down, the Rig walking | false | false |
     | The container's sequence playing, or a cross-fade that brings the visitor to another step | false | false |
     | A frame still decoding | false | false |
