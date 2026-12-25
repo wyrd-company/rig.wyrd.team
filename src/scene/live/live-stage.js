@@ -79,8 +79,9 @@ export function createLiveStage(canvas, parts, {
 
   /** Sets off for a view. False where the picture stays with the container. */
   function go(view) {
-    if (goal === view) return false;
     const step = stepOf(view), before = stepOf(goal);
+    // The sequence can be in a step the camera is still on its way to see.
+    if (goal === view || (before && step === container.player.step)) return false;
     if (step && before) {
       cross();
       container.player.hold(step);
@@ -142,7 +143,11 @@ export function createLiveStage(canvas, parts, {
     // The picture makes room for the list on the same flight that opens it.
     if (covers && container.makeRoom(step, flights.share)) drawing.frame(framed());
     const straightening = turn.returning && container.player.mode === "playing";
-    if (step) goal = containerShot(container.advance(seconds, straightening));
+    if (step) {
+      const at = container.advance(seconds, straightening);
+      // A flight ends at the step it set off for, whatever is pressed on the way.
+      if (!flights.flying) goal = containerShot(at);
+    }
     const pose = shotPose(goal, flights.camera, set, subjects[set].get(goal), scene, parts);
     const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
       : step ? pathPose(motionPaths.container, Math.max(INSIDE, step)) : emptied(goal) ? rest : pose;

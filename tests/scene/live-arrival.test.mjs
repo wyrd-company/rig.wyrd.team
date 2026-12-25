@@ -121,6 +121,35 @@ test("the sequence has not arrived while it plays, and has where it is paused or
   assert.deepEqual([stage.container.step, stage.container.mode], [12, "held"]);
 });
 
+test("a play pressed on the way to the container starts there: the flight ends, and the steps go on from the first", t => {
+  for (const paused of [false, true]) {
+    const { show, go, until, stage } = live(t);
+    go(cabins);
+    until("settled");
+    go(step(12));
+    for (let i = 0; i < 20; i++) show();
+    stage.container.press();
+    assert.equal(stage.container.mode, "playing");
+    if (paused) {
+      stage.container.pause();
+      // As the page does, which names the step a play has stopped in.
+      go(step(1));
+      assert.equal(stage.container.mode, "paused");
+    }
+    assert.ok(stage.flying);
+    let pictures = 0;
+    while (stage.flying) { assert.ok(pictures++ < 200, "the flight ends"); show(); }
+    if (paused) {
+      until("arrived");
+      assert.deepEqual([stage.container.step, stage.container.mode, stage.view], [1, "paused", containerShot(1)]);
+      stage.container.press();
+    }
+    for (let i = 0; i < 60 * 4; i++) show();
+    assert.ok(stage.container.step >= 2 && stage.container.mode === "playing", `step ${stage.container.step}`);
+    assert.equal(stage.view, containerShot(stage.container.step));
+  }
+});
+
 test("a cross-fade to another step has arrived when it has ended, in the time focus-change has", t => {
   const { show, go, until } = live(t, { fades: true });
   go(step(5));
