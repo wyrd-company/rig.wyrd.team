@@ -54,7 +54,7 @@ allowances:
   git-shim: 170
   gh-shim: 200
   ledger: 200
-  skills-sync: 150
+  skills-sync: 154
   gh-download: 50
   gh-poi: 50
   gh-pr-review: 50
@@ -240,7 +240,7 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 | `ledger` | An open book, five lines ruled in it and a ribbon hanging from the spine |
 | `skills-sync` | The lantern of the rigging, flat. It is lit: this is where the skills arrive |
 
-**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
+**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. The plate itself is set back 0.025, so that its front is at 0.035 and the cable keeps its 0.08 clear of it. The same two panes are lit on its back as well, because the skills wire's own view sees the lantern from behind, and a wire should not end at a lamp that looks dark. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
 
 **The extensions** are 35 pixels at most, so each is a brass tab, 0.086 by 0.18 m, told from the others only by how its foot is cut: `gh-download` to a point, `gh-poi` round, `gh-pr-review` with a notch, `gh-stack` in two steps, `gh-vault-agent-app-token` forked. They hang from the five contacts on `gh`, where they hang now.
 
@@ -268,7 +268,7 @@ The shelf is empty and stays empty: nothing on the list stands on it.
 
 | Piece | Figures | What it leaves the leads |
 |---|---|---|
-| Shelf | 0.13 thick, its top where it is, at 0.975, so its underside is at 0.845. The strip along its front stays 0.1 high | 6.6 cm |
+| Shelf | 0.13 thick, its top where it is, at 0.975, so its underside is at 0.845. The strip along its front is 0.13 high and covers the whole edge: at 0.1 a sliver of shelf 3 pixels high would show below it | 6.6 cm to the shelf, 5 to the strip |
 | Posts, below the shelf | 0.14 along the rack in place of 0.25, cut from the inner side. Both of them, so that the rack stands evenly | 5.5 cm at the left one |
 | Gussets | On the inner side of the narrower posts, and up to 0.845 | |
 | The left gusset | One step in place of the notch: down to 0.5 in front, and its full height from `z` -0.1 back | 11.9 cm in front, 13.3 at the step |
