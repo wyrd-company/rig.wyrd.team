@@ -244,7 +244,7 @@ const report = {
 };
 if (jsonOut) writeFileSync(resolve(jsonOut), JSON.stringify(report, null, 2) + "\n");
 console.log(`check-dist: ${files.length} files, ${pages.length} pages, ${(bytes / 1e6).toFixed(2)} MB; ${links} links and ${anchors} anchors checked; ${shownOut} links out shown, ${sources.filter((s) => s.public).length} of ${sources.length} sources public, ${held} non-public addresses held; phone set ${phoneSet} bytes; build ${build}`);
-console.log(`check-weight: ${Object.entries(weight.most).map(([what, { bytes }]) => `${what} ${bytes}`).join(", ")} bytes at most`);
+console.log(`check-weight: ${Object.entries(weight.most).map(([what, { bytes }]) => `${what} ${bytes}`).join(", ")} bytes at most; ${weight.wordy}`);
 if (failures.length) {
   console.error(failures.slice(0, 60).join("\n"));
   if (failures.length > 60) console.error(`… and ${failures.length - 60} more`);
