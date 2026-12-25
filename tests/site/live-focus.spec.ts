@@ -3,7 +3,7 @@
 // through a change". The first test walks one visitor through every change. The
 // rest are changes that come on top of one another, in an order the test makes.
 import { expect, type Page } from "@playwright/test";
-import { focused, pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { focused, pictureOf, ready, recordOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { hold, LIVE, loseContext, open, rig, uncovered } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CABIN = "/parts/cabin/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
@@ -197,7 +197,9 @@ test("Play has the focus again as soon as it is there, and does not wait for the
   // Low, there is no stage and nothing to play.
   await page.setViewportSize({ width, height: 400 });
   await expect(words).toBeFocused();
-  const picture = await hold(page, pictureOf("container-step-12", "desk"));
+  // Nothing starts before the page's own picture is there. What the stage has to
+  // wait for is the picture's record.
+  const picture = await hold(page, recordOf("container-step-12", "desk"));
   await page.reload({ waitUntil: "commit" });
   await ready(page);
   await expect(words).toBeFocused();
