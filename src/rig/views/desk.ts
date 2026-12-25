@@ -40,6 +40,8 @@ const spots: Readonly<Record<string, Readonly<Record<string, readonly [number, n
   "leg-04-menagerie": { "arcane-agent": [0.17, -0.01], "docker-socket-proxy": [0.045, -0.08] },
   "leg-05-workstation": { "docker-agent-project": [0.12, -0.075], "menagerie-pod": [0.095, -0.083], "wyrwood-agent": [0.16, 0.075] },
 };
+/** How far a pod reaches from the point its leader ends at, in picture widths. */
+const BODY = [0.062, 0.052] as const;
 /** From a tool to the name painted under it, and that name's size, in a
  * picture's record: it holds the tool's middle and no more. In picture widths. */
 const UNDER = { plain: 0.056, gh: 0.08, width: 0.081, height: 0.02 };
@@ -195,7 +197,7 @@ export function desk(rig: Rig) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
     const occupied = clear(layer.root, area, !!live()), here: string[] = [];
-    const bodyAt = ({ x, y }: { x: number; y: number }) => new DOMRect(x - area.w * 0.04, y - area.w * 0.028, area.w * 0.08, area.w * 0.056);
+    const bodyAt = ({ x, y }: { x: number; y: number }) => new DOMRect(x - area.w * BODY[0], y - area.w * BODY[1], area.w * 2 * BODY[0], area.w * 2 * BODY[1]);
     const pods = own.flatMap((slug) => {
       const fix = rig.stage!.where(slug);
       return fix && fix.seen !== "off" ? [bodyAt(fix)] : [];
