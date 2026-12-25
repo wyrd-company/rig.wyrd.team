@@ -99,15 +99,17 @@ export class TheRig extends HTMLElement implements Rig {
   /** The site's two stages, each showing a place as the build's table has it. */
   private stages(): Stages {
     const { data, routes } = this;
+    const pictured = (place: Place) => this.tour.pictured(place);
+    const pictures = { ...routes, addressFromPlace: (place: Place) => routes.addressFromPlace(pictured(place)) };
     return {
-      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, routes, data.states.drawing),
+      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing),
       live: async (container, box, drew, lost, unwanted) => {
         if (!draws()) throw Error("The browser gives no WebGL 2 context");
         const { liveStage } = await import("./live.ts");
         unwanted.throwIfAborted();
         const running = await liveStage(container, {
           parts: data.parts as PartsList,
-          viewOf: (place) => shotOf(data, routes, place)!.desk[0],
+          viewOf: (place) => shotOf(data, routes, pictured(place))!.desk[0],
           state: () => this.state,
           box, drew, lost, unwanted,
         });

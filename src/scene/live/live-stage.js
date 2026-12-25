@@ -14,6 +14,7 @@ import { CLOSE_VIEWS, containerShot } from "../../rig/shots.ts";
 import { besideList, containerView, stepOf } from "./container.js";
 import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
+import { namePlaces, watched } from "./places.js";
 import { wirePulse } from "./pulse.js";
 import { keyTurn, viewTurn } from "./turn.js";
 
@@ -43,7 +44,7 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
 export function createLiveStage(canvas, parts, {
   createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers, inPage = false,
 }) {
-  const drawing = createScene(canvas, parts);
+  const built = watched(scene), drawing = createScene(canvas, parts, built.scene);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
   const flights = cameraFlights(scene.views), container = containerView(), pulse = wirePulse();
   const turn = viewTurn({ bound: yaw => boundYaw(scene.views, set, goal, yaw), reduced: () => reduced });
@@ -69,6 +70,11 @@ export function createLiveStage(canvas, parts, {
   const movesOver = () => !!left && Object.keys(left).some(edge => left[edge] !== box.clear[edge]);
   const framed = () => container.beside && set === "desk"
     ? besideList(box, covers(!!stepOf(goal)), container.beside) : room();
+  const names = namePlaces({
+    drawing, copies: built.copies, views: scene.views, parts,
+    carrier: () => subjects[set].get(goal),
+    turned: () => turn.moving || turn.drawn !== 0,
+  });
   // Keep the picture that is showing, to fade it over the one drawn next.
   function keep() {
     if (!drawn || !fade) return;
@@ -193,14 +199,16 @@ export function createLiveStage(canvas, parts, {
     drawnFocus = reduced ? undefined : focusSeconds;
     const stats = drawing.drawPose(next, drawnFocus, measure);
     turn.shown();
+    const reading = names.drew(next, framed());
     // On the way: the camera, the levels, the container's side, the walk, or
     // the sequence from one step to another.
     const { mode } = container.player;
     const coming = flights.flying || short || (steps() && elapsed < 3)
       || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
     // What can go on moving once the visitor is there.
-    const moving = coming || turn.moving || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
+    const moving = coming || turn.moving || reading || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
       || (next.pulse != null && next.pulse < 1);
+    turn.hand();
     if (arrival) stage.onturn?.();
     return { arrived: !coming, settled: !moving, stats };
   }
@@ -223,7 +231,10 @@ export function createLiveStage(canvas, parts, {
     if (!resized && movesOver()) return size;
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.
-    return (size = drawing.resize(framed(), bufferCap, !pulse.launched));
+    size = drawing.resize(framed(), bufferCap, !pulse.launched);
+    // The picture stands elsewhere, and the page asks where its names are at once.
+    if (drawn && !pulse.launched) names.drew(drawn, framed());
+    return size;
   }
 
   // It plays from where its camera stands, and not from where a visitor turned
@@ -247,7 +258,7 @@ export function createLiveStage(canvas, parts, {
     inPage,
     can: canTurn,
     turned: () => stage.onturn?.(),
-    pressed: (x, y) => stage.onpress?.(drawing.partAt(x, y)),
+    pressed: (x, y) => stage.onpress?.(names.pressed(x, y)),
   });
   /** @type {import("./contracts.ts").LiveStage} */
   const stage = {
@@ -293,7 +304,9 @@ export function createLiveStage(canvas, parts, {
         straighten();
       },
     },
-    where: part => drawing.where(part),
+    where: part => names.where(part),
+    painted: part => names.painted(part),
+    get covered() { return names.changes; },
     partAt: (x, y) => drawing.partAt(x, y),
     drawPose: pose => drawing.drawPose(pose),
     fixAll: () => drawing.fixAll(),

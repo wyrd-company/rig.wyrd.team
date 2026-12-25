@@ -1,15 +1,18 @@
 import type { Stage, State } from "../../rig/stage.ts";
 import type { Place } from "../../rig/routes.ts";
 import type { Box, Fix, FrameSet } from "../../rig/frame-fit.ts";
-import type { FrameStats, PartsList, Pose, Route, SceneStage, View } from "../contracts.ts";
+import type { FrameStats, PartsList, Pose, SceneStage } from "../contracts.ts";
 
 /** How fast the camera flies, in seconds, and its curve, a key of `curves`. */
 export type Pace = { shortest: number; longest: number; curve: string };
 
+/** What the installers of src/scene/ define, as the registry holds it. */
+type Definitions = ReturnType<typeof import("../registry.js").definitions>;
+
 export type LiveOptions = {
   /** `createScene` and `scene` of src/scene/index.js. */
-  createScene(canvas: HTMLCanvasElement, parts: PartsList): SceneStage;
-  scene: { views: Map<string, View>; routes: Map<string, Route> };
+  createScene(canvas: HTMLCanvasElement, parts: PartsList, scene: Definitions): SceneStage;
+  scene: Definitions;
   viewOf(place: Place, set: FrameSet): string;
   setFor?(box: Box): FrameSet;
   pace?(): Pace;
@@ -34,6 +37,14 @@ export interface LiveStage extends Stage {
   prepare(state: State): Promise<void>;
   drawPose(pose: Pose): FrameStats;
   fixAll(): Record<string, Fix>;
+
+  /** Where the name painted under a tool is, or under a landmark's plate, on the
+   * rack the view is of: its middle, its size, and how far it is from the
+   * camera in metres. Null for a part that hangs on no rack in view. */
+  painted(part: string): (Fix & { away: number; width: number; height: number }) | null;
+  /** Goes up in a turn each time a name that was asked for is covered, or seen
+   * again: then the names are to be laid out anew, though nothing moved. */
+  readonly covered: number;
 
   /** The view the picture is at, or on its way to. */
   readonly view: string;
