@@ -10,7 +10,7 @@ To check both TypeScript call forms on the stage returned by `createScene`, run 
 
 ## The ink line
 
-`node --test tests/scene/ink-line.test.mjs` draws a few plain bodies with the real renderer, with ink and without, and measures the difference. It holds two rules. A hard edge in sight has its whole line, walked a pixel at a time round a disc the size of a landing and along a box. An edge behind another body does not come through it, close up or from the phone's stop at the legs. It needs Chromium, as above, but no dev server. It runs on the software renderer that draws the held pictures, so it does not speak for a graphics card.
+`node --test tests/scene/ink-line.test.mjs` draws a few plain bodies with the real renderer, with ink and without, and measures the difference. It holds two rules. A hard edge in sight has its whole line, walked a pixel at a time round a disc the size of a landing and along a box. An edge behind another body does not come through it, close up or from the phone's stop at the legs. A round rim that rests on a slab keeps some ink even from a low camera, where little of its line has room to show. It needs Chromium, as above, but no dev server. It runs on the software renderer that draws the held pictures, so it does not speak for a graphics card.
 
 ## The container on the live page
 

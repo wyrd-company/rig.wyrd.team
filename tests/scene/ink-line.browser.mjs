@@ -99,12 +99,13 @@ export function through(body, cover, view) {
   // Its front, less the four pixels along each side that its own outline takes.
   const [w, h, d] = cover.size, [x, y, z] = cover.at;
   const [low, high] = [-1, 1].map(side => picture.place(new T.Vector3(x + side * w / 2, y + side * h / 2, z + d / 2)));
-  let most = 0, pixels = 0;
+  let most = 0, pixels = 0, where;
   for (let v = Math.ceil(low.y + 4); v < high.y - 4; v++) for (let u = Math.ceil(low.x + 4); u < high.x - 4; u++) {
-    most = Math.max(most, picture.covered(u, v));
+    const ink = picture.covered(u, v);
+    if (ink > most) [most, where] = [ink, `${u}, ${v}`];
     pixels++;
   }
-  return { most, pixels };
+  return { most, pixels, where };
 }
 
 const solids = {

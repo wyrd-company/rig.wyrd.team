@@ -49,21 +49,28 @@ test("the ink line on hard edges", async t => {
   // The shin of a leg behind its plate and a bar that points at the camera, as
   // far off as the phone's stop at the legs, as the desk's, and close up.
   const phone = { target: [0, 0, 0], width: 780, height: 844 };
-  for (const [distance, fov, deep] of [[285, 16.6, 0.5], [120, 38.7, 0.3], [30, 60, 0.1]]) {
+  for (const [distance, fov, deep] of [[285, 16.6, 0.5], [285, 16.6, 0.3], [120, 38.7, 0.3], [30, 60, 0.1], [30, 60, 0.08]]) {
     for (const [name, size, wide, eye] of [
       ["a shin", [1.2, 8, 1.2], [2.9, 10], [0.25, 0.2, 0.95]],
       ["a bar end on", [0.3, 0.3, 12], [3, 3], [0.02, 0.03, 1]],
     ]) await t.test(`${name} ${deep} m behind a plate, from ${distance} m: no line comes through`, async () => {
       const cover = { size: [...wide, 0.05], at: [0, 0, size[2] / 2 + deep - 0.025] };
-      const { most, pixels } = await run("through", { size, at: [0, 0, 0] }, cover, { ...phone, fov, eye: eye.map(v => v * distance) });
+      const { most, pixels, where } = await run("through", { size, at: [0, 0, 0] }, cover, { ...phone, fov, eye: eye.map(v => v * distance) });
       assert.ok(pixels > 400, "the plate is in sight");
-      assert.ok(most < 0.15, `${Math.round(100 * most)}% ink on the plate`);
+      assert.ok(most < 0.15, `${Math.round(100 * most)}% ink on the plate at ${where}`);
     });
   }
 
+  const slab = { kind: "box", size: [8, 0.2, 8], paint: [0.6, 0.7, 0.8] };
+  await t.test("a round rim that rests on another body has no gap from a low camera", async () => {
+    // 150 m off and 6 degrees up, the slab comes nearer by ten pixels for each one down.
+    const found = await run("walk", landing, { ...near, fov: 31, eye: [0, 15.679269490148018, 149.178284305241] }, [{ ...slab, at: [0, -0.3, 0] }]);
+    assert.ok(found.length > 40);
+    for (const { ink, x, y } of found) assert.ok(ink > 0, `no ink at ${x}, ${y}`);
+  });
+
   await t.test("an edge that rests on another body keeps its line from far off", async () => {
-    const slab = { kind: "box", size: [8, 0.2, 8], at: [0, -0.6, 0], paint: [0.6, 0.7, 0.8] };
-    const found = await run("walk", block, { ...near, fov: 9.9, eye: [103, 120, 233] }, [slab]);
+    const found = await run("walk", block, { ...near, fov: 9.9, eye: [103, 120, 233] }, [{ ...slab, at: [0, -0.6, 0] }]);
     assert.ok(found.length > 100);
     for (const { ink, x, y } of found) assert.ok(ink > 0.9, `${ink.toFixed(2)} pixels of ink at ${x}, ${y}`);
   });
