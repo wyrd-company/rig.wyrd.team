@@ -9,19 +9,7 @@ import { CABIN, INSIDE } from "../../shots.ts";
 import { besides, keepInSight, liveOf, speaker } from "../beside.ts";
 import type { Layer } from "../layer.ts";
 import { stepIn, type Rig } from "../view.ts";
-
-/** The place where each wire meets the open container, the step of the wire that
- * stands there, and its name's middle from there, in picture widths. The places
- * and the steps are `cabinPorts` of src/scene/routes.js. The Xolotl socket is a
- * fitting of the strip and no part, so only the live stage has a place for it. */
-export const PORTS: Record<string, { at: string; step: number; spot: readonly [number, number] }> = {
-  ingress: { at: "caddy-socket", step: 5, spot: [-0.09, -0.02] },
-  credentials: { at: "wyrwood-roots", step: 4, spot: [-0.09, -0.06] },
-  events: { at: "trowel-unit", step: 4, spot: [0.02, -0.09] },
-  "model-exchanges": { at: "group-connection-strip.in", step: 1, spot: [-0.1, 0.02] },
-  telemetry: { at: "telemetry-loose-end", step: 3, spot: [-0.07, 0.06] },
-  skills: { at: "skills-unit", step: 5, spot: [0.08, -0.08] },
-};
+import { PORTS } from "./ports.ts";
 
 /** What has a use of its own for Space or Enter. */
 const PRESSED = "a[href], button, summary, input, select, textarea, [contenteditable]";
