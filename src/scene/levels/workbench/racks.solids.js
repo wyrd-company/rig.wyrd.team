@@ -12,7 +12,7 @@ export default function racks({ step }) {
     { id: "B7", kind: "apart", gap: 0.1, a: { body: rack, piece: "left-gusset" }, b: roots },
     { id: "B8 shelf", kind: "apart", gap: 0.05, a: { body: rack, piece: "shelf" }, b: roots },
     { id: "B8 left-post", kind: "apart", gap: 0.05, a: { body: rack, piece: "left-post" }, b: roots },
-    { id: "B9 vendor-script", kind: "apart", a: { body: "hoist-vendor-script", piece: "load" }, b: { body: "bench-deck", piece: "rail" } },
+    { id: "B9 vendor-script", kind: "apart", gap: 0.04, a: { body: "hoist-vendor-script", piece: "load" }, b: { body: "bench-deck", piece: "rail" } },
   );
   return cases;
 }
