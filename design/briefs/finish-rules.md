@@ -35,6 +35,8 @@ Sizes are in pixels of the held pictures: 1,920 by 1,200 for the desk and 780 by
 
 **Edges are sharp.** The renderer draws a line along a square edge from every side, whether the edge is inside the shape or on its outline. So a plain box passes, and it is 12 triangles. The container is mostly made of them.
 
+**How deep one thing is let into another decides whether the join has a line.** An edge that is meant to be hidden lies 3 cm or more behind the face that covers it, as in the shared shapes. Nearer than that its line can show through. A join whose line is wanted, such as a floor against a wall, is let in by no more than 2 cm. Deeper than that its line can go from far off.
+
 **No edge is bevelled.** An even bevel turns by 45 degrees twice, and the renderer draws an inside edge only where two faces turn by more than about 46, so it loses its line. An uneven one, cut 10 to 6, keeps its line and was tried in [the pull request for the shared shapes](https://github.com/wyrd-company/rig.wyrd.team/pull/86). On the one part that was to have it, the legs' shin, [the strip is as dark as the face beside it in leg 03's own view](https://assets.wyrd.foo/rig.wyrd.team/pr-86/shin.png), so what it adds is a line in dark paint and not a lit edge. The sharp shin beside it reads better. A part that would look like card gets seams, ribs and fixings.
 
 ## A part that is always small
