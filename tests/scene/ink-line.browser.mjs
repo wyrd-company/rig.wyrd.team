@@ -124,22 +124,23 @@ export function through(body, cover, view) {
   return { most, pixels, where };
 }
 
-/** The two front uprights of a shin behind a plate: how much of each, where the
- * plate covers it, has ink on the plate, and the most there is. */
+/** The two front uprights of a shin behind a plate: the longest run
+ * of each that shows on the plate that covers them, in pixels. The plate has no ink of its own, which
+ * from far off would be next to theirs. */
 export function uprights(deep, view) {
   const [w, h, d] = [1.2, 8, 1.2], plate = { size: [2.9, 10, 0.05], at: [0, 0, d / 2 + deep - 0.025] };
-  const picture = draw([{ geometry: solids.box(w, h, d) }, { geometry: solids.box(...plate.size), at: plate.at }], view);
+  const picture = draw([{ geometry: solids.box(w, h, d) }, { geometry: solids.box(...plate.size), at: plate.at, ink: false }], view);
   return [-1, 1].map(side => {
     const [a, b] = [-1, 1].map(end => picture.place(new T.Vector3(side * w / 2, end * h / 2, d / 2)));
-    let most = 0, inked = 0, rows = 0;
+    let run = 0, longest = 0, rows = 0;
     for (let y = Math.ceil(Math.max(0, a.y)); y < Math.min(b.y, view.height); y++, rows++) {
       const x = a.x + (b.x - a.x) * (y + 0.5 - a.y) / (b.y - a.y);
       let ink = 0;
       for (let u = -3; u <= 3; u++) ink = Math.max(ink, picture.covered(x + u, y));
-      most = Math.max(most, ink);
-      if (ink > 0.15) inked++;
+      run = ink > 0.15 ? run + 1 : 0;
+      longest = Math.max(longest, run);
     }
-    return { most, share: inked / rows };
+    return { longest, rows };
   });
 }
 

@@ -13,7 +13,7 @@ To check both TypeScript call forms on the stage returned by `createScene`, run 
 `node --test tests/scene/ink-line.test.mjs` draws a few plain bodies with the real renderer, with ink and without, and measures the difference. It holds three rules:
 
 - **A hard edge in sight has its whole line**, walked a pixel at a time round a disc the size of a landing and along a box. A round rim that rests on a slab keeps some ink even from a low camera, where little of its line has room to show.
-- **An edge behind another body does not come through it.** The check goes over distances, lenses and depths, starting 2 cm past the reach the line needs.
+- **An edge behind another body does not come through it.** The check goes over twenty distances through three lenses, each edge 2 cm past the reach the line needs.
 - **An edge let a little way into another body keeps its line**: the container's floor in its back wall, and the disc under its ring in the Automation rack.
 
 The last two pull against each other, so change neither limit without running both. The test needs Chromium, as above, but no dev server. It runs on the software renderer that draws the held pictures, so it does not speak for a graphics card.

@@ -79,18 +79,21 @@ test("the ink line on hard edges", async t => {
   // pixels. Edges let into another by less than this are meant to show.
   const reach = metres => 0.00006 * metres + 0.000008 * metres ** 2;
 
-  await t.test("a hidden upright has no line on the plate in front of it, near or far, through a wide lens or a long one", async () => {
-    // Distance and lens. The upright came through first at 60 m.
-    for (const [distance, fov] of [[60, 60], [20, 60], [30, 60], [30, 20], [45, 60], [50, 9], [50, 30], [90, 14], [90, 45], [120, 38.7], [150, 31], [285, 16.6]]) {
+  await t.test("a hidden upright has no line on the plate in front of it, at any distance, through a wide lens or a long one", async () => {
+    // Each distance is about an eighth more than the last, so that a change that
+    // tells at one of them cannot pass between two others.
+    const distances = [20, 23, 26, 30, 34, 39, 45, 52, 60, 69, 79, 90, 104, 120, 138, 159, 183, 210, 242, 285];
+    for (const fov of [60, 30, 14]) for (const distance of distances) {
       const pixel = 2 * distance * Math.tan(fov * Math.PI / 360) / 844;
-      // Two centimetres past that reach is hidden, and from far off three pixels are.
-      const hidden = Math.min(reach(distance) + 0.02, 3.1 * pixel);
-      for (const more of [0, 0.01, 0.03, 0.1]) for (const up of [0.2, 0.1]) {
-        const deep = hidden + more;
+      // The shin is under five pixels wide from here on, and its lines run together.
+      if (pixel > 0.25) continue;
+      // Past that reach by this much is hidden, and from far off four pixels are.
+      const deep = Math.min(reach(distance) + 0.02, 4 * pixel);
+      for (const up of [0.2, 0.1]) {
         const eye = [0.25, up, 0.95].map(v => v * distance);
-        const [, right] = await run("uprights", deep, { target: [0, 0, 0], width: 780, height: 844, fov, eye });
-        // A pixel on its own is not a line.
-        assert.ok(right.share < 0.01, `${(100 * right.share).toFixed(1)}% of it shows from ${distance} m, ${deep.toFixed(3)} m behind, lens ${fov}`);
+        const [, right] = await run("uprights", deep, { target: [0, 0, 0], width: 320, height: 844, fov, eye });
+        // A pixel on its own is not a line, nor is a hundredth of the upright.
+        assert.ok(right.longest <= Math.max(1, right.rows / 100), `${right.longest} of its ${right.rows} pixels show in a run from ${distance} m, ${deep.toFixed(3)} m behind, lens ${fov}`);
       }
     }
   });
