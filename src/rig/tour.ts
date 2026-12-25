@@ -87,7 +87,7 @@ export class Tour {
     this.frame.append(this.foot);
     this.layer = new Layer(this.frame);
     this.more = new More(this.frame, (open) => this.onMore(open));
-    this.callouts = new Callouts(this.layer, this.more, data);
+    this.callouts = new Callouts(this.layer, this.more, rig);
     this.markers = new Markers(this.layer, data);
 
     this.panel = document.createElement("aside");
@@ -127,6 +127,9 @@ export class Tour {
     const { choice } = this.rig.host;
     return choice === "live" || choice === "frames-desk";
   }
+
+  /** The place whose picture is shown for this one. */
+  pictured(place: Place) { return this.viewOf(place).pictured?.(place) ?? place; }
 
   /** Whether the view's picture is one to be seen whole. */
   get whole() { return !!this.view?.whole; }
@@ -265,6 +268,7 @@ export class Tour {
     const named = drawn && this.live && !this.angle ? asAuthored(drawn) : drawn;
     this.callouts.layout(named, stop, phone, area);
     if (named && area && place && view) {
+      view.names?.(this.layer, area);
       const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
       this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }

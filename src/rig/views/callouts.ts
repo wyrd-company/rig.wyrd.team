@@ -7,7 +7,7 @@ import type { Fitted } from "../frame-fit.ts";
 import type { Seen } from "../stage.ts";
 import type { Layer } from "./layer.ts";
 import type { More } from "./more.ts";
-import type { RigData } from "./view.ts";
+import type { Rig } from "./view.ts";
 
 // Offsets in picture widths from the measured fitting to open space.
 const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
@@ -47,11 +47,11 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
 };
 
 export class Callouts {
-  constructor(private layer: Layer, private more: More, private data: RigData) {}
+  constructor(private layer: Layer, private more: More, private rig: Rig) {}
 
   /** The callouts of a stop. */
   at(stop: string | null) {
-    return stop ? (this.data.places[stop]?.callouts ?? []) : [];
+    return stop ? (this.rig.data.places[stop]?.callouts ?? []) : [];
   }
 
   /** Lays out a stop's callouts, or none: without a stop, or without a stage
