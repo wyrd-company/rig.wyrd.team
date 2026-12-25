@@ -76,13 +76,13 @@ colors:
 typography:
   display-hero:
     fontFamily: Syne
-    fontSize: 190px
+    fontSize: 120px
     fontWeight: 800
     lineHeight: 0.84
     letterSpacing: -0.035em
   display-level:
     fontFamily: Syne
-    fontSize: 86px
+    fontSize: 36px
     fontWeight: 800
     lineHeight: 0.92
     letterSpacing: -0.025em
@@ -282,7 +282,7 @@ Three faces, each with one job.
 - **Instrument Sans, weight 500,** for every sentence: blurbs, plate text, panel steps and reading pages.
 - **Martian Mono** for names and measures: part names in callouts, the altimeter, the wire legend, altitudes, file paths and commands. Part names are set in capitals with open tracking; paths and commands keep their case.
 
-`display-hero` is the arrival title and `display-level` is a level's name; both are fluid between their `-sm` sizes on a phone and their full sizes on a desktop. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
+`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
 
 Lettering painted on the Rig itself (leg numbers, host roles, workspace names, the stencil, WYRD on the keel) uses Syne for numerals and the wordmark and Martian Mono for names, in ink on bone or bone on a painted panel.
 
