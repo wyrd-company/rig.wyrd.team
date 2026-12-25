@@ -1,0 +1,327 @@
+// The live stage in the site's pages, where it is not as the frames stage is:
+// the turn, the page's keys and fingers, names that stand while something is
+// at work, the container's own sequence, and how a view's module joins. What
+// both stages do is in the specs that run over both.
+import { test, expect, type Page } from "@playwright/test";
+import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
+import type { TheRig } from "../../src/rig/the-rig.ts";
+import type { LiveStage } from "../../src/scene/live/contracts.ts";
+import { readSceneParts } from "../../src/scene/parts.node.js";
+import { ready, settledOn, shotOf, shown, stage } from "./helpers.ts";
+
+const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
+const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
+const STEP = Math.PI / 36;
+
+async function open(page: Page, address: string) {
+  await page.goto(address);
+  await ready(page);
+  await settledOn(page, await shotOf(page, address));
+}
+const rig = <Result, Given>(page: Page, look: (rig: TheRig & { stage: LiveStage }, given: Given) => Result, given?: Given) =>
+  page.evaluate(([look, given]) => new Function("rig", "given", `return (${look})(rig, given)`)(document.querySelector("the-rig"), given), [look.toString(), given] as const) as Promise<Result>;
+const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
+const tags = (page: Page) => page.locator(".callouts > a, .callouts > .marker").evaluateAll((all) =>
+  Object.fromEntries(all.map((el) => { const { x, y } = el.getBoundingClientRect(); return [el.id, [Math.round(x), Math.round(y)]]; })));
+
+test("the scene is given the parts list, in the list's own order", async ({ page }) => {
+  // A rule places a part by its turn among those beside it, so another order
+  // is another Rig than the one the pictures are of.
+  await page.route(/\/_astro\//, (route) => route.abort());
+  await page.goto("/");
+  const { parts } = await (await page.request.get((await page.locator("the-rig").getAttribute("data-rig"))!)).json();
+  const list = readSceneParts();
+  expect(Object.keys(parts)).toEqual(Object.keys(list));
+  for (const [slug, { name, kind, level, on, also_on, on_unknown }] of Object.entries(list))
+    expect(parts[slug]).toEqual(JSON.parse(JSON.stringify({ name, kind, level, on: on ?? null, also_on, on_unknown })));
+});
+
+test("each of the desk's views is live, with its names where the page's own picture has them", async ({ page }) => {
+  // A cut to each is a picture or two, and a flight is many.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, LEVEL);
+  const { shots, frames, places } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places }));
+  const one = new Map(Object.entries(shots).filter(([address]) => !address.includes("#")).map(([address, { desk }]) => [desk[0], address]));
+  expect(one.size).toBeGreaterThan(25);
+  for (const [shot, address] of one) {
+    await rig(page, ({ navigator }, address) => void navigator.go(address), address);
+    await shown(page, address);
+    await settledOn(page, shot);
+    const record: FrameRecord = await (await page.request.get(frames.base + frames.files.desk[shot][1])).json();
+    const callouts = Object.values(places).find((place) => place.address === address)?.callouts.map(({ part }) => part) ?? [];
+    const marks = shots[address].desk[1], names = [...callouts, ...marks];
+    const { box, fixes, standing } = await rig(page, ({ host, stage }, names) => ({
+      box: host.box(),
+      fixes: names.map((name) => stage.where(name)),
+      standing: [...document.querySelectorAll<HTMLElement>(".callouts > a.callout, .callouts > .marker")].map((el) => el.dataset.mark ?? el.id.replace("callout-", "")),
+    }), names);
+    const placed = fit(record, box);
+    const want = names.map((name) => fixFrom(record.parts[name], placed));
+    for (const [i, name] of names.entries()) {
+      expect.soft(fixes[i]?.seen, `${address}: ${name}`).toBe(want[i].seen);
+      expect.soft(Math.hypot(fixes[i]!.x - want[i].x, fixes[i]!.y - want[i].y), `${address}: ${name}`).toBeLessThan(2);
+    }
+    expect.soft(standing.sort(), address).toEqual([
+      ...callouts.filter((_, i) => want[i].seen === "seen"),
+      ...marks.filter((_, i) => want[callouts.length + i].seen !== "covered"),
+    ].sort());
+  }
+});
+
+test("the side arrows turn the view with its names, and Escape brings it back", async ({ page }) => {
+  await open(page, LEGS);
+  const authored = await tags(page);
+  expect(Object.keys(authored)).toHaveLength(7);
+  for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(2 * STEP, 5);
+  expect(await yaws(page)).toEqual({ state: 2 * STEP, stage: 2 * STEP, seen: 2 * STEP });
+  const turned = await tags(page);
+  expect(turned).not.toEqual(authored);
+  // Each stands where the stage says its part is.
+  const wrong = await rig(page, ({ stage }) => [...document.querySelectorAll<HTMLElement>(".callouts > a.callout")].filter((el) => {
+    const fix = stage.where(el.id.replace("callout-", ""))!;
+    return Math.abs(parseFloat(el.style.left) - fix.x) > 0.5 || Math.abs(parseFloat(el.style.top) - fix.y) > 0.5;
+  }).map((el) => el.id));
+  expect(wrong).toEqual([]);
+  // Alt and an arrow is the browser's Back, and a field uses the arrows itself.
+  const used = await page.evaluate(() => {
+    const field = document.body.appendChild(document.createElement("input"));
+    const press = (target: EventTarget, init: KeyboardEventInit) => !target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    const taken = [press(document.body, { key: "ArrowLeft", altKey: true }), press(field, { key: "ArrowLeft" }), press(document.body, { key: "ArrowUp" })];
+    field.remove();
+    return taken;
+  });
+  expect(used).toEqual([false, false, false]);
+  expect((await yaws(page)).state).toBe(2 * STEP);
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(() => tags(page)).toEqual(authored);
+  await expect(page).toHaveURL(new RegExp(`${LEGS}$`));
+});
+
+test("a layout keeps the turn, and a visitor's wish for reduced motion", async ({ page }) => {
+  await open(page, LEGS);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(-STEP, 5);
+  await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 60, height });
+  await page.waitForTimeout(500);
+  expect(await yaws(page)).toEqual({ state: -STEP, stage: -STEP, seen: -STEP });
+  expect((await stage(page))!.created).toBe(1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => rig(page, ({ state }) => state.reducedMotion)).toBe(true);
+  // The view stays turned. A cut and a layout after it leave the wish as it is.
+  expect((await yaws(page)).seen).toBeCloseTo(-STEP, 5);
+  await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
+  await rig(page, ({ navigator }) => void navigator.go("/levels/rigging/"));
+  await shown(page, "/levels/rigging/");
+  expect(await rig(page, ({ stage }) => stage.flying)).toBe(false);
+  await settledOn(page, "mast");
+  expect(await rig(page, ({ stage }) => stage.container.control)).toBe(null);
+});
+
+test("choosing the place that is shown brings a turned view back, and another leaves the turn behind", async ({ page }) => {
+  await open(page, LEGS);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await rig(page, ({ navigator }, address) => void navigator.go(address), LEGS);
+  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await rig(page, ({ navigator }, address) => void navigator.go(address), LEVEL);
+  await settledOn(page, "cabins");
+  expect(await yaws(page)).toEqual({ state: 0, stage: 0, seen: 0 });
+});
+
+test.describe("with a touch screen", () => {
+  test.use({ hasTouch: true });
+  test("a finger that sets off up scrolls the page, and one that sets off sideways turns the view, until it is lifted", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the finger is moved through the Chrome DevTools Protocol");
+    await open(page, LEGS);
+    const cdp = await page.context().newCDPSession(page);
+    /** A finger on a clear spot of the picture, moved along these lengths. */
+    async function swipe(...lengths: [number, number][]) {
+      await page.evaluate(() => scrollTo(0, 0));
+      let [x, y] = await page.evaluate(() => {
+        const { left, top, width, height } = document.querySelector(".stage canvas")!.getBoundingClientRect();
+        for (let v = 0.8; v > 0.3; v -= 0.05) for (let u = 0.4; u < 0.7; u += 0.05) {
+          const at = [left + u * width, top + v * height] as const;
+          if (document.elementFromPoint(...at)?.matches(".stage canvas")) return at as unknown as [number, number];
+        }
+        throw Error("no clear spot");
+      });
+      const send = (type: "touchStart" | "touchMove" | "touchEnd") => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      await send("touchStart");
+      for (const [dx, dy] of lengths) for (let i = 0; i < 10; i++) {
+        x += dx / 10;
+        y += dy / 10;
+        await send("touchMove");
+        await page.waitForTimeout(16);
+      }
+      await send("touchEnd");
+      await page.waitForTimeout(300);
+      return { scrolled: await page.evaluate(() => scrollY), yaw: (await yaws(page)).state };
+    }
+    const up = await swipe([-15, -150]);
+    expect(up.scrolled).toBeGreaterThan(80);
+    expect(up.yaw).toBe(0);
+    const sideways = await swipe([-150, 0]);
+    expect(sideways.scrolled).toBe(0);
+    expect(sideways.yaw).toBeGreaterThan(0.05);
+    const then = await swipe([-60, 0], [-60, -120]);
+    expect(then.scrolled).toBe(0);
+    expect(then.yaw).toBeGreaterThan(sideways.yaw);
+  });
+});
+
+test("a wire's markers stand while its pulse runs, and are not read again until something turns", async ({ page }) => {
+  await open(page, LEGS);
+  await rig(page, ({ stage }) => {
+    const { where } = stage, count = ((window as unknown as { read: { n: number } }).read = { n: 0 });
+    stage.where = (part) => { count.n++; return where(part); };
+  });
+  const read = () => page.evaluate(() => (window as unknown as { read: { n: number } }).read.n);
+  let pictures = 0;
+  await page.exposeFunction("drew", () => { pictures++; });
+  await rig(page, ({ navigator }) => void navigator.go("/wires/telemetry/"));
+  await settledOn(page, "wire-telemetry");
+  const first = await tags(page);
+  expect(Object.keys(first)).toHaveLength(3);
+  await page.waitForTimeout(300);
+  const before = await read();
+  await rig(page, (rig) => rig.on("picture", () => (window as unknown as { drew(): void }).drew()));
+  await rig(page, (rig) => rig.draw());
+  await expect.poll(() => pictures).toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  expect(await read()).toBe(before);
+  expect(await tags(page)).toEqual(first);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(read).toBeGreaterThan(before);
+});
+
+test("the container's one control plays the stage's own sequence, and any press pauses it in the step it names", async ({ page }) => {
+  await open(page, CONTAINER);
+  const control = page.locator("[data-play-steps]"), length = await page.evaluate(() => history.length);
+  const sequence = () => rig(page, ({ stage: { container }, state: { place } }) => ({ step: container.step, mode: container.mode, state: "step" in place ? place.step : null }));
+  await expect(control).toHaveText("Play the steps");
+  await control.click();
+  await expect(control).toHaveText("Pause");
+  // The list keeps up with it, and the state and the address do not change.
+  await expect(page.locator("#step-2[aria-current=step]")).toHaveCount(1, { timeout: 60_000 });
+  expect(await sequence()).toMatchObject({ mode: "playing", state: null });
+  await expect(page).toHaveURL(new RegExp(`${CONTAINER}$`));
+  await page.locator(".stage canvas").first().dispatchEvent("pointerdown", { button: 0, isPrimary: true, pointerId: 1 });
+  await expect(control).toHaveText("Carry on");
+  const { step, mode, state } = await sequence();
+  expect(mode).toBe("paused");
+  expect(state).toBe(step);
+  await expect(page).toHaveURL(new RegExp(`#step-${step}$`));
+  await expect(page.locator(`#step-${step}[aria-current=step]`)).toHaveCount(1);
+  expect(await page.evaluate(() => history.length)).toBe(length);
+  // The press that pauses it on the control does not play it again.
+  await control.click();
+  await expect(control).toHaveText("Pause");
+  await control.click();
+  await expect(control).toHaveText("Carry on");
+  // A step chosen from the list is another place, and the sequence is over.
+  await page.locator("#part-new-cabin-s-6").click();
+  await settledOn(page, "container-step-6");
+  await expect(control).toHaveText("Play the steps");
+});
+
+test("a context lost while the sequence plays: the step it was in is shown from its picture, and plays on from there", async ({ page }) => {
+  await open(page, CONTAINER);
+  const control = page.locator("[data-play-steps]");
+  await control.click();
+  await expect(page.locator("#step-2[aria-current=step]")).toHaveCount(1, { timeout: 60_000 });
+  const step = await rig(page, ({ stage }) => {
+    const { step } = stage.container;
+    document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+    return step;
+  });
+  await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
+  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  const now = Number((await page.locator("li[aria-current=step]").getAttribute("id"))!.slice(5));
+  expect(now).toBeGreaterThanOrEqual(step);
+  await settledOn(page, `container-step-${now}`);
+  await expect(page).toHaveURL(new RegExp(`#step-${now}$`));
+  await expect(control).toHaveText("Play the steps");
+});
+
+test("a context lost with a plate open: the frames take over at the same place, with the same plate and focus", async ({ page }) => {
+  await open(page, LEVEL);
+  await page.locator("#callout-cabin").click();
+  await shown(page, "/parts/cabin/");
+  await settledOn(page, await shotOf(page, "/parts/cabin/"));
+  await page.locator("#part-cabin-n-events").focus();
+  await page.evaluate(() => document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
+  await settledOn(page, await shotOf(page, "/parts/cabin/"));
+  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".stage canvas")).toHaveCount(0);
+  await expect(page.locator("#part-cabin-n-events")).toBeFocused();
+  // It is not tried again until the page is loaded anew.
+  await page.locator("#rig-close").click();
+  await settledOn(page, "cabins");
+  expect(await stage(page)).toMatchObject({ kind: "frames", created: 2 });
+  await page.reload();
+  await ready(page);
+  expect((await stage(page))!.kind).toBe("live");
+});
+
+test("a file of the scene that cannot be fetched leaves the frames, and the page says so", async ({ page }) => {
+  await page.route(/\/_astro\/live\.[^/]+\.js$/, (route) => route.abort());
+  await page.goto(LEVEL);
+  await ready(page);
+  await settledOn(page, "cabins");
+  expect(await stage(page)).toMatchObject({ kind: "frames", set: "desk", created: 1 });
+  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".callouts .callout:visible")).toHaveCount(6);
+});
+
+test("a view adds its control, hears of a press and turns the view, and all of it goes with its words", async ({ page }) => {
+  await open(page, LEVEL);
+  // As a view's module does it, from what the Rig hands to each.
+  await rig(page, (rig) => {
+    const heard: unknown[] = ((window as unknown as { heard: unknown[] }).heard = []), left = new AbortController();
+    const reset = document.createElement("button");
+    reset.id = "reset";
+    reset.textContent = rig.data.controls.reset_view;
+    reset.onclick = () => rig.change({ type: "turn", yaw: 0 });
+    rig.foot.append(reset);
+    left.signal.addEventListener("abort", () => reset.remove());
+    const { place } = rig.state;
+    rig.on("change", () => { heard.push("change"); if (rig.state.place !== place) left.abort(); }, left.signal);
+    rig.on("press", (part) => heard.push(part), left.signal);
+  });
+  const heard = () => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard);
+  const canvas = page.locator(".stage canvas").first(), reset = page.locator("#reset");
+  // At the foot of the picture and in the middle of it.
+  const [picture, button] = [(await canvas.boundingBox())!, (await reset.boundingBox())!];
+  expect(Math.abs(button.x + button.width / 2 - picture.x - picture.width / 2)).toBeLessThan(2);
+  expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
+  const spot = (await rig(page, ({ stage }) => stage.where("cabin")))!;
+  await canvas.click({ position: { x: spot.x, y: spot.y }, force: true });
+  const pressed = (await heard()).at(-1);
+  expect(typeof pressed).toBe("string");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await reset.click();
+  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await page.locator("#callout-cabin").click();
+  await shown(page, "/parts/cabin/");
+  await expect(reset).toHaveCount(0);
+  const last = (await heard()).length;
+  await page.keyboard.press("Escape");
+  await shown(page, LEVEL);
+  expect(await heard()).toHaveLength(last);
+});
+
+test("the page's words keep their own letters while the plates are engraved with the design's", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (request) => { if (/\.woff2$/.test(request.url())) fonts.push(new URL(request.url()).pathname); });
+  await open(page, LEVEL);
+  expect(fonts.map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort()).toEqual(["martian-mono-latin-700-normal", "syne-latin-800-normal"]);
+  expect(await page.evaluate(() => [...document.fonts].length)).toBe(0);
+});

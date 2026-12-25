@@ -1,9 +1,14 @@
-// The site's suite: the navigator and the real frames stage together, the
-// frames every address gets, what a visit costs, the build and one marker.
-//   pnpm test                      Chromium: phone, desk and script off
+// The site's suite: the navigator with each of the two stages, the frames
+// every address gets, what a visit costs, the build and one marker.
+//   pnpm test                      Chromium: phone, desk over both stages, script off
 //   RIG_ALL_BROWSERS=1 pnpm test   adds Firefox and WebKit, where they start
 // It builds the production site with `scripts/build.mjs` into
 // node_modules/.rigsite/dist and serves it compressed, as the host does.
+//
+// The desk has two projects. `desk` is refused WebGL, and so has the frames
+// stage. `live` draws, in software, and has the live stage. A spec for the desk
+// runs in both unless it is about pictures alone. `live-` is for what only the
+// live stage does.
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.RIG_PORT ?? 4393);
@@ -11,9 +16,22 @@ const all = process.env.RIG_ALL_BROWSERS === "1";
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const desk = { viewport: { width: 1280, height: 800 } };
 const browsers = [
-  { name: "chromium", device: devices["Desktop Chrome"] },
-  ...(all ? [{ name: "firefox", device: devices["Desktop Firefox"] }, { name: "webkit", device: devices["Desktop Safari"] }] : []),
+  {
+    name: "chromium", device: devices["Desktop Chrome"],
+    noWebGL: { args: ["--disable-3d-apis"] },
+    webGL: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  },
+  ...(all ? [
+    {
+      name: "firefox", device: devices["Desktop Firefox"],
+      noWebGL: { firefoxUserPrefs: { "webgl.disabled": true } }, webGL: { firefoxUserPrefs: { "webgl.force-enabled": true } },
+    },
+    // WebKit has no switch for it: its desk project has whichever stage it can draw.
+    { name: "webkit", device: devices["Desktop Safari"], noWebGL: {}, webGL: {} },
+  ] : []),
 ];
+/** The specs for the desk that are about the visitor and not about pictures. */
+const OVER_BOTH = /(navigation|words-and-picture|one-marker|desk-only-callouts|live-[^/]*)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "site",
@@ -37,10 +55,12 @@ export default defineConfig({
     timeout: 300_000,
     stdout: "ignore",
   },
-  projects: browsers.flatMap(({ name, device }) => [
+  projects: browsers.flatMap(({ name, device, noWebGL, webGL }) => [
     // Firefox has no isMobile; it gets the phone's size and ratio.
-    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone) }, testIgnore: /(script-off|desk-only)/ },
-    { name: `${name}-desk`, use: { ...device, ...desk }, testIgnore: /(script-off|phone-only|visit-cost|build|shots)/ },
+    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone) }, testIgnore: /(script-off|desk-only|navigation|\/live-[^/]*$)/ },
+    { name: `${name}-desk`, use: { ...device, ...desk, launchOptions: noWebGL }, testIgnore: /(script-off|phone-only|visit-cost|build|shots|\/live-[^/]*$)/ },
+    // Each page draws the whole Rig on the processor, so fewer run at a time.
+    { name: `${name}-live`, use: { ...device, viewport: { width: 1024, height: 700 }, launchOptions: webGL }, testMatch: OVER_BOTH, workers: 3, timeout: 180_000 },
     { name: `${name}-script-off`, use: { ...device, ...phone, ...(name === "firefox" ? { isMobile: undefined, hasTouch: undefined } : {}), javaScriptEnabled: false }, testMatch: /script-off\.spec\.ts$/ },
   ]),
 });

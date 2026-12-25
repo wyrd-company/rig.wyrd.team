@@ -1,39 +1,59 @@
 // Shared steps for the site's suite.
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
+import type { FramesStage } from "../../src/rig/frames-stage.ts";
+import type { TheRig } from "../../src/rig/the-rig.ts";
+import type { LiveStage } from "../../src/scene/live/contracts.ts";
 
 export const siteDist = resolve(process.env.RIG_DIST || "node_modules/.rigsite/dist");
 
-export type Status = { settled: boolean; failed: boolean; shot: string | null; wanted: string };
+/** Whether this project's desk has the live stage. */
+export const isLive = () => test.info().project.name.endsWith("-live");
+/** Skips a test that is about pictures and how they are fetched. */
+export const framesOnly = () => test.skip(isLive(), "about the frames stage's pictures");
+/** For a test that is not about the way from one place to another: over the live
+ * stage a cut is one picture, where a flight or the Rig's step at the ground is
+ * dozens, each drawn in software. The frames have no way there to leave out. */
+export const cuts = async (page: Page) => { if (isLive()) await page.emulateMedia({ reducedMotion: "reduce" }); };
+/** What the live stage takes, drawn in software. */
+const patient = (ms: number) => (isLive() ? Math.max(ms, 90_000) : ms);
 
 /** Waits for the Rig's element to upgrade. */
 export async function ready(page: Page) {
-  await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 15_000 });
+  await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: patient(15_000) });
 }
 
-/** The frames stage's state: settled, failed, the shot shown (null while
- * veiled), the shot asked for, its set, and what it has swapped in. */
+/** The stage's state, and how many there have been: whether the visitor has
+ * arrived, whether a picture failed, the shot shown (null until then), the shot
+ * asked for, its set, and, of the frames stage, what it has swapped in. */
 export const stage = (page: Page) =>
   page.evaluate(() => {
-    const el = document.querySelector("the-rig") as unknown as { host: { stage: { status: Status; set: string; log: { key: string }[] } | null; created: number } };
-    const st = el.host.stage;
-    return st ? { ...st.status, set: st.set, log: st.log.map((l) => l.key), created: el.host.created } : null;
+    const { host } = document.querySelector<TheRig>("the-rig")!;
+    const st = host.stage;
+    if (!st) return null;
+    const common = { kind: st.kind, set: st.set, created: host.created };
+    if (st.kind === "live") {
+      const { view, yaw } = st as LiveStage;
+      const { arrived } = host.picture;
+      return { ...common, settled: arrived, failed: false, shot: arrived ? view : null, wanted: view, yaw, log: [] };
+    }
+    const { status, log } = st as FramesStage;
+    return { ...common, ...status, yaw: 0, log: log.map((l) => l.key) };
   });
 
-/** Waits until the stage has settled showing `shot`. */
+/** Waits until the visitor is at `shot`. */
 export async function settledOn(page: Page, shot: string, timeout = 15_000) {
   await expect.poll(async () => {
     const s = await stage(page);
     return s?.settled && !s.failed ? s.shot : `(${s?.settled ? "failed" : "waiting"} ${s?.wanted})`;
-  }, { timeout }).toBe(shot);
+  }, { timeout: patient(timeout) }).toBe(shot);
 }
 
 /** The shot `shotFor` gave an address in the stage's set, from the data file. */
 export const shotOf = (page: Page, address: string) =>
-  page.evaluate(async (address) => {
-    const el = document.querySelector<HTMLElement>("the-rig")! as HTMLElement & { host: { stage: { set: "phone" | "desk" } } };
-    const data = await (await fetch(el.dataset.rig!)).json();
-    return data.shots[address][el.host.stage.set][0] as string;
+  page.evaluate((address) => {
+    const { data, stage } = document.querySelector<TheRig>("the-rig")!;
+    return data.shots![address][stage!.set][0];
   }, address);
 
 /** The picture file of a shot in a set, as a pattern for page.route. */
@@ -45,7 +65,7 @@ export async function shown(page: Page, path: string) {
   await expect.poll(() => page.evaluate((path) => {
     const a = document.querySelector<HTMLElement>(`article[data-words][data-address="${path}"]`);
     return location.pathname === path && !!a && a.getClientRects().length > 0;
-  }, path), { timeout: 10_000 }).toBe(true);
+  }, path), { timeout: patient(10_000) }).toBe(true);
 }
 
 export const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || null);

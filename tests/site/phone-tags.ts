@@ -4,7 +4,7 @@ import { site } from "../../src/rig/routes.ts";
 import type { RigData } from "../../src/rig/tour.ts";
 import { phoneCallouts } from "../../src/scene/views/phone-callouts.ts";
 import { overflow } from "./bench-parts.ts";
-import { phoneOverflow, ready, setOf, settledOn } from "./helpers.ts";
+import { cuts, isLive, phoneOverflow, ready, setOf, settledOn } from "./helpers.ts";
 
 async function visitData(page: Page) {
   await page.goto("/");
@@ -75,6 +75,7 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
 
   for (const [width, height] of viewports) {
     test(`all stops keep their callouts apart at ${width} × ${height}`, async ({ page, javaScriptEnabled }) => {
+      await cuts(page);
       await page.setViewportSize({ width, height });
       const data = await visitData(page);
       const set = setOf(page);
@@ -85,7 +86,7 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         if (javaScriptEnabled) {
           await ready(page);
           if (staged) {
-            await expect(page.locator(".frames-stage")).toHaveAttribute("data-set", set);
+            if (!isLive()) await expect(page.locator(".frames-stage")).toHaveAttribute("data-set", set);
             await settledOn(page, data.shots![address][set][0]);
           } else {
             await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "reading");
