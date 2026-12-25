@@ -218,6 +218,40 @@ test("reduced motion that comes in mid-flight ends the flight, at the place chos
   assert.equal(live.pose.yaw, 0.3);
 });
 
+test("a loop that is stopped does nothing more, whatever it was waiting for", async t => {
+  let due = [], cut;
+  const globals = {
+    requestAnimationFrame: callback => due.push(callback),
+    cancelAnimationFrame: id => { due[id - 1] = null; },
+    document: { startViewTransition: callback => { cut = callback; return { ready: Promise.resolve() }; } },
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => { for (const name of Object.keys(globals)) delete globalThis[name]; });
+  /** Stops and disposes with something still to come, then lets it come. */
+  async function stopped(reducedMotion, begin) {
+    due = [];
+    const live = liveStage(t), { stage, calls } = live;
+    let state = { ...live.state, reducedMotion }, settled = 0, shown = 0;
+    stage.onsettle = () => settled++;
+    const loop = frameLoop(stage, () => state, () => shown++);
+    const pending = begin(loop, change => { state = { ...state, ...change }; });
+    loop.stop();
+    stage.dispose();
+    const before = [calls.poses.length, shown, settled];
+    await pending;
+    cut?.();
+    loop.wake();
+    loop.change();
+    for (const callback of due) callback?.(1000);
+    assert.deepEqual([calls.poses.length, shown, settled], before);
+    assert.deepEqual(due.filter(Boolean), [], "no frame is asked for, and one that was is given back");
+  }
+  await stopped(false, loop => loop.open());
+  await stopped(false, loop => loop.wake());
+  await stopped(true, (loop, set) => { set({ place: at("/") }); loop.change(); set({ place: at(level("rigging")) }); loop.change(); });
+  assert.ok(cut, "the change was waiting for the browser");
+});
+
 test("the loop runs until the picture is at rest, and says when it is", async t => {
   let due = [];
   globalThis.requestAnimationFrame = callback => { due.push(callback); };
@@ -249,11 +283,6 @@ test("the loop runs until the picture is at rest, and says when it is", async t 
   assert.equal(settled, 1);
   while (due.length) frame();
   assert.deepEqual([settled, live.pose.camera], [2, "cabins"]);
-  loop.wake();
-  loop.stop();
-  const before = shown;
-  while (due.length) frame();
-  assert.equal(shown, before, "a stage that is disposed is asked for nothing");
 });
 
 test("in a browser: the buffer at its cap, a part where it is drawn, and nothing left behind", async t => {
