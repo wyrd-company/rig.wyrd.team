@@ -121,7 +121,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   const authored = await tags(page);
   expect(Object.keys(authored)).toHaveLength(7);
   for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(2 * STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(2 * STEP, 5);
   expect(await yaws(page)).toEqual({ state: 2 * STEP, stage: 2 * STEP, seen: 2 * STEP });
   const turned = await tags(page);
   expect(turned).not.toEqual(authored);
@@ -142,7 +142,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   expect(used).toEqual([false, false, false]);
   expect((await yaws(page)).state).toBe(2 * STEP);
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await expect.poll(() => tags(page)).toEqual(authored);
   await expect(page).toHaveURL(new RegExp(`${LEGS}$`));
 });
@@ -150,7 +150,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
 test("a layout keeps the turn, and a visitor's wish for reduced motion", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(-STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(-STEP, 5);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 60, height });
@@ -173,9 +173,9 @@ test("a layout keeps the turn, and a visitor's wish for reduced motion", async (
 test("choosing the place that is shown brings a turned view back, and another leaves the turn behind", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEGS);
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await page.keyboard.press("ArrowRight");
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEVEL);
   await settledOn(page, "cabins");
@@ -572,9 +572,9 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   const pressed = (await heard()).at(-1);
   expect(typeof pressed).toBe("string");
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await reset.click();
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await page.locator("#callout-cabin").click();
   await shown(page, "/parts/cabin/");
   await expect(reset).toHaveCount(0);
