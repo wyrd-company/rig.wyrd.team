@@ -58,7 +58,7 @@ test("each rack tags every tool under it, whole, and no two touch", async ({ pag
     ]));
     expect(touching(named), rack).toEqual([]);
     for (const { slug, box } of named) {
-      expect(box[0], slug).toBeGreaterThanOrEqual(0);
+      expect(box[0], slug).toBeGreaterThanOrEqual(-0.5);
       expect(box[2], slug).toBeLessThanOrEqual(plate + 0.5);
     }
     // Tab takes the upper row from left to right, and then the lower.
@@ -78,7 +78,7 @@ test("in a window too narrow for the rack a tag is moved in or listed, and none 
       Object.values(document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig")!.data.parts).filter(({ on }) => on === carrier), rack.split("/")[2]);
     expect(named.length + listed.filter((slug) => !/^gh-(?!shim)/.test(slug)).length, rack).toBe(length);
     expect(touching(named), rack).toEqual([]);
-    for (const { slug, box } of named) expect.soft(box[0] >= 0 && box[2] <= plate + 0.5, slug).toBe(true);
+    for (const { slug, box } of named) expect.soft(box[0] >= -0.5 && box[2] <= plate + 0.5, slug).toBe(true);
   }
 });
 

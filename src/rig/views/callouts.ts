@@ -48,12 +48,15 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
 };
 
 /** The landmarks and racks of the desk's bench, which a rack's long name would
- * reach across: left, top, right and bottom, as fractions of its picture. */
+ * reach across: left, top, right and bottom, as fractions of its picture. They
+ * hang on the place that Boat has in it, since a window can cut the picture. */
 const benchBodies = [
   [0.346, 0.485, 0.529, 0.668], [0.574, 0.439, 0.742, 0.611], [0.341, 0.293, 0.459, 0.461], [0.314, 0.381, 0.481, 0.56], [0.518, 0.284, 0.616, 0.424],
   [0.725, 0.09, 0.805, 0.23], [0.67, 0.2, 0.762, 0.39], [0.655, 0.35, 0.71, 0.415],
-  [0.255, 0.285, 0.325, 0.39], [0.31, 0.28, 0.335, 0.48], [0.5, 0.57, 0.835, 0.835],
+  [0.255, 0.285, 0.325, 0.39], [0.31, 0.28, 0.335, 0.48], [0.485, 0.53, 0.83, 0.83],
 ] as const;
+
+const BOAT = [0.6723, 0.7334] as const;
 
 /** Two boxes stand two pixels apart, give or take what a sum loses. */
 const ROOM = 1.99;
@@ -118,8 +121,9 @@ export class Callouts {
     const offsets = (phone ? phoneTagOffsets : deskOffsets)[stop];
     // The full rack names reach across the shelves on a narrow desk.
     const shortNames = phone || (stop === "workbench" && matchMedia("(width < 1024px)").matches);
-    if (area && !phone && stop === "workbench") for (const [left, top, right, bottom] of benchBodies)
-      occupied.push(new DOMRect(area.x + left * area.w, area.y + top * area.h, (right - left) * area.w, (bottom - top) * area.h));
+    const boat = area && !phone && stop === "workbench" ? stage.where("boat") : null;
+    if (boat) for (const [left, top, right, bottom] of benchBodies)
+      occupied.push(new DOMRect(boat.x + (left - BOAT[0]) * area!.w, boat.y + (top - BOAT[1]) * area!.h, (right - left) * area!.w, (bottom - top) * area!.h));
     // Only a permanent More button occupies the corner on every crop.
     const button = phone && offsets ? this.more.permanent : null;
     if (button) {

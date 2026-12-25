@@ -164,7 +164,10 @@ export function desk(rig: Rig) {
     inOrder(tags.map(({ el }) => el));
     const seen = tags.filter(({ fix }) => fix.seen === "seen");
     const sizes = seen.map(({ el, fix: { x, y, away, width } }) => ({ x, y, away, covers: width, width: el.offsetWidth, height: el.offsetHeight }));
-    const placed = new Map(placeTags(sizes, area).map((at, i) => [seen[i].slug, at]));
+    // Turned far enough, a tool can come under what stands round the picture.
+    const occupied = clear(layer.root), free = ({ x, y, width }: { x: number; y: number; width: number }, height: number) =>
+      !occupied.some((other) => touches(new DOMRect(x - width / 2, y - height / 2, width, height), other));
+    const placed = new Map(placeTags(sizes, area).map((at, i) => [seen[i].slug, at && free(at, sizes[i].height) ? at : null]));
     return tags.filter(({ el, slug }) => {
       const at = placed.get(slug);
       el.hidden = !at;
