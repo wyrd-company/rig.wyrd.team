@@ -18,6 +18,12 @@ site:
     empty_message: No parts match that filter. Clear the filter to list every part on the Rig.
     source: docs/foundation/README.md#how-the-pieces-fit; docs/concepts/the-rig.yml#manifest
   controls:
+    modes:
+      label: Modes
+      source: DESIGN.md#layout
+    altimeter:
+      label: Altimeter
+      source: DESIGN.md#layout
     mode_climb:
       label: Climb
       source: DESIGN.md#layout
