@@ -1,7 +1,7 @@
 ---
 level: cabins
 allowances:
-  wyrwood: 19900
+  wyrwood: 23500
   menagerie-crane: 5600
   cabin: 9900
   cabin-rack: 2200
@@ -101,10 +101,10 @@ Two things follow:
 | Item | Body | Figures |
 |---|---|---|
 | Roots | Four roots spread from the trunk's foot over the vault's crown and grip it. They lie on the ball, taper, and end blunt and round. They pass between the vault's four supports and stop above its ring. The front one stops higher, clear of the vault's door | 0.42 m in radius at the trunk to 0.13 at the ends, 10 sides. The lowest end 1.2 m above the ball's middle; the front one 2.1 m |
-| Trunk | Round, with five long ridges that wind as they climb. Three knots, and four long flat strokes of a paler wood between the ridges. It goes through both decks at the radius it has there, with no change: the collar covers the join | 38 sides, 28 lengths. Radii in the table below. The ridges' tops are at that radius and the hollows between them 0.07 m lower. A ridge is 0.35 m wide at the foot and narrows with the trunk. They make one turn from the vault to the first limb and fade out over the last 3 m. Knots are ovals 0.5 m high, 0.35 wide and 0.08 proud, at 17.5, 29 and 37 m, on the side the cabins stop sees. Strokes are 0.06 m wide and 2 to 4 m long |
+| Trunk | Round, with five long ridges that wind as they climb. Three knots, and four long flat strokes of a paler wood between the ridges, in the colour of `sky.night-haze`. It goes through both decks at the radius it has there, with no change: the collar covers the join | 30 sides, 42 lengths, closer together where it bends. Radii in the table below. The ridges' tops are at that radius and the hollows between them 0.07 m lower. A ridge is 0.35 m wide at the foot and narrows with the trunk. They make one turn from the vault to the first limb and fade out over the last 3 m. Knots are ovals 0.5 m high, 0.35 wide and 0.08 proud, at 17.5, 29 and 37 m, on the side the cabins stop sees, but for the highest, which is on the flank, clear of the two root leads. Strokes are 0.06 m wide and 2 to 4 m long |
 | Collars | An iron ring with four bolts lying on the overlay deck, and one on the bench deck. They are Wyrwood's, and close the hole the trunk goes through | On the overlay deck 2.28 m across and 0.2 m high, no larger: the nearer of the rack's ground beams is 0.108 m from it. On the bench deck 2.0 m across and 0.3 m high. 32 sides |
-| Limbs | Six, to the same ends as now. Each leaves the trunk with a flare, bends once, tapers, and forks into two twigs inside its leaf mass | 0.42 m to 0.16 in radius, 20 sides, the twigs 10. No more than 0.3 m from the straight line between its ends as they are today |
-| Crown | Eight leaf masses where the eight balls are, each no larger than its ball. A mass is one closed shape with a soft, uneven edge: seven to nine shallow swells round it, a twentieth of its radius deep. On each, four to six short curved strokes in the other green, and at its edge a few single leaves that break the outline | Each from an icosahedron, by its size in the phone's picture: the two largest cut nine ways, 1,620 triangles; the next three eight ways, 1,280; the last three seven ways, 980. That is the half pixel of the rules in Wyrwood's own view on a phone. Smooth normals. Leaves of four triangles, sixty in all. The two leaf paints as now |
+| Limbs | Six, to the same ends as now. Each leaves the trunk with a flare, bends once, tapers, and forks into two twigs inside its leaf mass | 0.42 m to 0.16 in radius, 16 sides, the twigs 10. No more than 0.3 m from the straight line between its ends as they are today |
+| Crown | Eight leaf masses where the eight balls are, each no larger than its ball. A mass is one closed shape with a soft, uneven edge: seven to nine swells round it, and hollows between them that can be seen to dip in the outline. On each, eight to ten short curved strokes in the other green, in groups of two or three and clear of the outline. At its edge a few tufts of two or three leaves, of different lengths and unevenly spaced, most of them in the hollows. A tuft or two covers the place where the trunk's top meets the lowest mass at the cabins stop | Each from an icosahedron, cut as many ways as the half pixel of the rules asks in Wyrwood's own view on a phone. With swells a twentieth of the radius deep the eight take 12,920 triangles, since a swell bends more sharply than a plain ball. Smooth normals. Leaves of four triangles, fifty to seventy in all. The two leaf paints as now |
 | Lamps | Fourteen, one for each workspace the tree serves: thirteen on the rack and the one on the hook. Each hangs on a short stem from the underside of a leaf mass, and is a small five-sided pod with a cap | 0.55 m long, on a stem of 0.45. Two to each of the six lower masses and one to each of the two highest |
 
 **The trunk's radius**, by height above the ground. Up to the overlay deck and past the bench it is close to today's; between the decks it is 0.9 of it, for the rack's sake.
@@ -115,7 +115,7 @@ Two things follow:
 
 There are twenty-four lamps today, and twenty-four stands for nothing. `docs/concepts/the-rig.yml` leaves out lights that stand for nothing. Fourteen is what the parts list and the hook hold. If the number of cabins changes, the lamps follow it: count them from the cabins' own list.
 
-**What would make it wrong:** a crown that reads as eight balls. Leaves everywhere. A trunk with straps, plates or pipes on it. Bark so busy that it draws the eye from the container in front of it.
+**What would make it wrong:** a crown that reads as eight balls, or as eight smooth boulders. Leaves in a row, like a crest. Leaves everywhere. A trunk with straps, plates or pipes on it. Bark so busy that it draws the eye from the container in front of it.
 
 ## The Menagerie crane
 
@@ -239,7 +239,7 @@ So that an executor can say which one is wrong:
 
 | Part | Its larger pieces |
 |---|---|
-| Wyrwood | Leaf masses 10,020, trunk 2,130, limbs 2,520, roots 800, lamps 600, strokes and leaves 720, collars and knots the rest |
+| Wyrwood | The leaf masses 12,920 with shallow swells, and up to 16,000 with deeper hollows. Strokes and leaves 1,100. The trunk, limbs, roots, lamps, collars and knots the rest, 6,400 at most |
 | Crane | Braces, rings and plates 1,490, ladder 480, slewing ring 240, lattice 430, winch 950, frame and pendants 280, head sheaves, rollers and hook block 480 |
 | A cabin | Skin 134, castings 96, frames and panes 100, sill, head and end panel 84, lock bars 24, balcony 48 |
 | Rack | As now 864, foot plates 420, joint plates 380, stairs 240, rods 70 |
