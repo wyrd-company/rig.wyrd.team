@@ -22,8 +22,7 @@ export type Running = {
 export type Stages = {
   frames(container: HTMLElement, set: FrameSet): Stage;
   /** Throws where the browser cannot draw it. The page's own picture stands in
-   * its place until it appears, laid out in `box`. The first one of a page is
-   * given once no visitor is in the words under that picture. `lost` is called if its
+   * its place until it appears, laid out in `box`. `lost` is called if its
    * context goes later, and `drew` after each picture. Once `unwanted` is
    * aborted another stage runs, and this one need not be built. */
   live(container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Running | Promise<Running>;
@@ -142,7 +141,15 @@ export class StageHost {
       }
       if (signal.aborted) return next.stage.dispose();
       this.given = JSON.stringify(box);
-    } else if (choice !== "reading") {
+    }
+    if (!this.created && (choice === "live" || choice === "frames-desk")) {
+      // For load.ts: nothing is waited for any more but the visitor.
+      dispatchEvent(new Event("rig:drawn"));
+      // The words of any other place are in a plate before and after.
+      if (this.state().place.at === "climb") await import("./reader.ts").then(({ wordsLeft }) => wordsLeft(signal), () => {});
+      if (signal.aborted) return next?.stage.dispose();
+    }
+    if (choice === "frames-phone" || choice === "frames-desk") {
       if (choice === "frames-desk" && this.saving) {
         this.liveGone = true;
         this.saving = false;

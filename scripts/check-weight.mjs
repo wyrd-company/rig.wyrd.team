@@ -33,8 +33,8 @@ import { brotliCompressSync, constants } from "node:zlib";
 
 export const LIMITS = { painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
 const picture = (file) => (file.startsWith("container-step-11.") ? 142_000 : 120_000);
-/** Phones never ask for this chunk, nor for what only it names. */
-const LIVE = /^live\.[^/]+\.js$/;
+/** Only a desk asks for these chunks, and for what only they name. */
+const LIVE = /^live\.[^/]+\.js$/, READER = /^reader\.[^/]+\.js$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
 /** The rule that leaves the steps' pictures out beside the Rig. */
@@ -101,7 +101,7 @@ export function weigh(dist) {
       picture: basename(desk),
       desk: weights(desk, HIDDEN.test(style(text)) ? [] : others),
       // The frames stage asks for its picture's record too.
-      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE]),
+      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, READER]),
     };
   }
   return pages;

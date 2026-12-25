@@ -39,33 +39,6 @@ const REDUCED = { duration: 120, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 /** The view a picture is of, which its file is named by. */
 const viewIn = (img: HTMLImageElement | null) => /\/frames\/([^/.]+)\./.exec(img?.currentSrc ?? "")?.[1];
 
-/** Whether a visitor is in a page's words: gone down to them, or with something
- * in them chosen. A page's heading has the focus only by a press or from the
- * page itself. */
-function isRead(words: Element | null) {
-  const chosen = getSelection(), { activeElement } = document;
-  return scrollY > 0
-    || (!!chosen && !chosen.isCollapsed && !!words?.contains(chosen.anchorNode))
-    || (!!words?.contains(activeElement) && !activeElement!.matches("h1"));
-}
-
-/** Resolves when nobody is in the page's words, or when `signal` is aborted. */
-function wordsLeft(signal: AbortSignal) {
-  return new Promise<void>((left) => {
-    const heard = new AbortController();
-    const look = () => {
-      if (!signal.aborted && isRead(document.querySelector("[data-read]"))) return;
-      heard.abort();
-      left();
-    };
-    // Focus is on nothing while it goes from one link to the next.
-    for (const event of ["scroll", "selectionchange", "focusin", "focusout"])
-      document.addEventListener(event, () => setTimeout(look), { signal: heard.signal });
-    signal.addEventListener("abort", look);
-    look();
-  });
-}
-
 /** What `build` makes with the faces there. The page's words are set in these
  * families too, and keep the letters they have: the faces go again at once,
  * also where nothing could be built. */
@@ -80,9 +53,8 @@ function built(faces: FontFace[], build: () => LiveStage) {
 
 /** The live stage in `container`, with its opening picture drawn and out of
  * sight until `appear`. It opens on the view that the page's own picture is of,
- * and stands still until that has faded or the visitor does something. As a page
- * opens on a stop, it waits for a visitor who is in the words under the picture.
- * Rejects where it cannot be drawn, and leaves nothing behind. */
+ * and stands still until that has faded or the visitor does something. Rejects
+ * where it cannot be drawn, and leaves nothing behind. */
 export async function liveStage(container: HTMLElement, { parts, viewOf, state, box, drew, lost, unwanted }: Options): Promise<Running & { stage: LiveStage }> {
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
@@ -168,13 +140,6 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
     opened = JSON.stringify(state());
     if (painted && painted !== viewOf(place)) opening = { ...place };
     await frames.open();
-    if (!document.querySelector("the-rig[data-ready]")) {
-      // For load.ts: nothing is waited for any more but the visitor.
-      dispatchEvent(new Event("rig:drawn"));
-      // The words of any other place are in a plate before and after.
-      if (place.at === "climb") await wordsLeft(unwanted);
-      unwanted.throwIfAborted();
-    }
     return { stage, loop, appear };
   } catch (error) {
     undo();

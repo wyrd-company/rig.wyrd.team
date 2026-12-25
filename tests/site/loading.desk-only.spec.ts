@@ -40,3 +40,19 @@ test("no WebGL: the picture that was painted stays, is not fetched again, and th
   await ready(page);
   await expect(status).toHaveText(CANNOT_DRAW);
 });
+
+test("no WebGL: a visitor who has gone down to a stop's words before the pictures' stage is there is not interrupted either", async ({ page }) => {
+  let release = () => {}, held = new Promise<void>((done) => { release = done; });
+  await page.route(/\/rig\.[0-9a-f]+\.json$/, async (route) => { await held; await route.continue(); });
+  await page.goto(LEVEL);
+  await page.evaluate(() => scrollTo(0, 300));
+  release();
+  await page.waitForTimeout(1500);
+  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+  await expect(page.locator(".rig-status")).toHaveText("");
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+  await page.evaluate(() => scrollTo(0, 0));
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+});
