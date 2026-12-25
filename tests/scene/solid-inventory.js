@@ -53,7 +53,9 @@ export function solidInventory(model) {
   for (const saddle of saddles)
     add("C11 " + saddle, "apart");
 
-  // The host agent on each foot.
+  // The tank on leg 03, and the host agent on each foot.
+  for (const side of ["-x", "+x"]) add("K6 " + side, "meets");
+  add("K7", "apart", { gap: 0.05 });
   for (const leg of ["infra", "worker", "postgres", "menagerie", "workstation"]) {
     add("K8 " + leg, "meets");
     for (const side of ["-x", "+x"]) add(`K9 ${leg} ${side}`, "meets");
