@@ -274,7 +274,8 @@ rules:
         steps:
           - given: a landing reached by scrolling, by a link or from its address
           - when: the picture is shown
-          - then: the landing's name and its sentence stand at the bottom left, with its callouts, as at any stop
+          - then: the landing's name and its short sentence stand at the bottom left, with its callouts, as at any stop
+          - but: at Frame the sentence is in the plate alone, since the Kaizen locker hangs just above the words, and so it is at any landing where the climb finds no room for it
           - and: who acts there, what is left behind and the landing's own plate are behind `Open plate`
       the-altimeter-says-rigging:
         steps:
@@ -298,3 +299,10 @@ rules:
           - given: the Merge stop on the desk
           - when: the visitor scrolls on
           - then: nothing moves, and the plate has a link down the climb and none up
+      merge-in-a-very-wide-window:
+        description: Between the masthead light and the foot of the pennants there is room for a window up to 2.09 times as wide as high.
+        steps:
+          - given: the Merge stop on the desk in a wider window than that
+          - when: the picture is fitted to it
+          - then: the top of the masthead light may be cut, by 28 pixels at most, as the climb says
+          - and: the figure, the pennants and the skills repository are in the picture, each with its callout

@@ -105,5 +105,5 @@ rules:
         steps:
           - given: the cabins stop in a window more than 1.6 times as wide as it is high
           - when: the picture is fitted to it
-          - then: what is left out is from the top, as the climb says, so the deck stays above the words
-          - and: the container and its lifting bar are still whole in the picture, up to 2.2 times as wide as high
+          - then: it is moved as the climb says, so that the deck stays above the words and all six parts the stop names stay in the picture, up to 2.2 times as wide as high
+          - and: the container and its lifting bar are whole in it
