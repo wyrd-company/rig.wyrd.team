@@ -73,7 +73,7 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
   let undo = () => root.remove();
   // The picture is of another view than the place's where the address names a
   // step. The place is a new choice after it, and the Rig then goes there.
-  let held = true, uncover = () => {};
+  let appeared = false, held = true, uncover = () => {};
   let opening: Place | undefined, painted: string | undefined, opened = "";
   try {
     const stage = Object.assign(
@@ -83,12 +83,14 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
       { steps: sequence },
     );
     const shown = (): State => (held && opening ? { ...state(), place: opening } : state());
-    // Nothing moves behind the picture: no time goes by there.
+    // Nothing moves behind the picture: no time goes by there. Nor has the visitor
+    // arrived before there is something for them to see, however long that is.
     const still: LiveStage = Object.create(stage, {
       show: {
         value(state: State, seconds: number, sinceDrawn: number | null) {
           if (!held) return stage.show(state, seconds, sinceDrawn);
-          return { ...stage.show(state, 0, null), settled: true };
+          const { arrived, stats } = stage.show(state, 0, null);
+          return { arrived: arrived && appeared, settled: true, stats };
         },
       },
     });
@@ -106,6 +108,7 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
       get arrived() { return frames.arrived; },
     };
     function appear() {
+      appeared = true;
       root.style.visibility = "";
       const picture = pagePicture(container);
       // Without its picture the page is the plain colour of the sky.
