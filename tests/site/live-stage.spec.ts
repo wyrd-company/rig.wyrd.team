@@ -24,17 +24,44 @@ const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw
 const LIVE = /\/_astro\/live\.[^/]+\.js$/;
 /** Holds what a pattern matches until the function it gives is called. */
 async function hold(page: Page, pattern: RegExp) {
-  let release = () => {}, asked = 0;
+  let release = () => {}, asked = 0, address = "";
   const held = new Promise<void>((done) => { release = done; });
   await page.route(pattern, async (route) => {
     asked++;
+    address = route.request().url();
     await held;
     await route.continue().catch(() => {});
   });
-  return { release, asked: () => asked };
+  return { release, asked: () => asked, address: () => address };
 }
+/** The container, as the control, the list, the address, the state and the
+ * picture each have it. */
+const container = (page: Page) => rig(page, ({ stage: { container, view, flying }, state: { place } }) => ({
+  control: document.querySelector("[data-play-steps]")!.textContent,
+  listed: document.querySelector("li[aria-current=step]")?.id ?? null,
+  address: location.hash,
+  state: "step" in place ? place.step : undefined,
+  mode: container.mode, step: container.step, view, flying,
+}));
+const heldAt = (step: number, named = true) => ({
+  control: "Play the steps", listed: named ? `step-${step}` : null, address: named ? `#step-${step}` : "", state: named ? step : null,
+  mode: "held", step, view: `container-step-${step}`, flying: false,
+});
+/** Asks for a picture and waits until it is drawn. */
+const nextPicture = (page: Page) => rig(page, (rig) => new Promise<void>((done) => {
+  const heard = new AbortController();
+  rig.on("picture", () => { heard.abort(); done(); }, heard.signal);
+  rig.draw();
+}));
 const loseContext = (page: Page) => page.evaluate(() =>
   document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+/** Counts the fonts the page makes, in `faces`. */
+function countFaces() {
+  const faces: string[] = ((window as unknown as { faces: string[] }).faces = []);
+  (window as { FontFace: unknown }).FontFace = class extends FontFace {
+    constructor(family: string, ...rest: [string, FontFaceDescriptors?]) { super(family, ...rest); faces.push(family); }
+  };
+}
 /** The steps the state names from here on, in order. */
 const steps = {
   watch: (page: Page) => rig(page, (rig) => {
@@ -91,6 +118,24 @@ test("each of the desk's views is live, with its names where the page's own pict
       ...marks,
     ].sort());
   }
+});
+
+test("the front page's Rig stands where its picture does, and stays there", async ({ page }) => {
+  // Without a cut: this is about what it does as the visitor arrives.
+  await open(page, "/");
+  await page.waitForTimeout(1500);
+  const { frames, parts } = await rig(page, ({ data }) => ({ frames: data.frames!, parts: data.parts }));
+  const record: FrameRecord = await (await page.request.get(frames.base + frames.files.desk.ground[1])).json();
+  // One that stands in several places can be read at another of them.
+  const names = Object.keys(record.parts).filter((name) => parts[name] && !parts[name].also_on);
+  const { box, fixes } = await rig(page, ({ host, stage }, names) => ({ box: host.box(), fixes: names.map((name) => stage.where(name)) }), names);
+  const placed = fit(record, box);
+  const away = names.flatMap((name, i) => {
+    const fix = fixes[i], want = fixFrom(record.parts[name], placed), pixels = fix && Math.hypot(fix.x - want.x, fix.y - want.y);
+    return pixels != null && pixels < 2 ? [] : [`${name} ${pixels?.toFixed(1)}`];
+  });
+  expect(names.length).toBeGreaterThan(100);
+  expect(away).toEqual([]);
 });
 
 test("the side arrows turn the view with its names, and Escape brings it back", async ({ page }) => {
@@ -269,6 +314,86 @@ test("Play pressed while the camera is on its way: it gets there, and the steps 
   expect(await rig(page, ({ stage }) => [stage.flying, stage.container.mode])).toEqual([false, "playing"]);
 });
 
+test("a step chosen while the camera is on its way, after Play: that step is held when it gets there", async ({ page }) => {
+  await open(page, LEVEL);
+  await page.locator("#callout-new-cabin").click();
+  await expect(page.locator("[data-play-steps]")).toBeVisible();
+  // Both in one task, so that the camera cannot have arrived between them.
+  expect(await rig(page, ({ stage }) => {
+    const press = (selector: string) => {
+      const target = document.querySelector<HTMLElement>(selector)!;
+      target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      target.click();
+      return stage.flying;
+    };
+    return [press("[data-play-steps]"), press("#part-new-cabin-s-12")];
+  })).toEqual([true, true]);
+  await settledOn(page, "container-step-12");
+  await nextPicture(page);
+  expect(await container(page)).toEqual(heldAt(12));
+});
+
+for (const [opened, named] of [[`${CONTAINER}#step-1`, true], [CONTAINER, false]] as const) {
+  test(`Back while the sequence is in step 1, to the container ${named ? "at that step" : "as it opened"}: it is held there, and nothing plays on`, async ({ page }) => {
+    await open(page, opened);
+    await page.locator("#part-new-cabin-s-6").click();
+    await settledOn(page, "container-step-6");
+    // The browser's own Back is no press on the page. It is pressed in the task
+    // that starts the play, which begins with step 1.
+    await rig(page, ({ stage }) => new Promise<void>((done, failed) => {
+      document.querySelector<HTMLElement>("[data-play-steps]")!.click();
+      if (stage.container.step !== 1 || stage.container.mode !== "playing") return failed(Error("it does not play step 1"));
+      window.addEventListener("popstate", () => setTimeout(done), { once: true });
+      history.back();
+    }));
+    await settledOn(page, `container-step-${named ? 1 : 12}`);
+    await steps.watch(page);
+    for (let i = 0; i < 3; i++) await nextPicture(page);
+    expect(await container(page)).toEqual(heldAt(named ? 1 : 12, named));
+    expect(await steps.seen(page)).toEqual([]);
+    await expect(page).toHaveURL(new RegExp(`${opened}$`));
+  });
+}
+
+test("Back to another part while the sequence plays: that part's address is not given a step", async ({ page }) => {
+  await open(page, "/parts/cabin/");
+  await rig(page, ({ navigator }, address) => void navigator.go(address), CONTAINER);
+  await settledOn(page, "container-step-12");
+  await page.reload();
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  // Its words have to be fetched again, and the play goes on until they come.
+  const words = await hold(page, /\/parts\/cabin\/$/);
+  await page.locator("[data-play-steps]").click();
+  await page.goBack({ waitUntil: "commit" });
+  await expect.poll(words.asked).toBe(1);
+  await page.keyboard.press("a");
+  expect(await rig(page, ({ stage }) => stage.container.mode)).toBe("paused");
+  await expect(page).toHaveURL(/\/parts\/cabin\/$/);
+  words.release();
+  await shown(page, "/parts/cabin/");
+  await expect(page).toHaveURL(/\/parts\/cabin\/$/);
+});
+
+test("a reload with the focus on Play: it has it again", async ({ page }) => {
+  await open(page, CONTAINER);
+  await page.locator("[data-play-steps]").focus();
+  await expect.poll(() => page.evaluate(() => history.state.focus)).toBe("part-new-cabin-play");
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("[data-play-steps]")).toBeFocused();
+});
+
+test("a visitor who is in the words when the Rig comes stays there", async ({ page }) => {
+  const live = await hold(page, LIVE);
+  await page.goto("/parts/cabin/");
+  await expect.poll(live.asked).toBe(1);
+  await page.locator("#part-cabin-n-events").focus();
+  live.release();
+  await ready(page);
+  await expect(page.locator(".panel #part-cabin-n-events")).toBeFocused();
+});
+
 test("the control needs nothing more from the network once the live Rig is there", async ({ page }) => {
   await open(page, LEVEL);
   const asked: string[] = [];
@@ -279,25 +404,31 @@ test("the control needs nothing more from the network once the live Rig is there
   expect(asked).toEqual([]);
 });
 
-test("a window widened while the pictures play: they stop in their step, and only the live sequence can go on", async ({ page }) => {
+test("a window widened while the pictures play: they stop in their step, only the live sequence can go on, and the focus stays with Play", async ({ page }) => {
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: 600, height });
   await open(page, CONTAINER);
-  await page.locator("[data-play-steps]").click();
+  const control = page.locator("[data-play-steps]");
+  await control.focus();
+  await page.keyboard.press("Enter");
   await settledOn(page, "container-step-1");
+  await expect(control).toBeFocused();
   // The live Rig comes after the next picture would have.
   const live = await hold(page, LIVE);
   await page.setViewportSize({ width, height });
   await expect.poll(live.asked).toBe(1);
+  // There is nothing to play until it is there, and the heading has the focus.
+  await expect(control).toBeHidden();
+  await expect(page.locator("#part-new-cabin-heading")).toBeFocused();
   await steps.watch(page);
   await page.waitForTimeout(3000);
   live.release();
   await expect.poll(async () => (await stage(page))?.kind, { timeout: 90_000 }).toBe("live");
   await settledOn(page, "container-step-1");
+  await expect(control).toBeFocused();
   await page.waitForTimeout(3000);
   expect(await steps.seen(page)).toEqual([]);
   await expect(page).toHaveURL(/#step-1$/);
-  const control = page.locator("[data-play-steps]");
   await expect(control).toHaveText("Play the steps");
   await control.click();
   await expect(control).toHaveText("Pause");
@@ -403,6 +534,9 @@ test("Back before the Rig is ready: the page of that address is loaded, with its
 
 test("a window narrowed while the live Rig is fetched: the phone's page is ready at once, and the scene is not built", async ({ page }) => {
   const { height } = page.viewportSize()!;
+  // Making the lettering's faces is the first thing that building a scene does,
+  // before anything it has to wait for.
+  await page.addInitScript(countFaces);
   const live = await hold(page, LIVE);
   await page.goto(LEVEL);
   await expect.poll(live.asked).toBe(1);
@@ -410,13 +544,16 @@ test("a window narrowed while the live Rig is fetched: the phone's page is ready
   await ready(page);
   await settledOn(page, "cabins");
   await expect(page.locator(".callouts .callout:visible")).toHaveCount(5);
-  await page.evaluate(() => {
-    const added: string[] = ((window as unknown as { added: string[] }).added = []);
-    new MutationObserver((changes) => { for (const { addedNodes } of changes) for (const node of addedNodes) added.push(node.nodeName); }).observe(document.querySelector("[data-frame]")!, { childList: true });
-  });
   live.release();
-  await page.waitForTimeout(1500);
-  expect(await page.evaluate(() => [(window as unknown as { added: string[] }).added.filter((name) => name === "DIV"), document.fonts.size])).toEqual([[], 0]);
+  // The page's own import of the script has gone on by the time this one, of the
+  // same script, has.
+  const { faces, stages } = await page.evaluate(async (script) => {
+    await import(script);
+    await new Promise((done) => setTimeout(done));
+    return { faces: (window as unknown as { faces: string[] }).faces, stages: document.querySelectorAll(".stage").length };
+  }, live.address());
+  expect(faces, "no scene is begun").toEqual([]);
+  expect(stages).toBe(1);
   expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
 });
 
@@ -493,7 +630,9 @@ test("a view takes a press before the rest hear of it, and says what else to mar
 test("the page's words keep their own letters while the plates are engraved with the design's", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (request) => { if (/\.woff2$/.test(request.url())) fonts.push(new URL(request.url()).pathname); });
+  await page.addInitScript(countFaces);
   await open(page, LEVEL);
+  expect(await page.evaluate(() => (window as unknown as { faces: string[] }).faces)).toEqual(["Syne", "Martian Mono"]);
   expect(fonts.map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort()).toEqual(["martian-mono-latin-700-normal", "syne-latin-800-normal"]);
   expect(await page.evaluate(() => document.fonts.size)).toBe(0);
 });

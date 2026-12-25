@@ -28,6 +28,17 @@ test("on its side: no stage, and the page's picture follows a selection", async 
   await expect(marks.locator(".filled")).toHaveCount(0);
 });
 
+test("upright: a stop opens at its name, under the picture that fills the window", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/levels/cabins/");
+  await ready(page);
+  await page.locator("#level-cabins-n-up").click();
+  await shown(page, "/levels/workbench/");
+  await expect(page.locator("#level-workbench-heading")).toBeFocused();
+  await expect(page.locator("#level-workbench-heading")).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
 test("narrow landscape picture tags follow navigation, Back and rotation", async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 320 });
   await page.goto("/landings/prove/");

@@ -83,6 +83,29 @@ test("Close on a part opened from its address goes to its level", async ({ page 
   expect(await focused(page)).toBe("level-cabins-heading");
 });
 
+test("a stop opens at the top of its page, with the Rig in the window, and the focus on its name", async ({ page }) => {
+  const atTop = async (address: string, heading: string) => {
+    await shown(page, address);
+    expect(await visit(page)).toMatchObject({ scrollY: 0, focus: heading, panel: false });
+    const { height } = page.viewportSize()!, picture = (await page.locator("[data-frame]").boundingBox())!;
+    expect(picture.y).toBeGreaterThanOrEqual(0);
+    expect(picture.y + Math.min(picture.height, height * 0.8)).toBeLessThanOrEqual(height);
+  };
+  // A link in the words, from where the visitor has scrolled to it.
+  await open(page, LEVEL);
+  await page.locator("#level-cabins-n-up").scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.locator("#level-cabins-n-up").click();
+  await atTop("/levels/workbench/", "level-workbench-heading");
+  // A plate that was opened at its own address, closed in both ways.
+  for (const close of ["Escape", "Close"]) {
+    await open(page, PART);
+    if (close === "Escape") await page.keyboard.press("Escape");
+    else await page.locator("#rig-close").click();
+    await atTop(LEVEL, "level-cabins-heading");
+  }
+});
+
 test("a level, a part, a wire and a step, then Back and Forward through all of them", async ({ page }) => {
   // Twelve flights, each some dozen pictures drawn in software.
   if (isLive()) test.setTimeout(480_000);
