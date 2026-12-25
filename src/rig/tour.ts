@@ -102,7 +102,6 @@ export class Tour {
     this.panel.append(close, this.panelBody);
     document.addEventListener("keydown", this.onKey);
 
-    // load.ts has made it, to say that the Rig is coming.
     this.status = document.querySelector(".rig-status")!;
     document.body.append(this.panel, this.status);
     this.views = {
@@ -183,13 +182,16 @@ export class Tour {
       this.panel.dataset.type = (article as HTMLElement).dataset.type ?? "part";
       this.panel.querySelector<HTMLButtonElement>("#rig-close")!.textContent = this.data.controls[view.close];
       this.panel.setAttribute("aria-labelledby", article.getAttribute("aria-labelledby") ?? "");
+      // The page's own words, as the Rig starts, stay where a reader has them.
+      const read = article.isConnected ? article.getBoundingClientRect().top : null;
       this.panelBody.replaceChildren(article);
-      this.panel.scrollTop = 0;
       this.panel.hidden = false;
       document.documentElement.classList.add("rig-panel");
+      this.panel.scrollTop = 0;
+      if (read !== null) this.panel.scrollTop = article.getBoundingClientRect().top - read;
     }
     this.more.take(article);
-    this.light(place);
+    this.lightStep(stepIn(place));
     this.pictureFailed = false;
     this.say("");
   }
@@ -201,7 +203,7 @@ export class Tour {
     this.place = place;
     this.view = this.viewOf(place);
     this.enter();
-    this.light(place);
+    this.lightStep(stepIn(place));
     this.layout();
   }
 
@@ -221,11 +223,16 @@ export class Tour {
     document.documentElement.classList.remove("rig-panel");
   }
 
-  /** Lights the step the place names, and no other. */
+  /** The visitor goes to a step of the place that is shown, or back to it. */
   light(place: Place) {
+    if (this.place && stepIn(place) !== stepIn(this.place)) {
+      this.stageNote = "";
+      if (!this.pictureFailed) this.say("");
+    }
     this.lightStep(stepIn(place));
   }
 
+  /** Lights a step, and no other. */
   lightStep(step: number | null) {
     const words = this.current();
     for (const li of words?.querySelectorAll("ol.steps > li") ?? []) li.removeAttribute("aria-current");
@@ -361,7 +368,10 @@ export class Tour {
   say(text: string, link?: { href: string; text: string }) {
     const sheet = this.more.open;
     const status = sheet?.querySelector<HTMLElement>('[role="status"]') ?? this.status;
-    status.replaceChildren(text || this.stageNote);
+    const words = text || this.stageNote;
+    // What is written again is told again.
+    if (!link && status.textContent === words) return;
+    status.replaceChildren(words);
     if (link) {
       const a = document.createElement("a");
       a.href = link.href;
