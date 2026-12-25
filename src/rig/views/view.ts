@@ -38,6 +38,12 @@ export type Events = {
   press: string | null;
 };
 
+/** The stage as the page has it. A stage that plays the container's steps brings
+ * what the page's control does with them, so that it is there as soon as the
+ * stage is, and a phone does not fetch it. The stage's own interface leaves it
+ * out: the scene knows nothing of the page. */
+export type PageStage = Stage & { readonly steps?: typeof import("./sequence.ts").sequence };
+
 /** What a module is handed: the Rig's element. */
 export interface Rig {
   readonly data: RigData;
@@ -45,7 +51,7 @@ export interface Rig {
   readonly state: State;
   /** Null on a phone on its side, and while the live stage is fetched. What only
    * the live one has is reached after asking its `kind`. */
-  readonly stage: Stage | null;
+  readonly stage: PageStage | null;
   /** The one owner of history and of going to an address. */
   readonly navigator: Navigator;
   /** The words shown for the address, in the page's column or in the panel. */
