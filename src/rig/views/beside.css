@@ -7,7 +7,7 @@
   .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
   .step-through button {
     min-height: 44px; padding: 0 12px; cursor: pointer; background: transparent; color: inherit;
-    border: 1.5px solid currentColor; font: 700 14px/1.2 var(--mono); letter-spacing: 0.07em;
+    border: 1.5px solid currentColor; font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em;
   }
   .step-through [aria-disabled="true"] { color: var(--bp-muted); border-style: dashed; cursor: default; }
   /* A step offers its part while it is lit. The room is kept, so that no step

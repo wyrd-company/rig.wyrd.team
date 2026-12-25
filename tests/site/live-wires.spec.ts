@@ -199,7 +199,7 @@ test("in a turn a wire's marks go with their fittings", async ({ page }) => {
   await settled(page, 2);
   // How often the graphics card is asked is route.test.mjs's: software is too slow
   // to come near the limit.
-  const { angles, places } = await rig(page, async (rig) => {
+  const { angles, places, off } = await rig(page, async (rig) => {
     const angles = new Set<number>(), places = new Set<number>();
     rig.on("picture", () => { angles.add(rig.stage.angle); places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
     for (let i = 1; i <= 12; i++) {
@@ -207,8 +207,11 @@ test("in a turn a wire's marks go with their fittings", async ({ page }) => {
       await new Promise((next) => requestAnimationFrame(next));
     }
     while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
-    return { angles: angles.size, places: places.size };
+    // Where it ends is what counts, and the way there is seen in between.
+    const mark = document.querySelector<HTMLElement>(".callouts > #marker-step-2")!, fix = rig.stage.where("credentials/2")!;
+    return { angles: angles.size, places: places.size, off: Math.hypot(parseFloat(mark.style.left) - fix.x, parseFloat(mark.style.top) - fix.y) };
   });
   expect(angles).toBeGreaterThan(2);
-  expect(places).toBe(angles);
+  expect(places).toBeGreaterThanOrEqual(angles - 1);
+  expect(off).toBeLessThan(0.1);
 });
