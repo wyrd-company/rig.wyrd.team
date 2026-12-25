@@ -88,6 +88,7 @@ export function createLiveStage(canvas, parts, {
       if (!closing) keep();
       geometryTo.from(closing ?? rest);
     } else if (emptied(view) || emptied(goal)) keep();
+    // Reduced motion has ended the last flight, if there was one.
     if (!reduced) flights.leave(set, view, pace(), turn.drawn);
     container.setOff();
     turn.stand();
@@ -101,6 +102,11 @@ export function createLiveStage(canvas, parts, {
     if (state.reducedMotion !== reduced) {
       reduced = state.reducedMotion;
       container.motion(reduced, stepOf(goal));
+      if (reduced) {
+        flights.stop();
+        turn.stand(turn.target);
+        pulse.stop();
+      }
     }
     let moved = false;
     if (state.place !== place) {

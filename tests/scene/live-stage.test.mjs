@@ -200,6 +200,24 @@ test("under reduced motion one picture settles a change", t => {
   assert.equal(stage.container.control, "play_steps");
 });
 
+test("reduced motion that comes in mid-flight ends the flight, at the place chosen then or before", t => {
+  for (const [change, camera] of [[{ place: at(level("rigging")) }, "mast"], [{}, "cabins"]]) {
+    const live = liveStage(t);
+    live.settle({ place: at(level("legs-and-keel")) });
+    live.show({ place: at(level("cabins")) });
+    live.show();
+    assert.ok(live.stage.flying);
+    assert.equal(live.show({ ...change, reducedMotion: true }).settled, true, camera);
+    assert.deepEqual([live.stage.flying, live.stage.view, live.pose.camera], [false, camera, camera]);
+  }
+  // A turn on its way is where it was going.
+  const live = liveStage(t);
+  live.settle({ place: at(level("legs-and-keel")) });
+  live.show({ yaw: 0.3 });
+  assert.equal(live.show({ reducedMotion: true }).settled, true);
+  assert.equal(live.pose.yaw, 0.3);
+});
+
 test("the loop runs until the picture is at rest, and says when it is", async t => {
   let due = [];
   globalThis.requestAnimationFrame = callback => { due.push(callback); };
