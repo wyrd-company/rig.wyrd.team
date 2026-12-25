@@ -171,9 +171,10 @@ export default function install({ defineBody, placePart, defineDefault, definePl
   // Its light is at the middle of the panes.
   const body = { build: lantern, shadow: lanternShadow, anchor: V(0, -0.39, 0), fittings: { line: V() } };
   defineDefault("lantern", body);
-  // At Own the line below the reporting lantern passes before the middle of this
-  // one. Name it beside that line.
-  defineBody("lantern-epic-planning", { ...body, anchor: V(0, -0.52, -0.14) });
+  // A line passes before the middle of these three, at the stop that names them
+  // or at the mast's, which their own pages show. Name them beside it.
+  const beside = { designing: V(0, -0.49, -0.02), "epic-planning": V(0.04, -0.46, -0.12), "public-assets": V(0.08, -0.49, 0) };
+  for (const [skill, anchor] of Object.entries(beside)) defineBody("lantern-" + skill, { ...body, anchor });
   definePlacement("lantern", ({ frame, part, index }) => {
     const [line, y] = stations[part.slug.slice("lantern-".length)] ?? [index % falls.length, 39 + index % 6];
     frame.position.copy(atHeight(falls[line], y));
