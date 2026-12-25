@@ -15,7 +15,8 @@
 //             two runs draw at the same moments, so only the figures compare,
 //             each to within the slowest frame of the two runs. Only this, or
 //             an eye on the page, says that a move is right.
-//   --only    some of flights, turn, container and pulse, with commas between
+//   --only    some of flights, turn, container, pulse and resize, with commas
+//             between
 //   --origin  a development server that is running, in place of one of its own
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +26,7 @@ import { chromium } from "@playwright/test";
 import { dev } from "astro";
 
 const { values: options } = parseArgs({ options: {
-  live: { type: "boolean", default: false }, only: { type: "string", default: "flights,turn,container,pulse" },
+  live: { type: "boolean", default: false }, only: { type: "string", default: "flights,turn,container,pulse,resize" },
   origin: { type: "string" }, out: { type: "string" }, against: { type: "string" },
 } });
 const { live } = options, FRAME = 1000 / 60;
@@ -279,6 +280,29 @@ parts.pulse = async () => {
   await measure("the pulse on ingress, turned on its way", async () => {
     await visitor.go("wire-ingress"); await run(2.4); await visitor.drag(0.3); await run();
   }, trace => ({ ...lit(trace), to: angle(trace.draws.at(-1)) }));
+};
+// Across a phone's width and back, which changes the camera and the page's list
+// of steps under what plays.
+parts.resize = async () => {
+  const across = async width => {
+    // The page has heard of it before the next picture is asked for.
+    await page.evaluate(() => { window.resized = 0; addEventListener("resize", () => { resized++; }, { once: true }); });
+    await page.setViewportSize({ ...SIZE, width });
+    await page.waitForFunction(width => innerWidth === width && resized, width, { polling: 5 });
+  };
+  const shown = ({ draws }) => ({ steps: [...new Set(draws.map(({ pose }) => Math.ceil(pose.container.step)))], ends: round(draws.at(-1).pose.container.step),
+    boxes: [...new Set(draws.map(({ box }) => box[0]))], sets: [...new Set(draws.map(({ pose }) => pose.set))] });
+  await visitor.go("container-step-12");
+  await run();
+  await measure("narrowed and widened while it plays", async () => {
+    await visitor.play(); await run(1); await across(600); await run(3); await across(SIZE.width); await run(120);
+  }, shown);
+  await measure("narrowed and widened while paused in step 3", async () => {
+    await visitor.play(); await run(4); await visitor.key("a"); await run(1); await across(600); await run(1); await across(SIZE.width); await run(1); await visitor.play(); await run(120);
+  }, shown);
+  await measure("narrowed at a step, and in a flight from it", async () => {
+    await across(600); await run(); await visitor.go("cabins"); await run(0.5); await across(SIZE.width); await run();
+  }, shown);
 };
 for (const part of options.only.split(",")) {
   ({ page, errors, ...visitor } = await openPage());

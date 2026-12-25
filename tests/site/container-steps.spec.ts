@@ -2,8 +2,8 @@
 // stills' play, and when each picture is fetched, as
 // docs/features/the-workspace-opens.yml and docs/technical-designs/frames.yml,
 // `the-containers-step-pictures`, say.
-import { test, expect, type Page } from "@playwright/test";
-import { ready, setOf, settledOn, stage } from "./helpers.ts";
+import { expect, type Page } from "@playwright/test";
+import { ready, setOf, settledOn, stage, test } from "./helpers.ts";
 
 const PART = "/parts/new-cabin/";
 const steps = Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`);

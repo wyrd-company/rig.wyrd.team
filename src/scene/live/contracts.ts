@@ -14,6 +14,7 @@ export type LiveOptions = {
   setFor?(box: Box): FrameSet;
   pace?(): Pace;
   covers?(open: boolean): number;
+  inPage?: boolean;
 };
 
 /** The `Stage` of docs/technical-designs/the-scene.yml, drawn live. */
@@ -22,7 +23,7 @@ export interface LiveStage extends Stage {
   /** Moves the picture on by `dtSeconds`, from the last picture or the
    * visitor's last choice, and draws it. `sinceDrawn` is the time between the
    * two pictures, or null where none came just before. */
-  show(state: State, dtSeconds: number, sinceDrawn?: number | null): { settled: boolean; stats: FrameStats };
+  show(state: State, dtSeconds: number, sinceDrawn?: number | null): { arrived: boolean; settled: boolean; stats: FrameStats };
   /** Takes in a changed state without drawing, so that a flight sets off from
    * what is on screen now. `show` does it too, as it draws. A place is a new
    * choice where it is another object. True where the picture leaves for
@@ -41,6 +42,12 @@ export interface LiveStage extends Stage {
   readonly yaw: number;
   /** Whether the picture is away from its authored view now. */
   readonly turned: boolean;
+  /** The turn of the picture on screen. */
+  readonly angle: number;
+  /** Turns the view as one press of the left arrow, -1, or the right one, 1,
+   * does, for a page that has the keys. `onturn` says where it goes. False
+   * where it cannot be turned now. */
+  turnStep(side: -1 | 1): boolean;
   /** Of the pose last drawn, what the page shows of it. The rest is not a
    * `Pose`: it leaves out what the scene fills in, and its camera can be an
    * orbit that no view names. */
@@ -61,6 +68,10 @@ export interface LiveStage extends Stage {
     press(): void;
     pause(): void;
     stand(still: boolean): void;
+    /** The page is about to put this place in the state, to record the step the
+     * sequence has stopped in. Any other place is a choice of the visitor's, and
+     * a step of theirs is held at its end. */
+    recorded(place: Place): void;
     /** Plays one step, while another is the view. A state whose place is a step
      * holds it at its end. */
     pick(step: number): void;

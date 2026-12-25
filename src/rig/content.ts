@@ -11,6 +11,7 @@ import type { Routes } from "./routes.ts";
 import { BUILD } from "./build.ts";
 import { createHash } from "node:crypto";
 import type { Source } from "./links.ts";
+import { readSceneParts } from "../scene/parts.node.js";
 
 export async function loadRig(routes: Routes = spike) {
   const [partList, placeList, wireList, noteList, linkList, site] = await Promise.all([
@@ -58,17 +59,23 @@ export { frameOf as frameFor } from "./routes.ts";
 export async function rigData(rig: Rig, extra: Record<string, unknown> = {}) {
   const data = {
     build: BUILD,
+    // In the list's own order, which is where the scene puts a pod on its leg and
+    // a tool on its rack. A collection comes in the order of its slugs.
     parts: Object.fromEntries(
-      Object.entries(rig.parts).map(([slug, p]) => [
-        slug,
-        { name: p.name, level: p.level, kind: p.kind, on: p.on ?? null, view: p.view ?? null, address: rig.partAddress(slug) },
-      ]),
+      Object.keys(readSceneParts("src/content/rig/parts.yml")).map((slug) => {
+        const { name, level, kind, on, also_on, on_unknown } = rig.parts[slug];
+        return [slug, { name, level, kind, on: on ?? null, also_on, on_unknown }];
+      }),
     ),
     places: Object.fromEntries(
       Object.entries(rig.places).map(([slug, p]) => [
         slug,
         {
           address: rig.placeAddress(slug),
+          name: p.rig_name,
+          ...(p.stack_name ? { stack: p.stack_name } : {}),
+          altitude: p.altitude,
+          sentence: p.sentence_short,
           callouts: p.callouts.map((c) => ({
             part: c.part,
             text: c.label ?? rig.parts[c.part].name,

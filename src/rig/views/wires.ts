@@ -1,16 +1,12 @@
 // A traced wire: its route in the panel. Its marks are its steps, each placed
-// from the record's entry for that step (its fitting), as numbered links to
-// the steps, the chosen one filled.
+// at the step's fitting, as numbered links to the steps, the chosen one filled.
 
-import type { Routes } from "../routes.ts";
 import { stepOf } from "../shots.ts";
 import { newPin } from "./markers.ts";
-import type { View } from "./view.ts";
+import type { MakeView } from "./view.ts";
 
-export const wire = (step: number | null, routes: Routes): View => ({
+export const wire: MakeView = ({ routes }) => ({
   close: "close_panel",
-  step,
-  stop: null,
   pin: {
     numbered: true,
     draw(mark, label, filled, layer) {

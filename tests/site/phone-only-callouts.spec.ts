@@ -1,6 +1,6 @@
 import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
-import { test, expect } from "@playwright/test";
-import { ready, settledOn } from "./helpers.ts";
+import { expect } from "@playwright/test";
+import { ready, settledOn, test } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 
 const bench = "/levels/workbench/";
@@ -174,6 +174,60 @@ test("focus on More survives a rotation or resize that hides it", async ({ page 
   await expect.poll(() => focusShown(page)).toBe(true);
 });
 
+for (const moved of [true, false]) {
+  test(`a page loaded again with More open ${moved ? "does not open it over a visitor who has moved meanwhile" : "opens it at the same link"}`, async ({ page }) => {
+    const sheet = page.getByRole("dialog"), more = page.getByRole("button", { name: /more here/ });
+    const beholder = sheet.getByRole("link", { name: "Beholder", exact: true }), up = page.locator("#level-workbench-n-up");
+    const entry = () => page.evaluate(() => [history.state.focus, history.state.more]);
+    await page.goto(bench);
+    await ready(page);
+    await more.press("Enter");
+    await beholder.focus();
+    let release = () => {};
+    const held = new Promise<void>(done => { release = done; });
+    await page.route(/\/_astro\/the-rig\..*\.js$/, async route => { await held; await route.continue(); });
+    await page.reload();
+    if (moved) await up.focus();
+    release();
+    await ready(page);
+    await settledOn(page, "bench");
+    if (moved) {
+      await expect(sheet).toHaveCount(0);
+      await expect(up).toBeFocused();
+      expect(await entry()).toEqual(["level-workbench-n-up", false]);
+      await more.press("Enter");
+    } else {
+      await expect(beholder).toBeFocused();
+      expect(await entry()).toEqual([await beholder.getAttribute("id"), true]);
+    }
+    // Back closes it, in the entry before the one it was opened in.
+    await expect(sheet).toBeVisible();
+    await page.goBack();
+    await expect(sheet).toHaveCount(0);
+    await expect(more).toBeFocused();
+  });
+}
+
+test("focus on a name of the page's own picture goes to the same part's name on the stage's, and back", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>(done => { release = done; });
+  await page.route(/\/_astro\/the-rig\..*\.js$/, async route => { await held; await route.continue(); });
+  await page.goto(bench);
+  const own = page.locator("#still-tag-rack-workspace-commands"), tag = page.locator("#callout-rack-workspace-commands");
+  await own.focus();
+  release();
+  await ready(page);
+  await settledOn(page, "bench");
+  await expect(tag).toBeFocused();
+  // On its side and narrow the page has its own picture again.
+  await page.setViewportSize({ width: 680, height: 390 });
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "reading");
+  await expect(own).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settledOn(page, "bench");
+  await expect(tag).toBeFocused();
+});
+
 test("a resize after leaving and returning does not pull focus back to More", async ({ page }) => {
   const more = page.getByRole("button", { name: /more here/ });
   await page.goto("/levels/cabins/");
@@ -237,7 +291,7 @@ test("resizing across the phone width swaps short and full bench names on reused
   // callout anchors instead of tearing them down while veiled.
   await page.evaluate(() => {
     type StageLike = { set: string; decoded: Map<string, unknown>; dispose(): void };
-    type RigLike = HTMLElement & { host: { stage: StageLike; makeFrames: (c: HTMLElement, s: string) => StageLike } };
+    type RigLike = HTMLElement & { host: { stage: StageLike; stages: { frames: (c: HTMLElement, s: string) => StageLike } } };
     const rig = document.querySelector<RigLike>("the-rig")!;
     const cache = new Map<string, Map<string, unknown>>();
     const wrap = (stage: StageLike) => {
@@ -251,8 +305,8 @@ test("resizing across the phone width swaps short and full bench names on reused
       return stage;
     };
     wrap(rig.host.stage);
-    const make = rig.host.makeFrames;
-    rig.host.makeFrames = (container, set) => wrap(make(container, set));
+    const { stages } = rig.host, make = stages.frames;
+    stages.frames = (container, set) => wrap(make(container, set));
   });
   // Warm the desk bench frame once so both sets are decoded before checking reuse.
   await page.setViewportSize({ width: 1280, height: 800 });

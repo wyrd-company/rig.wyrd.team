@@ -1,23 +1,26 @@
 // The tour: the page furniture over the stage. It puts words where the place
 // says they go, lays out callouts and markers from `where()`, lights a step,
-// and owns the panel and the status line. It never touches history; the
-// navigator does. What is a view's own is in that view's module, in `views/`.
+// and owns the panel, the status line and the keys that mean the same in every
+// view. It never touches history; the navigator does. What is a view's own is
+// in that view's module, in `views/`.
 //
-// Over the frames stage it shows no tags while the stage is unsettled: a
-// tag is never laid over a picture that is not its own. When the stage
-// settles failed, the status line gives the failed state's message with a
-// link that loads the address in full.
+// It shows no tags until the visitor has arrived: a tag is never laid over a
+// picture that is not its own. When a picture fails, the status line gives the
+// failed state's message with a link that loads the address in full.
 
-import type { Place, Routes } from "./routes.ts";
+import type { Place } from "./routes.ts";
 import { spike, frameOf } from "./routes.ts";
-import type { StageHost, Choice } from "./host.ts";
-import { FramesStage } from "./frames-stage.ts";
+import type { StageHost, Choice, Why } from "./host.ts";
+import type { LiveStage } from "../scene/live/contracts.ts";
+import type { Seen } from "./stage.ts";
+import { Focus } from "./focus.ts";
 import { CABIN } from "./shots.ts";
 import { Layer } from "./views/layer.ts";
 import { Callouts } from "./views/callouts.ts";
 import { Markers } from "./views/markers.ts";
 import { More } from "./views/more.ts";
-import type { RigData, View } from "./views/view.ts";
+import { shotOf, stepIn } from "./views/view.ts";
+import type { Rig, RigData, View } from "./views/view.ts";
 import { ground } from "./views/ground.ts";
 import { climb } from "./views/climb.ts";
 import { plate } from "./views/plate.ts";
@@ -27,14 +30,19 @@ import { manifest } from "./views/manifest.ts";
 
 export type { RigData };
 
-function viewOf(place: Place, routes: Routes): View {
-  switch (place.at) {
-    case "climb": return Math.round(place.station) === 0 ? ground : climb(place.station);
-    case "part": return place.part === CABIN ? workspace(place.step) : plate;
-    case "wire": return wire(place.step, routes);
-    case "manifest": return manifest;
-  }
-}
+/** What uses the arrow keys, or Escape, for itself. */
+const KEYED = "input, textarea, select, [contenteditable], dialog[open]";
+
+/** Where the parts are in a view at its own angle. The build has held each name
+ * of a place to be seen there, in the picture of that view. The live stage reads
+ * nine pixels, which in a small window can miss a thin part, so whether another
+ * covers it is asked only of a view that has been turned. */
+const asAuthored = (stage: Seen): Seen => ({
+  where(part) {
+    const fix = stage.where(part);
+    return fix?.seen === "covered" ? { ...fix, seen: "seen" } : fix;
+  },
+});
 
 export class Tour {
   readonly read: HTMLElement;
@@ -42,12 +50,24 @@ export class Tour {
   readonly panel: HTMLElement;
   readonly panelBody: HTMLElement;
   readonly status: HTMLElement;
+  /** Where a view's controls over the picture stand. */
+  readonly foot: HTMLElement;
+  /** Where the keyboard's focus is, through every change of the page. */
+  readonly focus = new Focus(() => this.heading());
   private layer: Layer;
   private callouts: Callouts;
   private markers: Markers;
   private more: More;
-  private place: Place | null = null;
+  private views: { ground: View; climb: View; plate: View; workspace: View; wire: View; manifest: View };
+  /** The view shown, or null until the first words are. */
   private view: View | null = null;
+  /** The view and the words it was told of, with what ends them. */
+  private entered: { view?: View; words?: HTMLElement } = {};
+  private left = new AbortController();
+  private place: Place | null = null;
+  /** Whether tags stand on the picture, and the turn they stand for. */
+  private standing = false;
+  private angle = 0;
   onMore: (open: boolean) => void = () => {};
   private stillOverlays: Element[] | null = null;
   /** What the status line says about the stage, kept until the next load. */
@@ -55,12 +75,16 @@ export class Tour {
   /** Whether the status line now reports a picture that failed. */
   private pictureFailed = false;
   onClose: () => void = () => {};
-  /** Called when the stage settles, after the tags are laid out. */
-  onSettled: () => void = () => {};
+  private data: RigData;
 
-  constructor(private data: RigData, private host: () => StageHost, private routes: Routes = spike) {
+  constructor(private rig: Rig & { readonly host: StageHost }) {
+    const { data } = rig;
+    this.data = data;
     this.read = document.querySelector("[data-read]")!;
     this.frame = document.querySelector("[data-frame]")!;
+    this.foot = document.createElement("div");
+    this.foot.className = "foot";
+    this.frame.append(this.foot);
     this.layer = new Layer(this.frame);
     this.more = new More(this.frame, (open) => this.onMore(open));
     this.callouts = new Callouts(this.layer, this.more, data);
@@ -76,18 +100,60 @@ export class Tour {
     close.addEventListener("click", () => this.onClose());
     this.panelBody = document.createElement("div");
     this.panel.append(close, this.panelBody);
-    this.panel.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        this.onClose();
-      }
-    });
+    document.addEventListener("keydown", this.onKey);
 
     this.status = document.createElement("p");
     this.status.className = "rig-status";
     this.status.setAttribute("role", "status");
     document.body.append(this.panel, this.status);
+    this.views = {
+      ground: ground(rig), climb: climb(rig), plate: plate(rig),
+      workspace: workspace(rig), wire: wire(rig), manifest: manifest(rig),
+    };
   }
+
+  private viewOf(place: Place): View {
+    const { views } = this;
+    switch (place.at) {
+      case "climb": return Math.round(place.station) === 0 ? views.ground : views.climb;
+      case "part": return place.part === CABIN ? views.workspace : views.plate;
+      case "wire": return views.wire;
+      case "manifest": return views.manifest;
+    }
+  }
+
+  /** Whether the page is laid out for the desk, whichever stage runs there. */
+  get onDesk() {
+    const { choice } = this.rig.host;
+    return choice === "live" || choice === "frames-desk";
+  }
+
+  /** Whether the view's picture is one to be seen whole. */
+  get whole() { return !!this.view?.whole; }
+
+  /** A press on the picture. True where the view shown has used it up. */
+  pressed(part: string | null) { return !!this.view?.press?.(part); }
+
+  /** The live stage, where it is the one that runs. */
+  private get live(): LiveStage | null {
+    const { stage } = this.rig;
+    return stage?.kind === "live" && "turnStep" in stage ? (stage as LiveStage) : null;
+  }
+
+  /** Escape closes what is open, and with nothing open brings a turned view
+   * back. The side arrows turn it. What a view does with a key comes first. */
+  private onKey = (event: KeyboardEvent) => {
+    const { key, target } = event;
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ((target as Element | null)?.closest?.(KEYED)) return;
+    if (key === "Escape") {
+      if (this.view?.close) this.onClose();
+      else if (this.live?.turned) this.rig.change({ type: "turn", yaw: 0 });
+      else return;
+    } else if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+    else if (!this.live?.turnStep(key === "ArrowLeft" ? -1 : 1)) return;
+    event.preventDefault();
+  };
 
   /** The words element now shown for the address, if any. */
   current(): HTMLElement | null {
@@ -96,16 +162,16 @@ export class Tour {
     return slot.querySelector("article[data-words]");
   }
 
-  private go(place: Place): View {
-    this.place = place;
-    return (this.view = viewOf(place, this.routes));
+  /** Puts a place's words in place, in one step. The state follows, and with it
+   * the picture and its tags. */
+  show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
+    this.focus.through(() => this.put(place, article, stillOverlays));
   }
 
-  /** Puts a place's words in place, in one step. */
-  show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
+  private put(place: Place, article: Element, stillOverlays: Element[] | null) {
     this.stillOverlays = stillOverlays;
     this.more.leave();
-    const view = this.go(place);
+    const view = (this.view = this.viewOf(place));
     if (!view.close) {
       this.read.replaceChildren(article);
       this.closePanel();
@@ -122,9 +188,27 @@ export class Tour {
     this.light(place);
     this.pictureFailed = false;
     this.say("");
-    // The panel changed the clear area: the host lays the stage out again,
-    // which shows the place and lays out the tags.
-    this.host().resize();
+  }
+
+  /** The state has changed. */
+  changed() {
+    const { place } = this.rig.state;
+    if (place === this.place || !this.view) return;
+    this.place = place;
+    this.view = this.viewOf(place);
+    this.enter();
+    this.light(place);
+    this.layout();
+  }
+
+  /** Tells the view that is shown now of its words, and the last that it went. */
+  private enter() {
+    const { view, entered } = this, words = this.current();
+    if (!view || !words || (view === entered.view && words === entered.words)) return;
+    this.left.abort();
+    this.left = new AbortController();
+    this.entered = { view, words };
+    view.enter?.(words, this.left.signal);
   }
 
   closePanel() {
@@ -135,7 +219,10 @@ export class Tour {
 
   /** Lights the step the place names, and no other. */
   light(place: Place) {
-    const { step } = this.go(place);
+    this.lightStep(stepIn(place));
+  }
+
+  lightStep(step: number | null) {
     const words = this.current();
     for (const li of words?.querySelectorAll("ol.steps > li") ?? []) li.removeAttribute("aria-current");
     if (step) words?.querySelector(`#step-${step}`)?.setAttribute("aria-current", "step");
@@ -152,40 +239,61 @@ export class Tour {
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
-   * without a stage, and none while the stage is unsettled. */
+   * without a stage, and none until the visitor has arrived. */
   layout(sheetMoving = false) {
-    const host = this.host();
-    const stage = host.stage;
+    this.focus.through(() => this.tags(sheetMoving));
+  }
+
+  private tags(sheetMoving: boolean) {
+    const { host, routes } = this.rig;
     const { place, view } = this;
-    const stop = view?.stop ?? null;
-    const phone = host.choice === "frames-phone" && stage instanceof FramesStage;
+    const { stage } = host;
+    // The navigation spike's stand-ins have no pictures of the Rig.
+    const pictures = !!this.data.shots;
+    const stop = (place && view?.stop?.(place)) ?? null;
+    const phone = pictures && host.choice === "frames-phone";
     if (!phone) this.more.list(new Set());
     this.more.dock(phone);
     if (stage && "setParts" in stage) (stage as { setParts(p: string[]): void }).setParts(this.callouts.at(stop).map((c) => c.part));
-    let settled = true;
-    let failed = false;
-    if (stage && place) {
-      const r = stage.show({ place, yaw: 0, walking: false, reducedMotion: false }, 0);
-      settled = r.settled;
-      failed = !!r.failed;
-    }
-    const drawn = settled && !failed;
-    this.layer.root.toggleAttribute("data-veiled", !drawn);
+    const { arrived, failed } = host.picture;
+    const drawn = stage && arrived && !failed ? stage : null;
+    const area = drawn && pictures ? host.area : null;
+    this.standing = !!drawn;
+    this.angle = this.live?.angle ?? 0;
     this.layer.begin();
-    this.callouts.layout(drawn ? stage : null, stop, phone);
-    if (drawn && stage instanceof FramesStage && view) this.markers.layout(stage, view.pin, sheetMoving);
+    this.layer.root.toggleAttribute("data-veiled", !drawn);
+    const named = drawn && this.live && !this.angle ? asAuthored(drawn) : drawn;
+    this.callouts.layout(named, stop, phone, area);
+    if (named && area && place && view) {
+      const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
+      this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
+    }
     this.layer.sweep();
-    if (stage instanceof FramesStage) this.reportPicture(settled, failed);
+    const { left, right } = host.box().clear;
+    Object.assign(this.foot.style, { left: `${left}px`, right: `${right}px` });
+    if (stage && pictures) this.reportPicture(!!failed);
     if (!stage) this.stillForPlace();
-    else if (this.routes === spike) this.spikeStill();
+    else if (!pictures) this.spikeStill();
+  }
+
+  /** Shows a control or hides it, and keeps the keyboard's focus with it. */
+  reveal(control: HTMLElement, shown: boolean) {
+    this.focus.through(() => { control.hidden = !shown; });
+  }
+
+  /** The live stage has drawn a picture. Tags go when the visitor sets off, and
+   * move only with a turn: while nothing turns, no part is asked for again. */
+  drew() {
+    if (!this.standing) return;
+    if (!this.rig.host.picture.arrived || this.live?.angle !== this.angle) this.layout();
   }
 
   /** The status line follows the stage: the failed message and a link that
    * loads the address in full, until the next picture arrives. */
-  private reportPicture(settled: boolean, failed: boolean) {
-    if (failed && settled && this.place && !this.pictureFailed) {
+  private reportPicture(failed: boolean) {
+    if (failed && this.place && !this.pictureFailed) {
       this.pictureFailed = true;
-      const href = this.routes.addressFromPlace(this.place);
+      const href = this.rig.routes.addressFromPlace(this.place);
       this.say(this.data.states.picture_failed ?? this.data.states.failed, { href, text: href });
     } else if (!failed && this.pictureFailed) {
       this.pictureFailed = false;
@@ -193,21 +301,14 @@ export class Tour {
     }
   }
 
-  /** Called by the host when the stage settles. */
-  settled() {
-    this.layout();
-    this.onSettled();
-  }
-
-  /** The reading layout has no stage: the page's own picture shows the
-   * present place, from the frames the data file names. */
+  /** The reading layout has no stage, and neither has a window whose live stage
+   * is still to come: the page's own picture shows the present place, from the
+   * frames the data file names. */
   private stillForPlace() {
     if (!this.place) return;
-    if (this.routes === spike) return this.spikeStill();
-    const frames = this.data.frames;
-    const key = this.routes.addressFromPlace(this.place).slice(this.routes.base.length);
-    const entry = this.data.shots?.[key] ?? this.data.shots?.[key.split("#")[0]];
-    if (!frames || !entry) return;
+    const { frames } = this.data;
+    const entry = shotOf(this.data, this.rig.routes, this.place);
+    if (!frames || !entry) return this.spikeStill();
     const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
     const source = this.frame.querySelector<HTMLSourceElement>("picture source");
     const desk = frames.base + frames.files.desk[entry.desk[0]][0];
@@ -223,7 +324,7 @@ export class Tour {
       this.stillOverlays = null;
     }
     for (const layer of this.frame.querySelectorAll<HTMLElement>(".marks")) {
-      const chosen = this.view?.pin?.numbered ? this.view.step : null;
+      const chosen = this.view?.pin?.numbered ? stepIn(this.place) : null;
       layer.dataset.chosen = String(chosen ?? "");
       for (const pin of layer.querySelectorAll(".step-marker"))
         pin.classList.toggle("filled", !!chosen && pin.getAttribute("href") === `#step-${chosen}`);
@@ -240,8 +341,8 @@ export class Tour {
   }
 
   /** Called by the host when it changes what runs. */
-  staged(choice: Choice, why: string) {
-    document.documentElement.classList.toggle("rig-staged", choice !== "reading");
+  staged(choice: Choice, why: Why) {
+    document.documentElement.classList.toggle("rig-staged", !!this.rig.stage);
     document.documentElement.dataset.layout = choice === "reading" ? "reading" : "rig";
     if (why === "refused" || why === "lost") {
       this.stageNote = this.data.states.cannot_draw;
@@ -262,7 +363,7 @@ export class Tour {
       a.textContent = link.text;
       a.dataset.rigIgnore = "";
       status.append(" ", a);
-      if (sheet) a.focus();
+      if (sheet) this.focus.goes(a, true);
     }
   }
 }

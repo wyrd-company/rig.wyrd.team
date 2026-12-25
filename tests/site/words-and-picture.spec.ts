@@ -5,9 +5,11 @@
 // leaves the stage veiled, settled and failed, with the failed message and a
 // link in the status line; an overtaken request is dropped; and focus goes
 // to the heading, and to a tag over the picture only once it has settled.
-// Runs at phone size (the phone set) and desk size (the desk set).
-import { test, expect, type Page } from "@playwright/test";
-import { FAILED, focused, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage } from "./helpers.ts";
+// Runs at phone size (the phone set) and desk size (the desk set), and over the
+// live stage for what is the visitor's: there a picture is the view it is at,
+// and the way to one is a flight and not a fetch.
+import { expect, type Page } from "@playwright/test";
+import { cuts, FAILED, focused, framesOnly, isLive, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/";
 const PART = "/parts/new-cabin/";
@@ -29,6 +31,7 @@ for (const path of ["/", LEVEL, "/landings/review/", "/parts/xolotl/", "/parts/g
 }
 
 test("a selection commits the words at once and veils the old picture until the new one is decoded", async ({ page }) => {
+  framesOnly();
   await page.goto(LEVEL);
   await ready(page);
   await settledOn(page, await shotOf(page, LEVEL));
@@ -57,6 +60,7 @@ test("a selection commits the words at once and veils the old picture until the 
 
 for (const [what, pattern] of [["picture", pictureOf], ["record", recordOf]] as const) {
   test(`a ${what} that fails leaves the stage veiled, settled and failed, and the words stay`, async ({ page }) => {
+    framesOnly();
     await page.goto(LEVEL);
     await ready(page);
     await settledOn(page, await shotOf(page, LEVEL));
@@ -84,6 +88,7 @@ for (const [what, pattern] of [["picture", pictureOf], ["record", recordOf]] as 
 }
 
 test("a picture that has not come in eight seconds fails", async ({ page }) => {
+  framesOnly();
   test.setTimeout(40_000);
   await page.goto(LEVEL);
   await ready(page);
@@ -103,6 +108,7 @@ test("a picture that has not come in eight seconds fails", async ({ page }) => {
 });
 
 test("a picture fetched ahead that arrives after the timeout does not undo the failure", async ({ page }) => {
+  framesOnly();
   test.setTimeout(50_000);
   const from = "/levels/legs-and-keel/", to = "/levels/cabins/";
   await page.goto("/");
@@ -135,6 +141,7 @@ test("a picture fetched ahead that arrives after the timeout does not undo the f
 });
 
 test("a request overtaken by a newer one is dropped: only the last picture is shown", async ({ page }) => {
+  framesOnly();
   await page.goto(LEVEL);
   await ready(page);
   await settledOn(page, await shotOf(page, LEVEL));
@@ -183,6 +190,7 @@ async function withFittings(page: Page, wire: string, shot: string) {
 }
 
 test("a wire's steps are marked from the record's entry for each step: numbered, at the edge for one that is out", async ({ page }) => {
+  framesOnly();
   const shot = "wire-events";
   const fittings = await withFittings(page, "events", shot);
   await page.goto("/wires/events/");
@@ -301,10 +309,11 @@ test("a wire revisited from another wire: its step markers link to its own steps
   const before = (await stage(page))!.log.length;
   await follow("/wires/events/");
   await check("events");
-  expect((await stage(page))!.log.slice(before)).toEqual(["wire-events"]);
+  if (!isLive()) expect((await stage(page))!.log.slice(before)).toEqual(["wire-events"]);
 });
 
 test("a step of the cabin changes the picture: veiled, then the step's own", async ({ page }) => {
+  framesOnly();
   await page.goto(PART);
   await ready(page);
   await settledOn(page, await shotOf(page, PART));
@@ -364,6 +373,7 @@ test("Back to a tag: a visitor who moves focus meanwhile keeps it", async ({ pag
 });
 
 test("every request ends settled: ten selections in a row, some slow, some failing", async ({ page }) => {
+  await cuts(page);
   await page.goto(LEVEL);
   await ready(page);
   await settledOn(page, await shotOf(page, LEVEL));

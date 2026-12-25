@@ -1,41 +1,67 @@
 // The stage host: the one object that creates a stage, replaces it, and
-// knows which is running. It follows the table in the-scene.yml, `the-host`.
-//
-// The site runs the frames stage at every width (this slice mounts no live
-// scene): a phone gets the phone set and a wider window the desk set, as a
-// desktop without WebGL would. The navigation spike, under /spike, keeps its
-// stand-ins: the live stand-in where WebGL 2 is given, else pictures.
+// knows which is running. It follows the table in the-scene.yml, `the-host`:
+// a phone on its side reads, a phone has the frames' phone set, and a wider
+// window has the live stage where the browser can draw it and the frames'
+// desk set where it cannot. The navigation spike, under /spike, has the same
+// table and stand-ins for both stages.
 
-import type { Stage, State, Box } from "./stage.ts";
-import { PictureStage, FlatGlStage } from "./stage.ts";
-import type { FrameSet } from "./frame-fit.ts";
+import type { Stage, State, Shown, Box } from "./stage.ts";
+import { fit } from "./frame-fit.ts";
+import type { Fitted, FrameSet } from "./frame-fit.ts";
 
 export type Choice = "reading" | "frames-phone" | "live" | "frames-desk";
-export type Mode = "frames" | "spike";
+export type Why = "start" | "window" | "refused" | "lost" | "asked";
+
+/** A stage, and what asks it for pictures where it draws more than one. */
+export type Running = {
+  stage: Stage;
+  loop?: { wake(): void; change(): void; readonly arrived: boolean };
+};
+export type Stages = {
+  frames(container: HTMLElement, set: FrameSet): Stage;
+  /** Throws where the browser cannot draw it. The page's own picture stands in
+   * its place until it is there, laid out in `box`. `lost` is called if its
+   * context goes later, and `drew` after each picture. Once `unwanted` is
+   * aborted another stage runs, and this one need not be built. */
+  live(container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Running | Promise<Running>;
+};
 
 const READING = "(orientation: landscape) and (max-height: 500px)";
 const PHONE = "(max-width: 700px)";
+/** The desk set's picture. The live stage fits its view as that is fitted. */
+const DESK = { width: 1920, height: 1200, focal: [0.5, 0.5] as [number, number] };
 
 export class StageHost {
   stage: Stage | null = null;
   choice: Choice | null = null;
   /** How many stages have been created, so a replacement can be observed. */
   created = 0;
+  private loop: Running["loop"] | null = null;
+  private shown: Shown = { arrived: false, settled: false };
+  /** The box the stage has. */
+  private given = "";
+  /** Aborted as another stage is asked for: the live one can be long in coming. */
+  private asked = new AbortController();
+  /** Called when a stage is there, or there is to be none. */
+  private started = () => {};
   /** Set when the live stage was refused or lost; it returns on the next load. */
   private liveGone = false;
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
   onLayout: (sheetMoving: boolean) => void = () => {};
-  /** Called when the stage settles: its picture swapped in, or failed. */
-  onSettle: () => void = () => {};
+  /** Called when the visitor arrives, or a picture has failed. */
+  onArrive: () => void = () => {};
+  /** Called after each picture the live stage draws. */
+  onPicture: () => void = () => {};
 
   constructor(
     private container: HTMLElement,
     private state: () => State,
-    private changed: (choice: Choice, why: "start" | "window" | "refused" | "lost" | "asked") => void,
-    private mode: Mode = "spike",
-    private makeFrames: ((container: HTMLElement, set: FrameSet) => Stage) | null = null,
+    private changed: (choice: Choice, why: Why) => void,
+    private stages: Stages,
+    /** Whether the picture is one to be seen whole, and not to fill its area. */
+    private whole: () => boolean = () => false,
   ) {
     let width = innerWidth, height = innerHeight;
     let restTimer = 0;
@@ -59,9 +85,14 @@ export class StageHost {
     this.observer.observe(container);
   }
 
+  /** Resolves when the first stage is there, or there is to be none. */
   start() {
-    for (const q of this.queries) q.addEventListener("change", () => this.evaluate("window"));
-    this.evaluate("start");
+    for (const q of this.queries) q.addEventListener("change", () => void this.evaluate("window"));
+    // The stage asked for first may no longer be wanted when it comes.
+    return new Promise<void>((resolve) => {
+      this.started = resolve;
+      void this.evaluate("start");
+    });
   }
 
   /** Also lays out again when this element changes size: the sheet. */
@@ -72,43 +103,66 @@ export class StageHost {
   private want(): Choice {
     if (this.queries[0].matches) return "reading";
     if (this.queries[1].matches) return "frames-phone";
-    if (this.mode === "frames") return "frames-desk";
     return this.liveGone ? "frames-desk" : "live";
   }
 
   /** Re-evaluates the table, and replaces the stage when the answer changed,
    * or when asked to (`force`), as a test of replacement does. */
-  evaluate(why: "start" | "window" | "refused" | "lost" | "asked", force = false) {
-    let choice = this.want();
+  async evaluate(why: Why, force = false): Promise<void> {
+    const choice = this.want();
     if (choice === this.choice && !force) return;
+    this.asked.abort();
+    const { signal } = (this.asked = new AbortController());
     this.stage?.dispose();
-    this.stage = null;
-    if (choice === "live") {
-      try {
-        this.stage = new FlatGlStage(this.container, () => this.lost());
-      } catch {
-        this.liveGone = true;
-        why = "refused";
-        choice = "frames-desk";
-      }
-    }
-    if (choice === "frames-desk" || choice === "frames-phone") {
-      const set: FrameSet = choice === "frames-phone" ? "phone" : "desk";
-      this.stage = this.makeFrames ? this.makeFrames(this.container, set) : new PictureStage(this.container, set);
-    }
-    if (this.stage) {
-      this.created += 1;
-      this.stage.onsettle = () => this.onSettle();
-    }
+    this.stage = this.loop = null;
+    this.shown = { arrived: false, settled: false };
     this.choice = choice;
+    let next: Running | null = null;
+    if (choice === "live") {
+      if (why !== "start") this.changed(choice, why);
+      const box = this.box();
+      try {
+        next = await this.stages.live(this.container, box, () => this.onPicture(), () => this.lost(), signal);
+      } catch (error) {
+        if (signal.aborted) return;
+        console.warn("The live Rig could not start.", error);
+        this.liveGone = true;
+        return this.evaluate("refused");
+      }
+      if (signal.aborted) return next.stage.dispose();
+      this.given = JSON.stringify(box);
+    } else if (choice !== "reading") {
+      next = { stage: this.stages.frames(this.container, choice === "frames-phone" ? "phone" : "desk") };
+      this.given = "";
+    }
+    if (next) {
+      this.stage = next.stage;
+      this.loop = next.loop ?? null;
+      this.created += 1;
+      this.stage.onsettle = () => {
+        this.show();
+        this.onArrive();
+      };
+    }
     this.resize();
     this.changed(choice, why);
+    this.started();
   }
 
   /** A lost context is not waited for: the frames stage takes over. */
   private lost() {
     this.liveGone = true;
-    this.evaluate("lost");
+    void this.evaluate("lost");
+  }
+
+  /** What the picture on screen has come to. */
+  get picture(): Pick<Shown, "arrived" | "failed"> {
+    return this.loop ?? this.shown;
+  }
+
+  /** Where the picture stands in its box, and the edges of what is clear. */
+  get area(): Fitted {
+    return this.stage?.clearArea?.() ?? fit(DESK, this.box());
   }
 
   /** The stage's box: the frame, less what a sheet or panel covers of it.
@@ -121,21 +175,48 @@ export class StageHost {
     const [bl, br, bt, bb] = ["Left", "Right", "Top", "Bottom"].map((s) => parseFloat(css.getPropertyValue(`border-${s.toLowerCase()}-width`)) || 0);
     const r = { left: outer.left + bl, right: outer.right - br, top: outer.top + bt, width: outer.width - bl - br, height: outer.height - bt - bb };
     const clear = { top: 0, right: 0, bottom: 0, left: 0 };
-    if (this.mode === "frames") {
-      const panel = document.querySelector<HTMLElement>(".panel:not([hidden])");
-      if (panel) {
-        const p = panel.getBoundingClientRect();
-        const top = r.top + window.scrollY;
-        if (p.top > 0 && p.left <= r.left + 1) clear.bottom = Math.max(0, Math.min(r.height, top + r.height - p.top));
-        else if (p.left > r.left) clear.right = Math.max(0, Math.min(r.width, r.right - p.left));
-      }
+    const panel = document.querySelector<HTMLElement>(".panel:not([hidden])");
+    if (panel) {
+      const p = panel.getBoundingClientRect();
+      const top = r.top + window.scrollY;
+      if (p.top > 0 && p.left <= r.left + 1) clear.bottom = Math.max(0, Math.min(r.height, top + r.height - p.top));
+      else if (p.left > r.left) clear.right = Math.max(0, Math.min(r.width, r.right - p.left));
+    }
+    // A picture covers its clear area and loses what is over at the sides. One
+    // that is to be seen whole is given an area of its own shape.
+    if (this.whole() && this.choice !== "frames-phone") {
+      const over = r.height - (r.width - clear.right) * DESK.height / DESK.width;
+      if (over > 0) clear.top = clear.bottom = over / 2;
     }
     return { width: r.width, height: r.height, clear };
   }
 
+  /** The state has changed. A flight sets off from what is on the screen. */
+  change() {
+    if (this.loop) this.loop.change();
+    else this.show();
+  }
+
+  /** Asks for pictures, after something was done to the stage itself. */
+  draw() {
+    this.loop?.wake();
+  }
+
+  /** A stage with no loop shows the state at once. */
+  private show() {
+    if (this.stage && !this.loop) this.shown = this.stage.show(this.state(), 0);
+  }
+
   resize(sheetMoving = false) {
-    this.stage?.resize(this.box());
-    this.stage?.show(this.state(), 0);
+    if (this.stage) {
+      const box = this.box(), given = JSON.stringify(box);
+      if (given !== this.given) {
+        this.given = given;
+        this.stage.resize(box);
+        this.loop?.wake();
+      }
+      this.show();
+    }
     this.onLayout(sheetMoving);
   }
 }

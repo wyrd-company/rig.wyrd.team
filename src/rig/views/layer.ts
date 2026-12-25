@@ -45,8 +45,7 @@ export class Layer {
     line.style.transform = `rotate(${Math.atan2(toY - y, toX - x)}rad)`;
   }
 
-  /** A focused tag that is going away hands focus to the heading; the
-   * navigator returns it when the stage settles. */
+  /** Takes away what was not tagged since `begin`. */
   sweep() {
     for (const el of [...this.root.children]) if (!this.keep.has(el.id)) el.remove();
   }

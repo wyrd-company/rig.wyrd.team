@@ -57,6 +57,20 @@ export class StepPlayer {
     this.go(1);
   }
 
+  /** Stands paused in a step that another player had come to, to be carried on
+   * from. Its picture is on its way. */
+  stand(step: number) {
+    clearTimeout(this.timer);
+    this.step = step;
+    this.waiting = true;
+    this.left = STILL_MS;
+    this.mode = "paused";
+    this.hands.label("resume_steps");
+  }
+
+  /** The step it is in while it plays or is paused, or null. */
+  get at() { return this.mode === "idle" ? null : this.step; }
+
   private pause() {
     clearTimeout(this.timer);
     if (!this.waiting) this.left = Math.max(0, this.left - (performance.now() - this.since));

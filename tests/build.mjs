@@ -2,7 +2,8 @@
 // Builds the spike's pages into a directory of their own, from a copy of the
 // checkout that leaves out the proof's routes. The proof is being changed by
 // other work at the same time, and one of its pages failing must not stop
-// the spike's build; nothing in the spike imports the proof.
+// the spike's build. The scene the site's element can load is built from
+// modules in src/proof, so those are in the copy.
 //
 //   node tests/build.mjs [outDir]    default node_modules/.navspike/dist
 
@@ -24,7 +25,6 @@ execFileSync("node", [join(root, "scripts/copy-to-collections.mjs"), "--check"],
 const pages = join(root, "src/pages");
 const spikePages = join(pages, "spike");
 const keep = (src) => {
-  if (src === join(root, "src/proof") || src.startsWith(join(root, "src/proof") + "/")) return false;
   if (src.startsWith(pages + "/")) return src === spikePages || src.startsWith(spikePages + "/");
   return true;
 };

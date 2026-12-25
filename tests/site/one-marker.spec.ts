@@ -5,37 +5,46 @@
 // checks the marker is at that point of the picture (or, for a part the
 // sheet covers, at the clear area's edge toward it). And `fixFrom` is the
 // only code that reads a record's entry.
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ready, settledOn, shotOf, stage } from "./helpers.ts";
+import { fit } from "../../src/rig/frame-fit.ts";
+import { ready, settledOn, shotOf, stage, test } from "./helpers.ts";
 
 const PART = "/parts/xolotl/";
 const NAME = "xolotl";
 
 /** Where the marker is, where its part is in the picture on screen, and the
- * clear area, in CSS pixels of the page. */
-const measure = (page: Page) =>
-  page.evaluate(async (name) => {
-    const el = document.querySelector<HTMLElement>("the-rig")! as HTMLElement & { host: { stage: { set: string; status: { shot: string } }; box(): { width: number; height: number; clear: Record<string, number> } } };
-    const data = await (await fetch(el.dataset.rig!)).json();
-    const st = el.host.stage;
-    const record = await (await fetch(data.frames.base + data.frames.files[st.set][st.status.shot][1])).json();
-    const [u, v] = record.parts[name];
-    const pic = document.querySelector(".frames-stage .frame-picture")!.getBoundingClientRect();
-    // The box the picture and its tags are placed in: the frame inside its border.
-    const frame = document.querySelector(".callouts")!.getBoundingClientRect();
+ * clear area, in CSS pixels of the page. The live stage has no picture to read
+ * the rectangle of: it is where the page's own would be, fitted as it is. */
+async function measure(page: Page) {
+  const { shot, set } = (await stage(page))!;
+  const { record, box, frame, picture, marker, seen } = await page.evaluate(async ({ name, shot, set }) => {
+    const { data, host } = document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig")!;
+    const { base, files } = data.frames!;
+    const rect = (el: Element | null) => el && (({ left, top, width, height }) => [left, top, width, height])(el.getBoundingClientRect());
     const marker = document.querySelector<HTMLElement>(`#marker-${name}`);
-    const m = marker?.getBoundingClientRect();
-    const box = el.host.box();
     return {
+      record: (await (await fetch(base + files[set][shot!][1])).json()) as import("../../src/rig/frame-fit.ts").FrameRecord,
+      box: host.box(),
+      // The box the picture and its tags are placed in: the frame inside its border.
+      frame: rect(document.querySelector(".callouts"))!,
+      picture: rect(document.querySelector(".frames-stage .frame-picture")),
+      marker: rect(marker),
       seen: marker?.dataset.seen ?? null,
-      marker: m ? [m.left + m.width / 2, m.top + m.height / 2] : null,
-      part: [pic.left + u * pic.width, pic.top + v * pic.height],
-      picture: [pic.left, pic.top, pic.width, pic.height],
-      clear: [frame.left + box.clear.left, frame.top + box.clear.top, frame.right - box.clear.right, frame.bottom - box.clear.bottom],
     };
-  }, NAME);
+  }, { name: NAME, shot, set });
+  const { x, y, w, h } = fit(record, box);
+  const [left, top, width, height] = picture ?? [frame[0] + x, frame[1] + y, w, h];
+  const [u, v] = record.parts[NAME];
+  return {
+    seen,
+    marker: marker && [marker[0] + marker[2] / 2, marker[1] + marker[3] / 2],
+    part: [left + u * width, top + v * height],
+    picture: [left, top, width, height],
+    clear: [frame[0] + box.clear.left, frame[1] + box.clear.top, frame[0] + frame[2] - box.clear.right, frame[1] + frame[3] - box.clear.bottom],
+  };
+}
 
 type M = Awaited<ReturnType<typeof measure>>;
 function onItsPart(m: M) {

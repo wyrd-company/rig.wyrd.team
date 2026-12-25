@@ -11,9 +11,9 @@
 // picture, fetched ahead while the visitor is at a stop, counts toward the
 // view that shows it. The climb is walked by the "Climb up" link in each
 // stop's words, through the navigator.
-import { test, expect, type CDPSession, type Page } from "@playwright/test";
+import { expect, type CDPSession, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
-import { ready, settledOn, shotOf, shown } from "./helpers.ts";
+import { ready, settledOn, shotOf, shown, test } from "./helpers.ts";
 
 const LIMITS = { first: 350_000, further: 160_000, climb: 1_800_000 };
 const CLIMB = [

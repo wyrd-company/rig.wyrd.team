@@ -3,8 +3,8 @@
 
 import { clamp } from "../marker-layout.ts";
 import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "../phone-tag-layout.ts";
-import type { Stage } from "../stage.ts";
-import { FramesStage } from "../frames-stage.ts";
+import type { Fitted } from "../frame-fit.ts";
+import type { Seen } from "../stage.ts";
 import type { Layer } from "./layer.ts";
 import type { More } from "./more.ts";
 import type { RigData } from "./view.ts";
@@ -55,8 +55,9 @@ export class Callouts {
   }
 
   /** Lays out a stop's callouts, or none: without a stop, or without a stage
-   * that has settled on its picture. */
-  layout(stage: Stage | null, stop: string | null, phone: boolean) {
+   * whose visitor has arrived. `area` is where its picture stands, or null for
+   * the navigation spike's stand-ins, whose tags stand where they fall. */
+  layout(stage: Seen | null, stop: string | null, phone: boolean, area: Fitted | null) {
     const landing = !!(phone && stop && landingTagSpots[stop]);
     this.layer.root.toggleAttribute("data-landing-tags", landing);
     if (!stage || !stop) return;
@@ -90,8 +91,8 @@ export class Callouts {
       a.style.top = `${fix.y}px`;
       const offset = offsets?.[c.part];
       a.toggleAttribute("data-angled", !!offset);
-      if (stage instanceof FramesStage && offset) {
-        const box = phoneTagBox(fix, offset, stage.clearArea(), a.getBoundingClientRect(), occupied);
+      if (area && offset) {
+        const box = phoneTagBox(fix, offset, area, a.getBoundingClientRect(), occupied);
         if (!box) {
           blocked.add(c.part);
           this.layer.drop(a.id);
@@ -106,7 +107,7 @@ export class Callouts {
           : outside && c.part === "rack-agents-search-comms" ? box.right - 8
           : clamp(fix.x, box.left, box.right);
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
-      } else if (stage instanceof FramesStage) this.placeLabel(a, fix.x, fix.y, occupied);
+      } else if (area) this.placeLabel(a, fix.x, fix.y, occupied);
     }
     if (landing) {
       this.more.list(blocked);
