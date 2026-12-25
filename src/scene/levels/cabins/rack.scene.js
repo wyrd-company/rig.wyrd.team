@@ -1,10 +1,11 @@
 import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
 import { bankFittings, cabins, overlay, scaffold } from "./rack.js";
-import { berth, crane, hook, registryFairleads, tree } from "./landmarks.js";
+import { berth, crane, hook, registryFairleads } from "./landmarks.js";
 import { slingLugs } from "./container.js";
 import { TOWER, TURN } from "./measures.js";
 import { pin, rope, seat, structure } from "./fittings.js";
+import { tree, treeShadow } from "./wyrwood.js";
 
 export default function install({ include, defineBody, placePart }) {
   const fixed = {
@@ -38,7 +39,7 @@ export default function install({ include, defineBody, placePart }) {
   placePart("menagerie-crane", surveyed(...TOWER));
   include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
   for (const [slug, [build, anchor, placement, fittings]] of Object.entries(fixed)) {
-    defineBody(slug, structure(build, anchor, fittings));
+    defineBody(slug, { ...structure(build, anchor, fittings), ...(slug === "wyrwood" ? { shadow: treeShadow } : {}) });
     placePart(slug, placement);
   }
 }
