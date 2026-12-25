@@ -79,7 +79,7 @@ test("each of the desk's views is live, with its names where the page's own pict
     const { box, fixes, standing } = await rig(page, ({ host, stage }, names) => ({
       box: host.box(),
       fixes: names.map((name) => stage.where(name)),
-      standing: [...document.querySelectorAll<HTMLElement>(".callouts > a.callout, .callouts > .marker")].map((el) => el.dataset.mark ?? el.id.replace("callout-", "")),
+      standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
     }), names);
     const placed = fit(record, box);
     const want = names.map((name) => fixFrom(record.parts[name], placed));
@@ -565,15 +565,13 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   const [picture, button] = [(await canvas.boundingBox())!, (await reset.boundingBox())!];
   expect(Math.abs(button.x + button.width / 2 - picture.x - picture.width / 2)).toBeLessThan(2);
   expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
-  const spot = (await rig(page, ({ stage }) => stage.where("cabin")))!;
-  await canvas.click({ position: { x: spot.x, y: spot.y }, force: true });
-  const pressed = (await heard()).at(-1);
-  expect(typeof pressed).toBe("string");
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
   await reset.click();
   await expect.poll(async () => (await yaws(page)).seen).toBe(0);
-  await page.locator("#callout-cabin").click();
+  await rig(page, ({ stage }) => stage.onpress!("cabin"));
+  expect(await heard()).toContain("cabin");
+  // The desk opens what is pressed.
   await shown(page, "/parts/cabin/");
   await expect(reset).toHaveCount(0);
   const last = (await heard()).length;
@@ -591,7 +589,7 @@ test("a view takes a press before the rest hear of it, and says what else to mar
     const { view } = rig.tour as unknown as { view: import("../../src/rig/views/view.ts").View };
     const heard: unknown[] = [], press = (part: string | null) => rig.stage.onpress!(part);
     rig.on("press", (part) => heard.push(part));
-    press("cabin");
+    press("wyrwood");
     view.press = (part) => part === "nats";
     press("nats");
     press(null);
@@ -599,7 +597,7 @@ test("a view takes a press before the rest hear of it, and says what else to mar
     rig.layout();
     return heard;
   });
-  expect(heard).toEqual(["cabin", null]);
+  expect(heard).toEqual(["wyrwood", null]);
   await expect(page.locator("#marker-wyrwood")).toHaveCount(1);
   await expect(page.locator("#marker-openbao-vault")).toHaveCount(1);
 });

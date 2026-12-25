@@ -94,7 +94,7 @@ export type View = {
   names?(layer: Layer, area: Fitted): void;
   /** What it marks, where that is not what the build gave the address. Asked
    * after `names`. */
-  marks?(): string[];
+  marks?(): string[] | undefined;
   /** Its words are on the page: it can add controls to them and to the foot.
    * `left` is aborted as they go, and what it added must go with it. */
   enter?(words: HTMLElement, left: AbortSignal): void;

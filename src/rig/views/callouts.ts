@@ -4,6 +4,7 @@
 import { clamp } from "../marker-layout.ts";
 import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "../phone-tag-layout.ts";
 import type { Fitted } from "../frame-fit.ts";
+import type { LiveStage } from "../../scene/live/contracts.ts";
 import type { Seen } from "../stage.ts";
 import type { Layer } from "./layer.ts";
 import type { More } from "./more.ts";
@@ -46,7 +47,54 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
   },
 };
 
+/** The landmarks and racks of the desk's bench, which a rack's long name would
+ * reach across: left, top, right and bottom, as fractions of its picture. */
+const benchBodies = [
+  [0.346, 0.485, 0.529, 0.668], [0.574, 0.439, 0.742, 0.611], [0.341, 0.293, 0.459, 0.461], [0.314, 0.381, 0.481, 0.56], [0.518, 0.284, 0.616, 0.424],
+  [0.725, 0.09, 0.805, 0.23], [0.67, 0.2, 0.762, 0.39], [0.655, 0.35, 0.71, 0.415],
+  [0.255, 0.285, 0.325, 0.39], [0.31, 0.28, 0.335, 0.48], [0.5, 0.57, 0.835, 0.835],
+] as const;
+
+/** Two boxes stand two pixels apart, give or take what a sum loses. */
+const ROOM = 1.99;
+/** Whether two boxes touch, or all but do. */
+export const touches = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right + ROOM && b.left < a.right + ROOM && a.top < b.bottom + ROOM && b.top < a.bottom + ROOM;
+
+/** Where what stands round the picture is, and the controls at its foot, in the
+ * layer's own pixels. */
+export function clear(root: HTMLElement) {
+  const { x, y } = root.getBoundingClientRect();
+  return [...document.querySelectorAll("[data-keep-clear], .picture-button")].filter((el) => el.getClientRects().length).map((el) => {
+    const box = el.getBoundingClientRect();
+    return new DOMRect(box.x - x, box.y - y, box.width, box.height);
+  });
+}
+
+/** The place nearest to the one asked for that touches nothing, inside the
+ * picture and no further off than `reach`. */
+export function nearest(left: number, top: number, width: number, height: number, area: Fitted, occupied: readonly DOMRect[], reach: number) {
+  for (let far = 0; far <= reach; far += 6) for (let turn = 0; turn < (far ? 16 : 1); turn++) {
+    // Up and down before to the sides.
+    const angle = Math.PI * (0.5 + (turn % 2 ? 1 : 0) + (turn >> 1) / 8);
+    const box = new DOMRect(clamp(left + far * Math.cos(angle), area.left + 2, area.right - width - 2),
+      clamp(top + far * Math.sin(angle), area.top + 2, area.bottom - height - 2), width, height);
+    if (!occupied.some((other) => touches(box, other))) return box;
+  }
+  return null;
+}
+
+/** How far a name may stand from its place, in picture widths: a long one, and
+ * one that has no shorter form or has taken it. */
+const REACH = { long: 0.05, short: 0.12 };
+
 export class Callouts {
+  /** Where each stood from its part at the view's own angle, in picture widths,
+   * and the name it had: a turn moves it with its part, and changes neither. */
+  private standing = new Map<string, readonly [x: number, y: number, name: string]>();
+  /** The same of a label right above its part or below it: how far, and which. */
+  private upright = new Map<string, { gap: number; below: boolean }>();
+
   constructor(private layer: Layer, private more: More, private rig: Rig) {}
 
   /** The callouts of a stop. */
@@ -63,10 +111,15 @@ export class Callouts {
     if (!stage || !stop) return;
     const primary = phone ? this.more.primary : undefined;
     const blocked = new Set<string>();
-    const occupied: DOMRect[] = [];
+    const { stage: running } = this.rig;
+    const turned = running?.kind === "live" && !!(running as unknown as LiveStage).angle && this.standing.size + this.upright.size > 0;
+    if (!turned) for (const kept of [this.standing, this.upright]) kept.clear();
+    const occupied: DOMRect[] = phone ? [] : clear(this.layer.root);
     const offsets = (phone ? phoneTagOffsets : deskOffsets)[stop];
     // The full rack names reach across the shelves on a narrow desk.
     const shortNames = phone || (stop === "workbench" && matchMedia("(width < 1024px)").matches);
+    if (area && !phone && stop === "workbench") for (const [left, top, right, bottom] of benchBodies)
+      occupied.push(new DOMRect(area.x + left * area.w, area.y + top * area.h, (right - left) * area.w, (bottom - top) * area.h));
     // Only a permanent More button occupies the corner on every crop.
     const button = phone && offsets ? this.more.permanent : null;
     if (button) {
@@ -78,7 +131,7 @@ export class Callouts {
       if (primary && !primary.includes(c.part)) continue;
       const fix = stage.where(c.part);
       if (!fix || fix.seen !== "seen") continue;
-      const label = shortNames && c.phoneText ? c.phoneText : c.text;
+      const label = (turned && this.standing.get(c.part)?.[2]) || (shortNames && c.phoneText ? c.phoneText : c.text);
       const a = this.layer.tag(`callout-${c.part}`, () => {
         const a = document.createElement("a");
         a.className = "callout";
@@ -92,13 +145,26 @@ export class Callouts {
       const offset = offsets?.[c.part];
       a.toggleAttribute("data-angled", !!offset);
       if (area && offset) {
-        const box = phoneTagBox(fix, offset, area, a.getBoundingClientRect(), occupied);
+        const spot = (reach: number) => {
+          const size = a.getBoundingClientRect(), { width, height } = size;
+          if (phone) return phoneTagBox(fix, offset, area, size, occupied);
+          const [dx, dy] = (turned ? this.standing.get(c.part) : offset as readonly [number, number]) ?? [];
+          if (dx === undefined || dy === undefined) return null;
+          return nearest(fix.x + dx * area.w - width / 2, fix.y + dy * area.w - height / 2, width, height, area, occupied, turned ? 0 : reach * area.w);
+        };
+        let box = spot(REACH.long);
+        if (!box && !turned) {
+          // A long name that has no place gives way to the short one.
+          if (c.phoneText) a.textContent = c.phoneText;
+          box = spot(REACH.short);
+        }
         if (!box) {
           blocked.add(c.part);
           this.layer.drop(a.id);
           continue;
         }
         occupied.push(box);
+        if (!turned) this.standing.set(c.part, [(box.x + box.width / 2 - fix.x) / area.w, (box.y + box.height / 2 - fix.y) / area.w, a.textContent!]);
         a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
         // On a narrow bench the labels span the rack ends. Fan the
         // outer leaders past the hoists and eye.
@@ -107,7 +173,7 @@ export class Callouts {
           : outside && c.part === "rack-agents-search-comms" ? box.right - 8
           : clamp(fix.x, box.left, box.right);
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
-      } else if (area) this.placeLabel(a, fix.x, fix.y, occupied);
+      } else if (area && !this.placeLabel(a, c.part, fix, occupied, turned)) this.layer.drop(a.id);
     }
     if (landing) {
       this.more.list(blocked);
@@ -116,24 +182,30 @@ export class Callouts {
   }
 
   /** Keep labels clickable where several visible fittings share a few pixels.
-   * The vertical leader still ends at the measured position on the part. */
-  private placeLabel(label: HTMLElement, x: number, y: number, occupied: DOMRect[]) {
+   * The vertical leader still ends at the measured position on the part. False
+   * where a turn has taken it over another. */
+  private placeLabel(label: HTMLElement, part: string, { x, y }: { x: number; y: number }, occupied: DOMRect[], turned: boolean) {
     const width = label.offsetWidth, height = label.offsetHeight;
     const left = Math.max(0, Math.min(this.layer.root.clientWidth - width, x - width / 2));
     const limit = this.layer.root.clientHeight;
-    for (let gap = 10; gap <= limit; gap += height + 3) {
-      for (const below of [false, true]) {
+    const kept = turned && this.upright.get(part);
+    if (turned && !kept) return false;
+    for (let gap = kept ? kept.gap : 10; gap <= limit; gap += height + 3) {
+      for (const below of kept ? [kept.below] : [false, true]) {
         const top = below ? y + gap : y - gap - height;
         if (top < 0 || top + height > limit) continue;
         const box = new DOMRect(left, top, width, height);
-        if (occupied.some(b => b.left < box.right + 2 && box.left < b.right + 2 && b.top < box.bottom + 2 && box.top < b.bottom + 2)) continue;
+        if (occupied.some((other) => touches(box, other))) continue;
         occupied.push(box);
+        this.upright.set(part, { gap, below });
         label.style.transform = `translate(${left - x}px, ${top - y}px)`;
         label.style.setProperty("--pin", `${x - left}px`);
         label.style.setProperty("--leader", `${gap}px`);
         label.toggleAttribute("data-below", below);
-        return;
+        return true;
       }
+      if (kept) return false;
     }
+    return true;
   }
 }
