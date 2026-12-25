@@ -1,6 +1,6 @@
 import { CylinderGeometry, Mesh, TorusGeometry } from "three";
 import { Bm, C, V, beam, box } from "../../../proof/primitives.js";
-import { add, group } from "../cabins/cast.js";
+import { add, flat, group } from "../cabins/cast.js";
 import { mountAt } from "../../fittings.js";
 import { structure, yardHeight } from "./structure.js";
 
@@ -144,10 +144,11 @@ function lantern({ frame }) {
   tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08);
   tier(frame, 0.19, 0.25, 0.36, C.win, -0.21, true);
   for (let i = 0; i < 6; i++) {
-    // Each lies along the corner between two panes.
+    // Each lies along the corner between two panes. It is laid on as paint, since
+    // from far off its ink would be wider than the panes and put the light out.
     const corner = group(frame, 0, -0.39, 0);
     corner.rotation.y = i * Math.PI / 3;
-    box(corner, 0.03, 0.365, 0.03, C.dark, 0, 0, 0.22).rotation.x = -Math.atan2(0.06, 0.36);
+    flat(box(corner, 0.03, 0.365, 0.03, C.dark, 0, 0, 0.22)).rotation.x = -Math.atan2(0.06, 0.36);
   }
   tier(frame, 0.28, 0.28, 0.05, C.dark, 0.05 - baseFoot).name = "base";
 }
