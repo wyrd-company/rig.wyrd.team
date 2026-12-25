@@ -43,7 +43,7 @@ rules:
         steps:
           - given: the front page, with the live Rig fading in, or in the 0.4 seconds after that
           - when: the visitor chooses a place other than the ground, or scrolls out of the ground's pause
-          - then: the step is not taken, then or later in the visit, and the Rig stands wherever they go
+          - then: the step is not taken, there or when they come back to the ground, and the Rig stands wherever they go
           - but: turning the view does not count, and the step is taken as it would have been
       a-foot-on-the-ground-does-not-slide:
         description: It holds for every step the Rig takes, here and in the night.
