@@ -39,6 +39,9 @@ export const toolPlates = {
   },
   "skills-sync": {
     paint: "iron",
+    // The skills cable ends on the upper pane, 0.12 out, and lies nearly flat
+    // to it. This keeps the iron behind the pane 0.08 from the cable's middle.
+    front: 0.035,
     outline: [[-28, -31], [28, -31], [28, -24], [24, -24], [17, 14], [22, 14], [8, 27], [6.7, 27], [6.9, 29.9], [5.7, 33], [3.2, 35.2], [0, 36], [-3.2, 35.2], [-5.7, 33], [-6.9, 29.9], [-6.7, 27], [-8, 27], [-22, 14], [-17, 14], [-24, -24], [-28, -24]],
     raised: [
       { paint: "window", lit: true, out: 0.12, poly: [[-20, -22], [20, -22], [17.5, -8], [-17.5, -8]] },
