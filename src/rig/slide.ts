@@ -33,11 +33,17 @@ export function slideFor(at: Slide, { x, y, w, h, left, right, top, bottom }: Fi
   return { x: clamp(x + over, right - w, left) - x, y: down };
 }
 
+/** Whether a part is marked by a name on its leg's or its rack's picture. The name
+ * keeps clear of what stands round the picture by itself, and moving the picture
+ * for that would take other names out of it. */
+export const named = (kind: string) => kind === "pod" || kind === "tool";
+
 /** What a place's picture keeps in sight on the desk: the part its marker is on. A
  * rack's own page is left out, since its tags are all to be whole. */
 export function keptIn(data: RigData, routes: Routes, place: Place): Kept | null {
   const [shot, [part]] = (place.at === "part" && shotOf(data, routes, place)?.desk) || ["", []];
   if (!part || data.parts[part]?.kind === "rack") return null;
+  if (named(data.parts[part]?.kind)) return { part, round: [] };
   const frame = document.querySelector("[data-frame]")!.getBoundingClientRect(), sizes = getComputedStyle(document.body);
   const size = (name: string) => parseFloat(sizes.getPropertyValue(name)) || 0, side = size("--view-side");
   const band = (selector: string, right: number) => {

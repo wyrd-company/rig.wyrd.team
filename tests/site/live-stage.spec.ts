@@ -82,7 +82,15 @@ test("each of the desk's views is live, with its names where the page's own pict
       standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
     }), names);
     const placed = fit(record, box);
-    const want = names.map((name) => fixFrom(record.parts[name], placed));
+    let want = names.map((name) => fixFrom(record.parts[name], placed));
+    // A part's picture is moved over for its marker, and the whole of it as one.
+    // slide.desk-only-callouts.spec.ts has where to.
+    const first = names.indexOf(marks[0]);
+    if (address.startsWith("/parts/") && first >= 0) {
+      placed.x += fixes[first]!.x - want[first].x;
+      placed.y += fixes[first]!.y - want[first].y;
+      want = names.map((name) => fixFrom(record.parts[name], placed));
+    }
     for (const [i, name] of names.entries()) {
       // The build holds each to be seen, or outside the picture. How many pixels
       // of a thin part a window of this size has is not what is asked here.
