@@ -300,9 +300,10 @@ rules:
           - when: the visitor scrolls on
           - then: nothing moves, and the plate has a link down the climb and none up
       merge-in-a-very-wide-window:
-        description: Between the masthead light and the foot of the pennants there is room for a window up to 2.09 times as wide as high.
+        description: Between the masthead light and the foot of the pennants there is room for the words in a window up to about 2.09 times as wide as high.
         steps:
-          - given: the Merge stop on the desk in a wider window than that
+          - given: the Merge stop on the desk in a window wider for its height than that, up to 2.2 times, and from 640 pixels high
           - when: the picture is fitted to it
-          - then: the top of the masthead light may be cut, by 28 pixels at most, as the climb says
+          - then: the top of the masthead light may be cut, by 22 pixels at most, as the climb says
           - and: the figure, the pennants and the skills repository are in the picture, each with its callout
+          - but: in a window wider or lower than those the light and the skills repository can be outside it, and what has no callout is in the plate's list

@@ -124,7 +124,7 @@ rules:
         steps:
           - given: the visitor scrolling from one stop to the next
           - when: the page comes to the middle between them
-          - then: the names and the sentence at the bottom left change to the next stop's
+          - then: the names and the sentence at the bottom left are those of the nearer stop from there on, by the one rule for which that is
           - and: the altimeter marks its level
           - and: the paint moves to what that stop focuses, over the time `DESIGN.md` gives `focus-change`
           - but: a place reached and left within 0.15 seconds may be skipped
@@ -219,15 +219,32 @@ rules:
       a-window-wide-for-its-height:
         description: It has to leave out part of the picture's height. A laptop's browser window is usually this shape, 1440 by 789 for one.
         steps:
-          - given: a stop in a window that is more than 1.6 times as wide as it is high
+          - given: a stop in a window from 1024 pixels wide and 640 high, more than 1.6 and up to 2.2 times as wide as it is high
           - when: the Rig is fitted to it
           - then: it is left out from the top and the foot as `fit` in `the-scene` does it, and the picture is moved up or down from there only as far as the next two need
           - and: nothing that is in focus is behind the words
-          - and: every part the stop calls out is in the picture, its leader's end at least 7 pixels inside the window, up to 2.2 times as wide as high
+          - and: every part the stop calls out is in the picture, its leader's end at least 5 pixels inside the window
           - and: with today's pictures four stops need it. In parts of the picture's height from its top, what has to stay in is at 0.17 at the cabins, the crane's, at 0.35 at Frame and 0.36 at Own, the figure's head, and at 0.07 at Merge, the masthead light's top. What has to stay above the words is at 0.76, the overlay deck, at 0.83, the locker, at 0.54, the lantern on the left, and at 0.69, the foot of the pennants
           - and: where the two cannot both be had, the sentence goes into the plate, which happens at the cabins and at Merge in low windows about twice as wide as high
-          - but: at Merge, in a window more than 2.09 times as wide as high, that is not enough. The words come first and the top of the masthead light is cut, by 28 pixels at most
-          - and: at the ground the whole Rig is in the picture up to 1.85 times as wide as high. In a wider window the masthead and the nearest feet each lose a little
+          - but: at Merge, from about 2.09 times as wide as high, that is not enough. The words come first and the top of the masthead light is cut, by 22 pixels at most
+      wider-or-lower-than-that:
+        description: Past 2.2 times as wide as high, or under 640 pixels, there are windows in which no place for the picture keeps both the words and every named part. At 3440 by 1200 the masthead and the pennants alone are further apart than the window is high.
+        steps:
+          - given: a stop on the desk in a window wider for its height than 2.2, or lower than 640 pixels
+          - when: the Rig is fitted to it
+          - then: the words come first, and the picture is moved toward the named parts only as far as the words allow
+          - and: a part that is then outside the picture has no callout, and is in the plate's list
+          - and: with today's pictures those are first the skills repository, at Merge and at the rigging, and the Menagerie crane at the cabins, and from about 2.4 times as wide as high Wyrwood as well, from 2.6 the pennants at the rigging and from 2.75 the Beholder
+          - and: at Merge the masthead light can be outside altogether
+      the-ground-in-a-wide-window:
+        description: The front page calls nothing out, so nothing here is held in the picture. What it loses is for the operator to judge when the climb is tuned.
+        steps:
+          - given: the ground in a window more than 1.6 times as wide as it is high
+          - when: the Rig is fitted to it
+          - then: "`fit` in `the-scene` decides, and the whole Rig is in the picture up to 1.85 times as wide as high"
+          - and: from there on the masthead and the nearest foot, leg 02's, are cut
+          - and: from about 2.05 the masthead light is outside altogether, and from about 2.1 so is leg 02's foot, as at 1536 by 730
+          - and: at 2.2, as at 1540 by 700, the foot of leg 03 is outside too
       less-room-than-that:
         steps:
           - given: a window narrower than 1024 pixels, or lower than 700

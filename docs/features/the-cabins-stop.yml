@@ -103,7 +103,8 @@ rules:
       in-a-wide-window:
         description: A laptop's browser window, 1440 by 789 for one, is wider for its height than the picture.
         steps:
-          - given: the cabins stop in a window more than 1.6 times as wide as it is high
+          - given: the cabins stop in a window from 640 pixels high, more than 1.6 and up to 2.2 times as wide as it is high
           - when: the picture is fitted to it
-          - then: it is moved as the climb says, so that the deck stays above the words and all six parts the stop names stay in the picture, up to 2.2 times as wide as high
+          - then: it is moved as the climb says, so that the deck stays above the words and all six parts the stop names stay in the picture
           - and: the container and its lifting bar are whole in it
+          - but: in a wider or a lower window the crane, and then Wyrwood, can be outside it and are in the plate's list
