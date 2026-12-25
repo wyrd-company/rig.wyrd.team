@@ -2,6 +2,9 @@
 // a drag turns the view round its subject". The arc is camera.js's.
 import { ease, turnArc } from "../camera.js";
 
+/** How far one press of an arrow key turns the view. */
+export const keyTurn = Math.PI / 36;
+
 /** `bound` keeps an angle inside the present view's arc. `reduced` says
  * whether the visitor has asked for reduced motion. */
 export function viewTurn({ bound, reduced }) {
@@ -33,6 +36,8 @@ export function viewTurn({ bound, reduced }) {
           curve: returning ? "flight" : "plate-enter" };
       }
     },
+    /** Turns on by an angle. A view on its way back turns on from what is seen. */
+    by(angle) { self.to((turn?.returning ? drawn : self.target) + angle); },
     /** A turn asked for while nothing could be drawn starts now. */
     restart() { if (turn) turn.start = performance.now(); },
     advance() {
@@ -48,26 +53,35 @@ export function viewTurn({ bound, reduced }) {
     shown() { drawn = yaw; },
     /** Takes the visitor's hand on the canvas, until the function it returns is
      * called. `can` says whether the view can be turned now, `turned` hears of
-     * each turn, and `pressed` of a press that did not become a drag. */
-    listen(canvas, { can, turned, pressed }) {
+     * each turn, and `pressed` of a press that did not become a drag. In a page
+     * that scrolls, `inPage`, the keys are the page's, and so is a finger that
+     * sets off up or down: the browser scrolls with it, and it turns nothing. */
+    listen(canvas, { can, turned, pressed, inPage }) {
       let press = null;
       function key(event) {
         if (!["ArrowLeft", "ArrowRight", "Escape"].includes(event.key) || !can()) return;
         event.preventDefault();
         if (event.key === "Escape") self.to(0, true);
-        else self.to((turn?.returning ? drawn : self.target) + (event.key === "ArrowLeft" ? -1 : 1) * Math.PI / 36);
+        else self.by(event.key === "ArrowLeft" ? -keyTurn : keyTurn);
         turned();
       }
-      canvas.addEventListener("keydown", key);
+      if (!inPage) canvas.addEventListener("keydown", key);
       canvas.onpointerdown = event => {
         if (drag || event.button !== 0 || !event.isPrimary) return;
         canvas.setPointerCapture(event.pointerId);
         press = { x: event.offsetX, y: event.offsetY };
-        if (can()) drag = { id: event.pointerId, x: event.clientX };
+        if (can()) drag = { id: event.pointerId, x: event.clientX, y: event.clientY, unsure: inPage && event.pointerType === "touch" };
       };
       canvas.onpointermove = event => {
         if (event.pointerId !== drag?.id) return;
         const dx = drag.x - event.clientX;
+        // The way a finger sets off settles what it does until it is lifted.
+        if (drag.unsure) {
+          const dy = drag.y - event.clientY;
+          if (!dx && !dy) return;
+          if (Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+          drag.unsure = false;
+        }
         if (!dx) return;
         drag.x = event.clientX;
         turn = null;

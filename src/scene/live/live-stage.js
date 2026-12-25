@@ -15,7 +15,7 @@ import { besideList, containerView, stepOf } from "./container.js";
 import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
 import { wirePulse } from "./pulse.js";
-import { viewTurn } from "./turn.js";
+import { keyTurn, viewTurn } from "./turn.js";
 
 /** The lettering is engraved as the scene is built. Wait for this first. */
 export const lettering = () =>
@@ -34,11 +34,13 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
  *   from the right, asked at each picture while the list is there or on its way
  *   out. It is for a page that gives the whole canvas as its box. Without it a
  *   step is seen in the box's clear area, as any other view is.
+ * - `inPage` is for a page that scrolls and has a use of its own for the keys.
+ *   It has the arrows and Escape, and a finger that moves up or down.
  * @param {HTMLCanvasElement} canvas
  * @param {import("../contracts.ts").PartsList} parts
  * @param {import("./contracts.ts").LiveOptions} options */
 export function createLiveStage(canvas, parts, {
-  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers,
+  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers, inPage = false,
 }) {
   const drawing = createScene(canvas, parts);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
@@ -49,6 +51,8 @@ export function createLiveStage(canvas, parts, {
   // The place and the turn the last state asked for, and the view shown for it.
   let place, asked = 0, goal;
   let elapsed = 0, focusSeconds = 0.6;
+  // Since one step's picture began to fade over another's.
+  let crossSeconds = FADE;
   let drawn = null, drawnFocus;
 
   const framed = () => container.beside && set === "desk"
@@ -58,6 +62,11 @@ export function createLiveStage(canvas, parts, {
     if (!drawn || !fade) return;
     drawing.drawPose(drawn, drawnFocus);
     fade.hold();
+  }
+  /** The next picture is of another step. */
+  function cross() {
+    keep();
+    if (drawn && fade) crossSeconds = 0;
   }
 
   /** Stands at a view, as when the page opens on it. */
@@ -73,7 +82,7 @@ export function createLiveStage(canvas, parts, {
     if (goal === view) return false;
     const step = stepOf(view), before = stepOf(goal);
     if (step && before) {
-      keep();
+      cross();
       container.player.hold(step);
       goal = view;
       flights.stop();
@@ -145,18 +154,25 @@ export function createLiveStage(canvas, parts, {
       flights.camera = container.camera(set, straightening) ?? flights.camera;
     } else if (emptied(goal)) geometry.container = pose.container;
     focusSeconds += dtSeconds;
+    crossSeconds += dtSeconds;
     const next = { ...pose, ...geometry, camera: flights.camera, yaw: turn.yaw };
     const measure = !reduced && pose.focus?.wire ? pulse.place(next, dtSeconds, !flights.flying && !short) : undefined;
-    if (container.cuts(step, next.container)) keep();
+    const { follows } = container;
+    if (container.cuts(step, next.container)) follows ? keep() : cross();
     drawn = next;
     drawnFocus = reduced ? undefined : focusSeconds;
     const stats = drawing.drawPose(next, drawnFocus, measure);
     turn.shown();
-    const moving = flights.flying || turn.moving || (!reduced && focusSeconds < 0.6) || short
-      || (!!step && container.moving) || (goal === "ground" && !reduced && elapsed < 3)
+    // On the way: the camera, the levels, the container's side, the walk, or
+    // the sequence from one step to another.
+    const { mode } = container.player;
+    const coming = flights.flying || short || (goal === "ground" && !reduced && elapsed < 3)
+      || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
+    // What can go on moving once the visitor is there.
+    const moving = coming || turn.moving || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
       || (next.pulse != null && next.pulse < 1);
     if (arrival) stage.onturn?.();
-    return { settled: !moving, stats };
+    return { arrived: !coming, settled: !moving, stats };
   }
 
   function resize(value) {
@@ -164,7 +180,7 @@ export function createLiveStage(canvas, parts, {
     const next = setFor(box);
     if (set !== next) {
       set = next;
-      canvas.style.touchAction = set === "phone" ? "auto" : "none";
+      canvas.style.touchAction = set === "phone" ? "auto" : inPage ? "pan-y pinch-zoom" : "none";
       turn.stand();
       flights.stop();
       // Both sets have every step, and a play can be past the place's own.
@@ -193,8 +209,10 @@ export function createLiveStage(canvas, parts, {
     else fade?.play();
   };
 
+  const canTurn = () => !flights.flying && set === "desk" && goal !== "manifest" && typeof flights.camera === "string";
   const deaf = turn.listen(canvas, {
-    can: () => !flights.flying && set === "desk" && goal !== "manifest" && typeof flights.camera === "string",
+    inPage,
+    can: canTurn,
     turned: () => stage.onturn?.(),
     pressed: (x, y) => stage.onpress?.(drawing.partAt(x, y)),
   });
@@ -217,6 +235,13 @@ export function createLiveStage(canvas, parts, {
     get flying() { return flights.flying; },
     get yaw() { return turn.target; },
     get turned() { return turn.yaw !== 0; },
+    get angle() { return turn.drawn; },
+    turnStep(side) {
+      if (!canTurn()) return false;
+      turn.by(side * keyTurn);
+      stage.onturn?.();
+      return true;
+    },
     get pose() { return drawn && { container: drawn.container }; },
     container: {
       get step() { return container.player.step; },
