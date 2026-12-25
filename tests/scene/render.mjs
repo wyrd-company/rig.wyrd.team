@@ -44,9 +44,11 @@ try {
         throw Error(errors.join("\n") || err.message);
       });
   };
-  const draw = (pose, width, height) =>
+  // The pixels of a patch, [x, y, width, height] from the top left, are read in
+  // the same task as the draw. The top left corner is clear sky at the ground stop.
+  const draw = (pose, width, height, patch = [0, 0, 2, 2]) =>
     page.evaluate(
-      async ({ pose, width, height }) => {
+      async ({ pose, width, height, patch: [x, y, w, h] }) => {
         // Level surveys need to see behind the subject, even on phones.
         // Draw a fixed test orbit without changing the visitor's yaw limits.
         if (pose.yaw) {
@@ -63,6 +65,8 @@ try {
           clear: { left: 0, right: 0, top: 0, bottom: 0 },
         });
         const stats = stage.drawPose(pose);
+        const gl = document.querySelector("canvas").getContext("webgl2"), rgba = new Uint8Array(w * h * 4);
+        gl.readPixels(x, gl.drawingBufferHeight - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
         const fixes = stage.fixAll();
         const read = Object.fromEntries(
           Object.entries(fixes).map(([name, p]) => [
@@ -73,9 +77,9 @@ try {
             },
           ]),
         );
-        return { stats, fixes, read, gpu: stage.gpu };
+        return { stats, fixes, read, gpu: stage.gpu, pixels: [...rgba] };
       },
-      { pose, width, height },
+      { pose, width, height, patch },
     );
   if (output) await mkdir(output, { recursive: true });
   async function capture(name, pose, width, height) {
@@ -109,9 +113,11 @@ try {
       h,
     );
     assert.ok(legs.fixes["leg-02-worker"]);
-    const { fixes: byDay } = await capture("ground-" + set, { camera: "ground", set }, w, h);
-    const { fixes: byNight } = await capture("ground-night-" + set, { camera: "ground", set, ground: "night" }, w, h);
-    assert.deepEqual(byNight, byDay);
+    const day = await capture("ground-" + set, { camera: "ground", set }, w, h);
+    const night = await capture("ground-night-" + set, { camera: "ground", set, ground: "night" }, w, h);
+    assert.deepEqual(night.fixes, day.fixes);
+    const light = ({ pixels }) => pixels.reduce((sum, value, i) => i % 4 === 3 ? sum : sum + value, 0);
+    assert.ok(light(night) < light(day) / 2, `the sky at night on ${set}: ${light(night)} against ${light(day)} by day`);
     const events = await capture(
       "events-" + set,
       {
