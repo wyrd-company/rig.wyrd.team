@@ -78,7 +78,7 @@ These are missing, and more than one level needs them. **They are built first**,
 | Shape | What it is | Triangles |
 |---|---|---|
 | `bolts(parent, points, size, paint, normal)` | Hex heads at the given points, in one mesh, with no hidden back. Under 8 pixels they are flat hexagons laid on | 16 each, flat 4 |
-| `louvre(parent, w, h, count, paint, x, y, z)` | A frame with slats that slope down and out | 12 and 8 a slat |
+| `louvre(parent, w, h, count, paint, x, y, z)` | A raised frame, and slats that slope down and out and run into its sides | 24 and 4 a slat |
 | `hatch(parent, w, h, paint, x, y, z)` | A door, proud by 5 cm, with two hinges and a latch | 48 |
 | `handwheel(parent, r, spokes, paint, x, y, z)` | A round rim of 20 sides, three to five spokes and a hub | About 310 |
 
