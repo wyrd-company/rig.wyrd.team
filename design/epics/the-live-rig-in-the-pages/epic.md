@@ -12,7 +12,7 @@ Four things, each a check or a judgement that is named:
 
 1. **Every scenario of the feature documents passes** on the strict build, over the live stage and, where the scenario is about both, over the frames stage.
 2. **The operator accepts how it moves**, by hand, on a trackpad and with a wheel.
-3. **The budgets hold** on the production build: 150 kB before the picture paints; 1 MB before the Rig can be used, of which 450 kB is script; 20 ms mean and 33.4 ms at the 95th percentile on the Radeon 610M.
+3. **The budgets hold** on the production build: 150 kB for the page, its style and its picture, which is what has to come before the picture paints; 55 kB for the fonts, which do not delay it; 1 MB before the Rig can be used, of which 450 kB is script; 20 ms mean and 33.4 ms at the 95th percentile on the Radeon 610M.
 4. **Nobody is worse off**: script off, WebGL refused, the context lost, reduced motion, a phone, and a phone on its side each do what the site does for them today, or what `docs/technical-designs/the-scene.yml`, `the-host`, says.
 
 ## What is already there
@@ -206,7 +206,7 @@ It does not need the phone check, which gates stage 5.
 |---|---|
 | Climbing by scroll fights the hand | The operator tries the proof's climb before piece 05 starts, and the site's own as soon as 05 has merged. If it fails, the altimeter and the keys still climb by flight, and the scroll is redesigned without holding up 06 or 07 |
 | The move of the live behaviour changes what was accepted | The inspection page runs on the moved code, and one script measures the same flights, turn, sequence and pulse on both sides |
-| The first paint waits for the Rig | The script is a separate chunk, asked for when idle. The check on the strict build fails if the page's own weight passes 150 kB |
+| The first paint waits for the Rig | The script is a separate chunk, asked for when idle. The check on the strict build fails if the page, its style and its picture pass 150 kB together, or the fonts 55 kB |
 | The script passes 450 kB as the parts are finished | 04 reports the figure and what is left. Whichever epic closes second measures it with both in, and its piece 10a, or stage 3's 13a, splits the bodies by level if it is over |
 | The page and the scene together cost more than the scene alone | 10 reads the site's own page on the Radeon 610M, and not only the inspection page. Blurs and large see-through panels over the canvas are not used |
 | Two ways to be at a place, by scroll and by address, disagree | One function changes the state, `reduce`. The navigation suite runs over the live stage, with Back, Forward, reload and choices made faster than pages arrive |

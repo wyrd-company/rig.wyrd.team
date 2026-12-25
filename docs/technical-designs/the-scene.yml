@@ -164,9 +164,10 @@ proposed-design:
 
     interface Stage {
       readonly kind: "live" | "frames";
+      readonly set: "desk" | "phone";
       ready: Promise<void>;
-      show(state: State, dtSeconds: number): { settled: boolean; failed?: boolean; stats?: FrameStats };
-      onsettle: (() => void) | null;         // called when a picture still decoding has been swapped in
+      show(state: State, dtSeconds: number): { arrived: boolean; settled: boolean; failed?: boolean; stats?: FrameStats };
+      onsettle: (() => void) | null;         // called when `arrived` becomes true, or a picture has failed
       where(part: string): Fix | null;       // null when what is shown has no such part
       partAt(x: number, y: number): string | null;
       resize(box: Box): void;
@@ -176,12 +177,57 @@ proposed-design:
     interface LiveStage extends Stage {
       drawPose(pose: Pose): FrameStats;      // what show() calls, and what the frame renderer calls
       fixAll(): Record<string, Fix>;         // every part, read at once; the renderer's record
+
+      show(state: State, dtSeconds: number, sinceDrawn?: number | null): ReturnType<Stage["show"]>;   // sinceDrawn: seconds between the two pictures, null where none came just before
+      take(state: State): boolean;           // a changed state, before the next picture; true where the picture leaves for another place
+      prepare(state: State): Promise<void>;  // draws the opening state and reads the index once; `ready` resolves with it
+
+      readonly view: string;                 // the view the picture is at, or on its way to
+      readonly flying: boolean;              // the camera is on a flight
+      readonly yaw: number;                  // the turn it is at, or on its way to
+      readonly turned: boolean;              // the picture is away from its authored angle now
+      onturn: (() => void) | null;           // the visitor has turned the view, or a flight has gone back to one they had turned
+      onpress: ((part: string | null) => void) | null;   // a press that did not become a drag
+
+      readonly container: {                  // the sequence, for the controls beside it
+        readonly step: number;
+        readonly mode: "held" | "playing" | "paused" | "standing";
+        readonly control: "play_steps" | "pause_steps" | "resume_steps" | "replay_steps" | null;   // what the one control does next
+        readonly alive: boolean;             // there is something for `stand` to hold still
+        press(): void;
+        pause(): void;
+        stand(still: boolean): void;
+        pick(step: number): void;            // plays one step
+      };
+
+      readonly pose: Pose | null;            // the pose last drawn, for the inspection page and the checks
     }
     ```
 
-    The tour holds a `Stage` and never imports either implementation's
-    internals. `settled` is false while the picture is moving or a frame is
-    still decoding; the tour shows callouts and tags only when it is true.
+    The tour holds a `Stage` and never imports either implementation's internals. What only the live stage has it reaches after asking `kind`.
+
+    **Two things can be true of a picture, and they are kept apart.** `settled` says that the next picture would be the same as this one, so nothing more has to be drawn. It is for whoever asks for pictures. `arrived` says that the visitor is where they were going: names may stand on the parts, and a control on the picture may take focus. It is for the tour. A picture can have arrived and never settle, and it can settle where there is nowhere to have arrived at.
+
+    | What is going on | `arrived` | `settled` |
+    |---|---|---|
+    | A flight, or the climb's camera on its way between two stops or easing into one | false | false |
+    | The climb's camera at rest between two stops, where the visitor left the page | false | true |
+    | The levels parting or closing, the container's side going up or down, the Rig walking | false | false |
+    | The container's sequence playing, or a cross-fade that brings the visitor to another step | false | false |
+    | A frame still decoding | false | false |
+    | At a view, with the paint still changing, or the view being turned or going back | true | false |
+    | At a wire's view, with the pulse running | true | false |
+    | The container held at step 11, with the agents at work, the push on its way or Dagu's wheel turning | true | false |
+    | At a view, with nothing moving, or a picture that has failed | true | true |
+
+    **The tour shows callouts, tags and markers while `arrived` is true and the picture has not failed.** So the six wires' callouts stand at the container's step 11 while the agents work, and a wire's markers are there for its pulse to fill. What moves under them then is light on parts that stay where they are. Only a turn or a new window moves a part under its name, and the tour asks `where()` again for each picture of those. While neither happens it reads nothing again, however long the picture goes on. A name is never taken away and brought back because something on the Rig is at work.
+
+    **What the live stage has beside the interface** is there because only the stage can know it, and each has one owner:
+
+    - **The place** is the state's. The stage takes a place for a new choice where it is another object than the last, so `reduce` gives the same one back when the visitor has chosen nothing. `take` is called as the state changes and not with the next picture, so that a flight sets off from what is on the screen.
+    - **The turn** is the state's as well. The stage listens to the pointer on its canvas, because a drag has to follow the hand within the view's own arc, and because telling a press from a drag needs both ends of it. It says so through `onturn`, and the tour puts `yaw` into the state through `reduce`. In the site the keys are the tour's: it turns the view by the state's `yaw`, and brings it back by 0, since Escape and the arrows mean other things there too. The canvas leaves an upright movement of a finger to the page.
+    - **A press** gives the part under it and chooses nothing. What it chooses, and that a press while the sequence plays only pauses it, is the view's.
+    - **The step** is the state's while the container is held, and the sequence's while it plays. When it stops, by a pause or at its end, the tour puts the step it stopped in into the state and the address. `pick` plays a step the visitor chose from the list. A state whose place is a step, as after Back or a reload, holds it at its end.
   where-a-part-is: |
     Both stages answer `where()` from one definition, in one module that
     both import.
@@ -202,8 +248,8 @@ proposed-design:
 
     **What is read is a mounted copy, and its name comes last.** At a copy's anchor the three by three pixels are read, and the copy that holds most of them is the one that is there, the slots of one copy counted together. Two copies of a part are never counted together. The anchor is seen where that copy is its own, or stands on its own, and it is covered where it is any other, another copy of the same part included. So a foot in front of another leg's foot covers it. `where()` and a frame's record then choose among a part's copies by that answer, as `frames` says of the record: the instance on `on`, or the first of the others that is seen. Only the answer given out is by part: `partAt` and the record's key are the part's name, whichever copy and whichever slot was read.
 
-    The index is drawn only when something asks: when a view settles, at
-    most ten times a second while the view is turned or moving and has
+    The index is drawn only when something asks: when the stage arrives at
+    a view, at most ten times a second while that view is turned and has
     callouts, and on a pointer press. The live stage reads the few pixels
     it needs back through a pixel buffer without stalling the frame, and
     its answers are a frame or two old. `partAt` returns the part read
