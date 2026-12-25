@@ -45,14 +45,15 @@ const reader = `
     stage.resize = (value, limit, ...rest) => { boxed(value); cap = limit; return resize(value, limit, ...rest); };
     stage.drawPose = (pose, seconds, measure) => {
       const stats = drawPose(pose, seconds, measure);
-      const o = cameraOrbit(defs.views, pose.set, pose.camera, pose.yaw), { x, y, z } = o.target;
+      // The whole pose, with what the stage fills in. Its camera is read as
+      // the orbit it makes, since a flight's is a blend of two.
+      const { camera, ...handed } = { ...standing, ...pose };
+      const o = cameraOrbit(defs.views, handed.set, camera, handed.yaw), { x, y, z } = o.target;
       rigMotion.draws.push({
-        at: performance.now(), view: typeof pose.camera === "string" ? pose.camera : null,
+        at: performance.now(), view: typeof camera === "string" ? camera : null,
         eye: [x + o.distance * Math.sin(o.az) * Math.cos(o.el), y + o.distance * Math.sin(o.el), z + o.distance * Math.cos(o.az) * Math.cos(o.el)],
-        target: [x, y, z], fov: o.fov, far: o.far, focal: o.focal, yaw: pose.yaw * 180 / Math.PI, box, cap,
-        focus: JSON.stringify(pose.focus ?? null), focusSeconds: seconds ?? null, ground: pose.ground ?? "dusk",
-        stride: pose.stride, apart: pose.apart, container: pose.container.step, push: pose.container.push ?? null,
-        agents: (pose.container.agents ?? []).map(Number).join(""), keypad: (pose.container.keypad ?? []).join(), pulse: pose.pulse ?? null,
+        target: [x, y, z], fov: o.fov, far: o.far, focal: o.focal, box, cap,
+        focusSeconds: seconds ?? null, pose: JSON.parse(JSON.stringify(handed)),
       });
       return stats;
     };
@@ -194,8 +195,9 @@ const flown = view => ({ draws }) => {
   };
 };
 // A drag lasts as long as the hand does, so only a turn the page makes is timed.
-const dragged = ({ draws }) => ({ from: round(draws[0].yaw), to: round(draws.at(-1).yaw) });
-const turned = ({ draws }) => ({ ...dragged({ draws }), seconds: round((draws.find(draw => draw.yaw === draws.at(-1).yaw)).at / 1000) });
+const angle = ({ pose }) => round(pose.yaw * 180 / Math.PI);
+const dragged = ({ draws }) => ({ from: angle(draws[0]), to: angle(draws.at(-1)) });
+const turned = ({ draws }) => ({ ...dragged({ draws }), seconds: round((draws.find(draw => draw.pose.yaw === draws.at(-1).pose.yaw)).at / 1000) });
 // Each has a page of its own, so it measures the same with or without the rest.
 const parts = {};
 parts.flights = async () => {
@@ -236,13 +238,15 @@ parts.container = async () => {
   };
   const played = ({ draws: drawn, fades }, draws = counted(drawn)) => ({
     seconds: round(draws.at(-1).at / 1000),
-    ends: round(draws.at(-1).container),
+    ends: round(draws.at(-1).pose.container.step),
     // A pose at 3.4 is step 4 on its way.
-    steps: draws.filter((draw, i) => Math.ceil(draw.container) !== Math.ceil(draws[i - 1]?.container))
-      .map(draw => `${Math.ceil(draw.container)} at ${round(draw.at / 1000)}`).join(", "),
-    push: pairs(draws).filter(([a, b]) => b.push > 0 && !a.push || b.push >= 1 && a.push < 1).map(([, b]) => round(b.at / 1000)),
+    steps: draws.filter((draw, i) => Math.ceil(draw.pose.container.step) !== Math.ceil(draws[i - 1]?.pose.container.step))
+      .map(({ at, pose }) => `${Math.ceil(pose.container.step)} at ${round(at / 1000)}`).join(", "),
+    push: pairs(draws).filter(([{ pose: { container: a } }, { pose: { container: b } }]) => b.push > 0 && !a.push || b.push >= 1 && a.push < 1)
+      .map(([, b]) => round(b.at / 1000)),
     fades: fades.map(at => round(at / 1000)),
-    screens: new Set(draws.map(draw => draw.agents)).size, numbers: new Set(draws.map(draw => draw.keypad).filter(Boolean)).size,
+    screens: new Set(draws.map(({ pose }) => String(pose.container.agents))).size,
+    numbers: new Set(draws.map(({ pose }) => String(pose.container.keypad ?? "")).filter(Boolean)).size,
   });
   await visitor.go("cabins");
   await run();
@@ -255,7 +259,7 @@ parts.container = async () => {
   await measure("step 6, picked", async () => { await visitor.pick(6); await run(); }, played);
   await measure("step 7, the next, from a turned view", async () => {
     await visitor.drag(0.5); await run(); await visitor.pick(7); await run();
-  }, trace => ({ ...played(trace), from: round(Math.max(...trace.draws.map(draw => draw.yaw))), back: round(trace.draws.findLast(draw => draw.yaw).at / 1000) }));
+  }, trace => ({ ...played(trace), from: Math.max(...trace.draws.map(angle)), back: round(trace.draws.findLast(draw => draw.pose.yaw).at / 1000) }));
   await measure("step 11 at work for ten seconds", async () => {
     await page.evaluate(() => reseed()); await visitor.go("cabins"); await run(); await visitor.go("container-step-11"); await run(10);
   }, played);
@@ -263,10 +267,10 @@ parts.container = async () => {
 };
 parts.pulse = async () => {
   const lit = ({ draws }) => {
-    const launch = draws.findLast(draw => draw.pulse === 0), end = draws.find(draw => draw.pulse === 1);
+    const launch = draws.findLast(({ pose }) => pose.pulse === 0), end = draws.find(({ pose }) => pose.pulse === 1);
     assert.ok(launch && end, "the pulse runs to its end");
     return { launched: round(launch.at / 1000), seconds: round((end.at - launch.at) / 1000),
-      halfway: round((draws.find(draw => draw.pulse >= 0.5).at - launch.at) / 1000) };
+      halfway: round((draws.find(({ pose }) => pose.pulse >= 0.5).at - launch.at) / 1000) };
   };
   await visitor.go("cabins");
   await run();
@@ -274,7 +278,7 @@ parts.pulse = async () => {
     await measure("the pulse on " + wire, async () => { await visitor.go("wire-" + wire); await run(); }, lit);
   await measure("the pulse on ingress, turned on its way", async () => {
     await visitor.go("wire-ingress"); await run(2.4); await visitor.drag(0.3); await run();
-  }, trace => ({ ...lit(trace), to: round(trace.draws.at(-1).yaw) }));
+  }, trace => ({ ...lit(trace), to: angle(trace.draws.at(-1)) }));
 };
 for (const part of options.only.split(",")) {
   ({ page, errors, ...visitor } = await openPage());
