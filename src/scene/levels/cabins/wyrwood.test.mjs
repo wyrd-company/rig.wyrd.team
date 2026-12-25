@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Group, Raycaster, Vector3 } from "three";
-import { lamps, masses } from "./crown.js";
+import { colors } from "../../../proof/tokens.js";
+import { sceneDefinitions } from "../../discover.node.js";
+import { masses } from "./crown.js";
 import { hookAt, TURN } from "./measures.js";
 import { bankFittings } from "./rack.js";
 import { rootCollars } from "./roots.js";
@@ -35,8 +37,52 @@ test("the bark is where the credentials wire and the two root collars meet it", 
 });
 
 test("a lamp hangs for each cabin on the rack and for the workspace on the hook", () => {
-  const cabins = Object.keys(bankFittings).filter(name => /^roof-\d+$/.test(name)).length;
-  assert.equal(lamps.length, cabins + 1);
+  const cabins = Object.keys(bankFittings).filter(name => /^roof-\d+$/.test(name)).length, lit = [];
+  // What is lit in the built tree, by its paint and not by its name.
+  frame.traverse(node => {
+    if (node.isMesh && node.material.isMeshBasicMaterial) lit.push(node);
+  });
+  assert.equal(lit.length, cabins + 1);
+  for (const { geometry, material } of lit) {
+    assert.equal("#" + material.color.getHexString(), colors["rig-window"]);
+    assert.ok(geometry.index.count, "a lamp has faces");
+  }
+});
+
+/** The corners of a mesh on an edge that only one of its faces has. */
+function rim({ geometry }) {
+  const { index } = geometry, edges = new Map();
+  for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k++) {
+    const pair = [index.getX(i + k), index.getX(i + (k + 1) % 3)], key = Math.min(...pair) + " " + Math.max(...pair);
+    edges.set(key, edges.has(key) ? null : pair);
+  }
+  return [...new Set([...edges.values()].flatMap(pair => pair ?? []))].map(i => new Vector3().fromBufferAttribute(geometry.attributes.position, i));
+}
+
+test("no held view, in either set, sees where a leaf mass is left open inside another", async () => {
+  const { views } = await sceneDefinitions(), crown = masses.map((_, i) => frame.getObjectByName("leaves-" + (i + 1)));
+  const eyes = new Map([...views.values()].flatMap(view => [view.desk, view.phone]).filter(Boolean).map(({ eye }) => [eye.join(), new Vector3(...eye).sub(new Vector3(1, 10.6, 0))]));
+  const ray = new Raycaster();
+  let looked = 0;
+  for (const mesh of crown) for (const corner of rim(mesh)) {
+    for (const [name, eye] of eyes) {
+      ray.set(eye, corner.clone().sub(eye).normalize());
+      ray.far = eye.distanceTo(corner) - 0.02;
+      assert.ok(ray.intersectObjects(crown, false).length, mesh.name + " is open at " + corner.toArray() + " to the view from " + name);
+      looked++;
+    }
+  }
+  assert.ok(looked, "the masses are left open somewhere");
+});
+
+test("each limb forks inside its leaves", () => {
+  for (const [i, { at, edge }] of masses.slice(0, 6).entries()) {
+    const { position } = frame.getObjectByName("limb-" + (i + 1)).geometry.attributes;
+    for (let k = position.count - 16; k < position.count; k++) {
+      const p = new Vector3().fromBufferAttribute(position, k), way = p.clone().sub(at).divide(new Vector3(1, 0.72, 1)).normalize();
+      assert.ok(p.distanceTo(at) < edge(way).distanceTo(at), "limb " + (i + 1) + " ends in the open");
+    }
+  }
 });
 
 test("no leaf mass is larger than the ball the lines were laid out round", () => {

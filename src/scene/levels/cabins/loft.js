@@ -3,16 +3,19 @@ import { BufferGeometry, Float32BufferAttribute } from "three";
 import { V } from "./cast.js";
 
 /** Rings of points, joined into one skin with one run of normals. Each ring goes
- * the way a right hand's fingers do when its thumb points at the next. Leave the
- * ends out where both are inside something else. */
-export function loft(rings, ends = true) {
+ * the way a right hand's fingers do when its thumb points at the next. Leave out
+ * an end that is inside something else. */
+export function loft(rings, start = true, end = true) {
   const sides = rings[0].length, last = (rings.length - 1) * sides, corners = rings.flat(), faces = [];
   for (let i = 0; i < last; i += sides) for (let j = 0; j < sides; j++) {
     const a = i + j, b = i + (j + 1) % sides;
     // Cut across the way the trunk winds, so that the cut lies along the skin.
     faces.push(a, b, a + sides, b, b + sides, a + sides);
   }
-  if (ends) for (let j = 1; j + 1 < sides; j++) faces.push(0, j + 1, j, last, last + j, last + j + 1);
+  for (let j = 1; j + 1 < sides; j++) {
+    if (start) faces.push(0, j + 1, j);
+    if (end) faces.push(last, last + j, last + j + 1);
+  }
   return skin(corners, faces);
 }
 

@@ -10,10 +10,12 @@ import { workspaces } from "./rack.js";
 // outlines inside the finish table's limits, and the numbers were chosen for
 // that: another draws other swells, and can need more cuts.
 const CROWN = [
-  [-11.5, 47.6, 7.6, 2.7, 10, 106], [-5, 50, 8.4, 2.5, 11, 0], [-10.2, 51.2, 7.2, 2.9, 11, 68], [-3.4, 46.2, 5.7, 2.1, 9, 103],
-  [-8.4, 45.6, 5.3, 2.2, 8, 109], [-7.5, 52.8, 6.2, 3.2, 12, 126], [-8, 48.5, 8.6, 2.2, 8, 460], [-11.7, 50, 6.9, 2, 8, 390],
+  [-11.5, 47.6, 7.6, 2.7, 11, 44], [-5, 50, 8.4, 2.5, 12, 119], [-10.2, 51.2, 7.2, 2.9, 12, 72], [-3.4, 46.2, 5.7, 2.1, 10, 52],
+  [-8.4, 45.6, 5.3, 2.2, 9, 47], [-7.5, 52.8, 6.2, 3.2, 13, 65], [-8, 48.5, 8.6, 2.2, 9, 220], [-11.7, 50, 6.9, 2, 9, 109],
 ];
 const FLAT = 0.72;          // how high a mass is for its width
+/** Which way a plain ball as flat as a mass faces, on a way out from its middle. */
+const round = way => V(way.x, way.y / FLAT, way.z).normalize();
 const golden = Math.PI * (3 - Math.sqrt(5));
 
 /** Ways out from a middle, spread evenly over a ball. */
@@ -27,7 +29,7 @@ function spread(count, turn) {
 // Twelve swells put seven or eight round any outline. Each is a part of a
 // smaller ball, LEAN of the way out from the middle, and they run into each
 // other softly where they meet.
-const SWELLS = 12, LEAN = 0.39, SHARP = 30;
+const SWELLS = 12, LEAN = 0.45, SHARP = 60;
 export const masses = CROWN.map(([x, y, z, size, ways, draw], i) => {
   const swells = spread(SWELLS, draw).map((way, k) => ({
     way: way.add(V(chance(draw * 90 + k), chance(draw * 91 + k), chance(draw * 92 + k)).subScalar(0.5).multiplyScalar(0.2)).normalize(),
@@ -50,11 +52,12 @@ export const masses = CROWN.map(([x, y, z, size, ways, draw], i) => {
     const r = size * Math.min(1, reach(way) / top);
     return V(way.x * r, way.y * r * FLAT, way.z * r).add(at);
   };
-  /** Which way the skin faces there, half as a plain ball would, so that the bands
-   * of light bend over the swells without breaking up in the hollows. */
+  /** Which way the skin faces there, over a stretch as wide as a hollow and half as
+   * a plain ball would, so that the bands of light bend over the swells and do not
+   * break up between them. */
   const facing = way => {
-    const [a, b] = across(way, V(0.3, 1, 0)).map(side => edge(way.clone().addScaledVector(side, 0.06).normalize()).sub(edge(way.clone().addScaledVector(side, -0.06).normalize())));
-    return a.cross(b).normalize().add(V(way.x, way.y / FLAT, way.z).normalize()).normalize();
+    const [a, b] = across(way, V(0.3, 1, 0)).map(side => edge(way.clone().addScaledVector(side, 0.16).normalize()).sub(edge(way.clone().addScaledVector(side, -0.16).normalize())));
+    return a.cross(b).normalize().add(round(way)).normalize();
   };
   return { at, size, ways, paint: i % 3 ? C.leaf : C.leaf2, other: i % 3 ? C.leaf2 : C.leaf, edge, height, facing };
 });
@@ -101,37 +104,68 @@ const covered = (p, own, margin = 0.1) => masses.some((m, i) => i !== own &&
   Math.hypot(p.x - m.at.x, (p.y - m.at.y) / FLAT, p.z - m.at.z) < m.size + margin);
 /** The way out from a mass's middle to a point. */
 const out = (p, own) => p.clone().sub(masses[own].at).divide(V(1, FLAT, 1)).normalize();
-/** A few of many places on a mass, evenly through those that are wanted and in the open. */
-const open = (own, count, places, turn, wanted) => {
-  const all = spread(places, turn).filter(way => wanted(way) && !covered(masses[own].edge(way), own));
-  return all.filter((_, i) => Math.floor((i + 1) * count / all.length) > Math.floor(i * count / all.length));
-};
+/** The masses that a point is so far inside that it is out of sight even in their hollows. */
+const buriedIn = (p, own) => masses.flatMap(({ at, edge }, i) =>
+  i !== own && p.distanceTo(at) < edge(out(p, i)).distanceTo(at) - 0.15 ? [i] : []);
 
 /** A skin that takes the light as the mass does at `ways`, corner by corner. */
-function lit(corners, faces, ways, own) {
+function lit(corners, faces, ways, own, facing = masses[own].facing) {
   const geometry = skin(corners, faces);
-  geometry.setAttribute("normal", new Float32BufferAttribute(ways.flatMap(way => masses[own].facing(way).toArray()), 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute(ways.flatMap(way => facing(way).toArray()), 3));
   return geometry;
 }
 
-/** Short curved strokes in the other green, thick in the middle and pointed at
- * both ends. Half are where the tree's own view sees them, from above, and half
- * where the cabins stop does, from the other side and below. */
+// The tree's own view and the cabins stop look at the crown from opposite sides,
+// so one line through it serves both, and one outline.
+const SIGHT = V(0, 0.2, 0.98);
+/** Whether a place on a mass is in the open and clear of that outline. */
+const exposed = (way, own, from) => Math.abs(way.dot(SIGHT)) > from && !covered(masses[own].edge(way), own, 0.1);
+/** Whether nothing of the crown stands before it either, for the view on its side. */
+const inSight = (way, own) => {
+  const p = masses[own].edge(way), step = SIGHT.clone().multiplyScalar(0.7 * Math.sign(way.dot(SIGHT)));
+  return exposed(way, own, 0.55) && Array.from({ length: 9 }).every(() => !covered(p.add(step), own, 0.1));
+};
+
+// A stroke is an arc, WIDE to each side of its middle and HIGH, and they lie in
+// threes and twos like scales. All of it is for a mass of size 1.
+const WIDE = 0.2, HIGH = 0.085, THICK = 0.08;
+const THREE = [[-1.15, 0.25], [1.1, 0.6], [0.15, -0.9]], TWO = [[-0.8, 0.4], [0.85, -0.45]];
+const arc = (way, u, v) => {
+  const [up, side] = across(way, V(0, 1, 0));
+  return way.clone().addScaledVector(side, u).addScaledVector(up, v).normalize();
+};
+/** The middles of a mass's strokes: a three and a two on each side where a view
+ * sees them whole, and twos wherever else the mass is in the open until there are eight. */
+function scales(own) {
+  const middles = [], groups = [], places = spread(240, own);
+  function group(shape, ways, test, near) {
+    let best = { all: [], rank: 0 };
+    for (const [i, way] of ways.entries()) {
+      if (groups.some(it => it.dot(way) > near)) continue;
+      const all = shape.map(([u, v]) => arc(way, u * WIDE, v * WIDE)).filter(middle => [-1, 0, 1].every(t => test(arc(middle, t * WIDE, HIGH * (1 - t * t)))));
+      const rank = all.length + 0.9 * chance(own * 7 + i);
+      if (all.length && rank > best.rank) best = { all, rank, way };
+    }
+    if (best.way) groups.push(best.way);
+    middles.push(...best.all);
+    return best.all.length;
+  }
+  for (const front of [1, -1]) for (const shape of [THREE, TWO]) group(shape, places.filter(way => way.dot(SIGHT) * front > 0.55), way => inSight(way, own), 0.72);
+  while (middles.length < 8 && group(TWO, places, way => exposed(way, own, 0.2), 0.82));
+  return middles;
+}
+/** Short curved strokes in the other green, thick in the middle and pointed at both ends. */
 function strokes(frame, own) {
-  const { size, other, edge, at } = masses[own], corners = [], faces = [], wide = 0.14, high = 0.06, steps = 6;
-  const places = [[1, -0.75, 0.3], [1, 0.05, 0.62], [1, 0.8, 0.22], [-1, -0.8, -0.05], [-1, 0, 0.3], [-1, 0.75, -0.2]].map(([front, turn, rise], k) => {
-    const angle = turn + 0.35 * (chance(own * 70 + k) - 0.5), y = rise + 0.25 * (chance(own * 71 + k) - 0.5);
-    return V(Math.sin(angle), y, front * Math.cos(angle)).normalize();
-  }).filter(way => !covered(edge(way), own, 0.25));
-  for (const way of places) {
-    const [up, side] = across(way, V(0, 1, 0)), start = corners.length;
+  const { size, other, edge, at } = masses[own], corners = [], faces = [], steps = size > 3 ? 8 : size > 2.6 ? 7 : 6;
+  for (const middle of scales(own)) {
+    const start = corners.length, big = 0.8 + 0.18 * chance(own * 50 + start);
     const point = (u, v) => {
-      const p = edge(way.clone().addScaledVector(side, u).addScaledVector(up, v).normalize());
+      const p = edge(arc(middle, big * u, big * v));
       return p.add(p.clone().sub(at).normalize().multiplyScalar(0.035));
     };
     for (let i = 0; i <= steps; i++) {
-      const t = 2 * i / steps - 1, thick = 0.06 / size * (1 - t * t), v = high * (1 - t * t);
-      corners.push(point(wide * t, v - thick), point(wide * t, v + thick));
+      const t = 2 * i / steps - 1, bow = 1 - t * t;
+      corners.push(point(WIDE * t, HIGH * bow - THICK / size * bow), point(WIDE * t, HIGH * bow + THICK / size * bow));
     }
     for (let i = 0; i < steps; i++) {
       const a = start + 2 * i;
@@ -139,33 +173,56 @@ function strokes(frame, own) {
       if (i < steps - 1) faces.push(a, a + 3, a + 2);
     }
   }
-  flat(add(frame, lit(corners, faces, corners.map(p => out(p, own)), own), other));
+  // As a plain ball does, so that a stroke's own bend is in its shade.
+  flat(add(frame, lit(corners, faces, corners.map(p => out(p, own)), own, round), other));
 }
 
-// The tree's own view and the cabins stop look at it from opposite sides, so one
-// edge serves both.
-const SIDE = V(0, 0.2, 0.98);
-/** Single leaves at that edge. Each stands out along the outline, turned to those two views, and breaks it. */
-function leaves(frame, own, count) {
-  const { paint, edge } = masses[own], corners = [], ways = [];
-  for (const [i, way] of open(own, count, 48, 5.3 * own, way => way.y > -0.6 && Math.abs(way.dot(SIDE)) < 0.4).entries()) {
-    const [, round] = across(way, SIDE), turn = chance(own * 40 + i) < 0.5 ? -1 : 1, long = 0.5 + 0.12 * chance(own * 40 + i + 0.5);
-    const along = way.clone().multiplyScalar(0.6).addScaledVector(round, turn * 0.8).normalize(), [face, flank] = across(along, SIDE);
-    const base = edge(way).addScaledVector(way, -0.05), tip = base.clone().addScaledVector(along, long);
-    const [left, right] = [-1, 1].map(s => base.clone().addScaledVector(along, 0.42 * long).addScaledVector(flank, s * 0.14).addScaledVector(face, 0.04));
-    corners.push(base, right, tip, base, tip, left, base, tip, right, base, left, tip);
-    for (let k = 0; k < 12; k++) ways.push(way);
+/** Two or three leaves from one place, of different lengths. They fan out about
+ * `heading`, flat to someone who looks along `sight`. */
+export function tuft(base, heading, sight, draw, size = 1) {
+  const middle = heading.clone().addScaledVector(sight, -heading.dot(sight)).normalize(), round = sight.clone().cross(middle);
+  const fan = chance(draw) < 0.4 ? [[-0.45, 0.55], [0.3, 0.78]] : [[-0.72, 0.5], [-0.08, 0.8], [0.55, 0.62]], turn = chance(draw + 0.3) < 0.5 ? -1 : 1;
+  return fan.flatMap(([open, long], k) => {
+    const angle = turn * (open + 0.3 * (chance(draw + k * 0.17) - 0.5)), length = size * long * (0.85 + 0.3 * chance(draw + k * 0.23));
+    const along = middle.clone().multiplyScalar(Math.cos(angle)).addScaledVector(round, Math.sin(angle)), flank = sight.clone().cross(along);
+    // Each lies a little in front of the last.
+    const foot = base.clone().addScaledVector(along, -0.08).addScaledVector(sight, 0.04 * k), tip = foot.clone().addScaledVector(along, length);
+    const [left, right] = [-1, 1].map(s => foot.clone().addScaledVector(along, 0.42 * length).addScaledVector(flank, 0.26 * s * length).addScaledVector(sight, -0.03));
+    // Two faces to each side, that share the outline and nothing else, so that is the one line on it.
+    return [foot, right, tip, foot, tip, left, foot, left, right, right, left, tip];
+  });
+}
+/** Tufts as one mesh in a mass's paint. */
+export function leaves(frame, own, corners) {
+  const ways = corners.map((_, i) => out(corners[i - i % 12], own));
+  add(frame, lit(corners, corners.map((_, i) => i), ways, own), masses[own].paint).userData.flats = true;
+}
+/** Where the tufts stand: on the outline, in the hollows between swells before
+ * anywhere else, and never evenly. */
+const TUFTS = [];
+for (const [own, { edge, height }] of masses.entries()) {
+  const places = spread(500, 5.3 * own).filter(way => Math.abs(way.dot(SIGHT)) < 0.3 && way.y > -0.75 && !covered(edge(way), own, 0.15))
+    .map((way, i) => ({ way, rank: height(way) + 0.35 * chance(own * 60 + i) })).sort((a, b) => a.rank - b.rank);
+  for (const { way } of places) {
+    if (TUFTS.filter(it => it.own === own).length === 4) break;
+    const base = edge(way), apart = 1.4 + 1.3 * chance(TUFTS.length + 0.7);
+    if (TUFTS.every(it => it.base.distanceTo(base) > apart)) TUFTS.push({ own, way, base });
   }
-  add(frame, lit(corners, corners.map((_, i) => i), ways, own), paint).userData.flats = true;
 }
 
 /** A lit pod of five sides with a cap, on a stem from the underside of a mass. */
 const STEM = 0.45, POD = 0.55;
 function lamp(frame, at) {
+  // Five sides are meant, so the finish table is told not to judge them as a curve.
+  const piece = (rings, paint, lit) => {
+    const mesh = add(frame, loft(rings, false, false), paint, 0, 0, 0, lit);
+    mesh.userData.flats = true;
+    return mesh;
+  };
   const down = V(0, -1, 0), level = (y, r, sides = 5) => ring(at.clone().add(V(0, y, 0)), down, V(1, 0, 0), sides, r);
-  flat(add(frame, loft([level(0.2, 0.025, 3), level(-STEM, 0.025, 3)], false), C.dark));
-  flat(add(frame, loft([level(-STEM + 0.05, 0.03), level(-STEM - 0.08, 0.15)], false), C.dark));
-  add(frame, loft([level(-STEM - 0.08, 0.12), level(-STEM - 0.34, 0.16), level(-STEM - POD, 0.01)], false), C.win, 0, 0, 0, true);
+  flat(piece([level(0.2, 0.025, 3), level(-STEM, 0.025, 3)], C.dark));
+  flat(piece([level(-STEM + 0.05, 0.03), level(-STEM - 0.08, 0.15)], C.dark));
+  piece([level(-STEM - 0.08, 0.12), level(-STEM - 0.34, 0.16), level(-STEM - POD, 0.01)], C.win, true).name = "lamp";
 }
 
 // One lamp to each mass and then a second, the lowest masses first, each where
@@ -188,12 +245,15 @@ for (let k = 0; k < workspaces; k++) {
 export function crown(frame) {
   for (const [i, { ways, edge, height, paint }] of masses.entries()) {
     const { corners, faces } = ball(ways);
-    const outward = gathered({ corners, faces }, height), points = outward.map(edge), seen = points.map(p => !covered(p, i, -0.25));
-    // What is inside another mass cannot be seen from anywhere.
-    const outside = faces.filter((_, k) => { const f = k - k % 3; return seen[faces[f]] || seen[faces[f + 1]] || seen[faces[f + 2]]; });
+    const outward = gathered({ corners, faces }, height), points = outward.map(edge), deep = points.map(p => buriedIn(p, i));
+    // A face with all of it well inside one other mass cannot be seen from anywhere.
+    const outside = faces.filter((_, k) => {
+      const [a, b, c] = [0, 1, 2].map(n => deep[faces[k - k % 3 + n]]);
+      return !a.some(other => b.includes(other) && c.includes(other));
+    });
     add(frame, lit(points, outside, outward, i), paint).name = "leaves-" + (i + 1);
     strokes(frame, i);
-    leaves(frame, i, i % 2 ? 7 : 8);
+    leaves(frame, i, TUFTS.flatMap(({ own, way, base }, k) => own === i ? tuft(base, way, SIGHT, 200 + k) : []));
   }
   for (const at of lamps) lamp(frame, at);
 }

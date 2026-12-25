@@ -5,7 +5,7 @@ import { CatmullRomCurve3, LineCurve3, QuadraticBezierCurve3 } from "three";
 import { colors } from "../../../proof/tokens.js";
 import { bolts } from "../../shapes.js";
 import { C, V, add, cyl, flat } from "./cast.js";
-import { crown, crownShadow, masses } from "./crown.js";
+import { crown, crownShadow, leaves, masses, tuft } from "./crown.js";
 import { across, along, evenly, loft, ring, skin } from "./loft.js";
 
 const GROUND = 10.6;
@@ -64,8 +64,8 @@ const rad = Math.PI / 180;
 const wind = height => 360 * (height - 37.2) / (LIMBS - foot[1]) - 2.6;
 // Closest where the trunk bends, and where a view comes near it.
 const HEIGHTS = [
-  13.5, 13.8, 14.2, 14.7, 15.3, 16, 16.9, 17.9, 18.9, 19.7, 20.3, 20.9, 21.4, 21.8, 22.2, 22.8, 23.7, 24.8, 25.7, 26.5,
-  27.4, 28.4, 29.3, 30.1, 30.8, 31.5, 32.4, 33.3, 34.1, 34.8, 35.4, 36, 36.7, 37.5, 38.4, 39.2, 39.9, 40.5, 41.4, 42.8, TOP,
+  13.5, 13.8, 14.2, 14.7, 15.3, 16.2, 17.5, 18.8, 19.7, 20.3, 20.9, 21.4, 21.8, 22.2, 23, 24.2, 25.3, 26.1, 26.9, 28,
+  29.3, 30.2, 30.9, 31.7, 32.6, 33.6, 34.5, 35.2, 35.8, 36.5, 37.3, 38.2, 39, 39.6, 40.2, 41, 42.4, TOP,
 ];
 
 function bark(height) {
@@ -95,7 +95,7 @@ function onBark(height, toward) {
 // The hollow beside the ridge, the row of the trunk it starts at, and how many
 // rows it runs. Each is painted along one line of the bark's own corners. Two are
 // on the side the cabins stop sees, and two on the side the tree's own view does.
-const STROKES = [[0, 5, 4, 3], [3, 5, 16, 3], [0, 5, 21, 4], [3, 5, 34, 3]];
+const STROKES = [[0, 5, 4, 3], [3, 5, 14, 3], [0, 5, 18, 3], [3, 5, 31, 3]];
 const PALER = colors["sky-night-haze"];
 function strokes(parent, rows) {
   const corners = [], faces = [];
@@ -128,7 +128,7 @@ function knot(parent, height, toward) {
   });
   // It faces out, so its rings go round `out`, from the bark to the lip and in again.
   const rings = [oval(1, -0.06), oval(0.86, 0.04), oval(0.66, 0.08), oval(0.42, 0.02)].map(points => points.reverse());
-  add(parent, loft(rings.reverse()), C.wood);
+  add(parent, loft(rings.reverse(), true, false), C.wood);
 }
 
 /** An iron ring that lies on a deck round the trunk, and closes its hole. */
@@ -176,21 +176,19 @@ const limbs = tips.map((tip, i) => {
   const t = 0.78 + (i % 3) * 0.09, start = spine.getPointAt(t), run = tip.clone().sub(start), chord = run.clone().normalize();
   // It leaves the way the trunk goes, and bends once toward its leaves.
   const [aside] = across(chord, spine.getTangentAt(t));
-  const path = new QuadraticBezierCurve3(start, start.clone().addScaledVector(run, 0.42).addScaledVector(aside, 0.42), tip);
-  // Where it goes into its leaves it forks. One twig keeps to the limb's end.
-  const { at, size } = masses[i], inside = t => {
-    const p = path.getPointAt(t).sub(at);
-    return Math.hypot(p.x, p.y / 0.72, p.z) < size;
-  };
+  const path = new QuadraticBezierCurve3(start, start.clone().addScaledVector(run, 0.42).addScaledVector(aside, 0.38), tip);
+  // It forks inside its leaves. One twig keeps to the limb's end.
+  const { at, edge } = masses[i], way = p => p.clone().sub(at).divide(V(1, 0.72, 1)).normalize();
+  const inside = t => { const p = path.getPointAt(t); return p.distanceTo(at) < edge(way(p)).distanceTo(at); };
   let fork = 1;
   while (inside(fork)) fork -= 0.01;
-  return { path, tip, fork: fork - 0.2 / path.getLength(), from: Math.min(0.42, 0.8 * trunkRadius(start.y + GROUND)) };
+  return { path, tip, fork: fork + 0.35 / path.getLength(), from: Math.min(0.42, 0.8 * trunkRadius(start.y + GROUND)) };
 });
-const LENGTHS = [0, 0.08, 0.16, 0.25, 0.36, 0.5, 0.66, 0.83, 1];
+const LENGTHS = [0, 0.085, 0.165, 0.255, 0.4, 0.57, 0.77, 1];
 function limb(parent, { path, tip, fork, from }, index) {
   // A flare at the trunk, and an even taper from there. The rings are close where it bends out.
   const thick = t => 0.16 + 0.13 * (1 - t) + (from - 0.29) * Math.max(0, 1 - 4 * t) ** 2;
-  add(parent, loft(along(path, LENGTHS.map(t => fork * t), 16, t => thick(t / fork)), false), C.wood);
+  add(parent, loft(along(path, LENGTHS.map(t => fork * t), 16, t => thick(t / fork)), false, false), C.wood).name = "limb-" + (index + 1);
   const at = path.getPointAt(fork), on = path.getTangentAt(fork), [, side] = across(on, V(0, 1, 0));
   const { at: middle } = masses[index], turn = index % 2 ? 1 : -1;
   const ends = [tip, middle.clone().addScaledVector(side, 0.9 * turn).addScaledVector(on, 0.3)];
@@ -198,8 +196,29 @@ function limb(parent, { path, tip, fork, from }, index) {
     const knee = at.clone().lerp(end, 0.4).addScaledVector(side, (i ? 0.16 : -0.16) * turn);
     const twig = new QuadraticBezierCurve3(at.clone().addScaledVector(on, -0.05), knee, end);
     // Together they fill the limb's end.
-    add(parent, loft(along(twig, evenly(i + 1), 8, t => 0.16 - 0.09 * t), false), C.wood);
+    add(parent, loft(along(twig, evenly(i + 1), 10, t => 0.16 - 0.09 * t), false, false), C.wood);
   }
+}
+
+// At the cabins stop the trunk's top is in front of the lowest leaf mass. Two
+// tufts hang from the mass over the place where they meet. Each is so far to
+// the side of the trunk and over its top, and points that way.
+const JOIN = 4, FROM_CABINS = V(0.14, -0.13, -0.98).normalize();
+const OVERHANG = [[0.3, 0.5, V(0.35, -1, 0)], [-0.26, 0.42, V(-0.5, -1, 0)]];
+function overhang(parent) {
+  const { at } = trunkAt(TOP), mass = masses[JOIN];
+  leaves(parent, JOIN, OVERHANG.flatMap(([x, y, heading], i) => {
+    // The mass's own surface, straight in from the cabins stop.
+    let near = 3, far = 0;
+    const place = off => at.clone().add(V(x, y, 0)).addScaledVector(FROM_CABINS, off);
+    const outside = p => p.distanceTo(mass.at) > mass.edge(p.clone().sub(mass.at).divide(V(1, 0.72, 1)).normalize()).distanceTo(mass.at);
+    for (let n = 0; n < 24; n++) {
+      const middle = (near + far) / 2;
+      if (outside(place(middle))) near = middle; else far = middle;
+    }
+    // In front of the trunk as well.
+    return tuft(place(Math.max(near, 0.45) + 0.04), heading, FROM_CABINS, 300 + i, 1.25);
+  }));
 }
 
 export function tree({ frame, joint }) {
@@ -216,6 +235,7 @@ export function tree({ frame, joint }) {
   paths.forEach((path, i) => root(frame, path, i));
   limbs.forEach((it, i) => limb(frame, it, i));
   crown(frame);
+  overhang(frame);
 }
 
 /** The same outline, in as few faces as its shadow on the ground needs. */
