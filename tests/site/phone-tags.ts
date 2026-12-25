@@ -164,7 +164,10 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         const boxes = await links.evaluateAll(els => els.map(el => ({
           id: el.id, href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
         })));
-        expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
+        // Under 1024 a desk's window can have no room for a name beside what stands
+        // round the picture. The plate lists the part then.
+        if (set === "desk" && width < 1024) expect.soft(expected.map(c => c.address), address).toEqual(expect.arrayContaining(boxes.map(b => b.href)));
+        else expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
         const bench = slug === "workbench" && (width === 1280 || (width === 390 && height === 844));
         const figureOnDesk = set === "desk" && ["frame", "own", "prove", "merge"].includes(slug);

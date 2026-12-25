@@ -18,7 +18,7 @@
 import type { Place, Routes } from "./routes.ts";
 import type { Stage, State, Shown, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
-import { slideFor } from "./slide.ts";
+import { slideFor, type Kept } from "./slide.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
 
 export type FramesData = {
@@ -50,7 +50,7 @@ export class FramesStage implements Stage {
   private controller: AbortController | null = null;
   private box: Box = { width: 0, height: 0, clear: { top: 0, right: 0, bottom: 0, left: 0 } };
   private placed: Fitted | null = null;
-  private kept: string | null = null;
+  private kept: Kept | null = null;
   /** Decoded pictures, at most three: the one shown, the one before, and one fetched ahead. */
   private decoded = new Map<string, Loaded>();
   private pending = new Map<string, { task: Promise<Loaded>; signal?: AbortSignal }>();
@@ -65,8 +65,8 @@ export class FramesStage implements Stage {
     private data: FramesData,
     private routes: Routes,
     private veilText: string,
-    /** The part the desk's picture slides to keep in sight. */
-    private keptIn: (place: Place) => string | null = () => null,
+    /** What the desk's picture is moved over for. */
+    private keptIn: (place: Place) => Kept | null = () => null,
   ) {
     this.root = document.createElement("div");
     this.root.className = "stage frames-stage";
@@ -99,12 +99,12 @@ export class FramesStage implements Stage {
       this.end(true);
       return this.shown();
     }
-    const [shot] = entry, kept = this.set === "desk" ? this.keptIn(state.place) : null;
-    if (kept !== this.kept) {
-      this.kept = kept;
-      if (shot === this.wanted) this.place();
+    const [shot] = entry;
+    this.kept = this.set === "desk" ? this.keptIn(state.place) : null;
+    if (shot === this.wanted) {
+      this.place();
+      return this.shown();
     }
-    if (shot === this.wanted) return this.shown();
     this.wanted = shot;
     const n = ++this.version;
     this.controller?.abort();
@@ -250,8 +250,12 @@ export class FramesStage implements Stage {
   /** Places the shown picture by `fit`. */
   private place() {
     if (!this.current || !this.box.width) return;
-    const p = (this.placed = fit(this.current.record, this.box)), entry = this.kept && this.current.record.parts[this.kept];
-    if (entry) p.x += slideFor(fixFrom(entry, p).x, p);
+    const p = (this.placed = fit(this.current.record, this.box)), entry = this.kept && this.current.record.parts[this.kept.part];
+    if (entry) {
+      const { x, y } = slideFor(fixFrom(entry, p), p, this.kept!.round);
+      p.x += x;
+      p.y += y;
+    }
     Object.assign(this.current.img.style, {
       width: `${p.w}px`,
       height: `${p.h}px`,

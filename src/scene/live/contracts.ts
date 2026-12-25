@@ -1,5 +1,6 @@
 import type { Stage, State } from "../../rig/stage.ts";
 import type { Place } from "../../rig/routes.ts";
+import type { Kept } from "../../rig/slide.ts";
 import type { Box, Fix, FrameSet } from "../../rig/frame-fit.ts";
 import type { FrameStats, PartsList, Pose, SceneStage } from "../contracts.ts";
 
@@ -14,7 +15,7 @@ export type LiveOptions = {
   createScene(canvas: HTMLCanvasElement, parts: PartsList, scene: Definitions): SceneStage;
   scene: Definitions;
   viewOf(place: Place, set: FrameSet): string;
-  kept?(place: Place): string | null;
+  kept?(place: Place): Kept | null;
   setFor?(box: Box): FrameSet;
   pace?(): Pace;
   covers?(open: boolean): number;

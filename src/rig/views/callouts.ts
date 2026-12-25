@@ -59,6 +59,10 @@ const benchBodies = [
 /** Where that is in the uncut picture. */
 const BOAT = [0.6723, 0.7334] as const;
 
+/** How far from its pin a lantern, a pennant or the skills repository reaches at
+ * each landing, in picture widths. */
+const landings: Readonly<Record<string, number>> = { frame: 0.035, own: 0.05, prove: 0.035, merge: 0.05 };
+
 /** Two boxes stand two pixels apart, give or take what a sum loses. */
 const ROOM = 1.99;
 /** Whether two boxes touch, or all but do. */
@@ -72,7 +76,9 @@ const RESET = 144;
  * for the one that comes then: a name that stood there would go with the turn. */
 export function clear(root: HTMLElement, area: Fitted | null, turns: boolean) {
   const { x, y } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
-  const boxes = [...document.querySelectorAll("[data-keep-clear]")].filter(there).map((el) => {
+  // The status line stands on the picture in a narrow window, and only while it
+  // says something.
+  const boxes = [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map((el) => {
     const box = el.getBoundingClientRect();
     return new DOMRect(box.x - x, box.y - y, box.width, box.height);
   });
@@ -94,6 +100,18 @@ export function nearest(left: number, top: number, width: number, height: number
     if (!occupied.some((other) => touches(box, other))) return box;
   }
   return null;
+}
+
+/** Puts names in the order Tab takes, from the top of the picture down, where they
+ * are not in it. A turn leaves the order. */
+export function downward(names: HTMLElement[]) {
+  const at = new Map(names.map((el) => [el, el.getBoundingClientRect()]));
+  inOrder(names.sort((a, b) => at.get(a)!.top - at.get(b)!.top || at.get(a)!.left - at.get(b)!.left));
+}
+/** Puts elements that stand side by side in this order, where they are not. */
+export function inOrder(els: HTMLElement[]) {
+  if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+  for (const el of els) el.parentElement!.append(el);
 }
 
 /** How far a name may stand from its place, in picture widths: a long one, and
@@ -133,6 +151,12 @@ export class Callouts {
     const boat = area && !phone && stop === "workbench" ? stage.where("boat") : null;
     if (boat) for (const [left, top, right, bottom] of benchBodies)
       occupied.push(new DOMRect(boat.x + (left - BOAT[0]) * area!.w, boat.y + (top - BOAT[1]) * area!.h, (right - left) * area!.w, (bottom - top) * area!.h));
+    // A landing's figure and its lanterns are wider than their pins.
+    const about = landings[stop];
+    if (area && !phone && about) for (const c of this.at(stop)) {
+      const pin = stage.where(c.part), [across, up] = c.part === "operators-and-agents" ? [0.03, 0.09] : [about, about];
+      if (pin) occupied.push(new DOMRect(pin.x - across * area.w, pin.y - up * area.w, 2 * across * area.w, 2 * up * area.w));
+    }
     // Only a permanent More button occupies the corner on every crop.
     const button = phone && offsets ? this.more.permanent : null;
     if (button) {
@@ -188,6 +212,7 @@ export class Callouts {
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
       } else if (area && !this.placeLabel(a, c.part, fix, occupied, turned)) this.layer.drop(a.id);
     }
+    if (!phone && !turned) downward([...this.layer.root.querySelectorAll<HTMLElement>(".callout")]);
     if (landing) {
       this.more.list(blocked);
       this.more.closeIfEmpty();

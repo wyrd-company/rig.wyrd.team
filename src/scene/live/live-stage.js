@@ -30,8 +30,8 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
 
 /** `viewOf(place, set)` names the view a place shows, as the build's table of
  * shots does for the frames stage. The rest is for a page that has it:
- * - `kept(place)` is the part that the picture slides sideways to keep in sight,
- *   where what is clear of the box leaves it out.
+ * - `kept(place)` is the part that the picture is moved over for, and what stands
+ *   round it that it is to be clear of, as src/rig/slide.ts says.
  * - `setFor(box)` picks the cameras. The site gives a phone the frames stage.
  * - `pace()` is read as a flight sets off.
  * - `covers(open)` is how much of the canvas the page's own list of steps covers
@@ -62,26 +62,33 @@ export function createLiveStage(canvas, parts, {
   // The clear area that the picture set off from and how far it was slid, until it
   // has arrived. It goes along the flight, or where the view stays the same in the
   // least time that a camera's move takes.
-  let left = null, since = 0, slid = 0, size;
+  let left = null, since = 0, slid = { x: 0, y: 0 }, size;
+  // What the place keeps in sight, asked again in another box.
+  let keeps = null;
   const share = () => flights.flying ? flights.share : reduced ? 1 : ease("flight", Math.min(1, since / 0.4));
 
   // A page that opens a panel beside the picture gives it less room, or more, as
   // the picture sets off. It moves over along the flight, and does not jump.
   function room() {
-    if (!left && !slid) return box;
+    if (!left && !slid.x && !slid.y) return box;
     const clear = { ...box.clear }, so = share();
     if (left) for (const edge in clear) clear[edge] = left.clear[edge] + (clear[edge] - left.clear[edge]) * so;
-    const by = slide();
-    return { ...box, clear: { ...clear, left: clear.left + by, right: clear.right - by } };
+    return { ...box, clear: over(clear, slide()) };
   }
-  const slide = () => left ? left.slid + (slid - left.slid) * share() : slid;
-  const movesOver = () => !!left && (left.slid !== slid || Object.keys(left.clear).some(edge => left.clear[edge] !== box.clear[edge]));
+  /** The clear area that puts a picture this much further over. */
+  const over = ({ left, right, top, bottom }, by) => ({ left: left + by.x, right: right - by.x, top: top + by.y, bottom: bottom - by.y });
+  function slide() {
+    if (!left) return slid;
+    const so = share();
+    return { x: left.slid.x + (slid.x - left.slid.x) * so, y: left.slid.y + (slid.y - left.slid.y) * so };
+  }
+  const movesOver = () => !!left && (left.slid.x !== slid.x || left.slid.y !== slid.y || Object.keys(left.clear).some(edge => left.clear[edge] !== box.clear[edge]));
   /** How far the picture is to be slid where it comes to stand. */
   function aim() {
-    const part = set === "desk" && place && kept(place), x = part ? names.along(part, goal, box) : null;
-    if (x == null) return 0;
+    const at = set === "desk" && keeps ? names.standing(keeps.part, goal, box) : null;
+    if (!at) return { x: 0, y: 0 };
     const { focal } = scene.views.get(goal).desk;
-    return slideFor(x, fit({ width: 1920, height: 1200, focal }, box));
+    return slideFor(at, fit({ width: 1920, height: 1200, focal }, box), keeps.round);
   }
   const framed = () => container.beside && set === "desk"
     ? besideList(box, covers(!!stepOf(goal)), container.beside) : room();
@@ -162,11 +169,12 @@ export function createLiveStage(canvas, parts, {
     if (state.place !== place) {
       if (goal) {
         // What is on screen, without the slide in it.
-        const { clear } = room(), by = slide();
-        left = { clear: { ...clear, left: clear.left - by, right: clear.right + by }, slid: by };
+        const by = slide();
+        left = { clear: over(room().clear, { x: -by.x, y: -by.y }), slid: by };
         since = 0;
       }
       place = state.place;
+      keeps = kept(place);
       const view = viewOf(place, set);
       if (goal) moved = go(view);
       else stand(view);
@@ -193,8 +201,8 @@ export function createLiveStage(canvas, parts, {
     slid = aim();
     // The picture makes room for the list on the same flight that opens it.
     const roomMade = covers && container.makeRoom(step, flights.share);
-    if (roomMade || movesOver() || slid !== before) drawing.frame(framed());
-    const over = movesOver() && share() < 1;
+    if (roomMade || movesOver() || slid.x !== before.x || slid.y !== before.y) drawing.frame(framed());
+    const slides = movesOver() && share() < 1;
     if (share() === 1) left = null;
     const straightening = turn.returning && container.player.mode === "playing";
     if (step) {
@@ -226,7 +234,7 @@ export function createLiveStage(canvas, parts, {
     // On the way: the camera, the levels, the container's side, the walk, or
     // the sequence from one step to another.
     const { mode } = container.player;
-    const coming = flights.flying || over || short || (steps() && elapsed < 3)
+    const coming = flights.flying || slides || short || (steps() && elapsed < 3)
       || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
     // What can go on moving once the visitor is there.
     const moving = coming || turn.moving || reading || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
@@ -250,6 +258,7 @@ export function createLiveStage(canvas, parts, {
       flights.camera = goal;
     }
     pulse.resized();
+    if (place) keeps = kept(place);
     // The next picture is of another place. The last one stays where it is.
     if (!resized && movesOver()) return size;
     slid = aim();

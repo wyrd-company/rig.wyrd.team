@@ -1,5 +1,6 @@
 import { expect, type Page, type APIRequestContext, type Locator } from "@playwright/test";
 import { fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
+import { slideFor } from "../../src/rig/slide.ts";
 
 export const markerViewports = [
   { width: 320, height: 440 }, { width: 320, height: 501 }, { width: 701, height: 768 },
@@ -69,15 +70,17 @@ function measure(layer: Element) {
       leader: leader instanceof HTMLElement && leader.matches(".picture-leader") && visible(leader) ? line(leader) : null,
     };
   });
-  return { bounds: { ...bounds, right, bottom }, picture, pins };
+  const round = [...document.querySelectorAll(".altimeter, .legend")].filter(el => el.getClientRects().length).map(box)
+    .map(b => ({ left: b.left - bounds.left, top: b.top - bounds.top, right: b.right - bounds.left, bottom: b.bottom - bounds.top }));
+  return { bounds: { ...bounds, right, bottom }, picture, pins, round };
 }
 
 type Side = "right" | "left" | "above" | "below";
 type History = Map<string, Side>;
 const sides: Side[] = ["right", "left", "above", "below"];
 
-function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History) {
-  const { bounds, picture, pins } = read;
+function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History, of: string | null = null) {
+  const { bounds, picture, pins, round } = read;
   const problems: string[] = [], history: History = new Map();
   const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
   const placed = { left: 0, right: width, top: 0, bottom: height,
@@ -87,8 +90,15 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     // projection for deciding which side of a crop boundary a fitting is on.
     const scale = Math.max(width / record.width, height / record.height);
     const w = record.width * scale, h = record.height * scale;
-    const x = Math.min(0, Math.max(width - w, width / 2 - w * record.focal[0]));
-    const y = Math.min(0, Math.max(height - h, height / 2 - h * record.focal[1]));
+    let x = Math.min(0, Math.max(width - w, width / 2 - w * record.focal[0]));
+    let y = Math.min(0, Math.max(height - h, height / 2 - h * record.focal[1]));
+    // On the desk it is moved over for the part that it is of.
+    const kept = record.set === "desk" && of && !of.startsWith("rack-") ? record.parts[of] : null;
+    if (kept) {
+      const fitted = { ...placed, x, y, w, h }, by = slideFor(fixFrom(kept, fitted), fitted, round);
+      x += by.x;
+      y += by.y;
+    }
     if (Math.max(Math.abs(placed.x - x), Math.abs(placed.y - y), Math.abs(placed.w - w), Math.abs(placed.h - h)) > 0.06)
       problems.push("picture differs from its projected frame");
     Object.assign(placed, { x, y, w, h });
@@ -186,8 +196,8 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
   return { problems, history };
 }
 
-export async function checkMarkerOverlay(layer: Locator, record: FrameRecord, names: string[], staged: boolean, chosen: string | null = null) {
-  return check(await layer.evaluate(measure), record, names, staged, chosen).problems;
+export async function checkMarkerOverlay(layer: Locator, record: FrameRecord, names: string[], staged: boolean, chosen: string | null = null, of: string | null = null) {
+  return check(await layer.evaluate(measure), record, names, staged, chosen, undefined, of).problems;
 }
 
 export async function sheetSweep(page: Page, request: APIRequestContext, wire: string, step: number | null, from: number, to: number) {
@@ -267,7 +277,8 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
       const named = () => layer.locator('[id^="name-"][aria-current]:visible').evaluateAll((all) => all.map((el) => el.id.slice(5)));
       await expect.poll(async () => {
         const own = staged ? await named() : [];
-        return checkMarkerOverlay(layer, records.get(shot)!, names.filter((name: string) => !own.includes(name)), staged, step ? step[1] + "/" + step[2] : null);
+        return checkMarkerOverlay(layer, records.get(shot)!, names.filter((name: string) => !own.includes(name)), staged, step ? step[1] + "/" + step[2] : null,
+          address.startsWith("/parts/") ? names[0] : null);
       },
         { message: `${size.width}×${size.height} ${address} ${height}` }).toEqual([]);
     }

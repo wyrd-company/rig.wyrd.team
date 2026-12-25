@@ -6,7 +6,7 @@ import type { Place } from "../routes.ts";
 import type { Fitted } from "../frame-fit.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
-import { clear, nearest, touches } from "./callouts.ts";
+import { clear, downward, inOrder, nearest, touches } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import { placeTags } from "./tool-tags.ts";
 import { shotOf, type Rig } from "./view.ts";
@@ -220,6 +220,7 @@ export function desk(rig: Rig) {
       Object.assign(el.style, { left: `${box.x}px`, top: `${box.y}px`, transform: "none" });
       layer.leader(el.id, fix.x, fix.y, Math.min(box.right, Math.max(box.left, fix.x)), Math.min(box.bottom, Math.max(box.top, fix.y)));
     }
+    if (!turned) downward([...layer.root.querySelectorAll<HTMLElement>(".callout")]);
     return here;
   }
 
@@ -240,6 +241,8 @@ export function desk(rig: Rig) {
   reset.hidden = true;
   reset.onclick = () => rig.change({ type: "turn", yaw: 0 });
   rig.foot.append(reset);
+  // Tab goes from the top of the picture down, and the foot is the last of it.
+  document.querySelector(".callouts")!.after(rig.foot);
   const turned = () => {
     const away = !!live() && rig.state.yaw !== 0;
     if (away === reset.hidden) rig.reveal(reset, away);
@@ -256,6 +259,8 @@ export function desk(rig: Rig) {
       rig.layout();
     }
   });
+  // Names keep clear of what the page says while it says it.
+  new ResizeObserver(() => rig.layout()).observe(document.querySelector(".rig-status")!);
   look();
   turned();
 
@@ -275,12 +280,6 @@ function within(left: number, top: number, width: number, height: number, area: 
   return new DOMRect(Math.max(area.left + 2, Math.min(area.right - width - 2, left)),
     Math.max(area.top + 2, Math.min(area.bottom - height - 2, top)), width, height);
 }
-/** Puts elements that stand side by side in this order, where they are not. */
-function inOrder(els: HTMLElement[]) {
-  if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
-  for (const el of els) el.parentElement!.append(el);
-}
-
 /** The control at the foot of the picture that says how many parts have no name
  * on it, and lists them as links. */
 function moreHere(rig: Rig) {

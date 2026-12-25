@@ -6,14 +6,13 @@ export const LEG = (n: 1 | 2 | 3 | 4 | 5) => `/parts/leg-0${n}-${["infra", "work
 export const RACKS = ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"].map((rack) => `/parts/rack-${rack}/`);
 export const PLANNING = RACKS[0];
 
-/** A window whose picture fills it, as the furniture lays the desk out. Until
- * that is in the site the picture is a frame in the page. */
+/** A window of this size, with its names laid out for it. */
 export async function fills(page: Page, width = 1280, height = 800) {
   await page.setViewportSize({ width, height });
-  await page.addStyleTag({ content: "[data-frame] { position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important; height: auto !important; aspect-ratio: auto !important; border: 0 !important; } .rig-status { bottom: auto; top: 8px; }" });
+  // The window can keep room for a scroll bar.
   await page.waitForFunction(([width, height]) => {
     const { host } = document.querySelector<TheRig>("the-rig")!, box = host.box();
-    return box.width === width && box.height === height && host.picture.arrived;
+    return box.width > width - 20 && box.width <= width && box.height === height && host.picture.arrived;
   }, [width, height]);
   // The names are laid out again with the next picture.
   await page.evaluate(() => new Promise((done) => {

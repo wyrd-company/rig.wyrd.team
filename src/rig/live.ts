@@ -6,6 +6,7 @@
 import type { Running } from "./host.ts";
 import type { Box, State } from "./stage.ts";
 import type { Place } from "./routes.ts";
+import type { Kept } from "./slide.ts";
 import type { PartsList } from "../scene/contracts.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
 import { createScene, scene } from "../scene/index.js";
@@ -19,8 +20,8 @@ type Options = {
   parts: PartsList;
   /** The view a place is shown in, as the build's table of shots has it. */
   viewOf(place: Place): string;
-  /** The part its picture slides to keep in sight, as slide.ts has it. */
-  kept(place: Place): string | null;
+  /** What its picture is moved over for, as slide.ts has it. */
+  kept(place: Place): Kept | null;
   state(): State;
   box: Box;
   /** Called after each picture. */

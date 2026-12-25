@@ -25,7 +25,7 @@ function live(t) {
   const canvas = Object.assign(new EventTarget(), { clientWidth: 1280, clientHeight: 800, style: {} });
   const stage = createLiveStage(canvas, parts, {
     scene, inPage: true, viewOf: () => "rack",
-    kept: place => place.at === "part" ? place.part : null,
+    kept: place => place.at === "part" ? { part: place.part, round: [] } : null,
     createScene(_, list, defs) {
       const model = assemble(list, defs);
       return {
@@ -47,13 +47,25 @@ function live(t) {
 const stands = box => fit({ width: 1920, height: 1200, focal: scene.views.get("rack").desk.focal }, box).x;
 
 test("a picture moves by no more than its marker needs, and never past its own edge", () => {
-  const placed = { x: -200, w: 1280, left: 0, right: 850 };
-  assert.equal(slideFor(400, placed), 0);
-  assert.equal(slideFor(840, placed), 850 - MARGIN - 840);
-  assert.equal(slideFor(-50, placed), MARGIN + 50);
+  const placed = { x: -200, y: -100, w: 1280, h: 900, left: 0, right: 850, top: 0, bottom: 700 };
+  const by = (x, y = 300, round) => Object.values(slideFor({ x, y }, placed, round));
+  assert.deepEqual(by(400), [0, 0]);
+  assert.deepEqual(by(840), [850 - MARGIN - 840, 0]);
+  assert.deepEqual(by(-50), [MARGIN + 50, 0]);
   // It has 200 pixels to its left edge, and 230 to its right.
-  assert.equal(slideFor(-300, placed), 200);
-  assert.equal(slideFor(1200, placed), -230);
+  assert.deepEqual(by(-300), [200, 0]);
+  assert.deepEqual(by(1200), [-230, 0]);
+  assert.deepEqual(by(400, 690), [0, 700 - MARGIN - 690]);
+  assert.deepEqual(by(400, -90), [0, 100]);
+});
+
+test("it is clear of what stands at the left of the picture too, where the picture's edge lets it", () => {
+  const placed = { x: -200, y: 0, w: 1280, h: 800, left: 0, right: 850, top: 0, bottom: 800 };
+  const altimeter = { left: 40, top: 90, right: 180, bottom: 245 };
+  const by = (x, y) => slideFor({ x, y }, placed, [altimeter]).x;
+  assert.equal(by(100, 150), 192 - 100);
+  assert.equal(by(100, 300), 0);
+  assert.equal(by(-60, 150), 200, "its own edge comes first");
 });
 
 test("a part of the view that is there: the picture eases over beside the plate, and is there after 0.4 seconds", t => {

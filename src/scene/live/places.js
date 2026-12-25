@@ -101,7 +101,7 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
      * `nextBox`. True while a name asked for in a turn is still
      * to be read at the angle the view has come to. */
     drew(next, nextFramed, nextBox) {
-      const still = pose && next.yaw === pose.yaw && nextBox === box && nextFramed.clear.left === framed.clear.left;
+      const still = pose && next.yaw === pose.yaw && nextBox === box && nextFramed.clear.left === framed.clear.left && nextFramed.clear.top === framed.clear.top;
       ({ pose, box, framed } = { pose: next, box: nextBox, framed: nextFramed });
       const { width, height, clear } = box;
       area = { x: 0, y: 0, w: width, h: height, left: clear.left, right: width - clear.right, top: clear.top, bottom: height - clear.bottom };
@@ -127,14 +127,14 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
       }
       return names.some(name => !name.settled);
     },
-    /** How far across a view's own picture a part comes to stand, in the pixels of
-     * the box, or null. */
-    along(part, view, value) {
+    /** Where in a view's own picture a part comes to stand, in the pixels of the
+     * box, or null. */
+    standing(part, view, value) {
       const all = copies.get(part), copy = all?.find(copy => copy.on === carrier()) ?? all?.[0];
       if (!copy) return null;
       placeCamera(authored, views, { set: "desk", camera: view, yaw: 0 }, value);
       at.copy(location(copy)).project(authored);
-      return at.z < -1 || at.z > 1 ? null : (1 + at.x) / 2 * value.width;
+      return at.z < -1 || at.z > 1 ? null : { x: (1 + at.x) / 2 * value.width, y: (1 - at.y) / 2 * value.height };
     },
     /** Goes up as a name is covered, or seen again, in a turn. */
     get changes() { return changes; },

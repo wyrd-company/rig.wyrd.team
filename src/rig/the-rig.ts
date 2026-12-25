@@ -13,7 +13,7 @@ import type { State, TourEvent } from "./state.ts";
 import { StageHost } from "./host.ts";
 import type { Stages } from "./host.ts";
 import { Tour } from "./tour.ts";
-import { keptPart } from "./slide.ts";
+import { keptIn } from "./slide.ts";
 import { shotOf } from "./views/view.ts";
 import type { Events, Rig, RigData } from "./views/view.ts";
 import { Navigator } from "./navigator.ts";
@@ -101,7 +101,7 @@ export class TheRig extends HTMLElement implements Rig {
   private stages(): Stages {
     const { data, routes } = this;
     const pictured = (place: Place) => this.tour.pictured(place);
-    const kept = (place: Place) => keptPart(data, routes, place);
+    const kept = (place: Place) => keptIn(data, routes, place);
     const pictures = { ...routes, addressFromPlace: (place: Place) => routes.addressFromPlace(pictured(place)) };
     return {
       frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing, kept),
