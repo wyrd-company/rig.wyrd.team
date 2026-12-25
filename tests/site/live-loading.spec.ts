@@ -206,24 +206,46 @@ test("a part's words are in its plate, and nothing there holds the Rig back", as
   await ready(page);
 });
 
-test("a page loaded again goes back to its place at once, however long the Rig takes, and stays where it is then moved to", async ({ page }) => {
-  await open(page, LEVEL);
-  await page.evaluate(() => scrollTo(0, 420));
-  await expect.poll(() => page.evaluate(() => history.state.scrollY)).toBe(420);
-  const live = await hold(page, LIVE);
-  await page.reload();
+test("a stop's page loaded again under a reader goes back to where they were, and the Rig still waits for them", async ({ page }) => {
+  const live = await hold(page, LIVE), at = () => page.evaluate(() => scrollY);
+  await page.goto(LEVEL);
   await expect.poll(live.asked).toBe(1);
-  expect(await page.evaluate(() => scrollY)).toBe(420);
-  await page.evaluate(() => scrollTo(0, 250));
-  // Loaded once more while it waits: the browser has kept the newer place.
+  await page.evaluate(() => scrollTo(0, 420));
   await page.reload();
   await expect.poll(live.asked).toBe(2);
-  expect(await page.evaluate(() => scrollY)).toBe(250);
+  expect(await at()).toBe(420);
   live.release();
+  await page.waitForTimeout(500);
+  expect(await at()).toBe(420);
+  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
   await page.evaluate(() => scrollTo(0, 0));
   await ready(page);
   await settledOn(page, "cabins");
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await at()).toBe(0);
+});
+
+test("a page loaded again goes back to its place before the Rig's script has come, and stays where it is then moved to", async ({ page }) => {
+  // A phone's page is scrolled with the Rig there. The browser then leaves the
+  // place to the Rig's script, which can be long in coming.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const at = () => page.evaluate(() => Math.round(scrollY));
+  await page.goto(LEVEL);
+  await ready(page);
+  await settledOn(page, "cabins");
+  await page.evaluate(() => scrollTo(0, 420));
+  await expect.poll(() => page.evaluate(() => history.state.scrollY)).toBe(420);
+  const element = await hold(page, ELEMENT);
+  await page.reload();
+  await expect.poll(at).toBe(420);
+  await page.evaluate(() => scrollTo(0, 250));
+  // Loaded once more while it waits: the browser has kept the newer place.
+  await page.reload();
+  await expect.poll(at).toBe(250);
+  await page.evaluate(() => scrollTo(0, 300));
+  element.release();
+  await ready(page);
+  await settledOn(page, "cabins");
+  expect(await at()).toBe(300);
 });
 
 test("a lost context: the same place from pictures, told once, and put away by going on", async ({ page }) => {

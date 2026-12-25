@@ -32,10 +32,16 @@ async function transferred(page: Page) {
 /** Notes when the page's picture is first painted, and when it has given way. */
 const watchPicture = (page: Page) => page.addInitScript(() => {
   const times = ((window as unknown as { times: Record<string, number> }).times = {} as Record<string, number>);
+  // Not the largest paint: a picture that fills the window does not count as one.
+  new MutationObserver((_, seen) => {
+    const picture = document.querySelector("[data-frame] img[data-frame-img]");
+    if (!picture) return;
+    picture.setAttribute("elementtiming", "picture");
+    seen.disconnect();
+  }).observe(document, { subtree: true, childList: true });
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries() as (PerformanceEntry & { element?: Element; renderTime: number })[])
-      if (entry.element?.matches("[data-frame-img]")) times.painted ??= performance.timeOrigin + (entry.renderTime || entry.startTime);
-  }).observe({ type: "largest-contentful-paint", buffered: true });
+    for (const entry of list.getEntries() as (PerformanceEntry & { renderTime: number })[]) times.painted ??= performance.timeOrigin + entry.renderTime;
+  }).observe({ type: "element", buffered: true });
 });
 
 test("before the picture paints, and before the Rig can be used, the desk's page transfers what the build's check says", async ({ page, browserName }) => {
@@ -62,7 +68,8 @@ test("before the picture paints, and before the Rig can be used, the desk's page
     expect(used.fonts, address).toBeLessThanOrEqual(desk.fonts + 5 * HEADERS);
     expect(Math.abs(used.script - desk.script), address).toBeLessThanOrEqual(6 * HEADERS);
     expect(Math.abs(used.bytes - desk.usable), address).toBeLessThanOrEqual(24 * HEADERS);
-    // The container's page is the heaviest by far where its steps have pictures.
+    // The container's page is the heaviest by far where its steps' pictures come.
+    // The style hides them, and a copy that is made of the words must not ask.
     expect.soft(used.bytes, address).toBeLessThanOrEqual(LIMITS.usable);
   }
 });
@@ -77,8 +84,9 @@ test("a phone's page transfers what the build's check says, and nothing of the l
     await page.goto(address);
     await ready(page);
     await settledOn(page, await shotOf(page, address));
-    const { all, script } = came(), { phone } = weights[address];
+    const { all, script, fonts } = came(), { phone } = weights[address];
     expect(all.filter(({ path }) => /\/(live|reader)\./.test(path)), address).toEqual([]);
+    expect(fonts, address).toBe(0);
     expect(Math.abs(script - phone.script), address).toBeLessThanOrEqual(4 * HEADERS);
     const first = all.filter(({ path }) => !path.startsWith("/frames/")).reduce((sum, { bytes }) => sum + bytes, 0);
     const shot = await shotOf(page, address);

@@ -27,10 +27,15 @@ function watch() {
   new PerformanceObserver((list) => {
     for (const { startTime, duration } of list.getEntries()) seen.held.push([startTime, duration]);
   }).observe({ type: "longtask", buffered: true });
+  new MutationObserver((_, watching) => {
+    const picture = document.querySelector("[data-frame] img[data-frame-img]");
+    if (!picture) return;
+    picture.setAttribute("elementtiming", "picture");
+    watching.disconnect();
+  }).observe(document, { subtree: true, childList: true });
   new PerformanceObserver((list) => {
-    for (const { element, renderTime, startTime } of list.getEntries())
-      if (element?.matches("[data-frame-img]")) seen.painted ??= renderTime || startTime;
-  }).observe({ type: "largest-contentful-paint", buffered: true });
+    for (const { renderTime } of list.getEntries()) seen.painted ??= renderTime;
+  }).observe({ type: "element", buffered: true });
   addEventListener("rig:drawn", () => { seen.drawn = performance.now(); });
   // The first picture of the fade, and the first after it.
   let last = 0;
