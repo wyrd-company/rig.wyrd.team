@@ -38,7 +38,8 @@ function tub(frame) {
   const foot = new CircleGeometry(1.10, 52).rotateX(Math.PI / 2).translate(0, -0.50, 0);
   const lower = turn(frame, [[[1.10, -0.50], [1.40, -0.32]]], C.bone2, 52);
   lower.geometry = mergeGeometries([foot, lower.geometry]);
-  turn(frame, [[[1.33, -0.363], [1.43, -0.363]], [[1.43, -0.363], [1.43, -0.303]]], C.dark, 52);
+  // The hoop and the ribs have no ink. From the ground it would cover the pale step between them.
+  flat(turn(frame, [[[1.33, -0.363], [1.43, -0.363]], [[1.43, -0.363], [1.43, -0.303]]], C.dark, 52));
   // Ten ribs stand 4 cm out of the upper step, from the hoop up into the rim.
   // The faces that lie against the tub and in the hoop are left out.
   const across = (r, y) => [V(r, y, -0.03), V(r, y, 0.03)], side = z => p => p[z];
@@ -47,7 +48,7 @@ function tub(frame) {
     [low, head], [head, corner],
     [[low, head].map(side(0)), [root, corner].map(side(0))], [[head, low].map(side(1)), [corner, root].map(side(1))],
   ].map(sheet));
-  for (let i = 0; i < 10; i++) add(frame, rib, C.bone2).rotation.y = (i + 0.5) * Math.PI / 5;
+  for (let i = 0; i < 10; i++) flat(add(frame, rib, C.dark)).rotation.y = (i + 0.5) * Math.PI / 5;
 }
 
 /** The line of the rail, from the first post to the last. */
