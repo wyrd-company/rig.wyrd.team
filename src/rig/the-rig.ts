@@ -58,7 +58,7 @@ export class TheRig extends HTMLElement implements Rig {
     try {
       this.data = await (await fetch(this.dataset.rig)).json();
     } catch {
-      return; // the page stays a Read surface
+      return void dispatchEvent(new Event("rig:failed")); // the page stays a Read surface
     }
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     this.state = opening(place, motion.matches);

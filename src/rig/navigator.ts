@@ -66,7 +66,8 @@ export class Navigator {
     const url = new URL(location.href);
     const place = this.placeFromAddress(url);
     if (!place) return;
-    const kept = isEntry(history.state) ? history.state : null;
+    // load.ts has scrolled there. The visitor can have scrolled on since.
+    const kept = isEntry(history.state) ? { ...history.state, scrollY: window.scrollY } : null;
     const entry: Entry = kept
       ? { ...kept, place }
       : { place, scrollY: window.scrollY, focus: null, inside: false };
