@@ -8,6 +8,8 @@ import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CABIN = "/parts/cabin/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
 const PLAY = "part-new-cabin-play";
+/** A place with a picture of its own, for a visitor who goes away and comes back. */
+const OTHER = "/parts/xolotl/";
 const heading = (page: Page) => page.locator("article[data-words] h1").evaluate((el) => el.id);
 /** What the entry in the history says the focus is on. */
 const held = (page: Page) => page.evaluate(() => history.state.focus as string | null);
@@ -28,30 +30,67 @@ const addReset = (page: Page) => rig(page, (rig) => {
   rig.on("stage", () => rig.reveal(reset, rig.stage?.kind === "live"));
 });
 
-// Where the focus ends after each change that the control does not come through.
-const WALKS: { on: string; at: string; control: string; phone?: "heading"; low?: "heading"; frames?: "heading"; reduced?: "heading"; made?: typeof addReset }[] = [
-  { on: "the control that plays", at: CONTAINER, control: PLAY, low: "heading", reduced: "heading" },
-  { on: "a name that has a tag on a phone", at: LEVEL, control: "callout-cabin", low: "heading" },
-  { on: "a name that is behind More on a phone", at: LEVEL, control: "callout-identity-keys", phone: "heading", low: "heading" },
-  { on: "a wire's marker", at: WIRE, control: "marker-step-3", low: "heading" },
-  { on: "a link in the words", at: LEVEL, control: "level-cabins-n-up" },
-  { on: "a control only the live stage has", at: LEVEL, control: "reset", phone: "heading", low: "heading", frames: "heading", made: addReset },
+/** Writes down in the page, in order, what is given the focus, each time the
+ * visitor arrives, and each time that the page scrolls to what is given it. */
+function record() {
+  const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+  document.addEventListener("focusin", ({ target }) => seen.push((target as Element).id), true);
+  document.addEventListener("rig:arrive", () => seen.push("arrived"), true);
+  const { focus } = HTMLElement.prototype;
+  HTMLElement.prototype.focus = function (...how) {
+    const { scrollY } = window;
+    focus.apply(this, how);
+    if (window.scrollY !== scrollY) seen.push(`${this.id} scrolled the page`);
+  };
+}
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen.splice(0));
+
+// What is given the focus in each change, in order: "h" is the words' heading and
+// "c" the control. Where nothing is, it stays where it is.
+type Walk = { on: string; at: string; control: string; made?: typeof addReset } & Record<"phone" | "desk" | "low" | "high" | "reduced" | "restored" | "lost", string>;
+const NAME = { desk: "hc", low: "h", high: "c", reduced: "", restored: "hc", lost: "hc" };
+const WALKS: Walk[] = [
+  { on: "the control that plays", at: CONTAINER, control: PLAY, phone: "", desk: "hc", low: "h", high: "c", reduced: "h", restored: "c", lost: "" },
+  { on: "a name that has a tag on a phone", at: LEVEL, control: "callout-cabin", phone: "hc", ...NAME },
+  { on: "a name that is behind More on a phone", at: LEVEL, control: "callout-identity-keys", phone: "h", ...NAME, desk: "c" },
+  { on: "a wire's marker", at: WIRE, control: "marker-step-3", phone: "hc", ...NAME },
+  { on: "a link in the words", at: LEVEL, control: "level-cabins-n-up", phone: "", desk: "", low: "", high: "", reduced: "", restored: "c", lost: "" },
+  { on: "a control only the live stage has", at: LEVEL, control: "reset", phone: "h", desk: "c", low: "h", high: "c", reduced: "", restored: "", lost: "h", made: addReset },
 ];
-for (const { on, at, control, phone, low, frames, reduced, made } of WALKS) {
+for (const { on, at, control, made, ...gives } of WALKS) {
   test(`through every change of the page, with the focus on ${on}`, async ({ page }) => {
     test.setTimeout(400_000);
+    await page.addInitScript(record);
     const { width, height } = page.viewportSize()!;
-    await open(page, CABIN);
+    await open(page, OTHER);
     await chosen(page, at);
     await shown(page, at);
     await arrived(page);
     await made?.(page);
-    const words = await heading(page);
+    const words = await heading(page), named: Record<string, string> = { h: words, c: control };
     await page.locator(`#${control}`).focus();
-    /** Makes a change, and looks where the focus ends and what the entry holds. */
-    async function through(what: string, change: () => Promise<unknown>, end?: "heading") {
+    // As far from the picture as the page goes: what comes back does not scroll it.
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    let now = "c";
+    /** Makes a change, and looks at all that was given the focus on the way, and
+     * at what the entry holds. `after` was given it on another page. */
+    async function through(what: string, change: () => Promise<unknown>, given: string, after: string[] = []) {
+      await seen(page);
       await change();
-      await expect.soft.poll(() => focused(page), { message: what, timeout: 15_000 }).toBe(end ? words : control);
+      now = given.at(-1) ?? now;
+      await expect.soft.poll(() => focused(page), { message: what, timeout: 15_000 }).toBe(named[now]);
+      // A layout and two more pictures, for what would come late or once more.
+      await rig(page, (rig) => new Promise<void>((done) => {
+        rig.host.resize();
+        rig.draw();
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)));
+      }));
+      const all = await seen(page), focus = all.filter((one) => one !== "arrived");
+      expect.soft(focus, what).toEqual([...after, ...[...given].map((one) => named[one])]);
+      // A name is there when the visitor arrives, and any other control before that.
+      // Either has the focus before anything else hears of the arrival.
+      if (given.endsWith("c") && all.includes("arrived")) expect.soft(all.slice(all.lastIndexOf(control)), what).toEqual([control, "arrived"]);
+      expect.soft(await focused(page), what).toBe(named[now]);
       expect.soft(await held(page), `${what}: the entry`).toBe(control);
     }
     const created = async () => (await stage(page))!.created;
@@ -60,51 +99,51 @@ for (const { on, at, control, phone, low, frames, reduced, made } of WALKS) {
       await page.setViewportSize({ width, height });
       await restaged(page, before, kind);
     };
-    await through("to a phone's width", size(600, height, "frames"), phone);
-    await through("and back", size(width, height, "live"));
+    await through("to a phone's width", size(600, height, "frames"), gives.phone);
+    await through("and back", size(width, height, "live"), gives.desk);
     let before = 0;
     await through("the window made low, for the page to read", async () => {
       before = await created();
       await page.setViewportSize({ width, height: 400 });
       await expect.poll(() => stage(page)).toBe(null);
-    }, low);
+    }, gives.low);
     await through("and high again", async () => {
       await page.setViewportSize({ width, height });
       await restaged(page, before, "live");
-    });
+    }, gives.high);
     const motion = async (reducedMotion: "reduce" | "no-preference") => {
       await page.emulateMedia({ reducedMotion });
       await expect.poll(() => rig(page, ({ state }) => state.reducedMotion)).toBe(reducedMotion === "reduce");
     };
-    await through("reduced motion asked for", () => motion("reduce"), reduced);
-    await through("and taken back", () => motion("no-preference"));
+    await through("reduced motion asked for", () => motion("reduce"), gives.reduced);
+    await through("and taken back", () => motion("no-preference"), gives.reduced && "c");
     // Such a view would add its control again. This one is the test's.
     if (!made) {
       await through("the page loaded again", async () => {
         await page.reload();
         await ready(page);
         await arrived(page);
-      });
+      }, gives.restored);
       await through("another place, and Back", async () => {
-        await chosen(page, CABIN);
-        await shown(page, CABIN);
+        await chosen(page, OTHER);
+        await shown(page, OTHER);
         await page.goBack();
         await shown(page, at);
         await arrived(page);
-      });
+      }, gives.restored, ["part-xolotl-heading"]);
       await through("Back to the place before, and Forward", async () => {
         await page.goBack();
-        await shown(page, CABIN);
+        await shown(page, OTHER);
         await page.goForward();
         await shown(page, at);
         await arrived(page);
-      });
+      }, gives.restored, ["part-xolotl-heading"]);
     }
     await through("the context lost", async () => {
       const before = await created();
       await loseContext(page);
       await restaged(page, before, "frames");
-    }, frames);
+    }, gives.lost);
   });
 }
 
@@ -197,30 +236,57 @@ test("a press on an empty part of the page, while a name's picture is on its way
   await expect(page.locator("#callout-cabin")).toBeFocused();
 });
 
-test("a press on the picture leaves a control that is there without the focus, whatever is laid out after it", async ({ page }) => {
+test("a press on the picture leaves a control that is there for good, whatever takes it away and brings it back", async ({ page }) => {
   await open(page, CONTAINER);
-  const play = page.locator(`#${PLAY}`);
+  const play = page.locator(`#${PLAY}`), main = page.locator("main"), { width, height } = page.viewportSize()!;
   await play.focus();
   await page.locator(".stage canvas").first().click({ position: { x: 40, y: 40 }, force: true });
-  await expect(play).not.toBeFocused();
+  await expect(main).toBeFocused();
+  expect.soft(await held(page)).toBe(null);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
-  await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(500);
-  // Or the space bar, which scrolls the page there, would press it.
-  await expect(play).not.toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(play).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(play).toBeVisible();
+  await expect.soft(main).toBeFocused();
+  const { created } = (await stage(page))!;
+  await page.setViewportSize({ width, height: 400 });
+  await expect(play).toBeHidden();
+  await page.setViewportSize({ width, height });
+  await restaged(page, created, "live");
+  await expect(play).toBeVisible();
+  await expect.soft(main).toBeFocused();
+  // The space bar scrolls the page there, and presses nothing.
+  await page.keyboard.press("Space");
+  await expect(play).toHaveText("Play the steps");
+  expect(await rig(page, ({ stage }) => stage.container.mode)).toBe("held");
 });
 
-test("a visitor who moves on while the page is loaded again stays there", async ({ page }) => {
-  await open(page, CONTAINER);
-  await page.locator(`#${PLAY}`).focus();
+test("a visitor who moves on while the page is loaded again stays there, and the entry holds where they are", async ({ page }) => {
+  await open(page, "/levels/workbench/");
+  await chosen(page, LEVEL);
+  await shown(page, LEVEL);
+  await arrived(page);
+  // The page never scrolls here, for that would write the entry as well.
+  const crane = page.locator("#level-cabins-c-menagerie-crane");
+  const still = (link: HTMLElement) => link.focus({ preventScroll: true });
+  await page.locator("#level-cabins-c-new-cabin").evaluate(still);
   const live = await hold(page, LIVE);
   await page.reload();
   await expect.poll(live.asked).toBe(1);
-  await page.locator("#part-new-cabin-s-3").focus();
+  await crane.evaluate(still);
   live.release();
   await ready(page);
   await arrived(page);
-  await expect(page.locator("#part-new-cabin-s-3")).toBeFocused();
+  await expect(crane).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect.soft(await held(page)).toBe("level-cabins-c-menagerie-crane");
+  await page.goBack();
+  await shown(page, "/levels/workbench/");
+  await page.goForward();
+  await shown(page, LEVEL);
+  await arrived(page);
+  await expect(crane).toBeFocused();
 });
 
 test("Back to a page whose words are still to come: its entry keeps its own control", async ({ page }) => {

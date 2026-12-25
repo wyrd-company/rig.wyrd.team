@@ -174,6 +174,40 @@ test("focus on More survives a rotation or resize that hides it", async ({ page 
   await expect.poll(() => focusShown(page)).toBe(true);
 });
 
+for (const moved of [true, false]) {
+  test(`a page loaded again with More open ${moved ? "does not open it over a visitor who has moved meanwhile" : "opens it at the same link"}`, async ({ page }) => {
+    const sheet = page.getByRole("dialog"), more = page.getByRole("button", { name: /more here/ });
+    const beholder = sheet.getByRole("link", { name: "Beholder", exact: true }), up = page.locator("#level-workbench-n-up");
+    const entry = () => page.evaluate(() => [history.state.focus, history.state.more]);
+    await page.goto(bench);
+    await ready(page);
+    await more.press("Enter");
+    await beholder.focus();
+    let release = () => {};
+    const held = new Promise<void>(done => { release = done; });
+    await page.route(/\/_astro\/the-rig\..*\.js$/, async route => { await held; await route.continue(); });
+    await page.reload();
+    if (moved) await up.focus();
+    release();
+    await ready(page);
+    await settledOn(page, "bench");
+    if (moved) {
+      await expect(sheet).toHaveCount(0);
+      await expect(up).toBeFocused();
+      expect(await entry()).toEqual(["level-workbench-n-up", false]);
+      await more.press("Enter");
+    } else {
+      await expect(beholder).toBeFocused();
+      expect(await entry()).toEqual([await beholder.getAttribute("id"), true]);
+    }
+    // Back closes it, in the entry before the one it was opened in.
+    await expect(sheet).toBeVisible();
+    await page.goBack();
+    await expect(sheet).toHaveCount(0);
+    await expect(more).toBeFocused();
+  });
+}
+
 test("focus on a name of the page's own picture goes to the same part's name on the stage's, and back", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>(done => { release = done; });
