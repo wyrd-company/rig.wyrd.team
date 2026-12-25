@@ -8,7 +8,13 @@ import type { Fix } from "../stage.ts";
 import { clear, nearest } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import type { Rig } from "./view.ts";
-import "./beside.css";
+import style from "./beside.css?inline";
+
+// Astro puts a style that a script imports into every page, a phone's too. As words
+// in this chunk it is the desk's alone.
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(style);
+document.adoptedStyleSheets.push(sheet);
 
 /** The live stage, where it is the one that runs. */
 export const liveOf = ({ stage }: Rig) => (stage?.kind === "live" ? (stage as unknown as LiveStage) : null);
