@@ -93,6 +93,8 @@ Three things follow:
 
 The same function builds all five, with the role's paint and its device. Piece 03 writes it and turns it on for leg 03. The other four go on calling the proof's until piece 09.
 
+**Every shin is wide at the knee.** The proof's leg meant it so and has its wide end at the ankle. The plate, the gaiter and the host agent's cabinet below are all sized for a narrow ankle. Piece 03 turns leg 03's shin and piece 09 the other four's, the same way. Until then leg 03 tapers down and the others up, and on those four the ankle covers the new foot's gaiter and runs into the cabinet, as it does into the pod today.
+
 Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip to knee and 27 m from knee to ankle. Leg 05 is the same leg at 0.78 across. Edges are sharp throughout.
 
 **Bare today:** the girder's side is one flat face of 14.5 by 2.7 m, with one stripe. The knee is a flat disc on a flat disc. The hip stub is a box that ends in the air in the leg's own view. The shin is four flat faces.
@@ -104,7 +106,7 @@ Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip t
 | Ram | A barrel, a thinner rod with a collar where it enters, and a clevis with its pin at each end, made fast to the girder's lower flange | Barrel 0.31 m in radius and 5.4 m long, rod 0.16 m, clevises 0.6 by 1.1 m. 24 sides |
 | Knee | A turned drum. On each end, from the rim inward: eight bolts, the role's cap standing proud with one step in it, and a brass hub | 2.5 m in radius and 3.3 m wide, as now. 40 sides, and 48 on leg 02. Bolts 0.22 m across on a circle of 2.0 m. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now, stepped at 1.2 m. Hub 0.45 m |
 | Hip | The same drum, smaller, with no cap: iron, eight bolts and a hub on each end | 2.1 m in radius and 2.8 m wide, as now. Bolts on a circle of 1.7 m. Hub 0.45 m |
-| Shin | A tapered box of four sides with sharp corners. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | 2.19 m across at the knee and 1.06 m at the ankle, as now. Collars 0.36 m long at 17.2 and 21.2 m from the knee |
+| Shin | A tapered box of four sides with sharp corners. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | 2.19 m across at the knee and 1.06 m at the ankle. **Today it is the other way round, and it is turned.** Collars 0.36 m long at 17.2 and 21.2 m from the knee |
 | Shin plate | The bone plate with the number and the role, standing on five straps, and the block in the role's paint below it as a clamp with two bolts | Plate 2.9 by 10 m, from 1.0 to 1.5 m out from the shin's middle, as now. It touches the shin at its upper end and stands 0.17 m off it at its lower, and the straps close that gap. The two painted words keep their size and place. They read at the legs stop, where the role's capitals are about 14 pixels tall |
 
 **The device that tells one leg from the next.** Each is part of the girder or the knee, says something about the role, and joins nothing else:
