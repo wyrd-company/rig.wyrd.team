@@ -120,7 +120,8 @@ export function createLiveStage(canvas, parts, {
     }
     if (step && before) {
       cross();
-      container.player.hold(step);
+      // The picture is another one, and nothing of the last has still to move.
+      geometryTo.from(container.open(step));
       goal = view;
       flights.stop();
       turn.stand();
