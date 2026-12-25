@@ -37,12 +37,16 @@ export function scenery(scene, model) {
     }
   }
   return {
-    // `night` is from 0 to 1.
-    pose(pose, night) {
+    // `night` is from 0 to 1. `focus` lists the slugs and the slots that are
+    // painted, or is null where the whole Rig is, and `names` is every slot's slug.
+    pose(pose, night, focus, names) {
       stones.visible = pose.ground !== "blueprint";
       nightfall(night);
       for (const { lamp, instance } of lights) {
+        // A body's machinery on the deck has a later slot than its plate on the
+        // rack, and the lamp is in the machinery.
         const { slug } = instance.part;
+        lamp.visible = !focus || focus.includes(slug) || focus.includes(names.lastIndexOf(slug));
         lamp.position.copy(location(instance, slug === "xolotl" ? "out" : undefined));
       }
     },
