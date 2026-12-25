@@ -7,8 +7,9 @@
 //
 // The desk has two projects. `desk` is refused WebGL, and so has the frames
 // stage. `live` draws, in software, and has the live stage. A spec for the desk
-// runs in both unless it is about pictures alone. `live-` is for what only the
-// live stage does.
+// runs in both unless it is about pictures alone. `live-` is for what needs a
+// browser that can draw. `phone` is refused WebGL too, for the specs that widen
+// its window: a phone's width has the frames whether it can draw or not.
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.RIG_PORT ?? 4393);
@@ -57,7 +58,7 @@ export default defineConfig({
   },
   projects: browsers.flatMap(({ name, device, noWebGL, webGL }) => [
     // Firefox has no isMobile; it gets the phone's size and ratio.
-    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone) }, testIgnore: /(script-off|desk-only|navigation|\/live-[^/]*$)/ },
+    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone), launchOptions: noWebGL }, testIgnore: /(script-off|desk-only|navigation|\/live-[^/]*$)/ },
     { name: `${name}-desk`, use: { ...device, ...desk, launchOptions: noWebGL }, testIgnore: /(script-off|phone-only|visit-cost|build|shots|\/live-[^/]*$)/ },
     // Each page draws the whole Rig on the processor, so fewer run at a time.
     { name: `${name}-live`, use: { ...device, viewport: { width: 1024, height: 700 }, launchOptions: webGL }, testMatch: OVER_BOTH, workers: 3, timeout: 180_000 },

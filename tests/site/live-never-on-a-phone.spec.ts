@@ -1,12 +1,15 @@
 // A phone keeps the Rig from frames: no file of the live stage is asked for,
-// upright or on its side, however far the visitor goes.
+// upright or on its side, however far the visitor goes. This one could draw it.
 import { test, expect } from "@playwright/test";
 import { ready, settledOn, shotOf, shown, stage } from "./helpers.ts";
+
+test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
 test("a phone is never sent the live Rig", async ({ page }) => {
   const asked = new Set<string>();
   page.on("request", (request) => { const { pathname } = new URL(request.url()); if (pathname.startsWith("/_astro/")) asked.add(pathname); });
   await page.goto("/");
+  expect(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))).toBe(true);
   await ready(page);
   await settledOn(page, "ground");
   const first = [...asked].sort();
