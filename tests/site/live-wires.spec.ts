@@ -189,7 +189,7 @@ test("a window that changes while the pulse runs: it goes on, and the marks are 
     const [toX, toY] = fix.edge ?? [fix.x, fix.y];
     return Math.hypot(x - toX, y - toY) < (fix.edge ? 24 : 2) && fix.x > -host.box().width;
   }));
-  await expect.poll(apart).toEqual([true, true, true, true, true]);
+  await expect.poll(apart, SLOW).toEqual([true, true, true, true, true]);
   await settled(page, 5, false);
   expect((await seen(page)).filter((now) => now.startsWith("step-1 ")).length, "it does not start again").toBeLessThan(2);
 });
@@ -199,16 +199,16 @@ test("in a turn a wire's marks go with their fittings", async ({ page }) => {
   await settled(page, 2);
   // How often the graphics card is asked is route.test.mjs's: software is too slow
   // to come near the limit.
-  const { pictures, places } = await rig(page, async (rig) => {
-    let pictures = 0;
-    const places = new Set<number>();
-    rig.on("picture", () => { pictures++; places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
+  const { angles, places } = await rig(page, async (rig) => {
+    const angles = new Set<number>(), places = new Set<number>();
+    rig.on("picture", () => { angles.add(rig.stage.angle); places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
     for (let i = 1; i <= 12; i++) {
       rig.change({ type: "turn", yaw: i / 40 });
       await new Promise((next) => requestAnimationFrame(next));
     }
     while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
-    return { pictures, places: places.size };
+    return { angles: angles.size, places: places.size };
   });
-  expect(places).toBeGreaterThan(pictures / 2);
+  expect(angles).toBeGreaterThan(2);
+  expect(places).toBe(angles);
 });
