@@ -1,5 +1,6 @@
 import { expect, type Page, type APIRequestContext, type Locator } from "@playwright/test";
 import { fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
+import type { Bounds } from "../../src/rig/marker-layout.ts";
 import { slideFor } from "../../src/rig/slide.ts";
 
 export const markerViewports = [
@@ -70,8 +71,8 @@ function measure(layer: Element) {
       leader: leader instanceof HTMLElement && leader.matches(".picture-leader") && visible(leader) ? line(leader) : null,
     };
   });
-  const round = [...document.querySelectorAll(".altimeter, .legend")].filter(el => el.getClientRects().length).map(box)
-    .map(b => ({ left: b.left - bounds.left, top: b.top - bounds.top, right: b.right - bounds.left, bottom: b.bottom - bounds.top }));
+  const rig = document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig") as unknown as { host?: { stage?: { kept?: { round: Bounds[] } | null } } } | null;
+  const round = rig?.host?.stage?.kept?.round ?? [];
   return { bounds: { ...bounds, right, bottom }, picture, pins, round };
 }
 

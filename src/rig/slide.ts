@@ -13,6 +13,10 @@ import { shotOf, type RigData } from "./views/view.ts";
 /** The room a marker has to the edge of what is left, and to what stands there. */
 export const MARGIN = 48, BESIDE = 12;
 
+/** How wide the altimeter is and each column of the legend, whatever they mark: a
+ * line set in bold is wider. rig.css has the same. */
+const WIDE = { altimeter: 208, wires: 164 };
+
 /** What a picture is to keep in sight: the part, and what stands at the left of
  * the picture that it is to be clear of. */
 export type Kept = { part: string; round: readonly Bounds[] };
@@ -32,12 +36,19 @@ export function slideFor(at: Slide, { x, y, w, h, left, right, top, bottom }: Fi
 /** What a place's picture keeps in sight on the desk: the part its marker is on. A
  * rack's own page is left out, since its tags are all to be whole. */
 export function keptIn(data: RigData, routes: Routes, place: Place): Kept | null {
-  const [part] = place.at === "part" ? shotOf(data, routes, place)?.desk[1] ?? [] : [];
+  const [shot, [part]] = (place.at === "part" && shotOf(data, routes, place)?.desk) || ["", []];
   if (!part || data.parts[part]?.kind === "rack") return null;
-  const frame = document.querySelector("[data-frame]")!.getBoundingClientRect();
-  const round = [...document.querySelectorAll(".altimeter, .legend")].filter((el) => el.getClientRects().length).map((el) => {
-    const { left, top, right, bottom } = el.getBoundingClientRect();
-    return { left: left - frame.left, top: top - frame.top, right: right - frame.left, bottom: bottom - frame.top };
-  });
-  return { part, round };
+  const frame = document.querySelector("[data-frame]")!.getBoundingClientRect(), sizes = getComputedStyle(document.body);
+  const size = (name: string) => parseFloat(sizes.getPropertyValue(name)) || 0, side = size("--view-side");
+  const band = (selector: string, right: number) => {
+    const el = document.querySelector(selector);
+    if (!el?.getClientRects().length) return [];
+    const { top, bottom } = el.getBoundingClientRect();
+    return [{ left: side, top: top - frame.top, right: side + right, bottom: bottom - frame.top }];
+  };
+  return { part, round: [
+    // A rack's view puts the altimeter away.
+    ...(shot.startsWith("rack") ? [] : band(".altimeter", WIDE.altimeter)),
+    ...band(".legend", WIDE.wires * size("--columns")),
+  ] };
 }
