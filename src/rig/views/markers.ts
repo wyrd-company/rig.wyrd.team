@@ -7,6 +7,7 @@ import { edgeSide } from "../frame-fit.ts";
 import type { Fitted } from "../frame-fit.ts";
 import type { Seen } from "../stage.ts";
 import { markLabel } from "../shots.ts";
+import { clear } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import type { RigData } from "./view.ts";
 
@@ -60,9 +61,13 @@ export class Markers {
     // Finish all DOM writes before reading the intrinsic sizes.
     const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
       text: m.caption.getBoundingClientRect() }));
-    const positions = placeMarkers(sizes, area);
+    // On the desk the way round the Rig stands over the picture. On a phone
+    // nothing does.
+    const over = clear(this.layer.root).filter(box => box.right > area.left && box.left < area.right
+      && box.bottom > area.top && box.top < area.bottom);
+    const positions = placeMarkers(sizes, area, over);
     const labels = placeNames(positions.map(p => p.pin), sizes, area,
-      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
+      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : [], over);
     this.previousNames.clear();
     visible.forEach(({ el, caption, x, y }, i) => {
       el.hidden = !positions[i];

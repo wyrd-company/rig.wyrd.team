@@ -28,10 +28,11 @@ function labelsAt(pin: Rect, text: Size, area: Bounds) {
   ];
 }
 
-/** The chosen name gets first use of the clear area, followed by edge names in step order. */
-export function placeNames(pins: Rect[], names: Name[], area: Bounds, prior: (NamePlace | null)[] = []) {
+/** The chosen name gets first use of the clear area, followed by edge names in step order.
+ * `clear` is what else stands over the picture there. */
+export function placeNames(pins: Rect[], names: Name[], area: Bounds, prior: (NamePlace | null)[] = [], clear: Rect[] = []) {
   const placed: (NamePlace | null)[] = pins.map(() => null);
-  const occupied = [...pins];
+  const occupied = [...pins, ...clear];
   const order = pins.map((_, i) => i).sort((a, b) => Number(names[b].chosen) - Number(names[a].chosen));
   for (const i of order) {
     const name = names[i];
@@ -66,20 +67,23 @@ function clearLeader(x: number, y: number, pin: Rect, others: Placement[]) {
   });
 }
 
-function place(mark: Mark, area: Bounds, previous: Placement[]): Placement | undefined {
+function place(mark: Mark, area: Bounds, previous: Placement[], clear: Rect[]): Placement | undefined {
   const { x, y, pin: size } = mark;
   let reserve: Placement | undefined;
   function at(dx: number, dy: number) {
     const pin = rect(clamp(x + dx - size.width / 2, area.left, area.right - size.width),
       clamp(y + dy - size.height / 2, area.top, area.bottom - size.height), size.width, size.height);
-    if (pin.right > area.right || pin.bottom > area.bottom || previous.some(p => !apart(pin, p.pin, 8))) return;
+    if (pin.right > area.right || pin.bottom > area.bottom || previous.some(p => !apart(pin, p.pin, 8))
+      || clear.some(box => !apart(pin, box, 4))) return;
     const candidate = { pin, dx, dy };
     if (clearLeader(x, y, pin, previous)) return candidate;
     reserve ??= candidate;
   }
   const origin = at(0, 0);
   if (origin) return origin;
-  const reach = (previous.length + 1) * (Math.max(size.width, size.height) + 8);
+  // Past every other disc, and past what stands over the picture.
+  const reach = (previous.length + 1) * (Math.max(size.width, size.height) + 8)
+    + Math.max(0, ...clear.map(box => Math.max(box.width, box.height)));
   for (let radius = 8; radius <= reach + 8; radius += 8) {
     const count = Math.ceil(2 * Math.PI * radius / 8);
     for (let i = 0; i < count; i++) {
@@ -92,7 +96,9 @@ function place(mark: Mark, area: Bounds, previous: Placement[]): Placement | und
   return reserve;
 }
 
-export function placeMarkers(marks: Mark[], area: Bounds): Placement[] {
+/** `clear` is what stands over the picture and no disc is to touch. Where there is
+ * no room beside it, a disc stands on it. */
+export function placeMarkers(marks: Mark[], area: Bounds, clear: Rect[] = []): Placement[] {
   if (!marks.length) return [];
   const { width, height } = marks[0].pin;
   const columns = Math.floor((area.right - area.left + 8) / (width + 8));
@@ -100,7 +106,7 @@ export function placeMarkers(marks: Mark[], area: Bounds): Placement[] {
   if (columns * rows < marks.length) return [];
   const pins: Placement[] = [];
   for (const m of marks) {
-    const placement = place(m, area, pins);
+    const placement = place(m, area, pins, clear) ?? (clear.length ? place(m, area, pins, []) : undefined);
     if (!placement) {
       // A greedy disc can divide the remaining space. Equally sized steps
       // always fit this grid when the capacity check above succeeds.
