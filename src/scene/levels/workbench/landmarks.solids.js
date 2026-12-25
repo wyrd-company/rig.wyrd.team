@@ -1,16 +1,10 @@
 import { Vector3 } from "three";
 
 /** @type {import("../../contracts.ts").SolidInstaller} */
-export default function bench({ step, instance }) {
+export default function landmarks({ step, instance }) {
   if (step) return [];
-  const cases = [];
-  for (const name of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
-    const a = { body: "rack-" + name };
-    cases.push({ id: "B1 " + name, kind: "apart", gap: 0.3, a, b: { body: "wyrwood" } });
-    cases.push({ id: "B2 " + name, kind: "apart", gap: 0.3, a, b: { body: "mast" } });
-  }
   const body = "beholder";
-  cases.push({
+  return [{
     id: "B3", kind: "apart", a: { body },
     b: { body: "bench-deck", piece: "rail" },
   }, {
@@ -26,6 +20,5 @@ export default function bench({ step, instance }) {
       at.x = 5.5;
       return { at: deck.localToWorld(at), direction: new Vector3(-1, 0, 0).transformDirection(deck.matrixWorld) };
     },
-  });
-  return cases;
+  }];
 }
