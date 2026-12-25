@@ -101,7 +101,8 @@ export function container(rig: Rig, playing: () => boolean) {
     words.addEventListener("click", (event) => {
       const link = (event.target as Element).closest<HTMLAnchorElement>(".steps a[href]"), step = Number(link?.hash.match(/^#step-(\d+)$/)?.[1]);
       if (!step || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!rig.state.reducedMotion) live()?.pick(step);
+      // On the way to the container it is held as the camera gets there.
+      if (!rig.state.reducedMotion && !liveOf(rig)?.flying) live()?.pick(step);
     }, { signal: left });
     let shown: Element | null = null;
     function follow() {
