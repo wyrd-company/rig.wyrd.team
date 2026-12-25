@@ -1,4 +1,4 @@
-import { racks } from "./deck.scene.js";
+import { racks } from "./racks.scene.js";
 
 // The proof hangs these plates from opposite ends of the two rails. If two
 // landmarks share an end, the second hangs one plate-width farther in.

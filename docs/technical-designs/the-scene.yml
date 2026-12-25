@@ -406,6 +406,9 @@ proposed-design:
     | B4 | Beholder reads as slapped together | Bears on | Beholder's base bearing on its platform | Rest | To be built: the thing not built yet is the platform. Beholder's base is there today | 04 |
     | B5 | The platform is carried by the deck | Meets | The platform's bracket against the deck's outer face | Rest | To be built: the thing not built yet is the bracket. The deck's outer face is there today | 04 |
     | B6 | The eye's ring is flat; the name plates point away; the stop looks away from the racks | none | As `docs/features/the-bench-stop.yml` says | Rest | By eye, from the bench stop and Beholder's close view | 04 |
+    | B7 | Wyrwood's root leads cross a rack's gusset | Apart | The left gusset of the workspace commands' rack against Wyrwood's roots, with a gap of 0.1 m | Rest | A guard: built, and held | The finished racks |
+    | B8 | The same leads pass under the shelf | Apart | The shelf of the same rack with its strip, and the rack's left post below the shelf, each against Wyrwood's roots, with a gap of 0.05 m | Rest | A guard: built, and held | The finished racks |
+    | B9 | A hoist's load hangs beside the rail | Apart | The load on the vendor script's hoist against the bench deck's rail, with a gap of 0.04 m | Rest | A guard: built, and held | The finished racks |
     | K1 | The vault's supports do not reach its ring | Bears on | Each of the four supports' feet on the ring | Rest | Waiting | 05a |
     | K2 | The same supports, at the hull | Meets | Each support's upper end against the keel's hull | Rest | As the check finds it | 05a |
     | K3 | The same supports and the sphere | Apart | Each support against the vault's sphere | Rest | Guards: each clears it by 0.3 m today | 05a |

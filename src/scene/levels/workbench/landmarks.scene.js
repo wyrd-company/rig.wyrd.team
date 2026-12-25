@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, CircleGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, TubeGeometry } from "three";
 import { V, C, M, Bm, add, box, cyl, sph, beam } from "../../../proof/primitives.js";
-import { seat } from "./deck.scene.js";
+import { seat } from "./seat.js";
 import { plateBody } from "./tools.scene.js";
 import { landmarkPeg } from "./pegs.js";
 
