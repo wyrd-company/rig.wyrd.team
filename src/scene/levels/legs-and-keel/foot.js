@@ -35,7 +35,7 @@ export function buildFoot(frame, role) {
     toe.translateX(3.6 * s);
     box(toe, 2.2, 0.7, 1.3, C.dark, 0, 0.35, 0);
     cyl(toe, 0.2, 0.2, 1.6, 16, C.brass, -0.05 * s, 0.62, 0).rotation.x = Math.PI / 2;
-    for (const x of [0.35, 0.7]) box(toe, 0.16, 0.1, 1, C.slate, x, 0.73, 0);
+    for (const x of [0.28, 0.78]) box(toe, 0.16, 0.1, 1, C.slate, x, 0.73, 0);
   }
 }
 
