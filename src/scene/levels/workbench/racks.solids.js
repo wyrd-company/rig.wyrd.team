@@ -7,5 +7,10 @@ export default function racks({ step }) {
     cases.push({ id: "B1 " + name, kind: "apart", gap: 0.3, a, b: { body: "wyrwood" } });
     cases.push({ id: "B2 " + name, kind: "apart", gap: 0.3, a, b: { body: "mast" } });
   }
+  const roots = { body: "wyrwood-roots" }, rack = "rack-workspace-commands";
+  cases.push(
+    { id: "B8", kind: "apart", gap: 0.05, a: { body: rack, piece: "shelf-strip" }, b: roots },
+    { id: "B9 vendor-script", kind: "apart", a: { body: "hoist-vendor-script", piece: "load" }, b: { body: "bench-deck", piece: "rail" } },
+  );
   return cases;
 }
