@@ -248,7 +248,7 @@ void main() {
   if(rim && !rope) nearer=min(most,2.5*pixel+clamp(-away*extent,0.,.5*pixel));
   if(!rim) {
    // A crease lies half on each of its faces. Fold it along the edge, so that
-   // each half has the depth of its own face and needs next to no bias.
+   // each half has the depth of its own face and needs little bias.
    vec2 rate=2.*projectionMatrix[3][2]*vec2(-tangent.y,tangent.x)
     /(viewport*vec2(projectionMatrix[0][0],projectionMatrix[1][1]));
    float l=dot(n.xy,rate)/front, r=dot(m.xy,rate)/back;
@@ -259,7 +259,7 @@ void main() {
    // The rasterizer moves corners by part of a pixel, which tells on a steep
    // face. A few millimetres make up for it.
    float slack=min(.15*min(max(abs(l),abs(r)),10.*pixel),.006*metre);
-   nearer=min(most,.75*pixel)+slack-cap*min(away,32.*pixel)
+   nearer=min(most,2.*pixel)+slack-cap*min(away,32.*pixel)
     +extent*clamp(rise,-2.*pixel,.4*pixel/extent);
   }
   float along=last ? cap : -cap, across=position.y*extent;
