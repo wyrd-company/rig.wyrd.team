@@ -40,8 +40,10 @@ const spots: Readonly<Record<string, Readonly<Record<string, readonly [number, n
   "leg-04-menagerie": { "arcane-agent": [0.17, -0.01], "docker-socket-proxy": [0.045, -0.08] },
   "leg-05-workstation": { "docker-agent-project": [0.12, -0.075], "menagerie-pod": [0.095, -0.083], "wyrwood-agent": [0.16, 0.075] },
 };
-/** How far a pod reaches from the point its leader ends at, in picture widths. */
+/** How far a pod reaches from the point its leader ends at, in picture widths: a
+ * housing, and the two that are tanks. */
 const BODY = [0.062, 0.052] as const;
+const TANKS: Readonly<Record<string, readonly [number, number]>> = { postgresql: [0.09, 0.105], clickhouse: [0.078, 0.1] };
 /** From a tool to the name painted under it, and that name's size, in a
  * picture's record: it holds the tool's middle and no more. In picture widths. */
 const UNDER = { plain: 0.056, gh: 0.08, width: 0.081, height: 0.02 };
@@ -197,14 +199,17 @@ export function desk(rig: Rig) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
     const occupied = clear(layer.root, area, !!live()), here: string[] = [];
-    const bodyAt = ({ x, y }: { x: number; y: number }) => new DOMRect(x - area.w * BODY[0], y - area.w * BODY[1], area.w * 2 * BODY[0], area.w * 2 * BODY[1]);
+    const bodyAt = (slug: string, { x, y }: { x: number; y: number }) => {
+      const [across, up] = TANKS[slug] ?? BODY;
+      return new DOMRect(x - across * area.w, y - up * area.w, 2 * across * area.w, 2 * up * area.w);
+    };
     const pods = own.flatMap((slug) => {
       const fix = rig.stage!.where(slug);
-      return fix && fix.seen !== "off" ? [bodyAt(fix)] : [];
+      return fix && fix.seen !== "off" ? [bodyAt(slug, fix)] : [];
     });
     /** At the authored spot, or as near to it as is clear of every pod. */
-    const settle = (fix: { x: number; y: number }, spot: readonly [number, number], size: { width: number; height: number }) =>
-      stand(fix, spot, size, area, [...occupied, bodyAt(fix)], 0) ?? stand(fix, spot, size, area, [...occupied, ...pods], 0.12);
+    const settle = (slug: string, fix: { x: number; y: number }, spot: readonly [number, number], size: { width: number; height: number }) =>
+      stand(fix, spot, size, area, [...occupied, bodyAt(slug, fix)], 0) ?? stand(fix, spot, size, area, [...occupied, ...pods], 0.12);
     for (const slug of own) {
       const spot = places[slug] ?? (parts[slug].also_on?.length ? null : ([0, -0.1] as const));
       if (!spot || here.length === MOST || (turned && !standing.has(slug))) continue;
@@ -216,7 +221,7 @@ export function desk(rig: Rig) {
       const width = el.offsetWidth, height = el.offsetHeight;
       const box = fix.seen !== "seen" ? null : turned
         ? within(fix.x + standing.get(slug)!.dx, fix.y + standing.get(slug)!.dy, width, height, area)
-        : settle(fix, spot, { width, height });
+        : settle(slug, fix, spot, { width, height });
       el.hidden = !box || occupied.some((other) => touches(box, other));
       if (!box || el.hidden) continue;
       if (!turned) standing.set(slug, { dx: box.x - fix.x, dy: box.y - fix.y });
