@@ -29,7 +29,9 @@ test("the seven desk labels clear the racks as their names change at 1024 px", a
     // cover something. In a narrower window some have no room, and the picture is cut.
     const allowed = width < 1024 ? short : [...full, ...short];
     await expect.poll(async () => (await tags.allTextContents()).filter((text) => !allowed.includes(text))).toEqual([]);
-    if (width >= 1024) await expect(tags).toHaveCount(7);
+    // These are places in the whole picture, and a narrower window cuts it.
+    if (width < 1024) continue;
+    await expect(tags).toHaveCount(7);
     // Give ResizeObserver a turn even when the text did not change.
     await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     const frame = (await page.locator(".callouts").boundingBox())!;

@@ -1,13 +1,13 @@
 {
-  "build": "ed8eb3c133ed-dirty",
-  "files": 378,
+  "build": "bb1905d7e7a5",
+  "files": 381,
   "pages": 196,
-  "bytes": 8881269,
-  "links": 2703,
-  "anchors": 608,
+  "bytes": 8982046,
+  "links": 5359,
+  "anchors": 618,
   "byKind": {
     "html": 197,
-    "astro": 8,
+    "astro": 11,
     "frames": 168,
     "framesBytes": 6464182
   },
@@ -20,23 +20,23 @@
   "largestPages": [
     [
       "wires/events/index.html",
-      6692
+      6660
     ],
     [
       "wires/credentials/index.html",
-      6370
+      6344
     ],
     [
       "wires/model-exchanges/index.html",
-      5610
+      5577
     ],
     [
       "wires/ingress/index.html",
-      5098
+      5035
     ],
     [
       "wires/skills/index.html",
-      5051
+      5004
     ]
   ],
   "failures": []

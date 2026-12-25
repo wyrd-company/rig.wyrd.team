@@ -8,9 +8,9 @@ import type { Page } from "@playwright/test";
 async function open(page: Page, address: string, size: (page: Page) => Promise<void> = fills) {
   await cuts(page);
   await page.goto(address);
-  await size(page);
   await ready(page);
   await settledOn(page, await shotOf(page, address));
+  await size(page);
   await expect(page.locator('.callouts > [id^="name-"]:visible').first()).toBeVisible();
 }
 const sorted = (all: string[]) => [...all].sort();

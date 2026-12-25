@@ -226,7 +226,9 @@ export class Callouts {
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
       } else if (area && !this.placeLabel(a, c.part, fix, occupied, turned)) this.layer.drop(a.id);
     }
-    if (!phone && !turned) downward([...this.layer.root.querySelectorAll<HTMLElement>(".callout")]);
+    const names = this.at(stop).flatMap(({ part }) => this.layer.root.querySelector<HTMLElement>(`#callout-${part}`) ?? []);
+    if (phone) inOrder(names);
+    else if (!turned) downward(names);
     if (landing) {
       this.more.list(blocked);
       this.more.closeIfEmpty();
