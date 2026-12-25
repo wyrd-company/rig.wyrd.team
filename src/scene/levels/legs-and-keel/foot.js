@@ -4,7 +4,7 @@
 import { Group } from "three";
 import { beam } from "../../../proof/primitives.js";
 import { defaultBodies } from "../../defaults.js";
-import { bolts } from "../../shapes.js";
+import { bolts, hatch } from "../../shapes.js";
 import { C, V, box, cyl, group } from "../cabins/cast.js";
 import { bent, spun } from "./castings.js";
 
@@ -66,12 +66,18 @@ export const hostAgent = {
       // It leaves the collar, goes over the lid's edge and grips the side.
       const root = [[0.35, 1.98, 0.1], [0.95, 2.05, 0.14], [1.37, 1.9, 0.12], [1.34, 1.25, 0], [1.15, 0.6, -0.06]];
       bent(frame, root.map(([x, y, z]) => [side * x, y, side * z]), C.leaf2);
-      const socket = group(frame, side * 0.5, 0.95, -1.15);
-      socket.rotation.x = -Math.PI / 2;
-      spun(socket, [[0.38, 0], [0.38, 0.14], [0.25, 0.14], [0.25, 0.03]], C.dark, 14);
-      // One is the Vault socket, and the lit one is the SSH agent's.
-      if (side < 0) spun(socket, [[0.25, 0.03], [0, 0.03]], C.leaf2, 14);
-      else spun(socket, [[0.25, 0.03], [0, 0.03]], C.win, 14, 0, 0, 0, true);
+    }
+    // A door on one half of the front and the sockets on the other, one above
+    // the other. Side by side they are a pair of eyes.
+    const front = group(frame, 0, 0, -1.15);
+    front.rotation.y = Math.PI;
+    hatch(front, 0.8, 1.2, C.bone, -0.55, 0.85, 0);
+    // The lower is the Vault socket, and the lit one is the SSH agent's.
+    for (const [y, paint, lit] of [[0.46, C.leaf2, false], [1.22, C.win, true]]) {
+      const socket = group(front, 0.55, y, 0);
+      socket.rotation.x = Math.PI / 2;
+      spun(socket, [[0.33, 0], [0.33, 0.14], [0.21, 0.14], [0.21, 0.03]], C.dark, 12);
+      spun(socket, [[0.21, 0.03], [0, 0.03]], paint, 12, 0, 0, 0, lit);
     }
     // The foot's ring carries the inner half and this shelf the outer. It runs
     // in as far as the smaller ring of the slim leg.
