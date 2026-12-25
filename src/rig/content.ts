@@ -62,14 +62,10 @@ export async function rigData(rig: Rig, extra: Record<string, unknown> = {}) {
     // In the list's own order, which is where the scene puts a pod on its leg and
     // a tool on its rack. A collection comes in the order of its slugs.
     parts: Object.fromEntries(
-      Object.keys(readSceneParts("src/content/rig/parts.yml")).map((slug) => [slug, rig.parts[slug]] as const).map(([slug, p]) => [
-        slug,
-        {
-          name: p.name, level: p.level, kind: p.kind, on: p.on ?? null,
-          ...(p.also_on ? { also_on: p.also_on } : {}),
-          ...(p.on_unknown ? { on_unknown: p.on_unknown } : {}),
-        },
-      ]),
+      Object.keys(readSceneParts("src/content/rig/parts.yml")).map((slug) => {
+        const { name, level, kind, on, also_on, on_unknown } = rig.parts[slug];
+        return [slug, { name, level, kind, on: on ?? null, also_on, on_unknown }];
+      }),
     ),
     places: Object.fromEntries(
       Object.entries(rig.places).map(([slug, p]) => [
