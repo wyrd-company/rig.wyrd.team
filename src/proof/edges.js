@@ -97,11 +97,18 @@ export function appendEdges(geometry, transform, ink, part) {
 
 export function makeStrokeGeometry(lines, bounds) {
   const g = new T.InstancedBufferGeometry();
+  // Four pairs of corners along the edge: a cap, the edge itself and a cap.
   g.setAttribute(
     "position",
-    new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3),
+    new T.Float32BufferAttribute(
+      [0, 1, 2, 3].flatMap((x) => [x, -1, 0, x, 1, 0]),
+      3,
+    ),
   );
-  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setIndex([0, 2, 4].flatMap((i) => [i, i + 2, i + 3, i, i + 3, i + 1]));
+  // The renderer draws a carrier's strokes twice, with a material for each.
+  g.addGroup(0, 18, 0);
+  g.addGroup(0, 18, 1);
   const attributes = ["start", "end", "left", "right", "part"].map((name) => {
     const source = new Float32Array(lines[name]);
     const attribute = new T.InstancedBufferAttribute(
@@ -220,18 +227,41 @@ void main() {
   float strength=mix(.24,.78,blueprint);
   #endif
   float extent=halfWidth+.5;
-  float along=mix(-extent,segmentLength+extent,position.x);
+  // A cap keeps the depth of the end it is on. An edge that runs away from the
+  // camera would otherwise sink into its body, or come out through another.
+  bool last=position.x>1.5;
+  float cap=(position.x==0.||position.x==3. ? extent : .375)*(last ? 1. : -1.);
+  float along=cap+(last ? segmentLength : 0.);
   // A tangent surface approaches the camera faster than a depth bias can
   // follow. Print the contour outside that surface, with its inner edge on it.
   float rimOffset=rim ? (front>0. ? -halfWidth : halfWidth) : 0.;
   // A fitted rope uses one centred line in place of two silhouette edges.
   bool rope=dot(left,left)==0. && dot(right,right)==0.;
   if(rope) rimOffset=0.;
-  vec2 shift=tangent*(position.x*2.-1.)*extent + vec2(-tangent.y,tangent.x)*(position.y*extent+rimOffset);
-  gl_Position=mix(p,q,position.x);
+  vec2 shift=tangent*cap + vec2(-tangent.y,tangent.x)*(position.y*extent+rimOffset);
+  gl_Position=last ? q : p;
   gl_Position.xy+=2.*shift/viewport*gl_Position.w;
-  // Half of a centred stroke lies on the approaching face at a crease.
-  gl_Position.z-=.00006 + .000008*gl_Position.w;
+  // Bring the stroke in front of what it lies on, and of no more than that.
+  // One pixel here is how much nearer a face at 45 degrees comes across one.
+  float w=gl_Position.w;
+  float pixel=-2.*projectionMatrix[3][2]/(projectionMatrix[1][1]*viewport.y*w);
+  float most=.000008+.00006/w, nearer=min(most,.75*pixel);
+  if(rope) nearer=most;
+  else if(rim) {
+   // Outside its own body a contour may lie on another that comes nearer.
+   if(position.y*rimOffset>0.) nearer=min(most,4.*pixel);
+  } else {
+   // How fast each face in sight comes nearer from the edge to the left.
+   vec2 across=2.*projectionMatrix[3][2]*vec2(-tangent.y,tangent.x)
+    /(viewport*vec2(projectionMatrix[0][0],projectionMatrix[1][1]));
+   float l=front>0. ? dot(n.xy,across)/front : 0., r=back>0. ? dot(m.xy,across)/back : 0.;
+   // A pixel's samples lie up to half a pixel from where the edge crosses it.
+   float steep=max(abs(q.z/q.w-p.z/p.w)/segmentLength,max(abs(l),abs(r)));
+   // Half of a centred stroke may lie on a face that comes nearer.
+   nearer+=.5*steep+extent*max(0.,position.y*(position.y>0. ? l : r));
+   nearer=min(nearer,clamp(most,2.*pixel,4.*pixel));
+  }
+  gl_Position.z-=nearer*w;
   // Bring the centre line to the visible side of the rope's section.
   if(rope) gl_Position.z-=.01/gl_Position.w;
   coord=vec2(along,position.y*extent)*gl_Position.w;

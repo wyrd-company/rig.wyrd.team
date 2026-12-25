@@ -1,0 +1,81 @@
+// The ink line, measured in a browser on bodies made for it: whole wherever a
+// visitor can see the edge, and nowhere else. There is no dev server. The page
+// gets the renderer's own modules straight from the checkout.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { chromium } from "@playwright/test";
+
+const root = new URL("../../", import.meta.url);
+const three = "/node_modules/three/build/three.module.js";
+const home = `<!doctype html><script type="importmap">{"imports":{"three":"${three}"}}</script>`;
+
+test("the ink line on hard edges", async t => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage(), errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("http://rig.test/**", async route => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/") return route.fulfill({ contentType: "text/html", body: home });
+    if (pathname === "/favicon.ico") return route.fulfill({ status: 204 });
+    return route.fulfill({ contentType: "text/javascript", body: await readFile(new URL("." + pathname, root)) });
+  });
+  await page.goto("http://rig.test/");
+  const run = (name, ...args) => page.evaluate(
+    async ([name, args]) => (await import("/tests/scene/ink-line.browser.mjs"))[name](...args), [name, args],
+  );
+
+  // A landing is 3.8 m across and has 64 sides. Its stop stands about 12 m off.
+  const landing = { kind: "disc", size: [1.9, 0.4, 64] }, block = { kind: "box", size: [2, 1, 2] };
+  const near = { target: [0, 0, 0], fov: 32, width: 960, height: 600 };
+  for (const [name, shape, eye] of [
+    ["a landing's rim from above", landing, [0, 3, 12]],
+    ["a landing's rim from below", landing, [0, -5, 12]],
+    ["a landing's rim almost edge-on", landing, [0, 0.8, 8]],
+    ["a box's edges", block, [4, 3, 9]],
+  ]) await t.test(name + ": the line is whole", async () => {
+    const found = await run("walk", shape, { ...near, eye });
+    assert.ok(found.filter(at => at.crease).length > 300 && found.filter(at => !at.crease).length > 600, "both sorts of edge are in sight");
+    // A whole line is 1.5 pixels of ink across. Its thinnest place falls between two rows.
+    for (const { ink, crease, x, y } of found)
+      assert.ok(ink > (crease ? 0.9 : 0.65), `a ${crease ? "crease" : "silhouette"} has ${ink.toFixed(2)} pixels of ink at ${x}, ${y}`);
+  });
+
+  // The shin of a leg behind its plate and a bar that points at the camera, as
+  // far off as the phone's stop at the legs, as the desk's, and close up.
+  const phone = { target: [0, 0, 0], width: 780, height: 844 };
+  for (const [distance, fov, deep] of [[285, 16.6, 0.5], [120, 38.7, 0.3], [30, 60, 0.1]]) {
+    for (const [name, size, wide, eye] of [
+      ["a shin", [1.2, 8, 1.2], [2.9, 10], [0.25, 0.2, 0.95]],
+      ["a bar end on", [0.3, 0.3, 12], [3, 3], [0.02, 0.03, 1]],
+    ]) await t.test(`${name} ${deep} m behind a plate, from ${distance} m: no line comes through`, async () => {
+      const cover = { size: [...wide, 0.05], at: [0, 0, size[2] / 2 + deep - 0.025] };
+      const { most, pixels } = await run("through", { size, at: [0, 0, 0] }, cover, { ...phone, fov, eye: eye.map(v => v * distance) });
+      assert.ok(pixels > 400, "the plate is in sight");
+      assert.ok(most < 0.15, `${Math.round(100 * most)}% ink on the plate`);
+    });
+  }
+
+  await t.test("an edge that rests on another body keeps its line from far off", async () => {
+    const slab = { kind: "box", size: [8, 0.2, 8], at: [0, -0.6, 0], paint: [0.6, 0.7, 0.8] };
+    const found = await run("walk", block, { ...near, fov: 9.9, eye: [103, 120, 233] }, [slab]);
+    assert.ok(found.length > 100);
+    for (const { ink, x, y } of found) assert.ok(ink > 0.9, `${ink.toFixed(2)} pixels of ink at ${x}, ${y}`);
+  });
+
+  await t.test("an edge drawn as context has one hairline, not two", async () => {
+    for (const shape of [landing, block]) {
+      const found = await run("walk", shape, { ...near, eye: [4, 3, 9], focused: false });
+      const ink = found.map(at => at.ink).sort((a, b) => a - b);
+      // Half the width of a focused line, at 32% of its strength.
+      assert.ok(ink[0] > 0.02, "it is there");
+      assert.ok(ink[Math.floor(ink.length / 2)] < 0.3, "it is a hairline");
+    }
+  });
+  assert.deepEqual(errors, []);
+});
