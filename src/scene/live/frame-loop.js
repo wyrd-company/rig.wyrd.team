@@ -39,9 +39,11 @@ export function frameLoop(stage, state, shown = () => {}) {
       // the two pictures as DESIGN.md says.
       if (!moved || !state().reducedMotion || !document.startViewTransition) return wake();
       const transition = document.startViewTransition(() => { if (!stopped && draw(0, null)) settle(); });
-      // A newer cut can supersede a fade before its first frame.
+      // A newer cut can supersede a fade before its first frame, and a busy
+      // browser can give up on one. Either way only the fade is lost: the
+      // picture is still drawn.
       transition.ready.catch(error => {
-        if (error.name !== "AbortError") throw error;
+        if (error.name !== "AbortError" && error.name !== "TimeoutError") throw error;
       });
     },
     /** Draws the opening picture, and starts the clock when it is on screen.
