@@ -5,7 +5,7 @@ import { Group } from "three";
 import { beam } from "../../../proof/primitives.js";
 import { defaultBodies } from "../../defaults.js";
 import { bolts, hatch } from "../../shapes.js";
-import { C, V, box, cyl, group } from "../cabins/cast.js";
+import { C, V, box, cyl, flat, group } from "../cabins/cast.js";
 import { bent, spun } from "./castings.js";
 
 const RING = 1.5; // its top, which the agent stands on
@@ -78,8 +78,9 @@ export const hostAgent = {
     for (const [y, paint, lit] of [[0.46, C.leaf2, false], [1.22, C.win, true]]) {
       const socket = group(front, 0.55, y, 0);
       socket.rotation.x = Math.PI / 2;
-      spun(socket, [[0.33, 0], [0.33, 0.14], [0.21, 0.14], [0.21, 0.03]], C.dark, 12);
-      spun(socket, [[0.21, 0.03], [0, 0.03]], paint, 12, 0, 0, 0, lit);
+      // Nothing dark goes round the lamp, so that it can be seen from the ground.
+      spun(socket, [[0.36, 0], [0.36, 0.14], [0, 0.14]], C.bone, 16);
+      flat(spun(socket, [[0.3, 0.15], [0, 0.15]], paint, 16, 0, 0, 0, lit));
     }
     // The foot's ring carries the inner half and this shelf the outer. It runs
     // in as far as the smaller ring of the slim leg.
