@@ -6,16 +6,27 @@
   /* A wire: the way from step to step, at the head of the steps. */
   .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
   .step-through button {
-    min-height: 44px; padding: 0 16px; cursor: pointer; background: transparent; color: inherit;
-    border: 1.5px solid currentColor; font: 600 0.9rem/1 var(--body);
+    min-height: 44px; padding: 0 12px; cursor: pointer; background: transparent; color: inherit;
+    border: 1.5px solid currentColor; font: 700 14px/1.2 var(--mono); letter-spacing: 0.07em;
   }
   .step-through [aria-disabled="true"] { color: var(--bp-muted); border-style: dashed; cursor: default; }
   /* A step offers its part while it is lit. The room is kept, so that no step
      moves as the pulse passes. */
   .panel[data-type="wire"] .steps > li:not([aria-current="step"], :has(> .step-part:focus)) > .step-part { visibility: hidden; }
 
-  /* The container: the control stays in sight at the head of the plate. */
-  .panel .step-list .play-steps { position: sticky; top: 0; z-index: 1; box-shadow: 0 0 0 8px var(--paper); }
+  /* The container: the control stays in sight at the head of the plate, on paper
+     as wide as the steps that go by under it. */
+  .panel .step-list .play-steps {
+    position: sticky; top: 0; z-index: 1;
+    box-shadow: 0 0 0 8px var(--paper), 100px 0 0 8px var(--paper), 200px 0 0 8px var(--paper), 300px 0 0 8px var(--paper), 400px 0 0 8px var(--paper);
+  }
+
+  /* What stands the agents still has no room beside the legend in a narrow
+     window, and stands above it. */
+  #rig-stand { white-space: nowrap; }
+  @media (width < 1280px) {
+    .rig-site .foot:has(> #rig-stand:not([hidden])) { bottom: calc(var(--view-end) + 24px * var(--rows) + 8px); padding-left: var(--view-side); }
+  }
 }
 @media (width <= 700px), (orientation: landscape) and (height <= 500px) { .step-through { display: none; } }
 

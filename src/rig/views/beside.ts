@@ -36,7 +36,7 @@ export function besides(rig: Rig, layer: Layer) {
     // where they stood themselves.
     for (const { el } of names) delete el.dataset.keepClear;
     if (!turned) standing.clear();
-    const occupied = [...clear(layer.root), ...taken];
+    const occupied = [...clear(layer.root, area, !!liveOf(rig)), ...taken];
     for (const { el, fix, spot } of names) {
       const at = standing.get(el.id), width = el.offsetWidth, height = el.offsetHeight;
       let box: DOMRect | null = null;
