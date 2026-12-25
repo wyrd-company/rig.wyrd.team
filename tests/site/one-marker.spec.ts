@@ -93,7 +93,7 @@ test("one marker stays on its part through a sheet pulled up, a crop and a stage
 
   // A window cropped narrower.
   const size = page.viewportSize()!;
-  await page.setViewportSize({ width: Math.round(size.width * (phone ? 0.85 : 0.8)), height: size.height });
+  await page.setViewportSize({ width: Math.round(size.width * (phone ? 0.85 : 0.8)), height: Math.round(size.height * (phone ? 1 : 0.8)) });
   await page.waitForTimeout(300);
   const cropped = await measure(page);
   onItsPart(cropped);

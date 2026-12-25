@@ -134,6 +134,13 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
             return true;
           });
         }
+        // On a desk narrower than its picture is, a part can be out of the window.
+        if (set === "desk" && staged) {
+          const frames = data.frames!;
+          const record: FrameRecord = await (await page.request.get(frames.base + frames.files.desk[data.shots![address].desk[0]][1])).json();
+          const placed = fit(record, { ...bounds, clear: { left: 0, right: 0, top: 0, bottom: 0 } });
+          expected = expected.filter(c => fixFrom(record.parts[c.part], placed).seen !== "off");
+        }
         // On these short crops the fixed place lands on the fitting itself.
         const blocked = !staged ? undefined
           : slug === "rigging" && width === 320 && height === 440 ? "landing-frame"
@@ -174,8 +181,9 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
               expect.soft(tag.right < x - placed.w * 0.03 || tag.left > x + placed.w * 0.03 ||
                 tag.bottom < y - placed.w * 0.09 || tag.top > y + placed.w * 0.09, address + " " + tag.name).toBe(true);
           }
-          if (figureOnDesk && (slug === "frame" || slug === "prove")) {
-            // Both lanterns need room beyond the pin even at the first desk width.
+          // A narrower window than 1024 cuts the picture's sides, and holds a name in.
+          if (figureOnDesk && width >= 1024 && (slug === "frame" || slug === "prove")) {
+            // Both lanterns need room beyond the pin.
             const part = slug === "frame" ? "lantern-designing" : "lantern-executing";
             const fix = fixFrom(record.parts[part], placed);
             for (const tag of boxes)

@@ -9,7 +9,7 @@
 // live stage for what is the visitor's: there a picture is the view it is at,
 // and the way to one is a flight and not a fetch.
 import { expect, type Page } from "@playwright/test";
-import { cuts, FAILED, focused, framesOnly, isLive, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { cuts, FAILED, focused, framesOnly, isLive, openWords, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/";
 const PART = "/parts/new-cabin/";
@@ -125,10 +125,12 @@ test("a picture fetched ahead that arrives after the timeout does not undo the f
     await held;
     await route.continue();
   });
+  await openWords(page);
   await page.locator(`article[data-words] nav.neighbours a[href="${from}"]`).click();
   await shown(page, from);
   await settledOn(page, await shotOf(page, from));
   await expect.poll(() => asked, { timeout: 8_000 }).toBeGreaterThan(0);
+  await openWords(page);
   await page.locator(`article[data-words] nav.neighbours a[href="${to}"]`).click();
   await shown(page, to);
   await expect.poll(async () => (await stage(page))!.failed, { timeout: 12_000 }).toBe(true);
@@ -153,6 +155,7 @@ test("a request overtaken by a newer one is dropped: only the last picture is sh
     await route.continue().catch(() => {});
   });
   const before = (await stage(page))!.log.length;
+  await openWords(page);
   await page.locator('article[data-words] a[data-part="wyrwood"]').click();
   await shown(page, "/parts/wyrwood/");
   expect((await stage(page))!.wanted).toBe(slow);
@@ -281,7 +284,7 @@ test("a wire revisited from another wire: its step markers link to its own steps
       a.href = href;
       a.id = "test-follow";
       a.textContent = href;
-      document.querySelector("[data-read]")!.append(a);
+      document.querySelector("header.bar")!.append(a);
     }, href);
     await page.locator("#test-follow").click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
@@ -366,6 +369,7 @@ test("Back to a tag: a visitor who moves focus meanwhile keeps it", async ({ pag
   });
   await page.goBack();
   await shown(page, LEVEL);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").focus();
   await settledOn(page, levelShot);
   await page.waitForTimeout(200);
