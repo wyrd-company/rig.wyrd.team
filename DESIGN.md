@@ -152,6 +152,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   margin: 56px
+  margin-view: 40px
   section: 96px
   measure: 34em
 rounded:
@@ -287,7 +288,7 @@ Lettering painted on the Rig itself (leg numbers, host roles, workspace names, t
 
 ## Layout
 
-The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale inside a `margin` of 56px on a desktop and 16px on a phone.
+The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
 
 - **Top left:** the wordmark. **Top right:** the three modes, Climb, Wires and Manifest.
 - **Left edge:** the altimeter.
