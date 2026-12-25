@@ -24,7 +24,21 @@ export function solidInventory(model) {
     add("L4 " + landing + " on", "clear");
     if (landing !== "merge") add("L4 " + landing + " off", "clear");
     add("L5 " + landing, "clear");
+    add("L8 " + landing, "meets");
+    add("L14 " + landing, "apart", { gap: 0.1 });
   }
+  for (const side of ["left", "right"]) add("L9 " + side, "bears");
+  add("L10 project ring", "apart", { gap: 0.2 });
+  add("L10 lantern line", "apart", { gap: 0.15 });
+  add("L11", "apart", { gap: 0.2 });
+  add("L12", "apart", { gap: 0.07 });
+  add("L13 project ring", "apart", { gap: 0.15 });
+  add("L13 landing", "apart", { gap: 0.25 });
+  for (const slug of model.instances.keys()) if (slug.startsWith("lantern-") && slug !== "lantern-lines") {
+    add("L15 " + slug, "apart");
+    add("L16 " + slug, "meets");
+  }
+  add("L17", "apart");
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
     add("B1 " + rack, "apart", { gap: 0.3 });
