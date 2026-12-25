@@ -19,7 +19,7 @@ background:
     All of it is the live stage's, on the desk. A phone and the frames stage show the ground's picture and nothing moves.
 
 
-    This changes what two documents say of the arrival. `docs/concepts/the-rig.yml` has the Rig walk into view, with the title, the altimeter and the legend appearing then, and `DESIGN.md`, in its motion section, has it take its last steps. Here it is in view from the first paint, with the words, and takes one step.
+    The Rig is in view from the first paint, with the words round it, and arrives in one step, as `docs/concepts/the-rig.yml` and `DESIGN.md` say.
 
 
     The scene cannot do three things this asks for yet. The Rig has no distance: `src/scene/stage.js` needs one that the hull, the camera, the shadow, the cables and the plain share. Its night is there or not there: `stage.js` has to pass on how far it has fallen, which the renderer can already draw. And a leg moves its foot forward of a hull that stays, so a foot that is planted slides once the hull moves: `src/scene/levels/legs-and-keel/legs.scene.js` has to take the distance off the foot before it works out the knee. That last change is made with the finish of the legs and not with the walk, together with a clearance check over the whole of the stride as it is walked. Seen from the hull a foot then runs from 7.06 metres behind its place to 6.52 in front, so a check that takes a range takes 7.1 behind to 6.6 in front. Until both are in, the feet slide, and `a-foot-on-the-ground-does-not-slide` is judged once they are.
