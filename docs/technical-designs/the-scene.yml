@@ -29,8 +29,8 @@ background:
     The look is one geometry pass writing paint, normals and a focus weight,
     a shadow pass, and the contour ink line drawn as one instanced stroke
     for each precomputed edge, with the silhouette and crease test on the
-    GPU. A stroke is three quads end to end: the edge, and a cap at each end
-    that keeps the depth of the end it is on.
+    GPU. A stroke is two quads side by side, folded along the edge, so that
+    each half has the depth of the face it lies on.
     `places.js` holds a camera for each view and `tour.js` turns scroll and
     input into the state the machine draws. Four parts are at their finish:
     the opened cabin, Xolotl, leg 02 and one tool rack.
@@ -584,12 +584,12 @@ proposed-design:
     would bring 350,000 source triangles down to about 600,000 submitted.
 
     Those figures are for a stroke of one quad, as the ink was when they
-    were read. A stroke is three quads since the ink line was mended on
-    round edges. The same arrival would submit 174,876 triangles of ink and
-    450,850 in all, and at those ratios 350,000 source triangles submit
-    about 1,170,000, and about 1,520,000 with the part index: over both
-    planning figures. With stand-ins for the shadow it is about 910,000 and
-    1,260,000, which is under both. This is worked out and not measured. A
+    were read. A stroke is two quads since the ink line was mended on round
+    edges. The same arrival would submit 116,584 triangles of ink and
+    392,560 in all, and at those ratios 350,000 source triangles submit
+    about 1,020,000, just over the planning figure, and about 1,370,000 with
+    the part index, which is under its own. With stand-ins for the shadow it
+    is about 750,000 and 1,100,000. This is worked out and not measured. A
     stroke covers nearly the same pixels as before, and frame time is what
     decides, so the planning figures stay as they are until the finished
     scene is read on the Radeon 610M.
