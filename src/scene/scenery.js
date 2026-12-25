@@ -1,6 +1,6 @@
 import { Color, Sprite, SpriteMaterial } from "three";
 import { haloTexture, sandstone } from "../proof/scenery.js";
-import { C, WIRE } from "../proof/primitives.js";
+import { C } from "../proof/primitives.js";
 import { location } from "./fittings.js";
 
 // The plain and translucent light have no picking IDs or cable fittings.
@@ -26,10 +26,9 @@ export function scenery(scene, model) {
     const size = kind === "light" ? 18 : kind === "lantern" ? 1.6 :
       { xolotl: 2.8, beholder: 3, "skills-repository": 2.4 }[slug];
     if (!size) continue;
-    const color = { "horizon-github": WIRE.events, "horizon-models": WIRE["model-exchanges"] }[slug] ?? C.win;
     for (const instance of instances) {
       const lamp = new Sprite(new SpriteMaterial({
-        map: texture, color, transparent: true, opacity: kind === "light" ? 1 : 0.8,
+        map: texture, color: C.win, transparent: true, opacity: kind === "light" ? 1 : 0.8,
         depthWrite: false, toneMapped: false,
       }));
       lamp.scale.setScalar(size);
