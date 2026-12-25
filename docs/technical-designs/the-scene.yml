@@ -401,12 +401,13 @@ proposed-design:
     | L6 | The rail's gap is where a person would not want one | none | The rail is whole on the side away from the mast and opens only at a way | Rest | By eye, from the same pictures from above and the stops' pictures | 03 |
     | L7 | A lantern stands before the rail at Prove | none | No lantern between the camera and the rail | Rest | By eye, from the Prove stop | 03 |
     | L8 | A landing is held by the mast | Meets | The clamp at the foot of each landing's beam against the mast | Rest | A guard: built, and held | The finished rigging |
-    | L9 | The board stands on the floor | Bears on | The two legs of the board at Own on the top face of its landing's floor | Rest | A guard: built, and held | The finished rigging |
+    | L9 | The board stands on the floor | Bears on | Each of the board's two legs at Own, by itself, on the top face of its landing's floor | Rest | A guard: built, and held | The finished rigging |
     | L10 | The landing at Frame, its tub and its rail stand clear of what passes them | Apart | The landing at Frame against the project overlays' rings, with a gap of 0.2 m, and against the lantern lines, with a gap of 0.15 m | Rest | A guard: built, and held | The finished rigging |
     | L11 | The same at Prove | Apart | The landing at Prove against the lantern lines, with a gap of 0.2 m | Rest | A guard: built, and held | The finished rigging |
     | L12 | The plumb line falls past the floor it hangs from | Apart | The floor at Review, with its rim and the upper step of its tub, against the plumb line, with a gap of 0.07 m | Rest | A guard: built, and held | The finished rigging |
     | L13 | The designing lantern hangs between two things | Apart | The lantern against the project overlays' rings, with a gap of 0.15 m, and against the landing at Frame, with a gap of 0.25 m | Rest | A guard: built, and held | The finished rigging |
     | L14 | A hand's breadth between a landing and the ladder | Apart | Each landing whole, with its beam, clamp and rail, against the mast's ladder, with a gap of 0.1 m | Rest | A guard: built, and held | The finished rigging |
+    | L17 | A lantern line comes out through the clamp at Merge | Apart | The clamp of the landing at Merge against the lantern lines | Rest | Waiting: the line to the second roof runs inside the mast and comes out through the clamp's wall | The rest of the rigging, which leads it out above or below the clamp |
     | B1 | A rack's rail passes through Wyrwood's trunk | Apart | Each of the five racks against the tree, with a gap of 0.3 m | Rest | Waiting for the workspace-commands rack. Guards for the other four | 04 |
     | B2 | The same racks and the mast | Apart | Each of the five racks against the mast, with a gap of 0.3 m | Rest | Guards: each clears it by 2 m today | 04 |
     | B3 | Beholder's base passes through the handrail | Apart | Beholder against the bench deck's rail | Rest | Waiting | 04 |

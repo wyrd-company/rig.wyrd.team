@@ -27,13 +27,14 @@ export function solidInventory(model) {
     add("L8 " + landing, "meets");
     add("L14 " + landing, "apart", { gap: 0.1 });
   }
-  add("L9", "bears");
+  for (const side of ["left", "right"]) add("L9 " + side, "bears");
   add("L10 project ring", "apart", { gap: 0.2 });
   add("L10 lantern line", "apart", { gap: 0.15 });
   add("L11", "apart", { gap: 0.2 });
   add("L12", "apart", { gap: 0.07 });
   add("L13 project ring", "apart", { gap: 0.15 });
   add("L13 landing", "apart", { gap: 0.25 });
+  add("L17", "apart");
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
     add("B1 " + rack, "apart", { gap: 0.3 });

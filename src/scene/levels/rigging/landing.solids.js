@@ -5,6 +5,10 @@ import { mastRadius } from "./structure.js";
 const ladder = { body: "mast", piece: "ladder" };
 const pole = { body: "mast", piece: "pole", pick: ({ frame }) => frame.children.filter(n => n.geometry?.type === "CylinderGeometry") };
 
+// The later rigging piece leads this line out above or below the clamp, as the
+// design lead has decided. Until then it comes out through the clamp's wall.
+export const waiting = ["L17 closed"];
+
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function landings({ step, instance }) {
   if (step) return [];
@@ -72,13 +76,18 @@ export default function landings({ step, instance }) {
   }
   const landing = name => ({ body: "landing-" + name });
   cases.push(
-    { id: "L9", kind: "bears", a: { ...landing("own"), piece: "board" }, b: { ...landing("own"), piece: "floor" } },
     { id: "L10 project ring", kind: "apart", a: landing("frame"), b: { body: "project-overlays" }, gap: 0.2 },
     { id: "L10 lantern line", kind: "apart", a: landing("frame"), b: { body: "lantern-lines" }, gap: 0.15 },
     { id: "L11", kind: "apart", a: landing("prove"), b: { body: "lantern-lines" }, gap: 0.2 },
     { id: "L12", kind: "apart", a: { ...landing("review"), piece: "floor" }, b: { body: "plumb-line" }, gap: 0.07 },
     { id: "L13 project ring", kind: "apart", a: { body: "lantern-designing" }, b: { body: "project-overlays" }, gap: 0.15 },
     { id: "L13 landing", kind: "apart", a: { body: "lantern-designing" }, b: landing("frame"), gap: 0.25 },
+    { id: "L17", kind: "apart", a: { ...landing("merge"), piece: "clamp" }, b: { body: "lantern-lines" } },
   );
+  // Each leg alone, since a check of both is met by the lower one.
+  for (const [i, side] of ["left", "right"].entries()) {
+    const pick = ({ joints }) => [joints.get("board").children.filter(n => n.geometry?.type === "ExtrudeGeometry")[i]];
+    cases.push({ id: "L9 " + side, kind: "bears", a: { ...landing("own"), piece: side + " leg", pick }, b: { ...landing("own"), piece: "floor" } });
+  }
   return cases;
 }
