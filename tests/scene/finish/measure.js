@@ -10,15 +10,16 @@ import { CREASE } from "./solids.js";
 export const BARE = 0.1;
 /** How far an outline may be from the true curve, in pixels. */
 export const STEP = { paint: 0.5, line: 1 };
-/** Shaded flat, a shape of fewer sides than this may be meant to have them. */
+/** Shaded flat, a shape of fewer sides than this is held as one, and of more as
+ * a curve too. */
 const FLATS = 12;
 
 /** Whether a curve of this radius is too small to be judged on its sides. */
 const small = (radius, sides) => radius < 12 && sides >= 6 || radius <= 17 && sides >= 10;
 
-/** The steps of a body's curves in one view: those that are `judged`, and those
- * shaded flat that the table notes. A curve of few sides that is shaded flat and
- * would miss the limit is only noted, since its flats may be its shape. */
+/** The steps of a body's curves in one view. One that is `judged` is held to the
+ * limit as a curve. One that is `flat` shows its flats and its body has not said
+ * that they are meant: they are seen in paint, or the outline misses the limit. */
 export function* steps(body, matrix, lens, placed, paint) {
   // Set on a mesh whose flat sides are its shape: a hex bolt, a lantern.
   if (body.mesh.userData.flats) return;
@@ -43,7 +44,7 @@ export function* steps(body, matrix, lens, placed, paint) {
     const radius = Math.max(long, step) / (1 - Math.cos(turn / 2));
     if (small(radius, sides)) continue;
     const judged = round || sides >= FLATS;
-    const flat = !round && (judged ? paint && strip !== null && faces(strip) : step > limit);
+    const flat = !round && (paint && strip !== null && faces(strip) || !judged && step > limit);
     if (judged || flat) yield { step, limit, radius, sides, edge, judged, flat };
   }
 }
@@ -65,7 +66,7 @@ function shows(body, { u, v, first }, placed, { width, height, face, near }) {
   return seen >= 3;
 }
 
-const none = () => ({ nearest: null, paint: null, bare: null, step: null, flat: null });
+const none = () => ({ nearest: null, paint: null, bare: null, step: null, longest: null, flat: null });
 
 /** Every measure of each part in each set, as a map from slug to set. Only the
  * parts in `wanted` are measured, and any part can still stand in front of one.
@@ -141,12 +142,15 @@ export function measure(scene, sets = Object.keys(SETS), wanted = () => true, sh
     for (const { body, matrix, placed, painted } of live) {
       const result = results.get(body.slug)?.[set];
       if (!result || !body.curves.length || (!painted && !body.inked)) continue;
+      // The step that uses most of its view's limit decides. The longest in
+      // pixels can be another, in a line view, where the limit is wider.
       const more = (found, kept) => found.step / found.limit > (kept ? kept.step / kept.limit : -1);
       for (const { edge, judged, flat, ...found } of steps(body, matrix, camera, placed, painted)) {
-        const worst = judged && more(found, result.step), note = flat && more(found, result.flat);
-        if (!(worst || note) || !shows(body, edge, placed, painted ? paint : all)) continue;
+        const worst = judged && more(found, result.step), longest = judged && found.step > (result.longest?.step ?? -1), plain = flat && more(found, result.flat);
+        if (!(worst || longest || plain) || !shows(body, edge, placed, painted ? paint : all)) continue;
         if (worst) result.step = { ...found, view: shot.key };
-        if (note) result.flat = { ...found, judged, view: shot.key };
+        if (longest) result.longest = { ...found, view: shot.key };
+        if (plain) result.flat = { ...found, view: shot.key };
       }
     }
   }

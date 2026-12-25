@@ -29,20 +29,20 @@ What each column says. design/briefs/finish-rules.md has the rules.
                     is largest. Over 10.0% is short. Anything drawn at least 1.5 pixels thick breaks it, and
                     a row of three or more fixings with gaps of 40 pixels or less cuts it along its line.
                     Lettering, which is any ShapeGeometry, takes out its own strokes and no more
-  curve step        the furthest an outline is from the true curve, in pixels, in any view. Over 0.5 where
-                    the part is painted, or 1 where it is line, is short. A radius under 12 pixels is not
-                    judged on six sides or more, nor one up to 17 pixels on ten
+  longest curve step
+                    the furthest an outline is from the true curve in any view, in pixels, of what that view
+                    allows: 0.5 where the part is painted, or 1 where it is line. A radius under 12 pixels is
+                    not judged on six sides or more, nor one up to 17 pixels on ten
+  most of its limit the step that uses most of what its view allows, where that is another one
+  shaded flat       a round shape that shows its flats, and how far its outline is off. The rules ask for smooth
+                    normals, so any such shape is short, unless its body says that the flats are meant
 
-  shaded flat       a round shape whose sides are shaded flat, where the rules ask for smooth normals. It is a
-                    note, for you to judge, and never makes a part short. With a figure of pixels it has
-                    eleven sides or fewer and would be over the limit as a curve, but is not judged as one
+An ! is over its limit, so the part is short. Nothing is rounded before it is compared. "accepted at" is
+the figure the operator accepted that part at, and it is short as soon as it is worse. Those are listed
+in tests/scene/finish/accepted.js. A piece that finishes one deletes its row there.
 
-An ! is over its limit, so the part is short. "accepted at" is over it too, and no worse than when the
-operator accepted that part. Those are listed in tests/scene/finish/accepted.js. A piece that finishes
-one deletes its row there.
-
-A shape that is meant to have flats, such as a hex bolt, a lantern or square bar, is not a curve. Set
-mesh.userData.flats = true in its body, and that mesh is neither judged nor noted. A shape of five
+A shape that is meant to have flats, such as a hex bolt, a lantern, square bar or an angular plate, is not
+a curve. Set mesh.userData.flats = true in its body, and that mesh is not judged as one. A shape of five
 sides or fewer is never taken for a curve.
 
 It does not say that a part is finished. Whether hard edges carry the line, pieces differ by shape,

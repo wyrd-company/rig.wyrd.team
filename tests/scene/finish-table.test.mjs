@@ -11,7 +11,7 @@ import { LEVELS, readAllowances, readShares } from "./finish/allowances.js";
 import { measure, triangles } from "./finish/measure.js";
 import { readScene, views } from "./finish/scene.js";
 import { curves, solid } from "./finish/solids.js";
-import { judge, print } from "./finish/table.js";
+import { judge, print, SAME } from "./finish/table.js";
 import { definitions } from "../../src/scene/registry.js";
 
 const paints = [0xffffff, 0x222222].map(color => new MeshToonMaterial({ color }));
@@ -24,8 +24,8 @@ const flat = m => { m.userData.plate = true; return m; };
 
 /** Measure one part made of these meshes, seen straight on, at 100 pixels to a
  * metre in the plane of its origin, unless `view` says otherwise. Unpainted, it
- * is seen in line. */
-async function seen(meshes, { painted = true, set = "desk", turn = 0, behind = [], view } = {}) {
+ * is seen in line. `also` is a second view, with a `view` and `painted` of its own. */
+async function seen(meshes, { painted = true, set = "desk", turn = 0, behind = [], view, also } = {}) {
   const v = new Vector3(), points = { anchor: v, fittings: { in: v, out: v, mount: v } };
   const at = 1000, width = set === "desk" ? 19.2 : 7.8;
   const eye = [at * Math.sin(turn), 0, at * Math.cos(turn)];
@@ -38,9 +38,13 @@ async function seen(meshes, { painted = true, set = "desk", turn = 0, behind = [
       placePart(slug, () => {});
     }
     defineView("front", { desk: camera, phone: camera });
+    const second = { ...camera, ...also?.view };
+    defineView("second", { desk: second, phone: second });
   } }));
   const shots = function* () {
-    yield { key: "front", pose: { camera: "front", set, yaw: 0, container: { step: 12 }, apart: 0, stride: 0 }, painted: () => painted };
+    const held = (key, painted) => ({ key, pose: { camera: key, set, yaw: 0, container: { step: 12 }, apart: 0, stride: 0 }, painted: () => painted });
+    yield held("front", painted);
+    if (also) yield held("second", also.painted);
   };
   return measure(scene, [set], slug => slug === "thing", shots).get("thing")[set];
 }
@@ -111,26 +115,42 @@ test("small curves are not judged, and shapes with flats are not curves", async 
 
 const polygon = (sides, radius) => new Shape(Array.from({ length: sides }, (_, i) =>
   new Vector2(radius * Math.cos(2 * Math.PI * i / sides), radius * Math.sin(2 * Math.PI * i / sides))));
-test("a round shape that is shaded flat is noted until its body says it is meant", async () => {
+test("the longest step in pixels is kept beside the one that uses most of its limit", async () => {
+  // Painted at 50 pixels in radius, and in line from as near as makes it 80.
+  const { step, longest } = await seen([disc(50, 14)], { also: { painted: false, view: { width: 12 } } });
+  const off = radius => radius * (1 - Math.cos(Math.PI / 14));
+  near(step.step, off(50), 0.01);
+  assert.deepEqual([step.view, step.limit], ["front", 0.5]);
+  near(longest.step, off(80), 0.01);
+  assert.deepEqual([longest.view, longest.limit], ["second", 1]);
+  assert.ok(step.step / step.limit > longest.step / longest.limit && longest.step > step.step);
+  const { marks } = verdictOf({ desk: { nearest: null, paint: null, bare: null, flat: null, step, longest } });
+  assert.deepEqual([marks.desk.step.text, marks.desk.longest.text], [step.step.toFixed(2), longest.step.toFixed(2)]);
+});
+
+const verdictOf = (sets, exceptions = {}) => judge("thing", 1, 1, sets, exceptions);
+test("a round shape that is shaded flat is short until its body says it is meant", async () => {
   const cut = sides => mesh(new ExtrudeGeometry(polygon(sides, 1), { depth: 0.5, bevelEnabled: false }));
   // Turned a little, so that its side is seen.
   const turned = m => { m.rotation.y = 0.3; return m; };
-  // Of few sides, it may be the shape it should be. It is noted and not judged.
+  // Of few sides, it is held to the limit for what it is: flats that show.
   const few = await seen([cut(8)]);
   assert.equal(few.step, null);
-  assert.equal(few.flat.judged, false);
   near(few.flat.step, 100 * (1 - Math.cos(Math.PI / 8)), 0.01);
-  assert.ok((await seen([cut(8)], { painted: false })).flat);
-  // Of many, it is a curve. It is judged on its outline, and its shading noted.
+  assert.deepEqual(verdictOf({ desk: few }).missed, ["flat"]);
+  assert.deepEqual(verdictOf({ desk: await seen([cut(8)], { painted: false }) }).missed, ["flat"], "in line, by its outline");
+  // Of many, its outline passes as a curve and its shading does not.
   const many = await seen([turned(cut(40))]);
   near(many.step.step, 100 * (1 - Math.cos(Math.PI / 40)), 0.01);
-  assert.equal(many.flat.judged, true);
+  assert.ok(many.step.step < 0.5);
+  assert.deepEqual(verdictOf({ desk: many }).missed, ["flat"]);
   assert.equal((await seen([turned(cut(40))], { painted: false })).flat, null, "a line has no shading");
   for (const sides of [8, 40]) {
     const meant = turned(cut(sides));
     meant.userData.flats = true;
-    const { step, flat } = await seen([meant]);
-    assert.deepEqual([step, flat], [null, null], `${sides} sides that are meant`);
+    const own = await seen([meant]);
+    assert.deepEqual([own.step, own.longest, own.flat], [null, null, null], `${sides} sides that are meant`);
+    assert.equal(verdictOf({ desk: own }).verdict, "ok");
   }
   // A cylinder is shaded round, and a disc laid on has no side to shade.
   assert.equal((await seen([turned(disc(100, 40))])).flat, null);
@@ -234,24 +254,55 @@ test("the shares come from the plan's table", () => {
   assert.throws(() => readShares("| Level | Its share |\n|---|---|\n| Cabins | 5 |\n"), /no share for/);
 });
 
-const set = (share, step, limit = 0.5) => ({ nearest: null, paint: null, bare: { share, view: "x" }, step: step && { step, limit, view: "x", radius: 50, sides: 20 } });
+const set = (share, step, limit = 0.5) => {
+  const curve = step === undefined ? null : { step, limit, view: "x", radius: 50, sides: 20 };
+  return { nearest: null, paint: null, bare: { share, view: "x" }, step: curve, longest: curve, flat: null };
+};
 test("a part is short over any limit, and for want of an allowance never", () => {
-  const verdict = (count, allowance, sets, exceptions = {}) => judge("a", count, allowance, sets, exceptions);
+  const verdict = (count, allowance, sets) => judge("a", count, allowance, sets, {});
   assert.equal(verdict(100, undefined, { desk: set(0.1, 0.5) }).verdict, "ok");
   assert.deepEqual(verdict(100, 99, { desk: set(0) }).missed, ["triangles"]);
   assert.deepEqual(verdict(100, 100, { desk: set(0.101), phone: set(0, 0.51) }).missed, ["bare", "step"]);
   assert.equal(verdict(1, 1, { desk: set(0, 0.9, 1) }).verdict, "ok");
-  const once = { a: { bare: { desk: 0.18 } } };
-  assert.equal(verdict(1, 1, { desk: set(0.18) }, once).verdict, "accepted");
-  assert.equal(verdict(1, 1, { desk: set(0.18) }, once).marks.desk.bare, ", accepted at 18.0%");
-  // One more in the last printed figure is rounding, and two are not.
-  assert.equal(verdict(1, 1, { desk: set(0.181) }, once).verdict, "accepted");
-  assert.equal(verdict(1, 1, { desk: set(0.182) }, once).verdict, "short", "worse than it was accepted at");
-  const curve = { a: { step: { desk: 1.96 } } };
-  assert.equal(verdict(1, 1, { desk: set(0, 1.97) }, curve).verdict, "accepted");
-  assert.equal(verdict(1, 1, { desk: set(0, 1.98) }, curve).verdict, "short");
-  assert.equal(verdict(1, 1, { desk: set(0), phone: set(0.18) }, once).verdict, "short", "in another set");
-  assert.equal(verdict(1, 1, { desk: set(0.18, 0.6) }, once).verdict, "short", "for another reason");
+});
+
+test("nothing is rounded before it is compared", async () => {
+  // A disc of 32 sides passes at 100 pixels in radius and misses by a hair at 104.5.
+  const hair = await seen([disc(104.5, 32)]);
+  near(hair.step.step, 0.5032, 0.0003);
+  const curve = verdictOf({ desk: hair });
+  assert.deepEqual(curve.missed, ["step"]);
+  assert.equal(verdictOf({ desk: await seen([disc(103, 32)]) }).verdict, "ok");
+  // 231,168 pixels, where 230,400 are allowed.
+  const face = verdictOf({ desk: await seen([mesh(new PlaneGeometry(6.02, 3.84))]) });
+  assert.deepEqual(face.missed, ["bare"]);
+  assert.equal(verdictOf({ desk: await seen([mesh(new PlaneGeometry(6, 3.84))]) }).verdict, "ok");
+  // A figure is printed with the places that tell it from its limit.
+  assert.deepEqual([face.marks.desk.bare.text, face.marks.desk.bare.mark], ["10.03%", "!"]);
+  const { marks } = verdictOf({ desk: set(0, 1.0018877, 1) });
+  assert.deepEqual([marks.desk.step.text, marks.desk.step.mark], ["1.002", "!"]);
+});
+
+test("an accepted part is held to its own figure and no more", () => {
+  const list = { thing: { bare: { desk: 0.18 }, step: { desk: 1.96 }, flat: { desk: 3 } } };
+  const verdict = sets => verdictOf(sets, list).verdict;
+  assert.equal(verdict({ desk: set(0.18, 1.96) }), "accepted");
+  assert.equal(verdict({ desk: set(0.15, 1.5) }), "accepted", "better, and still over the limit");
+  // The arithmetic may differ in its last places. A change in the body may not.
+  assert.equal(verdict({ desk: set(0.18 + SAME.bare / 2, 1.96 + SAME.step / 2) }), "accepted");
+  assert.equal(verdict({ desk: set(0.18 + 2 * SAME.bare) }), "short");
+  assert.equal(verdict({ desk: set(0, 1.96 + 2 * SAME.step) }), "short");
+  assert.ok(SAME.bare <= 0.00001 && SAME.step <= 0.001 && SAME.flat <= 0.001, "a tolerance for arithmetic is not one for the body");
+  const worse = verdictOf({ desk: set(0, 1.9649) }, list).marks.desk.step;
+  assert.equal(worse.text + worse.mark, "1.965!, accepted at 1.96");
+  assert.equal(verdict({ desk: set(0), phone: set(0.18) }), "short", "in another set");
+  const flat = step => ({ ...set(0), flat: { step, limit: 0.5, view: "x", radius: 50, sides: 8 } });
+  assert.equal(verdict({ desk: flat(3) }), "accepted");
+  assert.equal(verdict({ desk: flat(3.01) }), "short");
+  assert.equal(verdictOf({ desk: flat(3) }, { thing: { step: { desk: 9 } } }).verdict, "short", "for another reason");
+  // A longer step in line that is over its own limit does not hide behind the painted one.
+  const hidden = { ...set(0, 1.96), longest: { step: 2.5, limit: 1, view: "y", radius: 90, sides: 20 } };
+  assert.equal(verdict({ desk: hidden }), "short");
 });
 
 test("the table covers the parts list and passes the workspace container and Xolotl", async () => {
@@ -277,15 +328,18 @@ test("the table covers the parts list and passes the workspace container and Xol
   assert.ok(container.has("new-cabin") && container.size > 40);
   for (const slug of ["xolotl", ...container])
     assert.deepEqual(judge(slug, counts.get(slug), undefined, results.get(slug)).missed, [], slug);
-  // Nobody is excused who no longer needs it, or who was not accepted.
-  for (const slug of Object.keys(accepted)) {
+  // Nobody is excused who was not accepted, no longer needs it, or has been given room.
+  for (const [slug, figures] of Object.entries(accepted)) {
     assert.ok(slug === "xolotl" || container.has(slug), slug + " is not of the container or Xolotl");
-    assert.equal(judge(slug, 0, undefined, results.get(slug)).verdict, "accepted", slug + " needs no exception");
+    for (const [what, sets] of Object.entries(figures)) for (const [set, figure] of Object.entries(sets)) {
+      const own = results.get(slug)[set][what], value = what === "bare" ? own?.share : own?.step;
+      assert.ok(what === "flat" ? own : value > (own?.limit ?? 0.1), `${slug} needs no exception for ${what} on the ${set}`);
+      near(value, figure, SAME[what], `${slug}, ${what} on the ${set}:`);
+    }
   }
 
   const shares = readShares(), { text } = print({ parts, counts, results, ...readAllowances(parts), shares });
   for (const slug of Object.keys(parts)) assert.match(text, new RegExp(`^${slug} +(ok|accepted|short) `, "m"));
   assert.ok(text.includes(` of ${shares.rig.toLocaleString("en-GB")} triangles\n`), "the Rig's total");
-  // Xolotl's angular plates are cut from sheets.
-  assert.match(text, /^xolotl .* shaded flat: part-xolotl, radius \d+, \d+ sides, [\d.]+ off$/m);
+  assert.match(text, /^xolotl +accepted .* 11\.16 off, accepted at 11\.16  part-xolotl, radius \d+, 6 sides$/m);
 });
