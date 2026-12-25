@@ -339,9 +339,9 @@ proposed-design:
       that loads the address in full.
     - **Focus** goes to the words' heading when they commit. Where an
       entry being restored had its focus on a control that exists only
-      once the picture has settled, a tag over the picture, focus goes
+      once the stage has arrived, a tag over the picture, focus goes
       to the heading first and moves to that control when the stage
-      settles, unless the visitor has moved it meanwhile.
+      arrives, unless the visitor has moved it meanwhile.
     - **`close`** leaves a plate, a trace or the manifest. It leaves the
       thing, not its last step. Each entry counts the steps taken within
       its address, and where the entry's `inside` is set Close goes back
