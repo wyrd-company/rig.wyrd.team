@@ -4,36 +4,15 @@
 // both stages do is in the specs that run over both.
 import { expect, type Page } from "@playwright/test";
 import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
-import type { TheRig } from "../../src/rig/the-rig.ts";
-import type { LiveStage } from "../../src/scene/live/contracts.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 import { ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
 const STEP = Math.PI / 36;
 
-async function open(page: Page, address: string) {
-  await page.goto(address);
-  await ready(page);
-  await settledOn(page, await shotOf(page, address));
-}
-const rig = <Result, Given>(page: Page, look: (rig: TheRig & { stage: LiveStage }, given: Given) => Result, given?: Given) =>
-  page.evaluate(([look, given]) => new Function("rig", "given", `return (${look})(rig, given)`)(document.querySelector("the-rig"), given), [look.toString(), given] as const) as Promise<Result>;
 const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
-const LIVE = /\/_astro\/live\.[^/]+\.js$/;
-/** Holds what a pattern matches until the function it gives is called. */
-async function hold(page: Page, pattern: RegExp) {
-  let release = () => {}, asked = 0, address = "";
-  const held = new Promise<void>((done) => { release = done; });
-  await page.route(pattern, async (route) => {
-    asked++;
-    address = route.request().url();
-    await held;
-    await route.continue().catch(() => {});
-  });
-  return { release, asked: () => asked, address: () => address };
-}
 /** The container, as the control, the list, the address, the state and the
  * picture each have it. */
 const container = (page: Page) => rig(page, ({ stage: { container, view, flying }, state: { place } }) => ({
@@ -53,8 +32,6 @@ const nextPicture = (page: Page) => rig(page, (rig) => new Promise<void>((done) 
   rig.on("picture", () => { heard.abort(); done(); }, heard.signal);
   rig.draw();
 }));
-const loseContext = (page: Page) => page.evaluate(() =>
-  document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
 /** Counts the fonts the page makes, in `faces`. */
 function countFaces() {
   const faces: string[] = ((window as unknown as { faces: string[] }).faces = []);

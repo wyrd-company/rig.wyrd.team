@@ -174,6 +174,26 @@ test("focus on More survives a rotation or resize that hides it", async ({ page 
   await expect.poll(() => focusShown(page)).toBe(true);
 });
 
+test("focus on a name of the page's own picture goes to the same part's name on the stage's, and back", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>(done => { release = done; });
+  await page.route(/\/_astro\/the-rig\..*\.js$/, async route => { await held; await route.continue(); });
+  await page.goto(bench);
+  const own = page.locator("#still-tag-rack-workspace-commands"), tag = page.locator("#callout-rack-workspace-commands");
+  await own.focus();
+  release();
+  await ready(page);
+  await settledOn(page, "bench");
+  await expect(tag).toBeFocused();
+  // On its side and narrow the page has its own picture again.
+  await page.setViewportSize({ width: 680, height: 390 });
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "reading");
+  await expect(own).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settledOn(page, "bench");
+  await expect(tag).toBeFocused();
+});
+
 test("a resize after leaving and returning does not pull focus back to More", async ({ page }) => {
   const more = page.getByRole("button", { name: /more here/ });
   await page.goto("/levels/cabins/");
