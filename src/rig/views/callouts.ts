@@ -126,7 +126,7 @@ export class Callouts {
     const { stage: running } = this.rig;
     const turned = running?.kind === "live" && !!(running as unknown as LiveStage).angle && this.standing.size + this.upright.size > 0;
     if (!turned) for (const kept of [this.standing, this.upright]) kept.clear();
-    const occupied: DOMRect[] = phone ? [] : clear(this.layer.root, area, running?.kind === "live");
+    const occupied: DOMRect[] = phone ? [] : clear(this.layer.root, area, false);
     const offsets = (phone ? phoneTagOffsets : deskOffsets)[stop];
     // The full rack names reach across the shelves on a narrow desk.
     const shortNames = phone || (stop === "workbench" && matchMedia("(width < 1024px)").matches);
