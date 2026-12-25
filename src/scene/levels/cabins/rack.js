@@ -99,8 +99,8 @@ export const bankFittings = {
 
 /** Every workspace the crane and the tree serve: these, and the one on the hook. */
 export const workspaces = bays.length + 1;
-// Piece 06 finishes the teal one on the lower floor. Piece 12 does the others
-// the same way.
+// The teal one on the lower floor is the first to be finished. The others are
+// built bare until they are.
 const FINISHED = [2];
 
 /** The bank's ribbed skin from above, x along it and z across. */
@@ -119,7 +119,7 @@ function ribs() {
   return points;
 }
 
-/** A cabin that piece 12 has yet to finish. Its sill alone has an ink line. */
+/** A cabin that is not finished yet. Its sill alone has an ink line. */
 function bare(frame, shape, paint) {
   const car = new Mesh(shape, M(paint));
   frame.add(car);

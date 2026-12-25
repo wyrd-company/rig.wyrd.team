@@ -2,9 +2,9 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
 import { V } from "./cast.js";
 
-/** Rings of points, joined into one skin with one run of normals. Each
- * ring goes the way a right hand's fingers do when its thumb points at the next.
- * It has no ends when both are out of sight inside something else. */
+/** Rings of points, joined into one skin with one run of normals. Each ring goes
+ * the way a right hand's fingers do when its thumb points at the next. Leave the
+ * ends out where both are inside something else. */
 export function loft(rings, ends = true) {
   const sides = rings[0].length, last = (rings.length - 1) * sides, corners = rings.flat(), faces = [];
   for (let i = 0; i < last; i += sides) for (let j = 0; j < sides; j++) {
@@ -16,6 +16,7 @@ export function loft(rings, ends = true) {
   return skin(corners, faces);
 }
 
+/** Corners, and three of them to a face. */
 export function skin(corners, faces) {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(corners.flatMap(p => p.toArray()), 3));
@@ -30,22 +31,18 @@ export function across(along, toward) {
   return [first, along.clone().cross(first)];
 }
 
-/** A ring round `centre`. `radius` is a length, or a function of the angle. */
 export function ring(centre, along, toward, sides, radius) {
   const [a, b] = across(along, toward);
   return Array.from({ length: sides }, (_, j) => {
-    const angle = j / sides * 2 * Math.PI, r = typeof radius === "function" ? radius(angle, j) : radius;
-    return centre.clone().addScaledVector(a, r * Math.cos(angle)).addScaledVector(b, r * Math.sin(angle));
+    const angle = j / sides * 2 * Math.PI;
+    return centre.clone().addScaledVector(a, radius * Math.cos(angle)).addScaledVector(b, radius * Math.sin(angle));
   });
 }
 
-/** Rings along a curve, from one end to the other. */
-export function along(curve, lengths, sides, radius, toward = V(1, 0, 0)) {
-  return Array.from({ length: lengths + 1 }, (_, i) => {
-    const t = i / lengths;
-    return ring(curve.getPointAt(t), curve.getTangentAt(t), typeof toward === "function" ? toward(t) : toward, sides, radius(t));
-  });
-}
+/** Rings along a curve at `places`, each from 0 to 1. `radius` and `toward` are asked at each. */
+export const along = (curve, places, sides, radius, toward = () => V(1, 0, 0)) =>
+  places.map(t => ring(curve.getPointAt(t), curve.getTangentAt(t), toward(t), sides, radius(t)));
+export const evenly = lengths => Array.from({ length: lengths + 1 }, (_, i) => i / lengths);
 
 /** A number from 0 to 1 that is the same every time. */
 export function chance(n) {
