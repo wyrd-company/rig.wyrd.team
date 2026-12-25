@@ -8,7 +8,7 @@ const named = (body, piece, on) => ({ body, on, piece, pick: ({ frame }) => [fra
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function legsAndFeet({ step, instance }) {
   if (step) return [];
-  const cases = [], agent = "wyrwood-agent";
+  const cases = [], data = "leg-03-postgres", agent = "wyrwood-agent";
   /** Where two things meet, from a point and a way in a body's own frame. */
   const seat = ({ frame }, at, way) => () => ({
     at: frame.localToWorld(new Vector3(...at)), direction: new Vector3(...way).transformDirection(frame.matrixWorld),
@@ -27,5 +27,6 @@ export default function legsAndFeet({ step, instance }) {
     });
     cases.push({ id: "K10 " + name, kind: "apart", a: { body: agent, on }, b: named("feet", "gaiter", on), gap: 0.04 });
   }
+  cases.push({ id: "K11 postgres", kind: "apart", a: { body: agent, on: data }, b: { body: data }, gap: 0.1 });
   return cases;
 }

@@ -59,6 +59,7 @@ export function solidInventory(model) {
     for (const side of ["-x", "+x"]) add(`K9 ${leg} ${side}`, "meets");
     add("K10 " + leg, "apart", { gap: 0.04 });
   }
+  add("K11 postgres", "apart", { gap: 0.1 });
 
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];
