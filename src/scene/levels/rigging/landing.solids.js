@@ -1,7 +1,9 @@
 import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
+import { mastRadius } from "./structure.js";
 
 const ladder = { body: "mast", piece: "ladder" };
+const pole = { body: "mast", piece: "pole", pick: ({ frame }) => frame.children.filter(n => n.geometry?.type === "CylinderGeometry") };
 
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function landings({ step, instance }) {
@@ -18,6 +20,19 @@ export default function landings({ step, instance }) {
         cases.push({ id: `L1 ${name} ${piece}`, kind: "bears", a: { body, piece }, b: floor });
     }
     cases.push({ id: "L3 " + name, kind: "apart", a: ladder, b: floor });
+
+    // A hand's breadth for the rim, the tub, the beam, the clamp and the rail.
+    cases.push({ id: "L14 " + name, kind: "apart", a: { body }, b: ladder, gap: 0.1 });
+    // The clamp goes round the mast on every side. Look beside a corner of the
+    // mast, where its flats do not fall away from the ring.
+    cases.push({
+      id: "L8 " + name, kind: "meets", a: { body, piece: "clamp" }, b: pole,
+      joint() {
+        const { y } = landing.joints.get("clamp").position, radius = mastRadius(body, y), turn = 0.008;
+        const at = new Vector3(radius * Math.sin(turn), landing.frame.position.y + y, radius * Math.cos(turn));
+        return { at: mast.frame.localToWorld(at), direction: new Vector3(-Math.sin(turn), 0, -Math.cos(turn)).transformDirection(mast.frame.matrixWorld) };
+      },
+    });
 
     const local = p => landing.frame.worldToLocal(p);
     const mount = local(location(landing, "mount"));
@@ -55,5 +70,15 @@ export default function landings({ step, instance }) {
       });
     }
   }
+  const landing = name => ({ body: "landing-" + name });
+  cases.push(
+    { id: "L9", kind: "bears", a: { ...landing("own"), piece: "board" }, b: { ...landing("own"), piece: "floor" } },
+    { id: "L10 project ring", kind: "apart", a: landing("frame"), b: { body: "project-overlays" }, gap: 0.2 },
+    { id: "L10 lantern line", kind: "apart", a: landing("frame"), b: { body: "lantern-lines" }, gap: 0.15 },
+    { id: "L11", kind: "apart", a: landing("prove"), b: { body: "lantern-lines" }, gap: 0.2 },
+    { id: "L12", kind: "apart", a: { ...landing("review"), piece: "floor" }, b: { body: "plumb-line" }, gap: 0.07 },
+    { id: "L13 project ring", kind: "apart", a: { body: "lantern-designing" }, b: { body: "project-overlays" }, gap: 0.15 },
+    { id: "L13 landing", kind: "apart", a: { body: "lantern-designing" }, b: landing("frame"), gap: 0.25 },
+  );
   return cases;
 }

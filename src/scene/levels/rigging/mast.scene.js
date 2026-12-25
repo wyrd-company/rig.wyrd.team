@@ -1,20 +1,12 @@
 import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
-import { heights, landings } from "../../../proof/finish.js";
+import { heights } from "../../../proof/finish.js";
 import { C, M, V, beam, box, cyl } from "../../../proof/primitives.js";
 import { figure, figureShadow } from "../../figures.js";
 import { mountAt } from "../../fittings.js";
-import { structure, yardHeight } from "./structure.js";
+import { handrail, ladderEdge as outer, landing, reach, rim } from "./landing.js";
+import { deck, elevations, mastFoot, mastHead, mastTop as top, structure, yardHeight } from "./structure.js";
 
-// The foot is the origin of the mast. Heights in the concept and proof are
-// elevations above ground, so convert them here before building the spiral.
-const deck = 34.6;
-const elevations = new Map(landings.map((name, i) => ["landing-" + name.toLowerCase(), heights[i]]));
-// The floor sits a hand beyond the outside stringer. In each landing's
-// frame +X points out from the mast and +Z follows the climb.
 const rise = 0.25;
-const outer = 2.1;
-const radius = 1.75;
-const reach = outer + 0.15 + radius;
 // Delay the turn midway between Frame and Own to leave the bench tools
 // in sight. Ease the last flight past the upper yard.
 const angle = y => 0.5 + (y - heights[0]) * 0.51
@@ -25,8 +17,7 @@ function spiral(y, r) {
 }
 
 function mast({ frame, joint }) {
-  const top = 64.64 - deck;
-  cyl(frame, 0.28, 0.75, top, 6, C.dark, 0, top / 2, 0);
+  cyl(frame, mastHead, mastFoot, top, 6, C.dark, 0, top / 2, 0);
   box(frame, 2.2, 0.6, 2.2, C.dark, 0, 0.3, 0);
   joint("long-yard", box(frame, 0.3, 0.3, 15, C.dark, 0, yardHeight - deck, 0));
   joint("upper-yard", box(frame, 0.26, 0.26, 9, C.dark, 0, 60 - deck, 0));
@@ -52,43 +43,6 @@ function placeLanding({ frame, part, index, count }) {
   frame.position.copy(spiral(y, reach));
   frame.rotation.y = -angle(y);
 }
-
-function platform(frame) {
-  return cyl(frame, radius, 1.45, 0.3, 24, C.bone2, 0, -0.15, 0);
-}
-
-// Leave one bay open on the mast side.
-const bays = 10;
-const handrail = 1;
-const rim = Array.from({ length: bays + 1 }, (_, i) => {
-  const a = (i / bays - 0.5) * (2 * Math.PI - 0.72);
-  return { a, point: V(1.64 * Math.cos(a), handrail, 1.64 * Math.sin(a)) };
-});
-const landing = {
-  anchor: V(0.85, 0, -0.75),
-  fittings: { mount: V(0.58, 0, 0.12) },
-  shadow({ frame }) { platform(frame); },
-  build({ frame, part, joint }) {
-    joint("floor", platform(frame));
-    joint("bracket", beam(frame, V(-reach, -1.55, 0), V(0.55, -0.21, 0), 0.2, 0.2, C.dark));
-    for (const [i, { a, point }] of rim.entries()) {
-      const post = box(frame, 0.08, handrail, 0.14, C.dark, point.x, handrail / 2, point.z);
-      post.rotation.y = -a;
-      joint("post-" + (i + 1), post);
-      if (i) beam(frame, rim[i - 1].point, point, 0.1, 0.1, C.tealD);
-    }
-    if (part.slug === "landing-frame" || part.slug === "landing-own") {
-      const board = part.slug === "landing-own";
-      const stand = new Group();
-      stand.position.set(board ? 0 : -0.35, 0, board ? -0.92 : 0.91);
-      if (board) stand.rotation.y = 1.25;
-      frame.add(stand);
-      joint(board ? "board" : "table", stand);
-      box(stand, 0.15, 0.66, 0.15, C.dark, 0, 0.33, 0);
-      box(stand, 1.1, board ? 0.93 : 0.15, 0.65, C.bone, 0, 0.67, 0);
-    }
-  },
-};
 
 // Who stands where, and how far round from straight out of the mast they face,
 // in degrees toward +z: what they are busy with, with their mark to the camera.
@@ -152,7 +106,7 @@ export default function install({ include, defineBody, defineDefault, definePlac
   };
   const plumbDrop = elevations.get("landing-review") + handrail - 35.16;
   // Hang the bob one post round from the tip, over bare deck beside the rack.
-  const { point, a } = rim[bays / 2 + 1];
+  const { point, a } = rim[6];
   structures["plumb-line"] = [structure(({ frame }) => {
     box(frame, 0.26, 0.08, 0.08, C.brass, -0.11, 0, 0);
     box(frame, 0.06, plumbDrop, 0.06, C.brass, 0, -plumbDrop / 2, 0);
