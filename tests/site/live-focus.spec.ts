@@ -30,17 +30,23 @@ const addReset = (page: Page) => rig(page, (rig) => {
   rig.on("stage", () => rig.reveal(reset, rig.stage?.kind === "live"));
 });
 
-/** Writes down in the page, in order, what is given the focus, each time the
- * visitor arrives, and each time that the page scrolls to what is given it. */
+/** Writes down in the page, in order, what is given the focus, what has it as
+ * each change of the page ends, each time the visitor arrives, and each time that
+ * the page scrolls to what is given the focus. */
 function record() {
   const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
-  document.addEventListener("focusin", ({ target }) => seen.push((target as Element).id), true);
+  document.addEventListener("focusin", ({ target }) => seen.push(`focus on ${(target as Element).id}`), true);
   document.addEventListener("rig:arrive", () => seen.push("arrived"), true);
+  // Once all that the same task does is done: whatever is later is late.
+  const ended = () => queueMicrotask(() => seen.push(`ended on ${document.activeElement?.id}`));
+  document.addEventListener("rig:stage", ended, true);
+  document.addEventListener("rig:change", ended, true);
+  new MutationObserver(ended).observe(document, { subtree: true, attributeFilter: ["data-ready"] });
   const { focus } = HTMLElement.prototype;
   HTMLElement.prototype.focus = function (...how) {
     const { scrollY } = window;
     focus.apply(this, how);
-    if (window.scrollY !== scrollY) seen.push(`${this.id} scrolled the page`);
+    if (window.scrollY !== scrollY) seen.push(`scrolled to ${this.id}`);
   };
 }
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen.splice(0));
@@ -68,6 +74,7 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     await arrived(page);
     await made?.(page);
     const words = await heading(page), named: Record<string, string> = { h: words, c: control };
+    const isName = /^(callout|marker)-/.test(control);
     await page.locator(`#${control}`).focus();
     // As far from the picture as the page goes: what comes back does not scroll it.
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -85,11 +92,12 @@ for (const { on, at, control, made, ...gives } of WALKS) {
         rig.draw();
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)));
       }));
-      const all = await seen(page), focus = all.filter((one) => one !== "arrived");
-      expect.soft(focus, what).toEqual([...after, ...[...given].map((one) => named[one])]);
-      // A name is there when the visitor arrives, and any other control before that.
-      // Either has the focus before anything else hears of the arrival.
-      if (given.endsWith("c") && all.includes("arrived")) expect.soft(all.slice(all.lastIndexOf(control)), what).toEqual([control, "arrived"]);
+      const all = await seen(page), ends = all.filter((one) => one.startsWith("ended")), rest = all.filter((one) => !ends.includes(one));
+      expect.soft(rest.filter((one) => one !== "arrived"), what).toEqual([...after, ...[...given].map((one) => named[one])].map((id) => `focus on ${id}`));
+      // The change ends with the focus where it is to be. A name alone waits for the
+      // visitor's arrival, and has it before anything else hears of that.
+      expect.soft(ends.at(-1), what).toBe(`ended on ${isName && given.endsWith("c") ? words : named[now]}`);
+      if (isName && given.endsWith("c")) expect.soft(rest.slice(rest.lastIndexOf(`focus on ${control}`)), what).toEqual([`focus on ${control}`, "arrived"]);
       expect.soft(await focused(page), what).toBe(named[now]);
       expect.soft(await held(page), `${what}: the entry`).toBe(control);
     }
@@ -261,6 +269,33 @@ test("a press on the picture leaves a control that is there for good, whatever t
   await expect(play).toHaveText("Play the steps");
   expect(await rig(page, ({ stage }) => stage.container.mode)).toBe("held");
 });
+
+for (const { on, at, control, away, back } of [
+  { on: "Play, which reduced motion has hidden", at: CONTAINER, control: PLAY,
+    away: (page: Page) => page.emulateMedia({ reducedMotion: "reduce" }), back: (page: Page) => page.emulateMedia({ reducedMotion: "no-preference" }) },
+  { on: "a name that is behind More", at: LEVEL, control: "callout-identity-keys",
+    away: (page: Page) => page.setViewportSize({ width: 600, height: 700 }), back: (page: Page) => page.setViewportSize({ width: 1024, height: 700 }) },
+]) {
+  test(`a press on an empty part of the page while it is loaded again does not end the wait for ${on}`, async ({ page }) => {
+    await open(page, at);
+    await page.locator(`#${control}`).focus();
+    const words = page.locator(`#${await heading(page)}`);
+    await away(page);
+    await expect(words).toBeFocused();
+    expect(await held(page)).toBe(control);
+    const script = await hold(page, /\/_astro\/the-rig\.[^/]+\.js$/);
+    await page.reload();
+    await expect.poll(script.asked).toBe(1);
+    const { x, y } = (await page.locator("[data-frame]").boundingBox())!;
+    await page.mouse.click(x + 40, y + 40);
+    await expect(page.locator("main")).toBeFocused();
+    script.release();
+    await ready(page);
+    expect.soft(await held(page)).toBe(control);
+    await back(page);
+    await expect(page.locator(`#${control}`)).toBeFocused({ timeout: 90_000 });
+  });
+}
 
 test("a visitor who moves on while the page is loaded again stays there, and the entry holds where they are", async ({ page }) => {
   await open(page, "/levels/workbench/");
