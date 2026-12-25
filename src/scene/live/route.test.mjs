@@ -8,7 +8,8 @@ import { makeCables } from "../cables.js";
 import { sceneDefinitions } from "../discover.node.js";
 import { readSceneParts } from "../parts.node.js";
 import { rest } from "../motion-paths.js";
-import { watched } from "./places.js";
+import { wholeBox } from "../../rig/frame-fit.ts";
+import { namePlaces, watched } from "./places.js";
 import { stepPlaces, stepSpots } from "./route.js";
 
 // Painting the tags and engraving textures needs a canvas, and nothing else does.
@@ -45,4 +46,34 @@ test("the pulse stands at each step's fitting, and lights nothing that comes aft
     }
   }
   assert.equal(looked, 28);
+});
+
+test("in a turn a step goes with its fitting, and the scene is asked for it ten times a second at most", async t => {
+  const defs = await sceneDefinitions(), { copies, scene } = watched(defs), parts = readSceneParts();
+  assemble(parts, scene).pose({ apart: 0, stride: 0, container: { step: 11 }, yaw: 0 });
+  let now = 1000, yaw = 0;
+  t.mock.method(performance, "now", () => now);
+  const asked = [], spots = stepSpots(defs.routes.get("credentials"), copies, defs.points);
+  const places = namePlaces({
+    copies, views: defs.views, parts, carrier: () => null, turned: () => yaw !== 0,
+    step: name => name.startsWith("credentials/") ? spots[name.split("/")[1] - 1] : null,
+    drawing: { where(name) { asked.push(name); return { x: 1, y: 1, seen: "seen", edge: null }; }, partAt: () => null, fixAll() {} },
+  });
+  const box = wholeBox({ width: 1280, height: 800 }), show = () => {
+    now += 1000 / 60;
+    places.drew({ set: "desk", camera: "wire-credentials", yaw }, box);
+    return places.where("credentials/2");
+  };
+  show();
+  assert.equal(asked.length, 1, "at the view's own angle the scene says where it is");
+  asked.length = 0;
+  const xs = new Set();
+  for (let i = 1; i <= 60; i++) {
+    yaw = i / 200;
+    const { x, seen } = show();
+    assert.equal(seen, "seen");
+    xs.add(x);
+  }
+  assert.equal(xs.size, 60, "it moves in every picture");
+  assert.ok(asked.length <= 11, `${asked.length} in a second`);
 });

@@ -194,26 +194,21 @@ test("a window that changes while the pulse runs: it goes on, and the marks are 
   expect((await seen(page)).filter((now) => now.startsWith("step-1 ")).length, "it does not start again").toBeLessThan(2);
 });
 
-test("in a turn a wire's marks go with their fittings, and the graphics card is not waited for at each picture", async ({ page }) => {
+test("in a turn a wire's marks go with their fittings", async ({ page }) => {
   await open(page, "/wires/credentials/#step-2");
   await settled(page, 2);
-  const { seconds, pictures, asked, moved } = await rig(page, async (rig) => {
-    const gl = document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!, { readPixels } = gl;
-    const mark = () => document.querySelector<HTMLElement>(".callouts > #marker-step-2")!.getBoundingClientRect().x;
-    let picture = 0;
-    const read = new Set<number>(), places = new Set<number>();
-    gl.readPixels = function (this: WebGL2RenderingContext, ...all: unknown[]) { read.add(picture); return (readPixels as (...all: unknown[]) => void).apply(this, all); } as typeof gl.readPixels;
-    rig.on("picture", () => { picture++; places.add(mark()); });
-    const from = performance.now();
-    for (let i = 1; i <= 40; i++) {
-      rig.change({ type: "turn", yaw: i / 200 });
+  // How often the graphics card is asked is route.test.mjs's: software is too slow
+  // to come near the limit.
+  const { pictures, places } = await rig(page, async (rig) => {
+    let pictures = 0;
+    const places = new Set<number>();
+    rig.on("picture", () => { pictures++; places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
+    for (let i = 1; i <= 12; i++) {
+      rig.change({ type: "turn", yaw: i / 40 });
       await new Promise((next) => requestAnimationFrame(next));
     }
     while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
-    gl.readPixels = readPixels;
-    return { seconds: (performance.now() - from) / 1000, pictures: picture, asked: read.size, moved: places.size };
+    return { pictures, places: places.size };
   });
-  console.log(`${pictures} pictures of a turned wire in ${seconds.toFixed(1)} s, and ${asked} of them read back`);
-  expect(moved).toBeGreaterThan(pictures / 2);
-  expect(asked).toBeLessThanOrEqual(seconds * 10 + 2);
+  expect(places).toBeGreaterThan(pictures / 2);
 });
