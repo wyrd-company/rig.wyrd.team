@@ -5,7 +5,9 @@
 // "Focus through a change". Nothing else in the Rig remembers where focus was.
 //
 // What takes a control away, brings it back or moves it does so in `through`, and
-// needs to say nothing of focus. The navigator says where a visitor has gone.
+// needs to say nothing of focus. The navigator says where a visitor has gone. What
+// can bring out a control that is put away, as a plate that is closed can, hears
+// `rig:wanted` on the document, with the control's name.
 
 /** What the visitor has the focus on. Another stage or layout can draw it again,
  * so it is known by its name, and by its element where it has none. */
@@ -17,7 +19,8 @@ function nameOf(el: HTMLElement) {
   const step = el.closest(".marks") && el.getAttribute("href");
   return step ? `marker-${step.slice(1)}` : el.id.replace(/^still-tag-/, "callout-");
 }
-const isThere = (el: HTMLElement | null) => !!el?.getClientRects().length && getComputedStyle(el).visibility === "visible";
+/** What is hidden until it is found has its boxes, and takes no focus. */
+const isThere = (el: HTMLElement | null) => !!el?.getClientRects().length && !el.closest("[hidden]") && getComputedStyle(el).visibility === "visible";
 /** The control as it is drawn now, or null where it is not. */
 const drawn = ({ name, el }: Control) =>
   [document.getElementById(name), document.getElementById(name.replace(/^callout-/, "still-tag-")), el].find(isThere) ?? null;
@@ -105,8 +108,10 @@ export class Focus {
   }
 
   private settle() {
-    const kept = this.waiting ?? this.on, control = kept && drawn(kept);
+    const kept = this.waiting ?? this.on;
     if (!kept) return;
+    if (!drawn(kept)) document.dispatchEvent(new CustomEvent("rig:wanted", { detail: kept.name }));
+    const control = drawn(kept);
     // It has it still, or again. A change can take it off by moving it in the page.
     if (control && this.give(control)) {
       this.on = { ...kept, el: control };
@@ -122,7 +127,15 @@ export class Focus {
 
   private give(el: HTMLElement | null) {
     this.given = el;
-    if (el !== document.activeElement) el?.focus({ preventScroll: !this.scroll });
+    if (el !== document.activeElement) {
+      el?.focus({ preventScroll: !this.scroll });
+      // The page stays where it is, and a plate shows the control that is in it.
+      const plate = !this.scroll && el?.closest(".panel, .stop-plate"), at = el?.getBoundingClientRect();
+      if (plate && at && plate !== el) {
+        const top = plate.getBoundingClientRect().top + plate.clientTop, bottom = top + plate.clientHeight;
+        if (at.top < top || at.bottom > bottom) plate.scrollTop += (at.top + at.bottom - top - bottom) / 2;
+      }
+    }
     this.scroll = false;
     return !!el && el === document.activeElement;
   }
