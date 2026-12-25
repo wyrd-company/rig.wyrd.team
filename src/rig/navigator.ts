@@ -66,7 +66,8 @@ export class Navigator {
     const url = new URL(location.href);
     const place = this.placeFromAddress(url);
     if (!place) return;
-    const kept = isEntry(history.state) ? history.state : null;
+    // load.ts has scrolled there. The visitor can have scrolled on since.
+    const kept = isEntry(history.state) ? { ...history.state, scrollY: window.scrollY } : null;
     const entry: Entry = kept
       ? { ...kept, place }
       : { place, scrollY: window.scrollY, focus: null, inside: false };
@@ -75,7 +76,10 @@ export class Navigator {
     const article = document.querySelector("article[data-words]");
     if (article) {
       this.shown = url.pathname;
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: document.title, overlays: stillOverlays(document).map(el => el.cloneNode(true) as Element) });
+      // Kept in a document of its own: a copy in this one loads its pictures at
+      // once in Chromium, the lazy ones too.
+      const apart = document.implementation.createHTMLDocument();
+      this.pages.set(url.pathname, { article: apart.importNode(article, true), title: document.title, overlays: stillOverlays(document).map(el => el.cloneNode(true) as Element) });
       this.tour.show(place, article);
       this.placed(place);
     }
@@ -176,7 +180,7 @@ export class Navigator {
     }
     this.shown = url.pathname;
     this.tour.focus.leaves();
-    this.tour.show(place, document.importNode(page.article, true), page.overlays);
+    this.tour.show(place, page.article.cloneNode(true) as Element, page.overlays);
     this.placed(place);
     document.title = page.title;
     if (pop) this.restore(pop);

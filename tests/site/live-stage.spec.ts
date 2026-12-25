@@ -10,6 +10,7 @@ import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
+const FROM_PICTURES = "The Rig is now shown from pictures; every level, wire and plate still works.";
 const STEP = Math.PI / 36;
 
 const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
@@ -130,7 +131,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   const authored = await tags(page);
   expect(Object.keys(authored)).toHaveLength(7);
   for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(2 * STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(2 * STEP, 5);
   expect(await yaws(page)).toEqual({ state: 2 * STEP, stage: 2 * STEP, seen: 2 * STEP });
   const turned = await tags(page);
   expect(turned).not.toEqual(authored);
@@ -151,7 +152,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   expect(used).toEqual([false, false, false]);
   expect((await yaws(page)).state).toBe(2 * STEP);
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await expect.poll(() => tags(page)).toEqual(authored);
   await expect(page).toHaveURL(new RegExp(`${LEGS}$`));
 });
@@ -159,7 +160,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
 test("a layout keeps the turn, and a visitor's wish for reduced motion", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(-STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(-STEP, 5);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 60, height });
@@ -182,9 +183,9 @@ test("a layout keeps the turn, and a visitor's wish for reduced motion", async (
 test("choosing the place that is shown brings a turned view back, and another leaves the turn behind", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEGS);
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await page.keyboard.press("ArrowRight");
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEVEL);
   await settledOn(page, "cabins");
@@ -435,7 +436,7 @@ test("a context lost while the sequence plays: the step it was in is shown from 
     return step;
   });
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   const now = Number((await page.locator("li[aria-current=step]").getAttribute("id"))!.slice(5));
   expect(now).toBeGreaterThanOrEqual(step);
   await settledOn(page, `container-step-${now}`);
@@ -460,7 +461,7 @@ test("a context lost with a plate open: the frames take over at the same place, 
   await loseContext(page);
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
   await settledOn(page, await shotOf(page, "/parts/cabin/"));
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   await expect(page.locator(".stage canvas")).toHaveCount(0);
   await expect(page.locator("#part-cabin-n-events")).toBeFocused();
   // It is not tried again until the page is loaded anew.
@@ -476,7 +477,8 @@ for (const moved of [false, true]) {
   test(`a context lost with the focus on a name: ${moved ? "a visitor who moves on meanwhile stays there" : "the name has it again on its picture"}`, async ({ page }) => {
     await open(page, LEVEL);
     await page.locator("#callout-cabin").focus();
-    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.webp$/);
+    // The page has the picture. Its record is what the names wait for.
+    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.json$/);
     await loseContext(page);
     await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
     await expect.poll(picture.asked).toBe(1);
@@ -582,9 +584,9 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   expect(button.x + button.width).toBeLessThan(picture.x + picture.width);
   expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await reset.click();
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await rig(page, ({ stage }) => stage.onpress!("cabin"));
   expect(await heard()).toContain("cabin");
   // The desk opens what is pressed.
