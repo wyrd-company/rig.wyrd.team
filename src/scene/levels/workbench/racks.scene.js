@@ -27,7 +27,7 @@ function rack({ frame, part }) {
   box(frame, width, 0.25, 1.6, C.bone2, 0, 0.85, 0);
 }
 
-// Paint laid on iron has no ink of its own, so a flat bolt is in the pale paint
+// Paint laid on a plate has no ink of its own, so a flat bolt is in the pale paint
 // its body has already.
 const laid = { laid: true };
 /** The four corners of a plate, `inset` from its edges. */
@@ -48,7 +48,7 @@ function finishedRack({ frame, part, joint }) {
     const inner = side * (end + 0.125 - stem);
     box(frame, 0.25, 2.7, 0.25, C.dark, x, 2.25, 0);
     const post = box(frame, stem, 0.9 + rise, 0.25, C.dark, inner + side * stem / 2, 0.45 - rise / 2, 0);
-    box(frame, 0.5, 0.05, 1.5, C.dark, x, foot - 0.025, 0);
+    box(frame, 0.5, 0.05, 1.5, C.slate, x, foot - 0.025, 0);
     bolts(frame, fixings(0.5, 1.5, 0.09).map(([a, b]) => [x + a, foot, b]), 0.08, C.bone2, [0, 1, 0], laid);
     // The plate runs from front to back, a centimetre into the foot and the shelf.
     const step = crossed && side < 0;
@@ -82,30 +82,31 @@ const turnedBands = (parent, bands, sides, paint) => add(parent, mergeGeometries
   bands.map(band => new LatheGeometry(band.map(point => new Vector2(...point)), sides))), paint);
 
 /** A tied sack, 0.5 m high, hung by its gathered top. */
-function sack(parent, sides) {
+function sack(parent, paint, sides) {
   turnedBands(parent, [
     [[0, -0.5], [0.18, -0.5]],
     [[0.18, -0.5], [0.23, -0.38], [0.2, -0.2], [0.08, -0.12]],
     [[0.08, -0.12], [0.13, 0]],
     [[0.13, 0], [0, 0]],
-  ], sides, C.bone);
+  ], sides, paint);
   cyl(parent, 0.1, 0.1, 0.03, sides, C.dark, 0, -0.12, 0);
 }
 
-/** The hoist as it is finished, by what hangs on its hook. All iron but the load. */
-const finishedHoist = (load, sides) => ({ frame, joint }) => {
+/** The hoist as it is finished, by what hangs on its hook. All iron but the load,
+ * and the drum and the rope that hold it, which take its paint. */
+const finishedHoist = (load, paint, sides) => ({ frame, joint }) => {
   box(frame, 0.4, 0.04, 0.7, C.dark, 0, 0.02, -0.1);
-  bolts(frame, fixings(0.4, 0.7, 0.07).map(([a, b]) => [a, 0.04, b - 0.1]), 0.07, C.bone, [0, 1, 0], laid);
+  bolts(frame, fixings(0.4, 0.7, 0.07).map(([a, b]) => [a, 0.04, b - 0.1]), 0.07, paint, [0, 1, 0], laid);
   beam(frame, V(0, 0, 0), V(0, 1.6, 0.62), 0.13, 0.13, C.dark);
   beam(frame, V(0, 0.04, -0.35), V(0, 1.1, 0.43), 0.07, 0.07, C.dark);
   const axle = (r, from, to, y, n) => rod(frame, [from, y, 0.62], [to, y, 0.62], r, C.dark, n);
   // The drum's ends are inside its flanges.
-  add(frame, new CylinderGeometry(0.3, 0.3, 0.46, sides, 1, true), C.dark, 0, 1.6, 0.62).rotation.z = Math.PI / 2;
+  add(frame, new CylinderGeometry(0.3, 0.3, 0.46, sides, 1, true), paint, 0, 1.6, 0.62).rotation.z = Math.PI / 2;
   for (const side of [-1, 1]) axle(0.36, side * 0.22, side * 0.26, 1.6, sides);
   // The crank, straight up from the axis, with its handle at the end.
   box(frame, 0.05, 0.28, 0.05, C.dark, 0.275, 1.74, 0.62);
   axle(0.03, 0.28, 0.42, 1.85, 8);
-  box(frame, 0.05, 0.74, 0.05, C.dark, 0, 1.23, 0.92);
+  box(frame, 0.05, 0.74, 0.05, paint, 0, 1.23, 0.92);
   // The hook's seat is at 0.79, where the load hangs.
   prism(frame, [
     [-0.025, 0.87], [-0.025, 0.85], [-0.06, 0.83], [-0.06, 0.76], [-0.03, 0.73], [0.03, 0.73], [0.06, 0.76], [0.06, 0.825],
@@ -115,7 +116,7 @@ const finishedHoist = (load, sides) => ({ frame, joint }) => {
   hung.position.set(0, 0.74, 0.92);
   frame.add(hung);
   joint("load", hung);
-  load(hung, 20);
+  load(hung, paint, 20);
 };
 
 // A shadow is drawn from the same body, and only the body's own pieces have names.
@@ -148,6 +149,6 @@ export default function install({ defineBody, defineDefault, definePlacement }) 
     build: hoist, shadow: hoist,
   };
   defineDefault("hoist", crane);
-  defineBody("hoist-vendor-script", { ...crane, build: finishedHoist(sack, 30), shadow: unnamed(finishedHoist(sack, 10)) });
+  defineBody("hoist-vendor-script", { ...crane, build: finishedHoist(sack, C.bone, 30), shadow: unnamed(finishedHoist(sack, C.bone, 10)) });
   definePlacement("hoist", ctx => seat(ctx, "mount", [-12.5, -9.2, -3.9, 0.7][ctx.index], 0, 6.9));
 }
