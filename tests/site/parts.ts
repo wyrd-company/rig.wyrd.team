@@ -10,7 +10,7 @@ export const PLANNING = RACKS[0];
  * that is in the site the picture is a frame in the page. */
 export async function fills(page: Page, width = 1280, height = 800) {
   await page.setViewportSize({ width, height });
-  await page.addStyleTag({ content: "[data-frame] { position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important; height: auto !important; aspect-ratio: auto !important; border: 0 !important; }" });
+  await page.addStyleTag({ content: "[data-frame] { position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important; height: auto !important; aspect-ratio: auto !important; border: 0 !important; } .rig-status { bottom: auto; top: 8px; }" });
   await page.waitForFunction(([width, height]) => {
     const { host } = document.querySelector<TheRig>("the-rig")!, box = host.box();
     return box.width === width && box.height === height && host.picture.arrived;

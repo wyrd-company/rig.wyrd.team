@@ -262,7 +262,13 @@ export async function markerSweep(page: Page, request: APIRequestContext, size: 
       const step = scripts && address.match(/^\/wires\/([^/]+)\/#step-(\d+)$/);
       // These are resting pictures. A real sheet transition may retain its
       // old side until the final fresh placement; sheetSweep checks motion.
-      await expect.poll(() => checkMarkerOverlay(layer, records.get(shot)!, names, staged, step ? step[1] + "/" + step[2] : null),
+      // A pod or a tool whose name is on its leg's or its rack's picture has that
+      // for its mark, and no marker beside it.
+      const named = () => layer.locator('[id^="name-"][aria-current]:visible').evaluateAll((all) => all.map((el) => el.id.slice(5)));
+      await expect.poll(async () => {
+        const own = staged ? await named() : [];
+        return checkMarkerOverlay(layer, records.get(shot)!, names.filter((name: string) => !own.includes(name)), staged, step ? step[1] + "/" + step[2] : null);
+      },
         { message: `${size.width}×${size.height} ${address} ${height}` }).toEqual([]);
     }
   }

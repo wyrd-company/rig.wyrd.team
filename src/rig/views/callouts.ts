@@ -48,12 +48,16 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
 };
 
 /** The landmarks and racks of the desk's bench, which a rack's long name would
- * reach across: left, top, right and bottom, as fractions of its picture. */
+ * reach across: left, top, right and bottom, as fractions of its picture. They
+ * hang on the place that Boat has in it, since a window can cut the picture. */
 const benchBodies = [
   [0.346, 0.485, 0.529, 0.668], [0.574, 0.439, 0.742, 0.611], [0.341, 0.293, 0.459, 0.461], [0.314, 0.381, 0.481, 0.56], [0.518, 0.284, 0.616, 0.424],
   [0.725, 0.09, 0.805, 0.23], [0.67, 0.2, 0.762, 0.39], [0.655, 0.35, 0.71, 0.415],
-  [0.255, 0.285, 0.325, 0.39], [0.31, 0.28, 0.335, 0.48], [0.5, 0.57, 0.835, 0.835],
+  [0.255, 0.285, 0.325, 0.39], [0.31, 0.28, 0.335, 0.48], [0.485, 0.53, 0.83, 0.83],
 ] as const;
+
+/** Where that is in the uncut picture. */
+const BOAT = [0.6723, 0.7334] as const;
 
 /** Two boxes stand two pixels apart, give or take what a sum loses. */
 const ROOM = 1.99;
@@ -61,14 +65,22 @@ const ROOM = 1.99;
 export const touches = (a: DOMRect, b: DOMRect) =>
   a.left < b.right + ROOM && b.left < a.right + ROOM && a.top < b.bottom + ROOM && b.top < a.bottom + ROOM;
 
-/** Where what stands round the picture is, and the controls at its foot, in the
- * layer's own pixels. */
-export function clear(root: HTMLElement) {
-  const { x, y } = root.getBoundingClientRect();
-  return [...document.querySelectorAll("[data-keep-clear], .picture-button")].filter((el) => el.getClientRects().length).map((el) => {
+/** How wide the control is that brings a turned view back, with the gap beside it. */
+const RESET = 144;
+/** Where what stands round the picture is, in the layer's own pixels, and the row
+ * of controls in the middle of its foot. Where the view `turns` there is room left
+ * for the one that comes then: a name that stood there would go with the turn. */
+export function clear(root: HTMLElement, area: Fitted | null, turns: boolean) {
+  const { x, y } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
+  const boxes = [...document.querySelectorAll("[data-keep-clear]")].filter(there).map((el) => {
     const box = el.getBoundingClientRect();
     return new DOMRect(box.x - x, box.y - y, box.width, box.height);
   });
+  // The tour puts the row there once the names are laid out.
+  const row = [...document.querySelectorAll<HTMLElement>(".foot .picture-button")].filter(there);
+  const width = row.reduce((sum, el) => sum + el.offsetWidth + 8, turns && !row.some((el) => el.id === "rig-reset") ? RESET : 0);
+  if (area && width) boxes.push(new DOMRect((area.left + area.right - width) / 2, area.bottom - 60, width, 44));
+  return boxes;
 }
 
 /** The place nearest to the one asked for that touches nothing, inside the
@@ -114,12 +126,13 @@ export class Callouts {
     const { stage: running } = this.rig;
     const turned = running?.kind === "live" && !!(running as unknown as LiveStage).angle && this.standing.size + this.upright.size > 0;
     if (!turned) for (const kept of [this.standing, this.upright]) kept.clear();
-    const occupied: DOMRect[] = phone ? [] : clear(this.layer.root);
+    const occupied: DOMRect[] = phone ? [] : clear(this.layer.root, area, false);
     const offsets = (phone ? phoneTagOffsets : deskOffsets)[stop];
     // The full rack names reach across the shelves on a narrow desk.
     const shortNames = phone || (stop === "workbench" && matchMedia("(width < 1024px)").matches);
-    if (area && !phone && stop === "workbench") for (const [left, top, right, bottom] of benchBodies)
-      occupied.push(new DOMRect(area.x + left * area.w, area.y + top * area.h, (right - left) * area.w, (bottom - top) * area.h));
+    const boat = area && !phone && stop === "workbench" ? stage.where("boat") : null;
+    if (boat) for (const [left, top, right, bottom] of benchBodies)
+      occupied.push(new DOMRect(boat.x + (left - BOAT[0]) * area!.w, boat.y + (top - BOAT[1]) * area!.h, (right - left) * area!.w, (bottom - top) * area!.h));
     // Only a permanent More button occupies the corner on every crop.
     const button = phone && offsets ? this.more.permanent : null;
     if (button) {

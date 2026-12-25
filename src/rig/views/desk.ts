@@ -159,12 +159,18 @@ export function desk(rig: Rig) {
       el.hidden = false;
       return [{ el, slug, fix }];
     });
-    // Along the upper row and then the lower, which is the order Tab takes.
-    tags.sort((a, b) => (Math.abs(a.fix.y - b.fix.y) > area.h * 0.1 ? a.fix.y - b.fix.y : a.fix.x - b.fix.x));
-    inOrder(tags.map(({ el }) => el));
+    // Along the upper row and then the lower, which is the order Tab takes. A turn
+    // slants the rows and leaves the order.
+    if (!stage?.angle) {
+      tags.sort((a, b) => (Math.abs(a.fix.y - b.fix.y) > area.h * 0.1 ? a.fix.y - b.fix.y : a.fix.x - b.fix.x));
+      inOrder(tags.map(({ el }) => el));
+    }
     const seen = tags.filter(({ fix }) => fix.seen === "seen");
     const sizes = seen.map(({ el, fix: { x, y, away, width } }) => ({ x, y, away, covers: width, width: el.offsetWidth, height: el.offsetHeight }));
-    const placed = new Map(placeTags(sizes, area).map((at, i) => [seen[i].slug, at]));
+    // Turned far enough, a tool can come under what stands round the picture.
+    const occupied = clear(layer.root, area, !!live()), free = ({ x, y, width }: { x: number; y: number; width: number }, height: number) =>
+      !occupied.some((other) => touches(new DOMRect(x - width / 2, y - height / 2, width, height), other));
+    const placed = new Map(placeTags(sizes, area).map((at, i) => [seen[i].slug, at && free(at, sizes[i].height) ? at : null]));
     return tags.filter(({ el, slug }) => {
       const at = placed.get(slug);
       el.hidden = !at;
@@ -184,7 +190,7 @@ export function desk(rig: Rig) {
   function pods(layer: Layer, area: Fitted, own: string[]) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
-    const occupied = clear(layer.root), here: string[] = [];
+    const occupied = clear(layer.root, area, !!live()), here: string[] = [];
     // A name that finds its spot taken stands off every pod.
     const pods = own.flatMap((slug) => {
       const fix = rig.stage!.where(slug);
@@ -271,8 +277,7 @@ function within(left: number, top: number, width: number, height: number, area: 
 }
 /** Puts elements that stand side by side in this order, where they are not. */
 function inOrder(els: HTMLElement[]) {
-  const now = els.map((el) => el);
-  if (now.every((el, i) => !i || now[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+  if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
   for (const el of els) el.parentElement!.append(el);
 }
 
