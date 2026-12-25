@@ -6,7 +6,7 @@ import { bolts } from "../../shapes.js";
 import { C, V, box, cyl, flat, group } from "../cabins/cast.js";
 import { round, spun, taper } from "./castings.js";
 
-const THIGH = 14.5, SHIN = 27;
+const THIGH = 14.5, SHIN = 27, HIP = 2.1;
 const phases = [0, 0.4, 0.72, 0.2, 0.6];
 
 /** Half the shin's width, `z` metres below the knee. */
@@ -33,19 +33,23 @@ function drum(parent, { radius, width, circle, sides, cap }) {
   return g;
 }
 
-/** The bracket from the hip into the hull, `x` out from its middle. In the leg's
- * own view the hull is only line, so its flange is seen. */
-function hipStub(parent, s, paint, drumAt) {
+/** The bracket from the hull to the hip, along x from the stub's middle. `hip`
+ * is where the drum's axis is: out along the bracket, and to one side of it. In
+ * the leg's own view the hull is only line, so the flange is seen. */
+function hipBracket(parent, s, paint, hip) {
   const g = group(parent);
+  g.name = "hip-bracket";
   // Along z from the flange to the drum.
   g.rotation.y = Math.PI / 2;
-  const end = 2.3 * s, flange = -end + 0.3;
-  // It is as narrow as the drum takes, and in line with it, just inside the rim.
-  const body = (more, h) => [{ z: flange, w: 2.8 * s + more, h }, { z: 0.2 * s, w: 2.3 * s + more, h, x: -drumAt }];
-  taper(g, ...body(0, 1.8), paint);
+  const back = -2.3 * s, flange = back + 0.3, high = 1.8;
+  // The hip is not as far from the hull on every leg. The body ends 0.13 m inside
+  // the drum's rim, in line with the drum and as narrow as it takes.
+  const rim = hip.out - Math.sqrt((HIP * s) ** 2 - (high / 2) ** 2), end = rim + 0.13;
+  const body = (more, h) => [{ z: flange, w: (2.8 + more) * s, h }, { z: end, w: (2.3 + more) * s, h, x: -hip.aside }];
+  taper(g, ...body(0, high), paint);
   for (const y of [-0.42, 0.42]) taper(g, ...body(0.14, 0.16), paint).position.y = y;
-  box(g, 3 * s, 2, 0.3, C.dark, 0, 0, -end + 0.15);
-  const seats = [-0.65, 0.65].flatMap(y => [-1.2, -0.4, 0.4, 1.2].map(x => [x * s, y, -end]));
+  box(g, 3 * s, 2, 0.3, C.dark, 0, 0, back + 0.15).name = "flange";
+  const seats = [-0.65, 0.65].flatMap(y => [-1.2, -0.4, 0.4, 1.2].map(x => [x * s, y, back]));
   bolts(g, seats, 0.22, C.brass, [0, 0, -1]);
 }
 
@@ -79,7 +83,9 @@ function shinBody(shin, s, { n, name, col }) {
   const end = SHIN - 0.75, width = z => 2 * shinHalf(z) * s;
   taper(shin, { z: 0, w: width(0), h: width(0) }, { z: end, w: width(end), h: width(end) }, C.slate);
   // The ankle turns in the foot's gaiter.
-  cyl(shin, 0.42 * s, 0.42 * s, 1, 16, C.dark, 0, 0, end + 0.35).rotation.x = Math.PI / 2;
+  const neck = cyl(shin, 0.42 * s, 0.42 * s, 1, 16, C.dark, 0, 0, end + 0.35);
+  neck.rotation.x = Math.PI / 2;
+  neck.name = "neck";
   for (const z of [17.2, 21.2]) box(shin, width(z) + 0.2 * s, width(z) + 0.2 * s, 0.36, C.dark, 0, 0, z);
 
   // One pipe on the inner side, under a cover as far as the clamp and bare from
@@ -136,13 +142,14 @@ export function buildHostLeg(role, index, parent) {
 
   const hip = group(parent, ...leg.hipLocal.toArray());
   hip.rotation.y = -angle;
-  const hipDrum = drum(hip, { radius: 2.1, width: 2.8, circle: 1.7, sides: 44 });
+  const hipDrum = drum(hip, { radius: HIP, width: 2.8, circle: 1.7, sides: 44 });
+  hipDrum.name = "hip-drum";
   hipDrum.rotation.x = Math.PI / 2;
   hipDrum.scale.setScalar(s);
   const stub = group(parent, cx * 12.6, 20.5, sz * 7.6);
   stub.rotation.y = -angle;
-  // The hull is an ellipse, so the hip stands a little to one side of the stub.
-  hipStub(stub, s, role.col === C.bone2 ? C.slate : C.tealD, -1.2 * cx * sz);
+  // The hull is an ellipse, so the hip stands a little to one side of the bracket.
+  hipBracket(stub, s, role.col === C.bone2 ? C.slate : C.tealD, { out: 3 * cx * cx + 1.8 * sz * sz, aside: -1.2 * cx * sz });
 
   girder(thigh, s, role.col);
   ram(thigh, s);
