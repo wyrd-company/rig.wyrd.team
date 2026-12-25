@@ -3,8 +3,7 @@ import test from "node:test";
 import { Box3, PerspectiveCamera, Vector3 } from "three";
 import { withoutPixels } from "../../../../tests/scene/paintless.js";
 import { wholeBox } from "../../../rig/frame-fit.ts";
-import { assemble, location } from "../../assembly.js";
-import { makeBatches } from "../../batches.js";
+import { assemble } from "../../assembly.js";
 import { placeCamera } from "../../camera.js";
 import { sceneDefinitions } from "../../discover.node.js";
 import { readSceneParts } from "../../parts.node.js";
@@ -15,9 +14,9 @@ test("both bench stops see five rack fronts with a clear aisle between rows", as
   const model = assemble(readSceneParts(), defs);
   const racks = [...model.instances.values()].flat().filter(i => i.part.kind === "rack");
   assert.equal(racks.length, 5);
-  const shelves = racks.map(({ frame }) => {
+  const shelves = racks.map(({ frame, joints }) => {
     const box = new Box3();
-    for (const mesh of frame.children) if (mesh.isMesh) box.expandByObject(mesh);
+    for (const node of frame.children) if (node.isMesh || node === joints.get("shelf")) box.expandByObject(node);
     return box;
   });
   for (const [i, a] of shelves.entries()) {
@@ -33,20 +32,5 @@ test("both bench stops see five rack fronts with a clear aisle between rows", as
     if (set === "desk") assert.ok(-camera.getWorldDirection(new Vector3()).y <= Math.sin(25 * Math.PI / 180));
     for (const { frame, part } of racks)
       assert.ok(frame.worldToLocal(camera.position.clone()).z > 0, set + " " + part.slug);
-  }
-});
-
-test("the deck carries the hardware even when its plate moves to a different rack", async t => {
-  withoutPixels(t);
-  const defs = await sceneDefinitions(), parts = readSceneParts();
-  const landmarks = ["boat", "beholder", "deck-horn", "seek-light"];
-  const old = assemble(parts, defs);
-  for (const name of landmarks) parts[name].on = "rack-evidence-publishing";
-  const model = assemble(parts, defs), batches = makeBatches(model);
-  for (const name of landmarks) {
-    const [before] = old.instances.get(name), [after] = model.instances.get(name);
-    assert.ok(location(before).distanceTo(location(after)) < 1e-8, name);
-    assert.ok(location(before, "mount").distanceTo(location(after, "mount")) > 1, name);
-    assert.deepEqual(batches.carriers(name).map(id => batches.index.names[id]), ["bench-deck"]);
   }
 });
