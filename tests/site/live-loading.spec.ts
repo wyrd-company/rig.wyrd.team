@@ -7,7 +7,7 @@ import { pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpe
 import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
-const ELEMENT = /\/_astro\/the-rig\.[^/]+\.js$/, DATA = /\/rig\.[0-9a-f]+\.json$/;
+const PAGE = /\/_astro\/Page\.astro_[^/]+\.js$/, ELEMENT = /\/_astro\/the-rig\.[^/]+\.js$/, DATA = /\/rig\.[0-9a-f]+\.json$/;
 const DRAWING = "Drawing the Rig. Every plate and route is ready to read below.";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
 const FROM_PICTURES = "The Rig is now shown from pictures; every level, wire and plate still works.";
@@ -296,7 +296,7 @@ test("a window made narrow and wide again: the live Rig comes up through the pic
   expect(scripts).toEqual([]);
 });
 
-for (const [what, file] of [["the Rig's own script", ELEMENT], ["its data file", DATA]] as const)
+for (const [what, file] of [["the page's own script", PAGE], ["the Rig's own script", ELEMENT], ["its data file", DATA]] as const)
   test(`${what} cannot be fetched: the page stays as it was painted, and says so`, async ({ page }) => {
     let asked = 0;
     await page.route(file, (route) => { asked++; return route.abort(); });
@@ -312,6 +312,10 @@ for (const [what, file] of [["the Rig's own script", ELEMENT], ["its data file",
     await page.locator("#level-cabins-n-up").click();
     await expect(page.locator("article[data-words]")).toHaveAttribute("data-address", "/levels/workbench/");
     expect(asked).toBeLessThanOrEqual(2);
+    // Nothing beside the container's steps shows them, so each has its picture.
+    await page.goto(CONTAINER);
+    await expect(status(page)).toHaveText(CANNOT_DRAW);
+    await expect(page.locator(".still-small:visible")).toHaveCount(12);
   });
 
 test("a page whose picture cannot be fetched: the live Rig comes up from the sky's plain colour", async ({ page }) => {
