@@ -7,7 +7,7 @@
 // What takes a control away, brings it back or moves it does so in `through`, and
 // needs to say nothing of focus. The navigator says where a visitor has gone.
 
-/** What a visitor left the focus on. Another stage or layout can draw it again,
+/** What the visitor has the focus on. Another stage or layout can draw it again,
  * so it is known by its name, and by its element where it has none. */
 type Control = { name: string; el: HTMLElement | null };
 
@@ -31,9 +31,12 @@ const focused = () => {
 const isPressed = (el: HTMLElement) => el.matches("main, h1") && !el.matches(":focus-visible");
 
 export class Focus {
-  private kept: Control | null = null;
-  /** Whether it is still to have the focus. The words' heading has it meanwhile. */
-  private owed = false;
+  /** The control that has the focus, for as long as the visitor leaves it there. */
+  private on: Control | null = null;
+  /** The control that a change of the page took the focus from, until it can have
+   * it again. The words' heading has it meanwhile. Nothing else starts a wait: a
+   * visitor who leaves a control has no more to do with it. */
+  private waiting: Control | null = null;
   /** Whether the page scrolls to what is given the focus next. */
   private scroll = false;
   /** What this gave the focus to last, unless the visitor has moved it since. */
@@ -43,65 +46,76 @@ export class Focus {
   constructor(private heading: () => HTMLElement | null) {
     this.here();
     document.addEventListener("focusin", ({ target }) => {
-      // A press on an empty part of the page moves nothing.
-      if (!this.changes && target !== this.given && !isPressed(target as HTMLElement)) this.here();
+      if (this.changes || target === this.given) return;
+      if (isPressed(target as HTMLElement)) this.pressed();
+      else this.here();
+    }, true);
+    // One that is hidden loses the focus too, and that is no doing of theirs. In
+    // another window than this it keeps it.
+    document.addEventListener("focusout", ({ target, relatedTarget }) => {
+      if (this.changes || relatedTarget || target !== this.on?.el) return;
+      if (target !== document.activeElement && isThere(target as HTMLElement)) this.pressed();
     }, true);
   }
 
-  /** The name of the control the visitor left the focus on, also while it waits. */
-  get name() { return this.kept?.name || null; }
-  /** Whether the visitor has left it on a control. */
-  get held() { return !!this.kept; }
+  /** The name of the control that has the focus, or waits for it. */
+  get name() { return (this.waiting ?? this.on)?.name || null; }
+  /** Whether the visitor has moved the focus since the page began to load. For
+   * the navigator to ask before it gives the focus to anything. */
+  get moved() { return !!(this.waiting ?? this.on ?? focused()); }
 
   /** The visitor has it where it is. */
   here() {
     const el = focused();
-    this.kept = el && !isPressed(el) ? { name: nameOf(el), el } : null;
-    this.owed = false;
-    this.given = null;
+    this.on = el && !isPressed(el) ? { name: nameOf(el), el } : null;
+    this.waiting = this.given = null;
   }
 
-  /** The visitor goes to another place, and what they left it on is no more to
-   * have it. `goes` says what is. */
-  leaves() { this.kept = null; }
+  /** The visitor pressed an empty part of the page. They leave the control that
+   * had the focus, and one that waits for it goes on waiting. */
+  private pressed() {
+    if (this.waiting) return;
+    this.on = this.given = null;
+  }
+
+  /** The visitor goes to another place, and nothing of this one is to have it.
+   * `goes` says what is. */
+  leaves() { this.on = this.waiting = null; }
 
   /** The focus goes to this control, by its name or its element, or to the words'
    * heading. The page does not scroll to it, unless it is to. */
   goes(to: HTMLElement | string | null, scroll = false) {
     const el = to ?? this.heading();
-    this.kept = typeof el === "string" ? { name: el, el: null } : el && { name: nameOf(el), el };
-    this.owed = true;
+    this.waiting = typeof el === "string" ? { name: el, el: null } : el && { name: nameOf(el), el };
+    this.on = this.given = null;
     this.scroll = scroll;
-    this.given = null;
-    if (!this.changes) this.settle(null);
+    if (!this.changes) this.settle();
   }
 
   /** Makes a change to the page, and then puts the focus where the rule has it. */
   through<Result>(change: () => Result): Result {
-    const on = this.changes++ ? null : focused();
+    this.changes++;
     try {
       return change();
     } finally {
-      if (!--this.changes) this.settle(on);
+      if (!--this.changes) this.settle();
     }
   }
 
-  /** `on` is what had the focus before the change. */
-  private settle(on: HTMLElement | null) {
-    const { kept } = this;
+  private settle() {
+    const kept = this.waiting ?? this.on, control = kept && drawn(kept);
     if (!kept) return;
-    const control = drawn(kept);
-    // Nothing else touches it while it is there. A change can take the focus off
-    // it by moving it in the page, and a visitor by a press elsewhere.
-    if (control && !this.owed && on !== kept.el) return;
+    // It has it still, or again. A change can take it off by moving it in the page.
     if (control && this.give(control)) {
-      this.kept = { ...kept, el: control };
-      this.owed = false;
+      this.on = { ...kept, el: control };
+      this.waiting = null;
       return;
     }
+    // Once, so that a press during the wait is left where it is.
     const heading = this.heading();
-    if (!this.owed || this.given !== heading || on === heading) this.give(heading);
-    this.owed = true;
+    if (!this.waiting || this.given !== heading) this.give(heading);
+    this.waiting = kept;
+    this.on = null;
   }
 
   private give(el: HTMLElement | null) {

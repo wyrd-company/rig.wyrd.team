@@ -79,13 +79,19 @@ export class Navigator {
       this.tour.show(place, article);
       this.placed(place);
     }
-    // A visitor who has moved since the page was loaded again stays there.
-    if (kept) this.restore(kept, this.tour.focus.held);
+    if (kept && this.tour.focus.moved) {
+      // A visitor who has moved since the page began to load stays there, and
+      // More does not open again over them.
+      window.scrollTo(0, kept.scrollY);
+      history.replaceState({ ...entry, more: false }, "", url.href);
+    } else if (kept) this.restore(kept);
+    this.save();
 
     document.addEventListener("click", this.onClick);
     window.addEventListener("popstate", this.onPop);
     window.addEventListener("scroll", this.onScroll, { passive: true });
     document.addEventListener("focusin", this.onFocus);
+    document.addEventListener("focusout", this.onFocus);
     window.addEventListener("pagehide", () => this.save());
     this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
@@ -108,8 +114,8 @@ export class Navigator {
 
   // --- the current entry's scroll and focus --------------------------------
 
-  /** Writes the present scroll position, and the control the visitor left the
-   * focus on, into the current entry. Back can have taken that to a page whose
+  /** Writes the present scroll position, and the control that has the focus or
+   * waits for it, into the current entry. Back can have taken that to a page whose
    * words are still to come, and then it keeps its own. */
   private save() {
     clearTimeout(this.saveTimer);
@@ -249,11 +255,10 @@ export class Navigator {
     void this.go(url.href, entry);
   };
 
-  /** Returns an entry's scroll position and its focus, unless that stays. */
-  private restore(entry: Entry, stays = false) {
+  /** Returns an entry's scroll position and its focus. */
+  private restore(entry: Entry) {
     this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
-    if (stays) return;
     this.tour.focus.goes(entry.focus);
     // A keyboard click can save the entry before the browser scrolls to the focused link.
     const target = document.activeElement as HTMLElement | null;
