@@ -65,8 +65,8 @@ function finishedRack({ frame, part, joint }) {
 }
 
 /** A body turned from its profile, with a hard edge between one band and the next. */
-const turnedBands = (parent, bands, sides, paint, x, y, z) => add(parent, mergeGeometries(
-  bands.map(band => new LatheGeometry(band.map(point => new Vector2(...point)), sides))), paint, x, y, z);
+const turnedBands = (parent, bands, sides, paint) => add(parent, mergeGeometries(
+  bands.map(band => new LatheGeometry(band.map(point => new Vector2(...point)), sides))), paint);
 
 /** A tied sack, 0.5 m high, hung by its gathered top. */
 function sack(parent, sides) {
@@ -75,7 +75,7 @@ function sack(parent, sides) {
     [[0.18, -0.5], [0.23, -0.38], [0.2, -0.2], [0.08, -0.12]],
     [[0.08, -0.12], [0.13, 0]],
     [[0.13, 0], [0, 0]],
-  ], sides, C.bone, 0, 0, 0);
+  ], sides, C.bone);
   cyl(parent, 0.1, 0.1, 0.03, sides, C.dark, 0, -0.12, 0);
 }
 

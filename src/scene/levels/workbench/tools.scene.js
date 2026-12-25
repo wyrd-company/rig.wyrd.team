@@ -103,7 +103,7 @@ export function plateBody(frame, part, upper) {
     unfinished(frame, part.slug);
   }
   // The horizontal return catches the rail behind the front of the plate.
-  // It ends behind the top of a finished plate, out of sight through its holes.
+  // The hanger ends behind the top of a finished plate, out of sight of its holes.
   const reach = upper ? 0.66 : 0.58, end = plate ? topEdge(plate) - 0.04 : 0;
   box(frame, 0.065, reach - end, 0.07, C.dark, 0, (reach + end) / 2, -0.06);
   box(frame, 0.065, 0.07, 0.18, C.dark, 0, reach, -0.12);
