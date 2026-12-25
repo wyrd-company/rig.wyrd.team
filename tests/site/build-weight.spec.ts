@@ -9,12 +9,9 @@ import { checkWeight } from "../../scripts/check-weight.mjs";
 import { siteDist, test } from "./helpers.ts";
 
 test("the built site is inside each weight, and the check fails over each", () => {
-  const { pages, wordy, failures } = checkWeight(siteDist);
+  const { pages, failures } = checkWeight(siteDist);
   expect.soft(failures).toEqual([]);
   expect(Object.keys(pages)).toHaveLength(189);
-  // The page and its style have a part of the first limit. It is told, and fails nothing.
-  const over = Object.values(pages).filter(({ desk }) => desk.words > 8_000).length;
-  expect(wordy).toMatch(new RegExp(`^page and style: \\d+ bytes at most \\(/[^)]*\\), and ${over} of 189 pages over the 8000 of the feature document$`));
   for (const { desk } of Object.values(pages)) expect(desk.painted).toBe(desk.words + desk.picture);
   // The check's own arithmetic needs each page to have something of everything.
   for (const { desk } of Object.values(pages)) for (const bytes of Object.values(desk)) expect(bytes).toBeGreaterThan(0);
@@ -57,8 +54,10 @@ test("the built site is inside each weight, and the check fails over each", () =
       "not at all": "",
     }))
       expect(styled(css).failures, `the steps' pictures are hidden ${which}`).toMatch(/\/parts\/new-cabin\/ has \d+ bytes of everything before the Rig can be used, over 1000000/);
+    // Little enough that no page is over with its picture as well.
+    heavier("_astro", /\.css$/, 3_300, /^(?![\s\S]*over 150000)[\s\S]*bytes of page and style, over 12000/);
     heavier("_astro", /\.css$/, 20_000, /bytes of page, style and picture, over 150000/);
-    heavier("frames", /^container-step-11\.desk.*webp$/, 9_000, /^(?=[\s\S]*over 150000)[\s\S]*container-step-11\.desk\S+ is \d+ bytes, over 142000/);
+    heavier("frames", /^container-step-11\.desk.*webp$/, 9_000, /^(?=[\s\S]*over 150000)[\s\S]*container-step-11\.desk\S+ is \d+ bytes, over 140000/);
     heavier("_astro", /\.woff2$/, 45_000, /bytes of fonts, over 55000/);
     heavier("_astro", /^live\..*\.js$/, 300_000, /bytes of script, over 450000/);
     heavier("", /^rig\..*\.json$/, 900_000, /bytes of everything before the Rig can be used, over 1000000/);
