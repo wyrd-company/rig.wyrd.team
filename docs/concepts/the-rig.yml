@@ -113,8 +113,7 @@ properties:
     to.
 features:
   arrive: >-
-    The Rig walks into view, plants its five feet, and the title, the
-    altimeter and the wire legend appear.
+    The Rig stands in view from the first paint, with the title, the altimeter and the wire legend round it. Once it is live it takes one last step and plants its five feet.
   climb: >-
     Scrolling raises the visitor from the ground to the masthead along one
     authored path, pausing at each level. The page scrolls natively and the
