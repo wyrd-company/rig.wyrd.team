@@ -104,9 +104,9 @@ Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip t
 | Hip stub | A cast bracket from the hip drum into the hull, with a flange at its end. In the leg's own view the hull is only line and the end shows through it, so it has to look like an end and not like a cut | As long and as high as now, 4.6 by 2 m, because the hull is above it and the trunk below. Flange 3.0 by 2.0 by 0.3 m, with eight bolts on its far face. The body narrows from 2.8 m wide at the flange to 2.3 at the drum. Two ribs along each side |
 | Girder | Two flange plates with a web set back between them. Six ribs on each side make seven bays. **The bays are the role's paint and the flanges and ribs are bone.** One row of flat bolts along the outer edge of each flange, on its side | Outside 2.3 by 2.7 m, as now. Flanges 0.37 m thick. Web 0.4 m in from the flanges' edges. Ribs 0.2 m thick, 1.8 m apart. Bolts 0.11 m, one every 1.3 m |
 | Ram | A barrel, a thinner rod with a collar where it enters, and a clevis with its pin at each end, made fast to the girder's lower flange | Barrel 0.31 m in radius and 5.4 m long, rod 0.16 m, clevises 0.6 by 1.1 m. 24 sides |
-| Knee | A turned drum. On each end, from the rim inward: eight bolts, the role's cap standing proud with one step in it, and a brass hub | 2.5 m in radius and 3.3 m wide, as now. 40 sides, and 48 on leg 02. Bolts 0.22 m across on a circle of 2.0 m. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now, stepped at 1.2 m. Hub 0.45 m |
+| Knee | A turned drum. On each end, from the rim inward: eight bolts, the role's cap standing proud with one step in it, and a brass hub | 2.5 m in radius and 3.3 m wide, as now. 44 sides, and 48 on leg 02. Bolts 0.22 m across on a circle of 2.0 m. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now, stepped at 1.2 m. Hub 0.45 m |
 | Hip | The same drum, smaller, with no cap: iron, eight bolts and a hub on each end | 2.1 m in radius and 2.8 m wide, as now. Bolts on a circle of 1.7 m. Hub 0.45 m |
-| Shin | A tapered box of four sides with sharp corners. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | 2.19 m across at the knee and 1.06 m at the ankle. **Today it is the other way round, and it is turned.** Collars 0.36 m long at 17.2 and 21.2 m from the knee |
+| Shin | A tapered box of four sides with sharp corners. Two splice collars below the plate. One pipe under a cover, on the side away from the plate | 2.19 m across at the knee and 1.06 m at the ankle. **Today it is the other way round, and it is turned.** Collars 0.36 m long at 17.2 and 21.2 m from the knee. The casing ends at the gaiter, 0.75 m short of the ankle's middle, and an iron neck goes on to the ankle |
 | Shin plate | The bone plate with the number and the role, standing on five straps, and the block in the role's paint below it as a clamp with two bolts | Plate 2.9 by 10 m, from 1.0 to 1.5 m out from the shin's middle, as now. It touches the shin at its upper end and stands 0.17 m off it at its lower, and the straps close that gap. The two painted words keep their size and place. They read at the legs stop, where the role's capitals are about 14 pixels tall |
 
 **The device that tells one leg from the next.** Each is part of the girder or the knee, says something about the role, and joins nothing else:
@@ -123,7 +123,7 @@ Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip t
 
 Both are one body on all five legs, so both change on all five when piece 03 merges.
 
-**Foot.** *Bare today:* a seven-sided slab, a ball with visible facets, three plain blocks for toes, and a word bent over a corner. It becomes a round casting of 36 sides:
+**Foot.** *Bare today:* a seven-sided slab, a ball with visible facets, three plain blocks for toes, and a word bent over a corner. It becomes a round casting of 44 sides:
 
 | Item | Radius | Height above the ground |
 |---|---|---|
@@ -134,7 +134,7 @@ Both are one body on all five legs, so both change on all five when piece 03 mer
 
 Leg 05's is at 0.78 across and the same heights. **The words `ANSIBLE` and `MENAGERIE` go.** They are cut by the slab's edges and never read.
 
-**Wyrwood agent.** *Bare today:* the plain default pod. It stands where it does now, its middle 2 m from the ankle and its underside at 1.5 m. That is the top of the foot's ring. The ring carries its inner half and an iron shelf the outer, 2.3 by 1.2 m and 0.12 thick with its top at 1.5 m, on two brackets from the base. Its inner face is 0.85 m from the ankle's middle, which is why the gaiter is no wider than 0.80. It becomes a bone cabinet, 2.3 m square as now and 1.7 high under an iron lid, with two round sockets side by side on its front, one leaf green and one lit. They are the two things it gives a cabin: the Vault socket and the SSH agent's. Two roots leave a low collar in the middle of the lid, go over its edge and grip the cabinet's sides. The credentials wire ends on the collar.
+**Wyrwood agent.** *Bare today:* the plain default pod. It stands where it does now, its middle 2 m from the ankle and its underside at 1.5 m. That is the top of the foot's ring. The ring carries its inner half and an iron shelf the outer, 2.3 by 1.9 m, so that it reaches the smaller ring of leg 05, and 0.12 thick with its top at 1.5 m, on two brackets from the base. Its inner face is 0.85 m from the ankle's middle, which is why the gaiter is no wider than 0.80. It becomes a bone cabinet, 2.3 m square as now and 1.7 high under an iron lid, with two round sockets on its front, one above the other, 0.55 m to one side of the middle, at 0.46 and 1.22 m up, each 0.33 m in radius outside and 0.21 in. The lower is leaf green and the upper is lit. They are the two things it gives a cabin: the Vault socket and the SSH agent's. **They never stand side by side**: under the roots they are then a face with two eyes, on every foot. On the other half of the front is a `hatch`, 0.8 by 1.2 m, in bone. Two roots leave a low collar in the middle of the lid, go over its edge and grip the cabinet's sides. The credentials wire ends on the collar.
 
 ## The pods
 
@@ -164,7 +164,7 @@ Heights are above the bracket, in metres, after each pod's own scale.
 | **Menagerie pod** | A plain box | A small crane on the lid: a post, a jib 2.2 m long with its counterweight, and a hook that holds a crate of 0.5 m. It is the crane on the deck, at work in small |
 | **Docker agent project** | A plain box | An open frame of four posts with a roof, and in it an Arcane agent and a socket proxy, smaller, side by side under one strap. That is what the project is |
 
-**PostgreSQL**, on leg 03, in 40 sides. It should look as if it holds more than anything else on the Rig, and never moves.
+**PostgreSQL**, on leg 03, in 44 sides. It should look as if it holds more than anything else on the Rig, and never moves.
 
 **The tank stands level and the girder slopes at 24.9 degrees**, so at today's height its uphill edge is 0.7 m inside the beam. The solid girder hid that. An open one does not. It cannot simply be raised either. The container on the crane's hook hangs over it, 1.6 m clear while the Rig stands. When the Rig walks, leg 03's swing lifts the tank toward it, and today's tank goes into it by 7 cm for a moment. So **the discs are shallower and the tank gets lower**: its top disc's upper face comes down from 4.16 m to 4.02, and the top of the whole from 4.90 to 4.30. That leaves about 7 cm in the swing. It stands on a cradle that takes up the slope. This is an exception to what a body keeps.
 
@@ -174,7 +174,7 @@ Heights are above the pod's own origin, as today.
 |---|---|
 | Cradle | Two iron cheeks, 0.2 m thick, standing on the girder's top flange 0.8 m to each side of its middle and running 1.8 m up and down the slope. Their tops are level at 1.05 m, so they are wedges: about 0.3 m high at the uphill end and 1.9 at the other |
 | Plate | Round, iron, 2.25 m in radius, from 1.05 to 1.25 m. It clears the girder by 6 cm at its uphill edge |
-| Three discs, teal, bone and teal | 2.0 m in radius and 0.82 high, their middles at 1.66, 2.635 and 3.61 m. Round the top and bottom of each a lip, 0.08 m high and standing out 0.03 |
+| Three discs, teal, bone and teal | 2.0 m in radius and 0.82 high, their middles at 1.66, 2.635 and 3.61 m. Round the top and bottom of each a lip, 0.08 m high and standing out 0.03, that slopes back to the wall. A ledge there draws a second line 2 pixels from the first |
 | Two iron necks between them | 1.75 m in radius, 0.155 high |
 | Four iron tie rods | 0.07 m in radius, 2.12 m from the middle, at the four corners between up-slope and across it, from the plate up to 3.96 m, where each goes through a lug on the top disc's lip, 0.2 m wide and 0.06 thick. A nut on each, 0.12 m across and 0.04 high, so its top is at 4.06 and nothing at the rim is higher |
 | Ladder, across the slope, on the side leg 03's own camera stands on, which is `+x` in the pod's frame | Two rails 0.55 m apart from the plate to the top, seven rungs. It stands between two of the rods, on the 0.22 m of plate outside the lips |
