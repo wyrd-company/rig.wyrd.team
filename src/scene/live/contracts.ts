@@ -41,8 +41,10 @@ export interface LiveStage extends Stage {
   readonly yaw: number;
   /** Whether the picture is away from its authored view now. */
   readonly turned: boolean;
-  /** The pose last drawn. */
-  readonly pose: Pose | null;
+  /** Of the pose last drawn, what the page shows of it. The rest is not a
+   * `Pose`: it leaves out what the scene fills in, and its camera can be an
+   * orbit that no view names. */
+  readonly pose: Pick<Pose, "container"> | null;
   /** The visitor has turned the view on the canvas, or a flight has gone back
    * to a view they had turned. The state's `yaw` is then the stage's. */
   onturn: (() => void) | null;

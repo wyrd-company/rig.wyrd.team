@@ -217,7 +217,7 @@ export function createLiveStage(canvas, parts, {
     get flying() { return flights.flying; },
     get yaw() { return turn.target; },
     get turned() { return turn.yaw !== 0; },
-    get pose() { return drawn; },
+    get pose() { return drawn && { container: drawn.container }; },
     container: {
       get step() { return container.player.step; },
       get mode() { return container.player.mode; },
