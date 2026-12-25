@@ -200,25 +200,16 @@ function limb(parent, { path, tip, fork, from }, index) {
   }
 }
 
-// At the cabins stop the trunk's top is in front of the lowest leaf mass. Two
-// tufts hang from the mass over the place where they meet. Each is so far to
-// the side of the trunk and over its top, and points that way.
+// At the cabins stop the trunk's top is in front of the lowest leaf mass. One tuft
+// grows up over its end and one hangs down beside it: how far to the side of the
+// trunk's line and over its end each starts, and which way it points. They lean out,
+// since the trunk below and the mass above both come forward from there.
 const JOIN = 4, FROM_CABINS = V(0.14, -0.13, -0.98).normalize();
-const OVERHANG = [[0.3, 0.5, V(0.35, -1, 0)], [-0.26, 0.42, V(-0.5, -1, 0)]];
+const OVERHANG = [[0.02, -0.12, V(-0.1, 1, 0)], [0.28, 0.2, V(0.55, -1, 0)]];
 function overhang(parent) {
-  const { at } = trunkAt(TOP), mass = masses[JOIN];
-  leaves(parent, JOIN, OVERHANG.flatMap(([x, y, heading], i) => {
-    // The mass's own surface, straight in from the cabins stop.
-    let near = 3, far = 0;
-    const place = off => at.clone().add(V(x, y, 0)).addScaledVector(FROM_CABINS, off);
-    const outside = p => p.distanceTo(mass.at) > mass.edge(p.clone().sub(mass.at).divide(V(1, 0.72, 1)).normalize()).distanceTo(mass.at);
-    for (let n = 0; n < 24; n++) {
-      const middle = (near + far) / 2;
-      if (outside(place(middle))) near = middle; else far = middle;
-    }
-    // In front of the trunk as well.
-    return tuft(place(Math.max(near, 0.45) + 0.04), heading, FROM_CABINS, 300 + i, 1.25);
-  }));
+  const { at } = trunkAt(TOP);
+  leaves(parent, JOIN, OVERHANG.flatMap(([x, y, heading], i) =>
+    tuft(at.clone().add(V(x, y, 0)).addScaledVector(FROM_CABINS, 0.42), heading, FROM_CABINS, 301 + 2 * i, 1.2, 0.55)));
 }
 
 export function tree({ frame, joint }) {

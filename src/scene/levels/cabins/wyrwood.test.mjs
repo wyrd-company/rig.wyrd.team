@@ -49,6 +49,24 @@ test("a lamp hangs for each cabin on the rack and for the workspace on the hook"
   }
 });
 
+/** How many separate pieces a mesh is in. */
+function pieces({ geometry: { index } }) {
+  const parent = new Map(), root = i => { while (parent.get(i) !== i) i = parent.get(i); return i; };
+  for (let i = 0; i < index.count; i++) parent.set(index.getX(i), index.getX(i));
+  for (let i = 0; i < index.count; i += 3) for (const k of [1, 2]) parent.set(root(index.getX(i + k)), root(index.getX(i)));
+  return [...parent.keys()].filter(i => root(i) === i).length;
+}
+
+test("every leaf mass has eight to ten strokes, and the crown fifty to seventy single leaves", () => {
+  for (const i of masses.keys()) {
+    const count = pieces(frame.getObjectByName("strokes-" + (i + 1)));
+    assert.ok(count >= 8 && count <= 10, "leaf mass " + (i + 1) + " has " + count);
+  }
+  let leaves = 0;
+  frame.traverse(node => { if (/^tufts-/.test(node.name)) leaves += node.geometry.index.count / 12; });
+  assert.ok(leaves >= 50 && leaves <= 70, leaves + " leaves");
+});
+
 /** The corners of a mesh on an edge that only one of its faces has. */
 function rim({ geometry }) {
   const { index } = geometry, edges = new Map();
