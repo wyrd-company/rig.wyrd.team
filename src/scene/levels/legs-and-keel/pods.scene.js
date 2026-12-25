@@ -4,6 +4,8 @@ import { buildPodHousing, mountPod } from "../../../proof/leg.js";
 import { buildSocketProxy, finishPod } from "../../../proof/finish.js";
 import { defaultBodies } from "../../defaults.js";
 import { location, mountAt } from "../../fittings.js";
+import { hostAgent } from "./foot.js";
+import { tank } from "./tank.js";
 
 const worker = "leg-02-worker";
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -13,7 +15,6 @@ const podStyles = {
   "pocket-id": ["box", C.mustard, 0.85, 0.95],
   "wyrwood-controller": ["box", C.leaf, 0.9, 0.95],
   "actions-runner": ["box", C.bone2, 0.85, 0.95],
-  postgresql: ["tank", C.teal, 1.5, 1.4],
   "menagerie-pod": ["box", C.oxide, 0.8, 0.95],
   "docker-agent-project": ["box", C.slate, 0.8, 0.95],
   nats: ["drum", C.oxide, 1, 1.3],
@@ -132,7 +133,8 @@ function alongThigh({ frame, part, carrier, siblings }) {
     u,
     side,
     carrier.part.slug === worker,
-    !sharesBracket,
+    // The tank stands on a cradle of its own.
+    !sharesBracket && part.slug !== "postgresql",
   );
   if (sharesBracket) {
     frame.translateX(0.6);
@@ -155,11 +157,8 @@ export default function install({
     mountAt(frame, carrier, "foot", part.slug);
     frame.position.set(0, 1.5, -2);
   });
-  defineBody("wyrwood-agent", {
-    ...defaultBodies.pod,
-    anchor: v(0, 2.075, 0),
-    fittings: { ...defaultBodies.pod.fittings, in: v(0, 2.075, 0) },
-  });
+  defineBody("wyrwood-agent", hostAgent);
+  defineBody("postgresql", tank);
   definePlacement("pod", alongThigh);
   for (const [slug, style] of Object.entries(podStyles)) {
     const body = servicePod(style);
