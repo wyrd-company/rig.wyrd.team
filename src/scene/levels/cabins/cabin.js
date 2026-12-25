@@ -35,11 +35,12 @@ function surround(w, h, band, proud) {
 export function cabin(parent, outline, paint) {
   const car = add(parent, walls(outline, 3.3), paint);
   // The sill and the head frame leave a corner for a casting at each end of their rails.
-  const [sill] = [SILL, HEAD].map(y => {
+  const [sill] = [["sill", SILL], ["head", HEAD]].map(([name, y]) => {
     for (const side of [-1, 1]) {
       const z = side * (DEEP - CAST) / 2;
       box(car, LONG - 2 * CAST, BAND, CAST, C.dark, 0, y, z);
-      for (const end of [-1, 1]) box(car, CAST, BAND, CAST, C.slate, end * (LONG - CAST) / 2, y, z);
+      for (const end of [-1, 1]) box(car, CAST, BAND, CAST, C.slate, end * (LONG - CAST) / 2, y, z)
+        .name = `casting-${name}-${end > 0 ? "door" : "back"}-${side > 0 ? "right" : "left"}`;
     }
     return box(car, LONG, BAND, DEEP - 2 * CAST, C.dark, 0, y, 0);
   });

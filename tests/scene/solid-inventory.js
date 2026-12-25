@@ -96,5 +96,6 @@ export function solidInventory(model) {
   }
   for (const deck of ["overlay", "bench"]) add("C22 " + deck, "bears");
   add("C23", "apart", { gap: 0.1 });
+  for (const casting of ["sill", "head"]) add("C24 " + casting, "meets");
   return inventory;
 }

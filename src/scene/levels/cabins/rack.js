@@ -134,6 +134,20 @@ function bare(frame, shape, paint) {
   return { car, sill };
 }
 
+/** The balcony at a cabin's door, with whoever stands on it. */
+function balcony(car, corner, i) {
+  const g = new Group();
+  car.add(g);
+  // At the tower keep the half in front of the door (negative local z).
+  const width = corner ? 1.6 : 3.2, centre = corner ? -0.8 : 0;
+  box(g, 1.2, 0.12, width, C.dark, 4.2, 0.1, centre);
+  for (const side of [-1, 1])
+    box(g, 0.08, 0.9, 0.08, C.dark, 4.75, 0.55, centre + side * (width / 2 - 0.1));
+  box(g, 0.08, 0.08, width - 0.1, C.dark, 4.75, 1, centre);
+  if (i === 5 || i === 8) figure(g, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
+  return g;
+}
+
 export function cabins({ frame, joint }) {
   const skin = ribs(), shape = new ExtrudeGeometry(new Shape(skin.map(([x, z]) => new Vector2(x, -z))), { depth: 3.3, bevelEnabled: false });
   shape.rotateX(-Math.PI / 2);
@@ -150,15 +164,18 @@ export function cabins({ frame, joint }) {
       outlineOnly(foot);
       joint(`foot-${i + 1}-${end}`, foot);
     }
-    const balcony = new Group();
-    car.add(balcony);
-    // At the tower keep the half in front of the door (negative local z).
-    const width = corner ? 1.6 : 3.2, centre = corner ? -0.8 : 0;
-    box(balcony, 1.2, 0.12, width, C.dark, 4.2, 0.1, centre);
-    for (const side of [-1, 1])
-      box(balcony, 0.08, 0.9, 0.08, C.dark, 4.75, 0.55, centre + side * (width / 2 - 0.1));
-    box(balcony, 0.08, 0.08, width - 0.1, C.dark, 4.75, 1, centre);
-    if (i === 5 || i === 8) figure(balcony, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
-    outlineOnly(balcony);
+    outlineOnly(balcony(car, corner, i));
+  }
+}
+
+/** The bank's outline in plain boxes, for its shadow. */
+export function bankShadow({ frame }) {
+  for (const [i, { position, yaw, corner }] of bays.entries()) {
+    const car = new Group();
+    frame.add(car);
+    car.position.copy(position);
+    car.rotation.y = yaw;
+    box(car, 7.2, 3.52, 3.8, C.dark, 0, 1.7, 0);
+    balcony(car, corner, i);
   }
 }

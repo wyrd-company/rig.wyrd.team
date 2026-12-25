@@ -434,6 +434,7 @@ proposed-design:
     | C21 | Wyrwood's roots and the vault's supports | Apart | All four roots against each of the vault's four supports, with a gap of 0.3 m | Rest | A guard: built, and held at rest | Parts finished, 06 |
     | C22 | The collars where Wyrwood goes through a deck | Bears on | The lower collar on the overlay deck's top face, and the upper one on the bench deck's | Rest | A guard: built, and held at rest | Parts finished, 06 |
     | C23 | The lower collar and the cabin rack | Apart | The collar on the overlay deck against all of `cabin-rack`, with a gap of 0.1 m | Rest | A guard: built, and held at rest | Parts finished, 06 |
+    | C24 | A finished cabin's corner in the rack's post | Meets | The two corner castings beside the teal cabin's door, at its sill and its head frame, against `cabin-rack`. They are let 5 cm into the post, as the cabin's bands were before them, and `cabin.test.mjs` holds them to that depth | Rest | A guard: built, and held at rest | Parts finished, 06 |
     | W1 | The Credentials wire's turn by the crane | none | As `docs/features/a-traced-wire.yml`, "The Credentials wire goes round the crane by the crane" | Rest | By eye, by the design lead, from the Credentials wire's desk view and its phone view | 06 |
     | W2 | The wires look like lines drawn over the picture | none | As the other rules of `docs/features/a-traced-wire.yml` | Rest | By eye, by the design lead, from each of the six wires' desk view and phone view | 06 |
 
