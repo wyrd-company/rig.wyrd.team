@@ -160,7 +160,7 @@ A cabin is always small, so it gets two details and no more. At the cabins stop,
 | The skin and the balcony | As now. The skin's two ends are hidden and are left out |
 | The sill and the head frame | Each keeps its height and its outline, 7.2 by 3.8 m, but in three pieces that leave room for the castings: a middle 7.2 by 3.2 m, and along each long side a rail 6.6 by 0.3 m. So a foot 3.52 m from the middle still has sill over it, and the lantern line's point on the roof, 3.5 m along, still has head frame under it |
 | **1. Corner castings**, eight, in slate | 0.30 by 0.22 by 0.30 m, one in each corner the rails leave. Nothing stands further out or lower than it does today |
-| **2. Window frames**, one round each of the six panes, dark | A band 0.15 m wide, 1.4 by 1.0 m round a pane of 1.1 by 0.7, and 0.05 m proud of the skin's ribs. Narrower, its two edges run together on a phone. **Every window stays lit** |
+| **2. Window frames**, one round each of the six panes, dark | A band 0.15 m wide, 1.4 by 1.0 m round a pane of 1.1 by 0.7, and 0.05 m proud of the skin's ribs. Narrower, its two edges run together on a phone. **Every window stays lit**: at the ground stop each cabin keeps at least half the lit pixels its windows have today on a desk, and a third on a phone |
 | The door end | The lit door, 1.0 by 1.9 m, and the lit pane beside it, as now. Two flat lock bars, 0.08 m wide, from the sill to the head frame, 0.7 m to each side of the door's middle, for the line drawing behind the container at steps 10 and 11. **Nothing on this end is further than 3.62 m from the cabin's middle**, where the lit door is now: two cabins stand with it toward the crane's tower. At that they have 0.23 m to its posts, where 0.2 is asked |
 
 No shutter, no roof seam and no change to the balcony. About 500 triangles each, with 24 for its two feet. The two figures on the balconies are part of this body: they are the finished agents that piece 05 makes, about 1,160 each, and the allowance has them in it. Until then they stay as they are.
@@ -239,7 +239,7 @@ So that an executor can say which one is wrong:
 
 | Part | Its larger pieces |
 |---|---|
-| Wyrwood | The leaf masses 12,920 with shallow swells, and up to 16,000 with deeper hollows. Strokes and leaves 1,100. The trunk, limbs, roots, lamps, collars and knots the rest, 6,400 at most |
+| Wyrwood | The leaf masses 12,920 with shallow swells, and up to 16,300 with deeper hollows. The strokes, leaves, trunk, limbs, roots, lamps, collars and knots the rest, 7,200 at most |
 | Crane | Braces, rings and plates 1,490, ladder 480, slewing ring 240, lattice 430, winch 950, frame and pendants 280, head sheaves, rollers and hook block 480 |
 | A cabin | Skin 134, castings 96, frames and panes 100, sill, head and end panel 84, lock bars 24, balcony 48 |
 | Rack | As now 864, foot plates 420, joint plates 380, stairs 240, rods 70 |
