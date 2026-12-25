@@ -4,6 +4,7 @@ import { buildPodHousing, mountPod } from "../../../proof/leg.js";
 import { buildSocketProxy, finishPod } from "../../../proof/finish.js";
 import { defaultBodies } from "../../defaults.js";
 import { location, mountAt } from "../../fittings.js";
+import { hostAgent } from "./foot.js";
 
 const worker = "leg-02-worker";
 const v = (x, y, z) => new Vector3(x, y, z);
@@ -155,11 +156,7 @@ export default function install({
     mountAt(frame, carrier, "foot", part.slug);
     frame.position.set(0, 1.5, -2);
   });
-  defineBody("wyrwood-agent", {
-    ...defaultBodies.pod,
-    anchor: v(0, 2.075, 0),
-    fittings: { ...defaultBodies.pod.fittings, in: v(0, 2.075, 0) },
-  });
+  defineBody("wyrwood-agent", hostAgent);
   definePlacement("pod", alongThigh);
   for (const [slug, style] of Object.entries(podStyles)) {
     const body = servicePod(style);

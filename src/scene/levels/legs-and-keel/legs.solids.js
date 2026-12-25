@@ -1,0 +1,31 @@
+import { Vector3 } from "three";
+import { brackets } from "./foot.js";
+
+const legs = ["infra", "worker", "postgres", "menagerie", "workstation"];
+/** A piece by the name its mesh or group carries. */
+const named = (body, piece, on) => ({ body, on, piece, pick: ({ frame }) => [frame.getObjectByName(piece)] });
+
+/** @type {import("../../contracts.ts").SolidInstaller} */
+export default function legsAndFeet({ step, instance }) {
+  if (step) return [];
+  const cases = [], agent = "wyrwood-agent";
+  /** Where two things meet, from a point and a way in a body's own frame. */
+  const seat = ({ frame }, at, way) => () => ({
+    at: frame.localToWorld(new Vector3(...at)), direction: new Vector3(...way).transformDirection(frame.matrixWorld),
+  });
+
+  for (const [i, name] of legs.entries()) {
+    const on = `leg-0${i + 1}-${name}`, host = instance(agent, on), base = named("feet", "base", on);
+    cases.push({
+      id: "K8 " + name, kind: "meets", a: named(agent, "cabinet", on), b: named("feet", "ring", on),
+      joint: seat(host, [0, 0, 0.5], [0, -1, 0]),
+    });
+    for (const [k, side] of ["-x", "+x"].entries()) cases.push({
+      id: `K9 ${name} ${side}`, kind: "meets", b: base,
+      a: { body: agent, on, piece: "bracket " + side, pick: ({ frame }) => [frame.getObjectByName("shelf").children[k + 1]] },
+      joint: seat(host, brackets[k], [0, -1, 0]),
+    });
+    cases.push({ id: "K10 " + name, kind: "apart", a: { body: agent, on }, b: named("feet", "gaiter", on), gap: 0.04 });
+  }
+  return cases;
+}

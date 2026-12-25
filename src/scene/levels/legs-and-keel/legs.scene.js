@@ -1,11 +1,12 @@
 import { Group, Matrix4, Vector3 } from "three";
 import { buildLeg, legDefs, poseLeg } from "../../../proof/leg.js";
 import { finishWorkerLeg } from "../../../proof/finish.js";
-import { tag } from "../../../proof/catalog.js";
 import { defaultBodies } from "../../defaults.js";
 import { mountAt } from "../../fittings.js";
+import { buildFoot, footShadow } from "./foot.js";
 
-const footMeshes = new WeakMap();
+// The role that stands on each foot joint, and the way its toes point.
+const standing = new WeakMap();
 
 // The five standing sockets follow the proof clockwise around the hull.
 // A longer inventory shares that ellipse evenly.
@@ -28,22 +29,16 @@ function legBody(role) {
       const index = siblings.indexOf(part);
       const rig = new Group();
       frame.add(rig);
-      const leg = buildLeg(
-        { ...role, th: bearing(index, siblings.length) },
-        index % legDefs.length,
-        rig,
-        rig,
-      );
+      const def = { ...role, th: bearing(index, siblings.length) };
+      const step = index % legDefs.length;
+      const leg = buildLeg(def, step, rig, rig);
+      // The feet are a part of their own, on this joint.
+      leg.foot.clear();
+      standing.set(leg.foot, def);
       rig.position.copy(leg.hipLocal).negate();
       poseLeg(leg, leg.hipLocal);
       if (role.id === "worker") finishWorkerLeg(leg);
 
-      // The foot stays level as its shin rotates. Hand the proof's actual
-      // sole and toes to the separately indexed feet body at this fitting.
-      const sole = new Group();
-      sole.add(...leg.foot.children.slice());
-      leg.foot.add(sole);
-      footMeshes.set(leg.foot, sole);
       joint("foot", leg.foot);
       joint("thigh", leg.thigh);
       joint("knee", leg.thigh, new Vector3(0, 0, leg.L1));
@@ -83,21 +78,9 @@ export default function install({
   for (const role of legDefs)
     defineBody("leg-" + role.n + "-" + role.id, legBody(role));
 
-  placePart("feet", ({ frame, carrier, part }) => {
-    mountAt(frame, carrier, "foot", part.slug);
-    const sole = footMeshes.get(frame.parent);
-    if (sole) frame.add(sole);
-    const thin = carrier.part.slug === "leg-05-workstation";
-    tag(
-      frame,
-      carrier.part.slug === "leg-04-menagerie" ? "MENAGERIE" : "ANSIBLE",
-      2.1,
-      0.5,
-      0,
-      0.56,
-      thin ? 2.62 : 3.36,
-    );
-  });
+  // The foot stays level as its shin turns.
+  placePart("feet", ({ frame, carrier, part }) => mountAt(frame, carrier, "foot", part.slug));
+  let role;
   defineBody("feet", {
     anchor: new Vector3(1.85, 0.95, 0.4),
     fittings: {
@@ -107,8 +90,11 @@ export default function install({
       collector: new Vector3(0, 0.6, 2),
     },
     build({ frame }) {
-      if (!footMeshes.has(frame.parent))
-        return defaultBodies.structure.build({ frame });
+      role = standing.get(frame.parent);
+      if (!role) return defaultBodies.structure.build({ frame });
+      buildFoot(frame, role);
     },
+    // The stage asks for a copy's shadow as soon as it has built that copy.
+    shadow: ({ frame }) => footShadow(frame, role),
   });
 }
