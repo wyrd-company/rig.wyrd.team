@@ -297,6 +297,8 @@ proposed-design:
     it to the picture, and both apply it to every position they report. A
     sheet rising on a phone changes the box, so the Rig and its tags move
     together.
+
+    **A part keeps to the clear area.** A part with no view of its own is shown in the view of what carries it, and can stand far from that view's focal point. On the desk its plate takes 430 pixels, the picture is cut at the sides, and the part can be what is cut. So where a page is about one part, the host moves the focal point it gives `fit`, sideways or up and down, until the part's anchor is 48 pixels or more inside the clear area, and no further. It is also clear of the altimeter and the legend where the picture's own edge lets it. The camera is not moved and nothing is scaled: the part is in the whole picture already, so there is always a place for it. It is worked out from the picture's record before the flight sets off, the same for both stages, and it is part of where the flight ends.
   the-host: |
     One object, the stage host, creates the stage, replaces it, and is the
     only code that knows which is running.
