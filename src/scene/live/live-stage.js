@@ -1,0 +1,249 @@
+// The live stage: the scene behind the `Stage` interface of
+// docs/technical-designs/the-scene.yml, `the-stage`. It keeps the quantities
+// that ease, moves them on by the frame's time and draws the pose they make.
+// It has no loop of its own: frame-loop.js asks for the pictures.
+import { bufferCap } from "../buffer-cap.js";
+import { boundYaw } from "../camera.js";
+import { geometryForShot, motionPaths, motionPlayer, pathPose, rest } from "../motion-paths.js";
+import { pace as startingPace } from "../pace.js";
+import { shotPose } from "../shot-pose.js";
+import { FADE, INSIDE } from "../levels/cabins/player.js";
+import { indexPoints } from "../../proof/benchmark.js";
+import { wholeBox } from "../../rig/frame-fit.ts";
+import { CLOSE_VIEWS, containerShot } from "../../rig/shots.ts";
+import { besideList, containerView, stepOf } from "./container.js";
+import { cameraFlights } from "./flights.js";
+import { pictureFade } from "./picture-fade.js";
+import { wirePulse } from "./pulse.js";
+import { viewTurn } from "./turn.js";
+
+/** The lettering is engraved as the scene is built. Wait for this first. */
+export const lettering = () =>
+  Promise.all(['800 24px Syne', '700 14px "Martian Mono"'].map(font => document.fonts.load(font)));
+
+const subjects = Object.fromEntries(Object.entries(CLOSE_VIEWS)
+  .map(([set, views]) => [set, new Map(Object.entries(views).map(([slug, view]) => [view, slug]))]));
+// A part's view can want the container as an earlier step left it.
+const emptied = view => !stepOf(view) && geometryForShot(view).container.step < INSIDE;
+
+/** `viewOf(place, set)` names the view a place shows, as the build's table of
+ * shots does for the frames stage. The rest is for a page that has it:
+ * - `setFor(box)` picks the cameras. The site gives a phone the frames stage.
+ * - `pace()` is read as a flight sets off.
+ * - `covers(open)` is how much of the canvas the page's own list of steps covers
+ *   from the right, asked at each picture while the list is there or on its way
+ *   out. It is for a page that gives the whole canvas as its box. Without it a
+ *   step is seen in the box's clear area, as any other view is.
+ * @param {HTMLCanvasElement} canvas
+ * @param {import("../contracts.ts").PartsList} parts
+ * @param {import("./contracts.ts").LiveOptions} options */
+export function createLiveStage(canvas, parts, {
+  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers,
+}) {
+  const drawing = createScene(canvas, parts);
+  const fade = canvas.after ? pictureFade(canvas, FADE) : null;
+  const flights = cameraFlights(scene.views), container = containerView(), pulse = wirePulse();
+  const turn = viewTurn({ bound: yaw => boundYaw(scene.views, set, goal, yaw), reduced: () => reduced });
+  const geometryTo = motionPlayer();
+  let set, box, reduced = false;
+  // The place and the turn the last state asked for, and the view shown for it.
+  let place, asked = 0, goal;
+  let elapsed = 0, focusSeconds = 0.6;
+  let drawn = null, drawnFocus;
+
+  const framed = () => container.beside && set === "desk"
+    ? besideList(box, covers(!!stepOf(goal)), container.beside) : box;
+  // Keep the picture that is showing, to fade it over the one drawn next.
+  function keep() {
+    if (!drawn || !fade) return;
+    drawing.drawPose(drawn, drawnFocus);
+    fade.hold();
+  }
+
+  /** Stands at a view, as when the page opens on it. */
+  function stand(view) {
+    const step = stepOf(view);
+    goal = view;
+    flights.camera = view;
+    geometryTo.from(step ? container.open(step) : emptied(view) ? rest : geometryForShot(view));
+  }
+
+  /** Sets off for a view. False where the picture stays with the container. */
+  function go(view) {
+    if (goal === view) return false;
+    const step = stepOf(view), before = stepOf(goal);
+    if (step && before) {
+      keep();
+      container.player.hold(step);
+      goal = view;
+      flights.stop();
+      turn.stand();
+      return false;
+    }
+    if (step) {
+      if (step < INSIDE) keep();
+      geometryTo.from(container.arrive(step));
+    } else if (before) {
+      const closing = container.leave();
+      if (!closing) keep();
+      geometryTo.from(closing ?? rest);
+    } else if (emptied(view) || emptied(goal)) keep();
+    // Reduced motion has ended the last flight, if there was one.
+    if (!reduced) flights.leave(set, view, pace(), turn.drawn);
+    container.setOff();
+    turn.stand();
+    pulse.stop();
+    goal = view;
+    elapsed = focusSeconds = 0;
+    return true;
+  }
+
+  function take(state) {
+    if (state.reducedMotion !== reduced) {
+      reduced = state.reducedMotion;
+      container.motion(reduced, stepOf(goal));
+      if (reduced) {
+        flights.stop();
+        turn.stand(turn.target);
+        pulse.stop();
+      }
+    }
+    let moved = false;
+    if (state.place !== place) {
+      place = state.place;
+      const view = viewOf(place, set);
+      if (goal) moved = go(view);
+      else stand(view);
+    }
+    if (state.yaw !== asked) {
+      asked = state.yaw;
+      if (asked !== turn.target) turn.to(asked, asked === 0);
+    }
+    return moved;
+  }
+
+  function show(state, dtSeconds, sinceDrawn = dtSeconds) {
+    take(state);
+    const seconds = Math.min(0.1, dtSeconds);
+    elapsed += seconds;
+    const arrival = flights.advance(goal, dtSeconds, sinceDrawn);
+    if (arrival !== null) turn.stand(arrival);
+    turn.advance();
+    const step = stepOf(goal);
+    // The picture makes room for the list on the same flight that opens it.
+    if (covers && container.makeRoom(step, flights.share)) drawing.frame(framed());
+    const straightening = turn.returning && container.player.mode === "playing";
+    if (step) goal = containerShot(container.advance(seconds, straightening));
+    const pose = shotPose(goal, flights.camera, set, subjects[set].get(goal), scene, parts);
+    const target = goal === "ground" && !reduced ? pathPose(motionPaths.walk, Math.min(1, elapsed / 3))
+      : step ? pathPose(motionPaths.container, Math.max(INSIDE, step)) : emptied(goal) ? rest : pose;
+    const geometry = { ...geometryTo(target, seconds, reduced) };
+    const short = ["stride", "apart"].some(key => Math.abs(geometry[key] - target[key]) > 1e-7)
+      || Math.abs(geometry.container.step - target.container.step) > 1e-7;
+    if (step) {
+      geometry.container = container.draw(step, geometry.container.step, !short && !flights.flying);
+      flights.camera = container.camera(set, straightening) ?? flights.camera;
+    } else if (emptied(goal)) geometry.container = pose.container;
+    focusSeconds += dtSeconds;
+    const next = { ...pose, ...geometry, camera: flights.camera, yaw: turn.yaw };
+    const measure = !reduced && pose.focus?.wire ? pulse.place(next, dtSeconds, !flights.flying && !short) : undefined;
+    if (container.cuts(step, next.container)) keep();
+    drawn = next;
+    drawnFocus = reduced ? undefined : focusSeconds;
+    const stats = drawing.drawPose(next, drawnFocus, measure);
+    turn.shown();
+    const moving = flights.flying || turn.moving || (!reduced && focusSeconds < 0.6) || short
+      || (!!step && container.moving) || (goal === "ground" && !reduced && elapsed < 3)
+      || (next.pulse != null && next.pulse < 1);
+    if (arrival) stage.onturn?.();
+    return { settled: !moving, stats };
+  }
+
+  function resize(value) {
+    box = value;
+    const next = setFor(box);
+    if (set !== next) {
+      set = next;
+      canvas.style.touchAction = set === "phone" ? "auto" : "none";
+      turn.stand();
+      flights.stop();
+      // Both sets have every step, and a play can be past the place's own.
+      if (place && !stepOf(goal)) goal = viewOf(place, set);
+      flights.camera = goal;
+    }
+    pulse.resized();
+    // A running pulse needs the new camera on the next tick. Redrawing the
+    // old pose here would put the bead back on a possibly hidden stretch.
+    return drawing.resize(framed(), bufferCap, !pulse.launched);
+  }
+
+  // It plays from where its camera stands, and not from where a visitor turned
+  // it. A picture that fades in is at its own angle. One that plays on turns
+  // back to it first, and the sequence waits for that.
+  function straighten() {
+    if (container.follows) turn.to(0, true);
+    else turn.stand();
+  }
+  /** A control of the sequence that a visitor has used. */
+  const control = use => value => {
+    const { player } = container;
+    use(player, value);
+    if (player.mode === "playing") straighten();
+    if (player.mode === "paused") fade?.pause();
+    else fade?.play();
+  };
+
+  const deaf = turn.listen(canvas, {
+    can: () => !flights.flying && set === "desk" && goal !== "manifest" && typeof flights.camera === "string",
+    turned: () => stage.onturn?.(),
+    pressed: (x, y) => stage.onpress?.(drawing.partAt(x, y)),
+  });
+  /** @type {import("./contracts.ts").LiveStage} */
+  const stage = {
+    kind: "live",
+    get set() { return set; },
+    ready: Promise.resolve(),
+    onsettle: null, onturn: null, onpress: null,
+    show, take, resize,
+    prepare(state) {
+      // The real passes at rest, including the shadow and contour overrides
+      // a compile of the main scene alone would miss. The index read waits
+      // for the picture ahead of it on the same context.
+      const { stats } = show(state, 0, null);
+      stage.ready = Promise.resolve(drawing.sampleIndex(indexPoints, stats)).then(() => turn.restart());
+      return stage.ready;
+    },
+    get view() { return goal; },
+    get flying() { return flights.flying; },
+    get yaw() { return turn.target; },
+    get turned() { return turn.yaw !== 0; },
+    get pose() { return drawn && { container: drawn.container }; },
+    container: {
+      get step() { return container.player.step; },
+      get mode() { return container.player.mode; },
+      get control() { return container.player.control; },
+      get alive() { return container.player.alive; },
+      press: control(player => player.press()),
+      pause: control(player => player.pause()),
+      stand: control((player, still) => player.stand(still)),
+      pick(step) {
+        if (!stepOf(goal)) return;
+        container.player.pick(step);
+        goal = containerShot(step);
+        flights.stop();
+        straighten();
+      },
+    },
+    where: part => drawing.where(part),
+    partAt: (x, y) => drawing.partAt(x, y),
+    drawPose: pose => drawing.drawPose(pose),
+    fixAll: () => drawing.fixAll(),
+    dispose() {
+      deaf();
+      fade?.dispose();
+      drawing.dispose();
+    },
+  };
+  resize(wholeBox({ width: canvas.clientWidth, height: canvas.clientHeight }));
+  return stage;
+}

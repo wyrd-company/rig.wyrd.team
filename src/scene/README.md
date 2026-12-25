@@ -28,6 +28,10 @@ To connect independent parts, declare each segment's endpoints on the body, for 
 
 Build a bent line from several named segments. Each segment stays hidden until both endpoint parts and their fittings exist, including the targets of fitting aliases. Other segments draw as soon as their endpoints are ready. `check-rig` names each omitted segment and its missing dependencies. An omitted segment fails `--strict`.
 
+## Show it live
+
+[live-stage.js](./live/live-stage.js) puts the scene behind the site's `Stage` interface, with a module beside it for each thing that moves (flights, the turn, the container and the pulse) and [frame-loop.js](./live/frame-loop.js) to ask it for pictures; [contracts.ts](./live/contracts.ts) says what each part of it is for.
+
 ## Register a level
 
 ```js

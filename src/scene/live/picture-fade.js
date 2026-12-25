@@ -31,5 +31,6 @@ export function pictureFade(canvas, seconds) {
     },
     pause() { if (animation?.playState === "running") animation.pause(); },
     play() { if (animation?.playState === "paused") animation.play(); },
+    dispose() { over.remove(); },
   };
 }

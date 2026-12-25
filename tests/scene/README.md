@@ -12,6 +12,10 @@ To check both TypeScript call forms on the stage returned by `createScene`, run 
 
 `node --test tests/scene/container-page.test.mjs` opens the inspection page in Chromium and does what a visitor does: plays the steps, pauses them with a press and with a key, picks a step, goes Back, traces a wire and asks for reduced motion. What plays, and when, is held by `player.test.mjs` beside the player, over many shuffled runs and with no browser.
 
+## The live stage
+
+`node --test tests/scene/live-stage.test.mjs` holds it to the site's `Stage` interface and to the buffer's cap, and `node tests/scene/live-motion.mjs` measures its flights, turn, container and pulse, to compare before and after a change to the motion as the head of the script says.
+
 ## Cable and span clearance
 
 Run `node --test tests/scene/clearance.test.mjs` or `pnpm test:scene`. The diagnostic lists registered levels, parts, drawable wires, fitted spans and omissions. When every listed part is registered, an omitted written route, an unresolved span or a missing entry from the independent acceptance inventory in `span-inventory.js` fails. The inventory names the four crane slings, two registry spans and 26 lantern spans. New declarations also participate automatically. Set `SCENE_CLEARANCE_STRICT=1` to require complete coverage in any checkout.
