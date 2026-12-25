@@ -294,7 +294,7 @@ rules:
           - given: a visitor climbing the Rig on a phone
           - when: they pass the container without choosing a step
           - then: none of the twelve pictures is loaded for them
-          - and: on the container's own page a step's picture is fetched when the step is picked, when its item in the list is scrolled into view, or as the step before it is shown while the sequence plays
+          - and: on the container's own page a step's picture is fetched when the step is picked, when its item in the list is scrolled into view, where the list has pictures, or as the step before it is shown while the sequence plays
           - but: a page read with script off fetches all twelve as it opens, since a browser defers a picture only while scripting is on; step 12's, the picture at the top, counts toward the page's 160 kB and the other eleven do not, as `the-containers-step-pictures` says
   - rule: In the site the steps are beside the container
     description: >-
@@ -305,8 +305,15 @@ rules:
           - given: the container opened on the desk, live or from frames
           - when: its plate is shown
           - then: the control that plays stands first after the container's sentence, and the twelve steps follow it under their five headings, before the plate's rows
+          - and: each step is its number, its title and its line, with no picture of its own, since the Rig beside the list shows the step that is chosen
           - and: the control stays in sight at the head of the plate while the steps are scrolled
           - and: the whole container is seen in what the plate leaves of the window, closed and running
+      the-list-without-the-rig:
+        description: What the list is where nothing beside it can show a step, and on a phone, which keeps what it has.
+        steps:
+          - given: the container's page with script off, or on a phone, or on the desk where the Rig's script or its data did not come
+          - when: the steps are read
+          - then: each step has its own small picture under its line
       the-list-keeps-up:
         steps:
           - given: the sequence playing
