@@ -102,6 +102,37 @@ test("the container on the inspection page", async t => {
     await page.close();
   });
 
+  await t.test("a window that crosses a phone's width keeps the play going, and a pause where it is", async () => {
+    for (const [from, to] of [[940, 600], [600, 940]]) {
+      const { page, step, play, until, hash, errors } = await open("#step-12", { viewport: { width: from, height: 720 } });
+      const cross = async width => {
+        const drawn = page.evaluate(() => new Promise(done => addEventListener("resize", () => requestAnimationFrame(() => requestAnimationFrame(done)), { once: true })));
+        await page.setViewportSize({ width, height: 720 });
+        await drawn;
+      };
+      await play.click();
+      await until(() => document.querySelector("[data-container]").dataset.container === "1.000", "it starts at the first step");
+      await cross(to);
+      assert.equal(await play.innerText(), "Pause", `from ${from} to ${to}`);
+      assert.equal(await hash(), "#step-12", "the address names no step until it stops");
+      await until(() => Number(document.querySelector("[data-container]").dataset.container) > 1.2, "the play goes on");
+      await page.keyboard.press("a");
+      const held = await step(), named = await hash();
+      assert.equal(await play.innerText(), "Carry on");
+      assert.ok(held % 1, "paused on the way to a step");
+      await cross(from);
+      assert.equal(await play.innerText(), "Carry on", `paused, from ${to} to ${from}`);
+      assert.equal(await step(), held);
+      assert.equal(await hash(), named);
+      // A step that is chosen is still held at its end.
+      await page.evaluate(() => { location.hash = "#step-6"; });
+      await until(() => document.querySelector("[data-container]").dataset.container === "6.000", "the chosen step is held");
+      assert.equal(await play.innerText(), "Play the steps");
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  });
+
   await t.test("a picked step plays alone and holds, and Back returns to the last", async () => {
     const { page, step, current, until, hash } = await open("#step-12");
     await page.locator("a[href='#step-5']").click();

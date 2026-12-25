@@ -178,7 +178,10 @@ export async function inspectScene(root, parts, { createScene, scene }) {
     const { set } = stage;
     stage.resize(sizeOf(canvas));
     if (stage.set !== set) {
-      state = { ...state, place: at(stage.view), yaw: 0 };
+      const place = at(stage.view);
+      // The same view for another camera, and no choice of the visitor's.
+      stage.container.recorded(place);
+      state = { ...state, place, yaw: 0 };
       list();
     }
     loop.wake();
