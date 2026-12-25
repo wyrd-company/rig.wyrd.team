@@ -237,7 +237,7 @@ test("resizing across the phone width swaps short and full bench names on reused
   // callout anchors instead of tearing them down while veiled.
   await page.evaluate(() => {
     type StageLike = { set: string; decoded: Map<string, unknown>; dispose(): void };
-    type RigLike = HTMLElement & { host: { stage: StageLike; makeFrames: (c: HTMLElement, s: string) => StageLike } };
+    type RigLike = HTMLElement & { host: { stage: StageLike; stages: { frames: (c: HTMLElement, s: string) => StageLike } } };
     const rig = document.querySelector<RigLike>("the-rig")!;
     const cache = new Map<string, Map<string, unknown>>();
     const wrap = (stage: StageLike) => {
@@ -251,8 +251,8 @@ test("resizing across the phone width swaps short and full bench names on reused
       return stage;
     };
     wrap(rig.host.stage);
-    const make = rig.host.makeFrames;
-    rig.host.makeFrames = (container, set) => wrap(make(container, set));
+    const { stages } = rig.host, make = stages.frames;
+    stages.frames = (container, set) => wrap(make(container, set));
   });
   // Warm the desk bench frame once so both sets are decoded before checking reuse.
   await page.setViewportSize({ width: 1280, height: 800 });
