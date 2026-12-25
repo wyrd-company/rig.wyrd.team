@@ -340,11 +340,49 @@ proposed-design:
     - **Focus** goes to the words' heading when they commit. At a stop on
       the desk the page opens at its top and does not scroll to the
       heading, so that the flight there is seen. A phone goes on to the
-      heading, under a picture that fills its window. Where an
-      entry being restored had its focus on a control that exists only
-      once the stage has arrived, a tag over the picture, focus goes
-      to the heading first and moves to that control when the stage
-      arrives, unless the visitor has moved it meanwhile.
+      heading, under a picture that fills its window. An entry that is
+      restored gives focus to the control it holds, by the next rule.
+    - **Focus through a change.** The page can change under a visitor who
+      has not moved: the window crosses the desk's width, a context is
+      lost, the page is loaded again, Back or Forward restores an entry,
+      or reduced motion is asked for or taken back. One rule holds for all
+      of them, and one piece of code keeps it.
+      1. **Focus stays on the control it was on**, or the one the restored
+         entry holds, for as long as that control can take focus. Nothing
+         else touches it.
+      2. **Where the control is not there, the words' heading has focus
+         meanwhile**, and the control is remembered. The entry goes on
+         holding the control and not the heading, so a second change, or
+         Back and Forward, in the middle still leads to it.
+      3. **The control has focus again as soon as it can take it, once.** A
+         name or a marker on the picture is there when the stage has
+         `arrived`, and not when it has `settled`, which it may never do. A
+         control in the words does not wait for the picture. Focus that
+         comes back does not scroll the page.
+      4. **Only the visitor ends the wait**: by moving focus themselves, or
+         by going to another place, which brings a focus of its own. A
+         stage that comes or goes, a picture, a layout, and the step that
+         is recorded when the sequence stops do not. A press on an empty
+         part of the page moves nothing.
+      5. **Where the control does not come back, focus stays on the
+         heading.**
+
+      **What is the same control** is said by what it is and not by which
+      stage or layout drew it. A name on the picture is the same for the
+      same part, over the live stage, the frames and the page's own
+      picture, and a marker for the same wire and step. The control that
+      plays the container's steps is one button in the plate, over either
+      stage.
+
+      | The change | Focus was on | Focus ends on |
+      |---|---|---|
+      | To a phone's width, or back | The control that plays | The same button, which plays the pictures on a phone |
+      | To a phone's width | A name that has a tag there | That tag |
+      | To a phone's width | A name that is behind `More` there | The heading, and the name again if the window is widened |
+      | The context is lost | A name or a marker | The same name or marker, on the picture that takes over |
+      | The context is lost, or a phone's width | A control only the live stage has, such as `Reset view` | The heading |
+      | Reduced motion is asked for | The control that plays, which goes | The heading, and the control again if the wish is taken back |
+      | Any | A link or a step in the words | The same one |
     - **`close`** leaves a plate, a trace or the manifest. It leaves the
       thing, not its last step. Each entry counts the steps taken within
       its address, and where the entry's `inside` is set Close goes back

@@ -557,9 +557,9 @@ proposed-design:
     whole of what it is handed. It adds its controls, hears of the state,
     the stage and the visitor's presses, and changes the state through
     `reduce`. A control that is there only some of the time is shown and
-    hidden with `reveal`. One that has the keyboard's focus as it goes
-    gives it to the words' heading, and has it again when it is back,
-    unless the visitor has moved it.
+    hidden with `reveal`, so that the keyboard's focus is kept as
+    `content-and-pages` says under `navigation`. No view keeps focus by
+    itself.
   loading: >-
     The page paints its frame and its words from static HTML. The
     element's script is a separate chunk imported when the browser is idle
