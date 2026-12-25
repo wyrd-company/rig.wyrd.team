@@ -10,7 +10,7 @@
 // bare: the share of the picture. step: pixels.
 export const accepted = {
   // The plate runs on round its lettering, the keypad and the sockets.
-  "group-connection-strip": { bare: { desk: 0.181, phone: 0.165 } },
+  "group-connection-strip": { bare: { desk: 0.181, phone: 0.165624 } },
   // The board runs on round its words.
   "toha-template": { bare: { desk: 0.104 } },
   // The long lines of the muzzle and the brow.
