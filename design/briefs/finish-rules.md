@@ -101,7 +101,7 @@ An allowance is a limit and not a target. A part that passes at half of it is fi
 
 The pull request carries one table with a row for each part and a column for each of the six checks, and the finish table's output beside it. The table gives the measured ones: curves, faces, triangles. The executor marks the others and says for each in a few words what makes it pass. The design lead then scores the same table from the pictures.
 
-The pictures, for each part: its nearest painted view and its largest view in line, before and after, in each set. For a group, one more, filled in black.
+The pictures, for each part: its nearest painted view and its largest view in line, before and after, in each set. For a group, one more, filled in black. **And the ground stop and the level's own stop, whole, before and after, in each set.** A part is finished up close and is mostly seen from far off. What was pale there stays pale, what was lit stays lit, and what could be told from its neighbours still can.
 
 A part passes when all six do. A part that cannot pass one says which and why, and goes back to the design lead. It is not passed with a note.
 
