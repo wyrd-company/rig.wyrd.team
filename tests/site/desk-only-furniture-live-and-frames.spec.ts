@@ -1,0 +1,306 @@
+// What stands round the view on the desk: the wordmark, the modes, the altimeter,
+// the wire legend, a stop's names and its plate. docs/features/the-climb.yml and
+// `Layout` in DESIGN.md say where and what each does. It runs over both stages.
+// What is only a matter of the page's own style is asked with the Rig's script
+// held back, which is also how the page is first painted.
+import { expect, type Page } from "@playwright/test";
+import { site } from "../../src/rig/routes.ts";
+import type { TheRig } from "../../src/rig/the-rig.ts";
+import { cuts, focused, framesOnly, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+
+const CABINS = "/levels/cabins/", CRANE = "/parts/menagerie-crane/";
+const WINDOWS = [[1024, 640], [1024, 768], [1152, 720], [1279, 800], [1280, 700], [1280, 800], [1440, 789], [1920, 1080], [2560, 1440]] as const;
+
+async function open(page: Page, address: string) {
+  await cuts(page);
+  await page.goto(address);
+  await ready(page);
+  await settledOn(page, await shotOf(page, address));
+}
+/** The page as it is painted, with none of its script. */
+async function painted(page: Page, address: string) {
+  await page.route(/\.js$/, (route) => route.abort());
+  await page.goto(address);
+  await page.evaluate(() => document.fonts.ready);
+}
+type Box = { name: string; left: number; top: number; right: number; bottom: number };
+/** Each thing round the view by its name, where it is seen. */
+const round = (page: Page) => page.evaluate(() => {
+  const one = (name: string, el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    // As wide as its text, and not the empty rest of the row, and as high as its
+    // lines, which are set closer than the letters' own boxes.
+    const { top, bottom } = el.getBoundingClientRect(), { left, right } = (el.matches("h1, p") ? range : el).getBoundingClientRect();
+    return { name, left, top, right, bottom };
+  };
+  const seen = (el: Element | null): el is Element => !!el?.getClientRects().length && getComputedStyle(el).visibility === "visible";
+  const boxes: { name: string; left: number; top: number; right: number; bottom: number }[] = [];
+  for (const [name, selector] of Object.entries({
+    wordmark: ".wordmark", mode: ".modes a", mark: ".altimeter a", wire: ".legend a", name: ".names h1", sentence: ".names .sentence-short", control: ".names .open-plate",
+  })) for (const el of document.querySelectorAll(selector)) if (seen(el)) boxes.push(one(`${name} ${el.textContent!.trim().slice(0, 20)}`, el));
+  return boxes;
+});
+const over = (a: Box, b: Box, by = 0.5) => a.left < b.right - by && b.left < a.right - by && a.top < b.bottom - by && b.top < a.bottom - by;
+
+for (const [width, height] of WINDOWS) {
+  test(`at ${width} by ${height} nothing round the ten stops covers anything else, or leaves the window`, async ({ page }) => {
+    framesOnly();
+    await page.setViewportSize({ width, height });
+    const wide = width >= 1280, said = width >= 1024 && height >= 700;
+    for (const address of site.climb) {
+      await painted(page, address);
+      const boxes = await round(page), at = `${address} at ${width} by ${height}`;
+      expect(boxes.map(({ name }) => name.split(" ")[0]).filter((name) => name !== "sentence"), at)
+        .toEqual(["wordmark", ...Array(3).fill("mode"), ...Array(5).fill("mark"), ...Array(6).fill("wire"), "name", "control"]);
+      expect(boxes.some(({ name }) => name.startsWith("sentence")), at).toBe(said && address !== "/landings/frame/");
+      for (const [i, a] of boxes.entries()) {
+        expect(a.left >= 0 && a.top >= 0 && a.right <= width && a.bottom <= height, `${a.name} is in the window, ${at}`).toBe(true);
+        for (const b of boxes.slice(i + 1)) expect(over(a, b), `${a.name} over ${b.name}, ${at}`).toBe(false);
+      }
+      // The margin round the view, and the room the pictures leave for the words.
+      const side = wide ? 40 : 24, end = wide ? 24 : 16;
+      const words = boxes.filter(({ name }) => /^(name|sentence|control|wire)/.test(name));
+      expect(Math.min(...words.map((b) => b.left)), at).toBeCloseTo(side, 0);
+      expect(height - Math.max(...words.map((b) => b.bottom)), at).toBeCloseTo(end, 0);
+      const [w, h] = {
+        "/": wide ? [440, 410] : [330, 410],
+        "/levels/workbench/": wide ? [335, 365] : [265, 365],
+        "/levels/cabins/": wide ? [500, 140] : [430, 140],
+        "/landings/frame/": wide ? [420, 90] : [430, 90],
+        "/landings/merge/": wide ? [420, 140] : [330, 180],
+      }[address] ?? (wide ? [280, 365] : [230, 365]);
+      expect(Math.max(...words.map((b) => b.right)) - side, `the words' width, ${at}`).toBeLessThanOrEqual(w + 0.5);
+      expect(height - end - Math.min(...words.map((b) => b.top)), `the words' height, ${at}`).toBeLessThanOrEqual(h + 0.5);
+    }
+  });
+}
+
+test("the page has its last shape before any script has run, and its picture stands where the stage puts it", async ({ page, context }) => {
+  framesOnly();
+  const picture = (selector: string) => (page: Page) => page.locator(selector).first().evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height]; });
+  const plate = (page: Page) => page.evaluate(() => {
+    const plate = document.querySelector(".panel:not([hidden])") ?? document.querySelector(".read:has(> .words)")!, h1 = document.querySelector(".words h1")!;
+    return [plate, h1].map((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height]; });
+  });
+  for (const [width, height] of [[1024, 640], [1280, 800], [1440, 1200]] as const) for (const address of ["/", CABINS, "/landings/merge/", CRANE, "/wires/events/", "/manifest/", "/parts/new-cabin/"]) {
+    const before = await context.newPage(), at = `${address} at ${width} by ${height}`;
+    await Promise.all([before, page].map((p) => p.setViewportSize({ width, height })));
+    await painted(before, address);
+    await open(page, address);
+    expect(await round(before), at).toEqual(await round(page));
+    if (!site.climb.includes(address)) expect(await plate(before), at).toEqual(await plate(page));
+    const [painting, staged] = [await picture(".frame .still img")(before), await picture(".frames-stage .frame-picture")(page)];
+    for (const [i, x] of staged.entries()) expect(Math.abs(painting[i] - x), `the picture, ${at}: ${painting} and ${staged}`).toBeLessThan(1);
+    await before.close();
+  }
+});
+
+test("before the Rig is there the rest of a stop's words are under the picture, and its control leads to them", async ({ page }) => {
+  framesOnly();
+  await painted(page, CABINS);
+  const { height } = page.viewportSize()!;
+  const tops = await page.locator("article .kicker, article .sentence, article .callout-list, article .neighbours").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(tops[0]).toBeGreaterThanOrEqual(height);
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await page.locator(".open-plate").click();
+  await expect.poll(() => page.locator("article .kicker").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(height / 2);
+});
+
+/** What is marked as current: the mode, the level and the wire. */
+const current = (page: Page) => page.locator("nav > [aria-current=true]").evaluateAll((links) => links.map((link) => link.textContent!.replace(/\s*[\d–]+ m$/, "").trim()));
+const entries = (page: Page) => page.evaluate(() => history.length);
+
+test("the modes, the altimeter and the legend are links to places, and say where the visitor is", async ({ page }) => {
+  await open(page, "/");
+  const links = (selector: string) => page.locator(selector).evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  expect(await links(".modes a")).toEqual(["/", "/wires/ingress/", "/manifest/"]);
+  expect(await links(".altimeter a")).toEqual(["/", "/levels/legs-and-keel/", "/levels/cabins/", "/levels/workbench/", "/levels/rigging/"]);
+  expect(await links(".legend a")).toEqual(["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"].map((wire) => `/wires/${wire}/`));
+  expect(await current(page)).toEqual(["Climb", "Ground"]);
+  for (const [selector, address, says] of [
+    ['[data-level="cabins"]', CABINS, ["Climb", "Cabins"]],
+    ['[data-wire="credentials"]', "/wires/credentials/", ["Wires", "Credentials"]],
+    ['[data-mode="manifest"]', "/manifest/", ["Manifest"]],
+    ['[data-level="rigging"]', "/levels/rigging/", ["Climb", "Rigging"]],
+  ] as const) {
+    await page.locator(selector).click();
+    await shown(page, address);
+    await settledOn(page, await shotOf(page, address));
+    expect(await current(page), address).toEqual(says);
+  }
+  await page.evaluate(() => void document.querySelector<TheRig>("the-rig")!.navigator.go("/landings/prove/"));
+  await shown(page, "/landings/prove/");
+  expect(await current(page), "a landing is on the rigging").toEqual(["Climb", "Rigging"]);
+  await page.evaluate((address) => void document.querySelector<TheRig>("the-rig")!.navigator.go(address), CRANE);
+  await shown(page, CRANE);
+  expect(await current(page), "a part is on its level").toEqual(["Climb", "Cabins"]);
+  await expect(page.locator(".names").filter({ visible: true })).toHaveCount(0);
+});
+
+test("a page says the same of where it is before any script has run", async ({ page }) => {
+  framesOnly();
+  for (const [address, says] of [["/", ["Climb", "Ground"]], ["/landings/own/", ["Climb", "Rigging"]], [CRANE, ["Climb", "Cabins"]], ["/wires/events/", ["Wires", "Events"]], ["/manifest/", ["Manifest"]]] as const) {
+    await painted(page, address);
+    expect(await current(page), address).toEqual(says);
+  }
+});
+
+test("Climb closes what is open, and the stop that is shown makes no entry in the history", async ({ page }) => {
+  await open(page, CABINS);
+  const length = await entries(page);
+  for (const link of ['[data-mode="climb"]', '[data-level="cabins"]']) await page.locator(link).click();
+  expect(await entries(page)).toBe(length);
+  await page.locator("#callout-menagerie-crane").focus();
+  await page.keyboard.press("Enter");
+  await shown(page, CRANE);
+  await page.locator('[data-mode="climb"]').click();
+  await shown(page, CABINS);
+  await settledOn(page, "cabins");
+  await expect.poll(() => focused(page)).toBe("callout-menagerie-crane");
+  expect(await entries(page), "as Back would").toBe(length + 1);
+});
+
+const plate = (page: Page) => page.locator(".stop-plate");
+const control = (page: Page) => page.locator(".open-plate");
+
+test("Open plate opens the rest of a stop's words at the right, and Escape or Close plate closes them", async ({ page }) => {
+  await open(page, CABINS);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(plate(page)).toBeHidden();
+  const before = { stage: await stage(page), length: await entries(page), names: await page.locator(".callouts .callout:visible").count() };
+  for (const close of ["Escape", "Close", "Climb"]) {
+    await control(page).focus();
+    await page.keyboard.press(close === "Escape" ? "Enter" : "Space");
+    await expect(plate(page)).toBeVisible();
+    await expect(plate(page)).toBeFocused();
+    await expect(control(page)).toHaveAttribute("aria-expanded", "true");
+    // The camera stays, and so does the address.
+    expect(await stage(page)).toEqual(before.stage);
+    await expect(page).toHaveURL(new RegExp(`${CABINS}$`));
+    const [box, { width, height }] = [(await plate(page).boundingBox())!, page.viewportSize()!];
+    expect([box.y, box.height, Math.round(box.width)]).toEqual([0, height, 430]);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    const modes = (await page.locator(".modes").boundingBox())!, first = (await plate(page).locator(".kicker").boundingBox())!;
+    expect(first.y, "its words begin under the modes").toBeGreaterThan(modes.y + modes.height);
+    // No name of a part is under it, and none that is hidden can have the focus.
+    const names = await page.locator(".callouts .callout:visible").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right));
+    expect(names.length).toBeGreaterThan(0);
+    expect(Math.max(...names)).toBeLessThanOrEqual(box.x);
+    if (close === "Escape") await page.keyboard.press("Escape");
+    else await page.getByText(close === "Close" ? "Close plate" : "Climb", { exact: true }).click();
+    await expect(plate(page)).toBeHidden();
+    await expect(control(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(control(page)).toBeFocused();
+    await expect(page.locator(".callouts .callout:visible")).toHaveCount(before.names);
+  }
+  expect(await entries(page)).toBe(before.length);
+  await page.locator(".skip").focus();
+  await page.keyboard.press("Enter");
+  await expect(plate(page)).toBeFocused();
+  expect(await page.evaluate(() => [scrollY, location.hash])).toEqual([0, ""]);
+  await plate(page).locator("#level-cabins-n-up").click();
+  await shown(page, "/levels/workbench/");
+  await expect(plate(page)).toBeHidden();
+  expect(await focused(page)).toBe("level-workbench-heading");
+});
+
+test("the browser's own search opens the plate at a word that is only in it", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "a search is stood in for by a link to a piece of text, which Chromium has");
+  framesOnly();
+  await open(page, CABINS);
+  expect(await plate(page).getAttribute("hidden")).toBe("until-found");
+  await plate(page).evaluate((el) => el.dispatchEvent(new Event("beforematch", { bubbles: true })));
+  await expect(plate(page)).toBeVisible();
+  await expect(control(page)).toHaveAttribute("aria-expanded", "true");
+});
+
+test("Back to a link in a stop's plate opens the plate, with the focus on the link", async ({ page }) => {
+  await open(page, CABINS);
+  await control(page).click();
+  await plate(page).locator("#level-cabins-n-up").focus();
+  await page.keyboard.press("Enter");
+  await shown(page, "/levels/workbench/");
+  await settledOn(page, "bench");
+  await page.goBack({ waitUntil: "commit" });
+  await shown(page, CABINS);
+  await expect(plate(page)).toBeVisible();
+  await expect(page.locator("#level-cabins-n-up")).toBeFocused();
+});
+
+test("by keyboard: the skip link, the wordmark, the modes, the altimeter from the ground up, the control, the wires, then the names of parts", async ({ page }) => {
+  await open(page, CABINS);
+  const order: string[] = [];
+  for (let i = 0; i < 17; i++) {
+    await page.keyboard.press("Tab");
+    order.push(await page.evaluate(() => {
+      const el = document.activeElement!, name = el.classList[0] ?? el.parentElement!.classList[0];
+      const ring = getComputedStyle(el);
+      return ring.outlineStyle === "none" || el.getBoundingClientRect().width === 0 ? `${name}, with no ring` : name;
+    }));
+  }
+  expect(order).toEqual(["skip", "wordmark", ...Array(3).fill("modes"), ...Array(5).fill("altimeter"), "open-plate", ...Array(6).fill("legend")]);
+  await page.keyboard.press("Tab");
+  expect(await focused(page)).toMatch(/^callout-/);
+});
+
+/** Every element of the article in its order, with the words that are its own.
+ * The phone's More control moves its own list. */
+const words = (page: Page) => page.locator("article[data-words]").evaluate((el) => [...el.querySelectorAll(":not(.phone-more *)")].map((el) =>
+  `${el.tagName} ${el.id} ${[...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent!.trim()).join("")}`));
+
+test("a window made narrow with the plate open is the phone's page, whole and in its order, and has its plate when it is wide again", async ({ page }) => {
+  await page.route(/\.js$/, (route) => route.abort());
+  await page.goto(CABINS);
+  const built = await words(page);
+  await page.unroute(/\.js$/);
+  await open(page, CABINS);
+  await control(page).click();
+  await plate(page).locator("#level-cabins-c-cabin").focus();
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: 600, height });
+  await expect.poll(async () => (await stage(page))?.set).toBe("phone");
+  await settledOn(page, "cabins");
+  expect(await words(page)).toEqual(built);
+  await expect(plate(page)).toHaveCount(0);
+  await expect(page.locator(".modes, .altimeter, .legend, .open-plate, .sentence-short").filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator("#level-cabins-c-cabin")).toBeFocused();
+  await page.setViewportSize({ width, height });
+  await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
+  await expect(plate(page)).toBeVisible();
+  await expect(page.locator("#level-cabins-c-cabin")).toBeFocused();
+});
+
+test("a plate is no more than half of a narrow window", async ({ page }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 720, height: 800 });
+  await painted(page, CRANE);
+  expect((await page.locator(".read").boundingBox())!.width).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  expect((await page.locator(".read").boundingBox())!.width).toBe(430);
+});
+
+test("the long name of the agent tools' rack is clear of what stands round the view at 1024 pixels", async ({ page }) => {
+  for (const height of [640, 768]) {
+    await page.setViewportSize({ width: 1024, height });
+    await open(page, "/levels/workbench/");
+    const { x, y, width, height: h } = (await page.locator("#callout-rack-agents-search-comms").boundingBox())!;
+    const name = { name: "the name", left: x, top: y, right: x + width, bottom: y + h };
+    for (const box of await round(page)) expect(over(name, box), box.name).toBe(false);
+  }
+});
+
+test.describe("with script off", () => {
+  test.use({ javaScriptEnabled: false });
+  test("the desk's page is one to read: the picture whole, the words under it, and the ways round as links", async ({ page }) => {
+    framesOnly();
+    await page.goto(CABINS);
+    const [picture, words] = [(await page.locator(".frame").boundingBox())!, (await page.locator("article .sentence").boundingBox())!];
+    expect(picture.width / picture.height).toBeCloseTo(1.6, 1);
+    expect(words.y).toBeGreaterThan(picture.y + picture.height);
+    await expect(page.locator(".open-plate, .sentence-short").filter({ visible: true })).toHaveCount(0);
+    for (const [nav, links] of [[".modes", 3], [".altimeter", 5], [".legend", 6]] as const) await expect(page.locator(`${nav} a:visible`)).toHaveCount(links);
+    await page.locator('.altimeter [data-level="workbench"]').click();
+    await expect(page).toHaveURL(/\/levels\/workbench\/$/);
+  });
+});

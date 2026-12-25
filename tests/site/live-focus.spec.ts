@@ -3,7 +3,7 @@
 // through a change". The first test walks one visitor through every change. The
 // rest are changes that come on top of one another, in an order the test makes.
 import { expect, type Page } from "@playwright/test";
-import { focused, pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { focused, openWords, pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CABIN = "/parts/cabin/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
@@ -75,6 +75,7 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     await made?.(page);
     const words = await heading(page), named: Record<string, string> = { h: words, c: control };
     const isName = /^(callout|marker)-/.test(control);
+    if (control === "level-cabins-n-up") await openWords(page);
     await page.locator(`#${control}`).focus();
     // As far from the picture as the page goes: what comes back does not scroll it.
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -305,6 +306,7 @@ test("a visitor who moves on while the page is loaded again stays there, and the
   // The page never scrolls here, for that would write the entry as well.
   const crane = page.locator("#level-cabins-c-menagerie-crane");
   const still = (link: HTMLElement) => link.focus({ preventScroll: true });
+  await openWords(page);
   await page.locator("#level-cabins-c-new-cabin").evaluate(still);
   const live = await hold(page, LIVE);
   await page.reload();

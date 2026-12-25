@@ -5,7 +5,7 @@
 import { expect, type Page } from "@playwright/test";
 import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
@@ -186,6 +186,8 @@ test.describe("with a touch screen", () => {
   test("a finger that sets off up scrolls the page, and one that sets off sideways turns the view, until it is lifted", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "the finger is moved through the Chrome DevTools Protocol");
     await open(page, LEGS);
+    // A stop's page is one window high until the climb makes it ten.
+    await page.addStyleTag({ content: "body { min-height: 300vh }" });
     const cdp = await page.context().newCDPSession(page);
     /** A finger on a clear spot of the picture, moved along these lengths. */
     async function swipe(...lengths: [number, number][]) {
@@ -470,7 +472,10 @@ for (const moved of [false, true]) {
     await expect.poll(picture.asked).toBe(1);
     // Never nowhere: the words' heading has it while there is no picture.
     await expect(page.locator("#level-cabins-heading")).toBeFocused();
-    if (moved) await page.locator("#level-cabins-n-up").focus();
+    if (moved) {
+      await openWords(page);
+      await page.locator("#level-cabins-n-up").focus();
+    }
     picture.release();
     await settledOn(page, "cabins");
     await expect(page.locator(moved ? "#level-cabins-n-up" : "#callout-cabin")).toBeFocused();
@@ -561,9 +566,10 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   });
   const heard = () => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard);
   const canvas = page.locator(".stage canvas").first(), reset = page.locator("#reset");
-  // At the foot of the picture and in the middle of it.
-  const [picture, button] = [(await canvas.boundingBox())!, (await reset.boundingBox())!];
-  expect(Math.abs(button.x + button.width / 2 - picture.x - picture.width / 2)).toBeLessThan(2);
+  // At the foot of the picture, and clear of the words that stand there.
+  const [picture, button, words] = [(await canvas.boundingBox())!, (await reset.boundingBox())!, (await page.locator(".names").boundingBox())!];
+  expect(button.x).toBeGreaterThan(words.x + words.width);
+  expect(button.x + button.width).toBeLessThan(picture.x + picture.width);
   expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
   const spot = (await rig(page, ({ stage }) => stage.where("cabin")))!;
   await canvas.click({ position: { x: spot.x, y: spot.y }, force: true });
@@ -610,8 +616,10 @@ test("the page's words keep their own letters while the plates are engraved with
   await page.addInitScript(countFaces);
   await open(page, LEVEL);
   expect(await page.evaluate(() => (window as unknown as { faces: string[] }).faces)).toEqual(["Syne", "Martian Mono"]);
-  expect(fonts.map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort()).toEqual(["martian-mono-latin-700-normal", "syne-latin-800-normal"]);
-  expect(await page.evaluate(() => document.fonts.size)).toBe(0);
+  // The page has the design's four, two of which the plates are engraved with.
+  expect([...new Set(fonts)].map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort())
+    .toEqual(["instrument-sans-latin-500-normal", "martian-mono-latin-400-normal", "martian-mono-latin-700-normal", "syne-latin-800-normal"]);
+  expect(await page.evaluate(() => document.fonts.size)).toBe(4);
 });
 
 test("a scene that cannot be built leaves the page its letters", async ({ page }) => {
@@ -628,5 +636,5 @@ test("a scene that cannot be built leaves the page its letters", async ({ page }
   await ready(page);
   await settledOn(page, "cabins");
   expect(await stage(page)).toMatchObject({ kind: "frames", set: "desk", created: 1 });
-  expect(await page.evaluate(() => [document.fonts.size, document.querySelectorAll(".stage canvas").length])).toEqual([0, 0]);
+  expect(await page.evaluate(() => [document.fonts.size, document.querySelectorAll(".stage canvas").length])).toEqual([4, 0]);
 });

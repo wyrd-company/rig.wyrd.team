@@ -4,7 +4,7 @@
 // the words and the picture always agree. The navigation spike's own suite,
 // tests/navigation.spec.ts, has the rows that need no stage.
 import { expect, type Page } from "@playwright/test";
-import { focused, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { focused, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", WIRE = "/wires/events/", PART = "/parts/cabin/";
 
@@ -91,10 +91,9 @@ test("a stop opens at the top of its page, with the Rig in the window, and the f
     expect(picture.y).toBeGreaterThanOrEqual(0);
     expect(picture.y + Math.min(picture.height, height * 0.8)).toBeLessThanOrEqual(height);
   };
-  // A link in the words, from where the visitor has scrolled to it.
+  // A link in the words, which are in the stop's plate.
   await open(page, LEVEL);
-  await page.locator("#level-cabins-n-up").scrollIntoViewIfNeeded();
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await atTop("/levels/workbench/", "level-workbench-heading");
   // A plate that was opened at its own address, closed in both ways.
@@ -112,6 +111,7 @@ test("a level, a part, a wire and a step, then Back and Forward through all of t
   await open(page, "/");
   const been: Awaited<ReturnType<typeof visit>>[] = [];
   for (const [selector, next] of [["#ground-ground-n-cabins", LEVEL], ["#callout-cabin", PART], ["#part-cabin-n-events", WIRE], ["#wire-events-s-3", `${WIRE}#step-3`]] as const) {
+    await openWords(page);
     await page.locator(selector).focus();
     await page.waitForTimeout(200);
     been.push(await visit(page));
@@ -133,6 +133,7 @@ test("a level, a part, a wire and a step, then Back and Forward through all of t
 
 test("Back while the way there is still under way: the picture turns back with the address", async ({ page }) => {
   await open(page, LEVEL);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await shown(page, "/levels/workbench/");
   await page.goBack({ waitUntil: "commit" });
@@ -227,6 +228,7 @@ const phoneShot = (page: Page, address: string) => page.evaluate((address) =>
 
 test("a window made low is the page to read, with the picture of the place that was chosen", async ({ page }) => {
   await open(page, LEVEL);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await shown(page, "/levels/workbench/");
   const { width, height } = page.viewportSize()!;
