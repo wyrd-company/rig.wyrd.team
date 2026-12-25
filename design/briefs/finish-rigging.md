@@ -111,7 +111,7 @@ Metres, with heights above the feet:
 | Hem, radius at 0.05 | 0.40 | 0.30 | 0.33 | 0.36 |
 | Body, radius at 0.6 | 0.31 | 0.28 | 0.28 | 0.30 |
 | Shoulders, radius at 1.17 | 0.20 | 0.23 | 0.20 | 0.22 |
-| Ring or collar | Two leaves from 1.08 to 1.50, 0.20 from the middle at the foot and 0.31 at the tips, round each side and the back and open 100 degrees at the front | Rings 0.30 in radius and 0.10 high at 1.12, 0.27 and 0.09 at 0.62 | A ring 0.24 in radius and 0.09 high at 1.12 | A ring 0.26 in radius and 0.09 high at 1.12 |
+| Ring or collar | Two leaves from 1.08 to 1.50, 0.20 from the middle at the foot and 0.31 at the tips, round each side and the back and open 100 degrees at the front | Two rings, each 0.30 in radius: 0.10 high at 1.12, and 0.09 high at 0.62, where it stands 2 cm out of the body | A ring 0.24 in radius and 0.09 high at 1.12 | A ring 0.26 in radius and 0.09 high at 1.12 |
 | Its mark | | Band from 1.39 to 1.53, 2 cm proud of the head | Ring 0.20 in radius, bar 0.025, its middle at 1.50, 0.25 ahead of the head's middle and 0.08 to its right | Brim 0.36 in radius, from 1.56 to 1.63. Crown 0.22, to 1.75, with a band 0.04 high |
 | Front pieces | Opening 0.13 wide at the top and 0.30 at the hem | Panel 0.20 by 0.22 at 0.86 | Sheet 0.36 by 0.75, its foot at 0.35 | Sash 0.12 wide. Key 0.30 long at 0.55 |
 
