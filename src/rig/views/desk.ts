@@ -21,7 +21,7 @@ const MOST = 7;
  * place at those where it can be seen, and is listed at the others. */
 const spots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
   "leg-01-infra": {
-    "swarm-manager": [-0.1, -0.08],
+    "swarm-manager": [-0.1, -0.115],
     "caddy-gate": [-0.06, -0.07],
     "pocket-id": [-0.11, -0.04],
     "wyrwood-controller": [0.065, 0.16],
