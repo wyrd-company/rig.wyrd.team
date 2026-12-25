@@ -33,9 +33,10 @@ function floor(frame) {
   return deck;
 }
 function tub(frame) {
-  // The foot of the tub, and the hoop where the two steps meet.
+  // The foot of the tub, and the iron hoop where the two steps meet. Seen from
+  // the ground a landing is mostly these, so both steps are pale.
   const foot = new CircleGeometry(1.10, 52).rotateX(Math.PI / 2).translate(0, -0.50, 0);
-  const lower = turn(frame, [[[1.10, -0.50], [1.40, -0.32]]], C.dark, 52);
+  const lower = turn(frame, [[[1.10, -0.50], [1.40, -0.32]]], C.bone2, 52);
   lower.geometry = mergeGeometries([foot, lower.geometry]);
   turn(frame, [[[1.33, -0.363], [1.43, -0.363]], [[1.43, -0.363], [1.43, -0.303]]], C.dark, 52);
   // Ten ribs stand 4 cm out of the upper step, from the hoop up into the rim.
