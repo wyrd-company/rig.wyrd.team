@@ -68,14 +68,23 @@ uniform vec3 shadowTint;
 uniform sampler2D albedo, normals, depths; uniform vec2 pixel;uniform float blueprint,farPlane;
 uniform mat4 eyeToWorld, invProj;uniform vec3 eye,ink,blueLine,ground,haze,top,mid,low,horizon,blueGround,navy;
 float distAt(vec2 uv){float d=texture(depths,uv).r;return .5*farPlane/(farPlane-d*(farPlane-.5));}
-float heightAt(float a){return .014*floor(2.+1.3*sin(a*12.)+.7*sin(a*27.)) + .013*sin(a*9.5);}
+float under(float top,float alt){return 1.-smoothstep(top-.001,top+.002,alt);}
+float mesa(float level,float az,float alt,float beyond){
+ float roll=.013*sin(az*9.5);
+ return mix(under(.014*level+roll-eye.y*.00068,alt),under(.014*level-roll-eye.y*.00068,alt),beyond);
+}
 vec3 atmosphere(){
  vec4 p=invProj*vec4(st*2.-1.,1.,1.);
  vec3 dir=normalize(mat3(eyeToWorld)*p.xyz); float alt=dir.y, az=atan(dir.x,dir.z);
  vec3 sky=mix(horizon,low,smoothstep(.006,.095,alt));
  sky=mix(sky,mid,smoothstep(.06,.24,alt));sky=mix(sky,top,smoothstep(.21,.54,alt));
- float mesa=heightAt(az)-eye.y*.00068;
- sky=mix(sky,mix(ground,haze,.49),1.-smoothstep(mesa-.001,mesa+.002,alt));
+ // A mesa's upright edge is where its level steps, or where the bearing comes
+ // round behind the scene and the roll changes sign. Blend the two sides over
+ // the one pixel the edge falls in.
+ float level=2.+1.3*sin(az*12.)+.7*sin(az*27.), stepAt=floor(level+.5);
+ float past=clamp((level-stepAt)/max(length(vec2(dFdx(level),dFdy(level))),1e-6)+.5,0.,1.);
+ float beyond=dir.z<0.?clamp(.5-abs(dir.x)/length(vec2(dFdx(dir.x),dFdy(dir.x))),0.,.5):0.;
+ sky=mix(sky,mix(ground,haze,.49),mix(mesa(stepAt-1.,az,alt,beyond),mesa(stepAt,az,alt,beyond),past));
  float ridge=.012*sin(az*12.)+.01*cos(az*19.)-eye.y*.0015;
  sky=mix(sky,mix(ground,haze,.32),1.-smoothstep(ridge,ridge+.002,alt));
  if(alt<-.0001){
