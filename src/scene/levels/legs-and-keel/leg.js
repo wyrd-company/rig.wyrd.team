@@ -3,7 +3,7 @@
 // proof's, so `poseLeg` moves it.
 import { plate, put } from "../../../proof/primitives.js";
 import { bolts } from "../../shapes.js";
-import { C, V, box, cyl, group } from "../cabins/cast.js";
+import { C, V, box, cyl, flat, group } from "../cabins/cast.js";
 import { round, spun, taper } from "./castings.js";
 
 const THIGH = 14.5, SHIN = 27;
@@ -89,9 +89,16 @@ function shinBody(shin, s, { n, name, col }) {
   box(run, 0.6 * s, 0.4, 12.2, C.dark, 0, 0, 9.2);
   cyl(run, 0.12, 0.12, 2.4, 10, C.brass, 0, -0.07, 16.2).rotation.x = Math.PI / 2;
 
-  // The plate stands on five straps that grip its two sides.
+  // The plate stands on five straps that grip its two sides. What is behind the
+  // plate or the block has no ink: from far off it would print through them.
+  const behind = (w, from, to, d, z) => flat(box(shin, w, to - from, d, C.dark, 0, (from + to) / 2, z));
+  const under = 1.25 * s - 0.25;
   box(shin, 2.9 * s, 0.5, 10, C.bone, 0, 1.25 * s, 7.5);
-  for (let i = 0; i < 5; i++) box(shin, 2.9 * s + 0.12, 0.6, 0.3, C.dark, 0, 1.25 * s - 0.15, 3 + 2.25 * i);
+  for (let i = 0; i < 5; i++) {
+    const z = 3 + 2.25 * i;
+    behind(2.9 * s, 0.75 * s, under, 0.3, z);
+    for (const side of [-1, 1]) box(shin, 0.09, 0.65, 0.3, C.dark, side * (1.45 * s + 0.015), under + 0.075, z);
+  }
   const words = (text, w, h, z, font) => {
     put(shin, plate(text, w, h, { bg: C.bone, fg: C.dark, ...font }), 0, 1.25 * s + 0.27, z, 0, -Math.PI / 2).rotation.z = Math.PI / 2;
   };
@@ -99,9 +106,10 @@ function shinBody(shin, s, { n, name, col }) {
   words(name, 5.2, 1, 9.8, { font: '700 100px "Martian Mono"' });
 
   // The clamp: a block in the role's paint, on a band round the shin.
-  const at = 14.2, band = width(at) + 0.16 * s;
+  const at = 14.2, band = width(at) + 0.2 * s;
   box(shin, 2.9 * s, 0.5, 2.2, col, 0, 1.25 * s, at);
-  box(shin, band, band / 2 + 1.1 * s, 0.8, C.dark, 0, (1.1 * s - band / 2) / 2, at);
+  box(shin, band, band, 0.8, C.dark, 0, 0, at);
+  behind(band - 0.1, 0.6 * s, under, 0.7, at);
   bolts(shin, [-1, 1].map(x => [x * s, 1.25 * s + 0.25, at]), 0.3, C.brass, [0, 1, 0], { laid: true });
 }
 
