@@ -25,7 +25,7 @@ test("no WebGL: the picture that was painted stays, is not fetched again, and th
   const stood = (await page.locator(".frame-picture").boundingBox())!;
   for (const [is, was] of [[stood.x, x], [stood.y, y], [stood.width, width], [stood.height, height]]) expect(Math.abs(is - was)).toBeLessThan(2);
   await page.waitForLoadState("networkidle");
-  expect(counted.pictures().filter((shot) => shot === "cabins")).toHaveLength(1);
+  expect(counted.pictures("desk").filter((shot) => shot === "cabins")).toHaveLength(1);
   expect(counted.asked.filter((path) => /\/live\./.test(path))).toEqual([]);
 
   const status = page.locator(".rig-status");

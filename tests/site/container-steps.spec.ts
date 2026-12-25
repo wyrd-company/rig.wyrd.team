@@ -75,7 +75,7 @@ test("the page opens on the running container and fetches no step ahead; a play 
   await settledOn(page, "container-step-12");
   await stopClock(page);
   await page.waitForLoadState("networkidle");
-  expect(counted.pictures().filter((shot) => shot === "container-step-12")).toHaveLength(1);
+  expect(counted.pictures(setOf(page)).filter((shot) => shot === "container-step-12")).toHaveLength(1);
   await play(page).click();
   for (const shot of steps) {
     await settledOn(page, shot);
@@ -83,7 +83,7 @@ test("the page opens on the running container and fetches no step ahead; a play 
   }
   await page.waitForLoadState("networkidle");
   // The list in the words brings the pictures that are in the window with it.
-  expect(counted.pictures().sort()).toEqual([...steps].sort());
+  expect(counted.pictures(setOf(page)).sort()).toEqual([...steps].sort());
 });
 
 test("the container's page on a phone is within a further view's limit", async ({ page, browserName }) => {

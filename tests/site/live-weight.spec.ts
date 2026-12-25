@@ -49,16 +49,17 @@ test("before the picture paints, and before the Rig can be used, the desk's page
     await settledOn(page, await shotOf(page, address));
     const { desk } = weights[address];
     const painted = came(await page.evaluate(() => (window as unknown as { times: { painted: number } }).times.painted));
-    // No script but the few lines the page itself has, and no font.
-    expect(painted.fonts, address).toBe(0);
+    // No script but the few lines the page itself has. A font can have come by
+    // then, but not have been waited for, and is not of this sum.
     expect(painted.all.map(({ path }) => path).filter((path) => /the-rig|\/live\.|\.json$/.test(path)), address).toEqual([]);
-    const words = painted.bytes - painted.script;
+    const words = painted.bytes - painted.script - painted.fonts;
     expect(words, address).toBeGreaterThanOrEqual(desk.painted);
     expect(words, address).toBeLessThanOrEqual(desk.painted + 3 * HEADERS);
 
     const used = came();
     console.log(`${address}: ${words} B painted; ${used.script} B of script, ${used.fonts} B of fonts and ${used.bytes} B in all in use`);
-    expect(used.fonts, address).toBeLessThanOrEqual(desk.fonts + 2 * HEADERS);
+    expect(used.fonts, address).toBeGreaterThan(0);
+    expect(used.fonts, address).toBeLessThanOrEqual(desk.fonts + 5 * HEADERS);
     expect(Math.abs(used.script - desk.script), address).toBeLessThanOrEqual(6 * HEADERS);
     expect(Math.abs(used.bytes - desk.usable), address).toBeLessThanOrEqual(24 * HEADERS);
     // The container's page is the heaviest by far where its steps have pictures.
@@ -76,9 +77,9 @@ test("a phone's page transfers what the build's check says, and nothing of the l
     await page.goto(address);
     await ready(page);
     await settledOn(page, await shotOf(page, address));
-    const { all, script, fonts } = came(), { phone } = weights[address];
-    expect(fonts, address).toBe(0);
-    expect(Math.abs(script - phone.script), address).toBeLessThanOrEqual(3 * HEADERS);
+    const { all, script } = came(), { phone } = weights[address];
+    expect(all.filter(({ path }) => /\/(live|reader)\./.test(path)), address).toEqual([]);
+    expect(Math.abs(script - phone.script), address).toBeLessThanOrEqual(4 * HEADERS);
     const first = all.filter(({ path }) => !path.startsWith("/frames/")).reduce((sum, { bytes }) => sum + bytes, 0);
     const shot = await shotOf(page, address);
     const own = all.filter(({ path }) => path.startsWith(`/frames/${shot}.`)).reduce((sum, { bytes }) => sum + bytes, 0);

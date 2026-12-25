@@ -36,10 +36,6 @@ const fade = {
   now: (page: Page) => page.evaluate(() => { const { count, timing, target } = (window as unknown as { fade: Fade }).fade; return { count, timing, target }; }),
   finish: (page: Page) => page.evaluate(() => (window as unknown as { fade: Fade }).fade.at!.finish()),
 };
-const boxes = (page: Page) => page.evaluate(() => ["img[data-frame-img]", ".stage canvas"].map((what) => {
-  const { x, y, width, height } = document.querySelector(what)!.getBoundingClientRect();
-  return [x, y, width, height];
-}));
 
 test("before its script has come the page is whole, says nothing for a second and then that the Rig is coming", async ({ page }) => {
   const element = await hold(page, ELEMENT);
@@ -101,11 +97,10 @@ for (const { reduced, timing } of [
     await ready(page);
     await settledOn(page, "cabins");
     expect(await fade.now(page)).toEqual({ count: 1, timing, target: "IMG" });
-    // Whole over the Rig, and in the place it was painted in.
+    // Whole over the Rig, and in the place it was painted in. That the Rig has its
+    // parts there too is held for each view in live-stage.spec.ts.
     await expect(picture(page)).toBeVisible();
     expect(await picture(page).boundingBox()).toEqual(before);
-    const [still, canvas] = await boxes(page);
-    still.forEach((value, i) => expect(Math.abs(value - canvas[i])).toBeLessThan(2));
     await expect(page.locator(".callouts .callout:visible")).toHaveCount(6);
     // The picture is over the canvas and takes no press from it.
     expect(await page.evaluate(() => { const { x, y, width, height } = document.querySelector("canvas")!.getBoundingClientRect(); return document.elementFromPoint(x + width / 2, y + height * 0.9)!.tagName; })).toBe("CANVAS");

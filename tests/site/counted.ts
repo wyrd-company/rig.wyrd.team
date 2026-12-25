@@ -10,8 +10,8 @@ export type Counted = {
   url: string;
   /** What has been asked for, each as often as it was. */
   asked: string[];
-  /** The shots of the pictures among it. */
-  pictures(): string[];
+  /** The shots of the pictures of a set among it. */
+  pictures(set: string): string[];
 };
 
 export const test = base.extend<{ counted: Counted }>({
@@ -30,7 +30,7 @@ export const test = base.extend<{ counted: Counted }>({
     await use({
       url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
       asked,
-      pictures: () => asked.flatMap((path) => /^\/frames\/([^.]+)\..*\.webp$/.exec(path)?.[1] ?? []),
+      pictures: (set) => asked.flatMap((path) => new RegExp(`^/frames/([^.]+)\\.${set}\\..*\\.webp$`).exec(path)?.[1] ?? []),
     });
     server.closeAllConnections();
     server.close();
