@@ -27,7 +27,7 @@ allowances:
   arcane-agent: 1200
   docker-socket-proxy: 300
   postgresql: 2500
-  wyrwood-agent: 2550
+  wyrwood-agent: 2600
   menagerie-pod: 350
   docker-agent-project: 400
 ---
@@ -101,7 +101,7 @@ Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip t
 
 | Item | Body | Figures |
 |---|---|---|
-| Hip stub | A cast bracket from the hip drum into the hull, with a flange at its end. In the leg's own view the hull is only line and the end shows through it, so it has to look like an end and not like a cut | As long and as high as now, 4.6 by 2 m, because the hull is above it and the trunk below. Flange 3.0 by 2.0 by 0.3 m, with eight bolts on its far face. The body narrows from 2.8 m wide at the flange to 2.3 at the drum. Two ribs along each side |
+| Hip stub | A cast bracket from the hip drum into the hull, with a flange at its end. In the leg's own view the hull is only line and the end shows through it, so it has to look like an end and not like a cut | As high as now, 2 m, because the hull is above it and the trunk below. The flange's far face is where today's box ends in the hull. The body ends 0.3 m inside the drum's rim, and what today's box has further in is left out, since nobody can see it. **The drum is not as far from the flange on every leg**, so the whole is 2.67 m long on leg 03, 2.69 on 05, 3.16 on 01 and 02, and 3.70 on 04. Flange 3.0 by 2.0 by 0.3 m, with eight bolts on its far face. The body narrows from 2.8 m wide at the flange to 2.3 at the drum. Two ribs along each side |
 | Girder | Two flange plates with a web set back between them. Six ribs on each side make seven bays. **The bays are the role's paint and the flanges and ribs are bone.** One row of flat bolts along the outer edge of each flange, on its side | Outside 2.3 by 2.7 m, as now. Flanges 0.37 m thick. Web 0.4 m in from the flanges' edges. Ribs 0.2 m thick, 1.8 m apart. Bolts 0.11 m, one every 1.3 m |
 | Ram | A barrel, a thinner rod with a collar where it enters, and a clevis with its pin at each end, made fast to the girder's lower flange | Barrel 0.31 m in radius and 5.4 m long, rod 0.16 m, clevises 0.6 by 1.1 m. 24 sides |
 | Knee | A turned drum. On each end, from the rim inward: eight bolts, the role's cap standing proud with one step in it, and a brass hub | 2.5 m in radius and 3.3 m wide, as now. 44 sides, and 48 on leg 02. Bolts 0.22 m across on a circle of 2.0 m. Cap 1.5 m in radius with its face at 1.8 m from the middle, as now, stepped at 1.2 m. Hub 0.45 m |
