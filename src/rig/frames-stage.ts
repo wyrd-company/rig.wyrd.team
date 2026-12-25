@@ -23,6 +23,7 @@ import type { Place, Routes } from "./routes.ts";
 import type { Stage, State, Shown, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
+import { savesData } from "./host.ts";
 
 export type FramesData = {
   frames: { base: string; files: Record<FrameSet, Record<string, [string, string]>> };
@@ -289,8 +290,7 @@ export class FramesStage implements Stage {
     const climb = this.routes.climb;
     const i = climb.indexOf(address);
     if (i < 0 || i >= climb.length - 1) return;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches) return;
+    if (savesData()) return;
     const next = this.data.shots[climb[i + 1].slice(this.routes.base.length)]?.[this.set]?.[0];
     if (!next || this.decoded.has(next)) return;
     const run = () => void this.load(next).catch(() => {});

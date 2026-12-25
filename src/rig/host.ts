@@ -2,25 +2,28 @@
 // knows which is running. It follows the table in the-scene.yml, `the-host`:
 // a phone on its side reads, a phone has the frames' phone set, and a wider
 // window has the live stage where the browser can draw it and the frames'
-// desk set where it cannot. The navigation spike, under /spike, has the same
-// table and stand-ins for both stages.
+// desk set where it cannot, or where its visitor saves data. The navigation
+// spike, under /spike, has the same table and stand-ins for both stages.
 
 import type { Stage, State, Shown, Box } from "./stage.ts";
 import { fit } from "./frame-fit.ts";
 import type { Fitted, FrameSet } from "./frame-fit.ts";
 
 export type Choice = "reading" | "frames-phone" | "live" | "frames-desk";
-export type Why = "start" | "window" | "refused" | "lost" | "asked";
+export type Why = "start" | "window" | "refused" | "lost" | "saving" | "asked";
 
 /** A stage, and what asks it for pictures where it draws more than one. */
 export type Running = {
   stage: Stage;
   loop?: { wake(): void; change(): void; readonly arrived: boolean };
+  /** Shows the stage, which was made out of sight. */
+  appear?(): void;
 };
 export type Stages = {
   frames(container: HTMLElement, set: FrameSet): Stage;
   /** Throws where the browser cannot draw it. The page's own picture stands in
-   * its place until it is there, laid out in `box`. `lost` is called if its
+   * its place until it appears, laid out in `box`. The first one of a page is
+   * given once no visitor is in the words under that picture. `lost` is called if its
    * context goes later, and `drew` after each picture. Once `unwanted` is
    * aborted another stage runs, and this one need not be built. */
   live(container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Running | Promise<Running>;
@@ -30,6 +33,12 @@ const READING = "(orientation: landscape) and (max-height: 500px)";
 const PHONE = "(max-width: 700px)";
 /** The desk set's picture. The live stage fits its view as that is fitted. */
 const DESK = { width: 1920, height: 1200, focal: [0.5, 0.5] as [number, number] };
+
+/** Whether the visitor has asked for less to be sent. */
+export function savesData() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return !!connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches;
+}
 
 export class StageHost {
   stage: Stage | null = null;
@@ -46,6 +55,8 @@ export class StageHost {
   private started = () => {};
   /** Set when the live stage was refused or lost; it returns on the next load. */
   private liveGone = false;
+  /** Set until the page has said that it shows pictures to save data. */
+  private saving = savesData();
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
@@ -103,7 +114,7 @@ export class StageHost {
   private want(): Choice {
     if (this.queries[0].matches) return "reading";
     if (this.queries[1].matches) return "frames-phone";
-    return this.liveGone ? "frames-desk" : "live";
+    return this.liveGone || this.saving ? "frames-desk" : "live";
   }
 
   /** Re-evaluates the table, and replaces the stage when the answer changed,
@@ -132,12 +143,18 @@ export class StageHost {
       if (signal.aborted) return next.stage.dispose();
       this.given = JSON.stringify(box);
     } else if (choice !== "reading") {
+      if (choice === "frames-desk" && this.saving) {
+        this.liveGone = true;
+        this.saving = false;
+        why = "saving";
+      }
       next = { stage: this.stages.frames(this.container, choice === "frames-phone" ? "phone" : "desk") };
       this.given = "";
     }
     if (next) {
       this.stage = next.stage;
       this.loop = next.loop ?? null;
+      next.appear?.();
       this.created += 1;
       this.stage.onsettle = () => {
         this.show();
