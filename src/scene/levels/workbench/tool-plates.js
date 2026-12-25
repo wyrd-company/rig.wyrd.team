@@ -1,3 +1,7 @@
+// The two lit panes of the skills sync lantern, on its front and on its back.
+const panes = [[[-20, -22], [20, -22], [17.5, -8], [-17.5, -8]], [[-16.8, -4], [16.8, -4], [14, 12], [-14, 12]]]
+  .map(poly => ({ paint: "window", lit: true, out: 0.12, poly }));
+
 // The tools as plates, from the points in design/briefs/finish-workbench.md.
 // Centimetres from the plate's middle, x to the right and y up. A disc is its
 // middle and radius, a box its middle, width and height, a poly its corners.
@@ -43,9 +47,8 @@ export const toolPlates = {
     // to it. This keeps the iron behind the pane 0.08 from the cable's middle.
     front: 0.035,
     outline: [[-28, -31], [28, -31], [28, -24], [24, -24], [17, 14], [22, 14], [8, 27], [6.7, 27], [6.9, 29.9], [5.7, 33], [3.2, 35.2], [0, 36], [-3.2, 35.2], [-5.7, 33], [-6.9, 29.9], [-6.7, 27], [-8, 27], [-22, 14], [-17, 14], [-24, -24], [-28, -24]],
-    raised: [
-      { paint: "window", lit: true, out: 0.12, poly: [[-20, -22], [20, -22], [17.5, -8], [-17.5, -8]] },
-      { paint: "window", lit: true, out: 0.12, poly: [[-16.8, -4], [16.8, -4], [14, 12], [-14, 12]] },
-    ],
+    raised: panes,
+    // The skills wire's own view sees the lantern from behind.
+    behind: panes,
   },
 };

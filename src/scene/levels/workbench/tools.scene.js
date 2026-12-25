@@ -77,10 +77,12 @@ function cut(frame, piece, holes, back, front) {
 }
 
 /** A tool's plate and what is laid on it. */
-function toolPlate(frame, { paint, outline, holes = [], raised, front = 0.06 }) {
-  cut(frame, { paint, poly: outline }, holes, front - 0.12, front);
+function toolPlate(frame, { paint, outline, holes = [], raised, behind = [], front = 0.06 }) {
+  const back = front - 0.12;
+  cut(frame, { paint, poly: outline }, holes, back, front);
   // Each runs a centimetre into the plate.
   for (const piece of raised) cut(frame, piece, [], front - 0.01, piece.out ?? 0.1);
+  for (const piece of behind) cut(frame, piece, [], back - 0.04, back + 0.01);
 }
 
 /** How high a plate stands on its middle line. */
