@@ -137,20 +137,21 @@ function tier(frame, top, foot, height, paint, y, open = false) {
   return mesh;
 }
 /** The lantern of the container's Skills unit, which hangs by its ring from the
- * line at its origin: six lit panes between iron ribs, a cap and a base. */
+ * line at its origin: six lit panes between iron ribs, a cap and a base. All
+ * but the ring is laid on as paint, since from far off its ink would be wider
+ * than the panes and put the light out. */
 function lantern({ frame }) {
   // The foot of the ring is let into the cap.
   add(frame, new TorusGeometry(0.06, 0.0075, 5, 12), C.dark, 0, -0.0675, 0);
-  tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08);
+  flat(tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08));
   tier(frame, 0.19, 0.25, 0.36, C.win, -0.21, true);
   for (let i = 0; i < 6; i++) {
-    // Each lies along the corner between two panes. It is laid on as paint, since
-    // from far off its ink would be wider than the panes and put the light out.
+    // Each lies along the corner between two panes.
     const corner = group(frame, 0, -0.39, 0);
     corner.rotation.y = i * Math.PI / 3;
-    flat(box(corner, 0.03, 0.365, 0.03, C.dark, 0, 0, 0.22)).rotation.x = -Math.atan2(0.06, 0.36);
+    flat(box(corner, 0.015, 0.365, 0.015, C.dark, 0, 0, 0.22)).rotation.x = -Math.atan2(0.06, 0.36);
   }
-  tier(frame, 0.28, 0.28, 0.05, C.dark, 0.05 - baseFoot).name = "base";
+  flat(tier(frame, 0.28, 0.28, 0.05, C.dark, 0.05 - baseFoot)).name = "base";
 }
 function lanternShadow({ frame }) {
   tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08);
