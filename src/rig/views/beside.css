@@ -1,0 +1,26 @@
+/* What the desk's wires and its workspace have beside the Rig and over it. A phone
+   does not fetch this. */
+.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (width > 700px) and (not ((orientation: landscape) and (height <= 500px))) {
+  /* A wire: the way from step to step, at the head of the steps. */
+  .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  .step-through button {
+    min-height: 44px; padding: 0 16px; cursor: pointer; background: transparent; color: inherit;
+    border: 1.5px solid currentColor; font: 600 0.9rem/1 var(--body);
+  }
+  .step-through [aria-disabled="true"] { color: var(--bp-muted); border-style: dashed; cursor: default; }
+  /* A step offers its part while it is lit. The room is kept, so that no step
+     moves as the pulse passes. */
+  .panel[data-type="wire"] .steps > li:not([aria-current="step"], :has(> .step-part:focus)) > .step-part { visibility: hidden; }
+
+  /* The container: the control stays in sight at the head of the plate. */
+  .panel .step-list .play-steps { position: sticky; top: 0; z-index: 1; box-shadow: 0 0 0 8px var(--paper); }
+}
+@media (width <= 700px), (orientation: landscape) and (height <= 500px) { .step-through { display: none; } }
+
+/* The wires that meet the open container, and what is missing on one. */
+.wire-name { display: inline-flex; align-items: center; gap: 6px; }
+.wire-name::before { content: ""; width: 16px; height: 5px; border-radius: 9999px; background: var(--wire); outline: 1px solid var(--ink); }
+.gap-name { background: var(--bp-surface); color: var(--bp-on); border: 1.5px dashed var(--bp-on); }
+.picture-leader[id="leader-name-gap"] { background: var(--bp-on); }
