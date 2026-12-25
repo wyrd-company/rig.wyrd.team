@@ -5,11 +5,11 @@
 // checks the marker is at that point of the picture (or, for a part the
 // sheet covers, at the clear area's edge toward it). And `fixFrom` is the
 // only code that reads a record's entry.
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fit } from "../../src/rig/frame-fit.ts";
-import { ready, settledOn, shotOf, stage } from "./helpers.ts";
+import { ready, settledOn, shotOf, stage, test } from "./helpers.ts";
 
 const PART = "/parts/xolotl/";
 const NAME = "xolotl";

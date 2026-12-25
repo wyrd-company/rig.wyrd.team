@@ -2,12 +2,12 @@
 // the turn, the page's keys and fingers, names that stand while something is
 // at work, the container's own sequence, and how a view's module joins. What
 // both stages do is in the specs that run over both.
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 import type { TheRig } from "../../src/rig/the-rig.ts";
 import type { LiveStage } from "../../src/scene/live/contracts.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { ready, settledOn, shotOf, shown, stage } from "./helpers.ts";
+import { ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
@@ -21,6 +21,28 @@ async function open(page: Page, address: string) {
 const rig = <Result, Given>(page: Page, look: (rig: TheRig & { stage: LiveStage }, given: Given) => Result, given?: Given) =>
   page.evaluate(([look, given]) => new Function("rig", "given", `return (${look})(rig, given)`)(document.querySelector("the-rig"), given), [look.toString(), given] as const) as Promise<Result>;
 const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
+const LIVE = /\/_astro\/live\.[^/]+\.js$/;
+/** Holds what a pattern matches until the function it gives is called. */
+async function hold(page: Page, pattern: RegExp) {
+  let release = () => {}, asked = 0;
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(pattern, async (route) => {
+    asked++;
+    await held;
+    await route.continue().catch(() => {});
+  });
+  return { release, asked: () => asked };
+}
+const loseContext = (page: Page) => page.evaluate(() =>
+  document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+/** The steps the state names from here on, in order. */
+const steps = {
+  watch: (page: Page) => rig(page, (rig) => {
+    const seen: unknown[] = ((window as unknown as { steps: unknown[] }).steps = []);
+    rig.on("change", () => seen.push("step" in rig.state.place ? rig.state.place.step : null));
+  }),
+  seen: (page: Page) => page.evaluate(() => (window as unknown as { steps: number[] }).steps),
+};
 const tags = (page: Page) => page.locator(".callouts > a, .callouts > .marker").evaluateAll((all) =>
   Object.fromEntries(all.map((el) => { const { x, y } = el.getBoundingClientRect(); return [el.id, [Math.round(x), Math.round(y)]]; })));
 
@@ -233,6 +255,55 @@ test("the container's one control plays the stage's own sequence, and any press 
   await expect(control).toHaveText("Play the steps");
 });
 
+test("Play pressed while the camera is on its way: it gets there, and the steps play", async ({ page }) => {
+  await open(page, LEVEL);
+  const control = page.locator("[data-play-steps]");
+  await page.locator("#callout-new-cabin").click();
+  await expect(control).toBeVisible();
+  expect(await rig(page, ({ stage }) => {
+    document.querySelector<HTMLElement>("[data-play-steps]")!.click();
+    return [stage.flying, stage.container.mode];
+  })).toEqual([true, "playing"]);
+  await expect(control).toHaveText("Pause");
+  await expect(page.locator("#step-2[aria-current=step]")).toHaveCount(1, { timeout: 90_000 });
+  expect(await rig(page, ({ stage }) => [stage.flying, stage.container.mode])).toEqual([false, "playing"]);
+});
+
+test("the control needs nothing more from the network once the live Rig is there", async ({ page }) => {
+  await open(page, LEVEL);
+  const asked: string[] = [];
+  await page.route(/\/_astro\//, (route) => { asked.push(route.request().url()); return route.abort(); });
+  await page.locator("#callout-new-cabin").click();
+  await expect(page.locator("[data-play-steps]")).toBeVisible();
+  await expect(page.locator("[data-play-steps]")).toHaveText("Play the steps");
+  expect(asked).toEqual([]);
+});
+
+test("a window widened while the pictures play: they stop in their step, and only the live sequence can go on", async ({ page }) => {
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: 600, height });
+  await open(page, CONTAINER);
+  await page.locator("[data-play-steps]").click();
+  await settledOn(page, "container-step-1");
+  // The live Rig comes after the next picture would have.
+  const live = await hold(page, LIVE);
+  await page.setViewportSize({ width, height });
+  await expect.poll(live.asked).toBe(1);
+  await steps.watch(page);
+  await page.waitForTimeout(3000);
+  live.release();
+  await expect.poll(async () => (await stage(page))?.kind, { timeout: 90_000 }).toBe("live");
+  await settledOn(page, "container-step-1");
+  await page.waitForTimeout(3000);
+  expect(await steps.seen(page)).toEqual([]);
+  await expect(page).toHaveURL(/#step-1$/);
+  const control = page.locator("[data-play-steps]");
+  await expect(control).toHaveText("Play the steps");
+  await control.click();
+  await expect(control).toHaveText("Pause");
+  expect(await rig(page, ({ stage }) => stage.container.mode)).toBe("playing");
+});
+
 test("a context lost while the sequence plays: the step it was in is shown from its picture, and plays on from there", async ({ page }) => {
   await open(page, CONTAINER);
   const control = page.locator("[data-play-steps]");
@@ -249,7 +320,15 @@ test("a context lost while the sequence plays: the step it was in is shown from 
   expect(now).toBeGreaterThanOrEqual(step);
   await settledOn(page, `container-step-${now}`);
   await expect(page).toHaveURL(new RegExp(`#step-${now}$`));
-  await expect(control).toHaveText("Play the steps");
+  await steps.watch(page);
+  await expect(control).toHaveText("Carry on");
+  await page.waitForTimeout(3000);
+  expect(await steps.seen(page), "nothing plays by itself").toEqual([]);
+  await control.click();
+  await expect(control).toHaveText("Pause");
+  await settledOn(page, `container-step-${now + 1}`);
+  expect((await steps.seen(page))[0]).toBe(now + 1);
+  await expect(page.locator(`#step-${now + 1}[aria-current=step]`)).toHaveCount(1);
 });
 
 test("a context lost with a plate open: the frames take over at the same place, with the same plate and focus", async ({ page }) => {
@@ -258,7 +337,7 @@ test("a context lost with a plate open: the frames take over at the same place, 
   await shown(page, "/parts/cabin/");
   await settledOn(page, await shotOf(page, "/parts/cabin/"));
   await page.locator("#part-cabin-n-events").focus();
-  await page.evaluate(() => document.querySelector<HTMLCanvasElement>(".stage canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+  await loseContext(page);
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
   await settledOn(page, await shotOf(page, "/parts/cabin/"));
   await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
@@ -273,8 +352,76 @@ test("a context lost with a plate open: the frames take over at the same place, 
   expect((await stage(page))!.kind).toBe("live");
 });
 
+for (const moved of [false, true]) {
+  test(`a context lost with the focus on a name: ${moved ? "a visitor who moves on meanwhile stays there" : "the name has it again on its picture"}`, async ({ page }) => {
+    await open(page, LEVEL);
+    await page.locator("#callout-cabin").focus();
+    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.webp$/);
+    await loseContext(page);
+    await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
+    await expect.poll(picture.asked).toBe(1);
+    // Never nowhere: the words' heading has it while there is no picture.
+    await expect(page.locator("#level-cabins-heading")).toBeFocused();
+    if (moved) await page.locator("#level-cabins-n-up").focus();
+    picture.release();
+    await settledOn(page, "cabins");
+    await expect(page.locator(moved ? "#level-cabins-n-up" : "#callout-cabin")).toBeFocused();
+  });
+}
+
+test("a context lost with the focus on a wire's marker: the marker has it again", async ({ page }) => {
+  await open(page, "/wires/events/");
+  await page.locator("#marker-step-3").focus();
+  await loseContext(page);
+  await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
+  await settledOn(page, "wire-events");
+  await expect(page.locator("#marker-step-3")).toBeFocused();
+});
+
+test("Back before the Rig is ready: the page of that address is loaded, with its own words", async ({ page }) => {
+  await open(page, LEVEL);
+  await page.locator("#callout-cabin").click();
+  await shown(page, "/parts/cabin/");
+  const live = await hold(page, LIVE);
+  await page.reload();
+  await expect.poll(live.asked).toBe(1);
+  expect(await page.locator("the-rig[data-ready]").count()).toBe(0);
+  await page.goBack({ waitUntil: "commit" });
+  const words = page.locator("article[data-words]");
+  // At once, and not when the Rig has come.
+  await expect(words).toHaveAttribute("data-address", LEVEL);
+  await expect(page).toHaveURL(new RegExp(`${LEVEL}$`));
+  live.release();
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(words).toHaveCount(1);
+  await expect(words).toHaveAttribute("data-address", LEVEL);
+  await page.goForward({ waitUntil: "commit" });
+  await shown(page, "/parts/cabin/");
+  await settledOn(page, await shotOf(page, "/parts/cabin/"));
+});
+
+test("a window narrowed while the live Rig is fetched: the phone's page is ready at once, and the scene is not built", async ({ page }) => {
+  const { height } = page.viewportSize()!;
+  const live = await hold(page, LIVE);
+  await page.goto(LEVEL);
+  await expect.poll(live.asked).toBe(1);
+  await page.setViewportSize({ width: 600, height });
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(page.locator(".callouts .callout:visible")).toHaveCount(5);
+  await page.evaluate(() => {
+    const added: string[] = ((window as unknown as { added: string[] }).added = []);
+    new MutationObserver((changes) => { for (const { addedNodes } of changes) for (const node of addedNodes) added.push(node.nodeName); }).observe(document.querySelector("[data-frame]")!, { childList: true });
+  });
+  live.release();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => [(window as unknown as { added: string[] }).added.filter((name) => name === "DIV"), document.fonts.size])).toEqual([[], 0]);
+  expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
+});
+
 test("a file of the scene that cannot be fetched leaves the frames, and the page says so", async ({ page }) => {
-  await page.route(/\/_astro\/live\.[^/]+\.js$/, (route) => route.abort());
+  await page.route(LIVE, (route) => route.abort());
   await page.goto(LEVEL);
   await ready(page);
   await settledOn(page, "cabins");
@@ -348,5 +495,22 @@ test("the page's words keep their own letters while the plates are engraved with
   page.on("request", (request) => { if (/\.woff2$/.test(request.url())) fonts.push(new URL(request.url()).pathname); });
   await open(page, LEVEL);
   expect(fonts.map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort()).toEqual(["martian-mono-latin-700-normal", "syne-latin-800-normal"]);
-  expect(await page.evaluate(() => [...document.fonts].length)).toBe(0);
+  expect(await page.evaluate(() => document.fonts.size)).toBe(0);
+});
+
+test("a scene that cannot be built leaves the page its letters", async ({ page }) => {
+  // The browser gives the first context, which asks whether it can draw, and
+  // refuses the canvas its own.
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    let given = 0;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return /webgl/.test(kind) && given++ ? null : (getContext as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof getContext;
+  });
+  await page.goto(LEVEL);
+  await ready(page);
+  await settledOn(page, "cabins");
+  expect(await stage(page)).toMatchObject({ kind: "frames", set: "desk", created: 1 });
+  expect(await page.evaluate(() => [document.fonts.size, document.querySelectorAll(".stage canvas").length])).toEqual([0, 0]);
 });

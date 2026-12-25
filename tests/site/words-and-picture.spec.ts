@@ -8,8 +8,8 @@
 // Runs at phone size (the phone set) and desk size (the desk set), and over the
 // live stage for what is the visitor's: there a picture is the view it is at,
 // and the way to one is a flight and not a fetch.
-import { test, expect, type Page } from "@playwright/test";
-import { cuts, FAILED, focused, framesOnly, isLive, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage } from "./helpers.ts";
+import { expect, type Page } from "@playwright/test";
+import { cuts, FAILED, focused, framesOnly, isLive, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/";
 const PART = "/parts/new-cabin/";

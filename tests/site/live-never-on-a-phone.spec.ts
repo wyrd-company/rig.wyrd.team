@@ -1,7 +1,7 @@
 // A phone keeps the Rig from frames: no file of the live stage is asked for,
 // upright or on its side, however far the visitor goes. This one could draw it.
-import { test, expect } from "@playwright/test";
-import { ready, settledOn, shotOf, shown, stage } from "./helpers.ts";
+import { expect } from "@playwright/test";
+import { ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 

@@ -1,6 +1,6 @@
 import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
-import { test, expect } from "@playwright/test";
-import { ready, settledOn } from "./helpers.ts";
+import { expect } from "@playwright/test";
+import { ready, settledOn, test } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 
 const bench = "/levels/workbench/";

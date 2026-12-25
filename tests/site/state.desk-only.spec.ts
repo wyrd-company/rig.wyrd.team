@@ -3,11 +3,11 @@
 // visitor who asks their system for reduced motion. Needs no browser.
 import { test, expect } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
-import { reduce, type State } from "../../src/rig/state.ts";
+import { opening, reduce, type State } from "../../src/rig/state.ts";
 import { site, type Place } from "../../src/rig/routes.ts";
 
 const at = (address: string): Place => site.placeFromAddress(new URL(address, "https://rig.wyrd.team"))!;
-const ground: State = { place: at("/"), yaw: 0, walking: false, reducedMotion: false };
+const ground: State = opening(at("/"), false);
 const cabins: State = { ...ground, place: at("/levels/cabins/") };
 
 test("go takes the new place, leaves the turn behind and ends the walk", () => {
@@ -72,11 +72,41 @@ test("no event changes the state it is given", () => {
   ] as const) expect(() => reduce(state, event)).not.toThrow();
 });
 
+test("a state cannot be written in, nor its place, the first one or any that an event makes", () => {
+  const wire = at("/wires/events/#step-2");
+  const states = [
+    opening(at("/"), false),
+    reduce(ground, { type: "go", place: wire }), reduce(ground, { type: "turn", yaw: 1 }), reduce(ground, { type: "walk" }),
+    reduce({ ...ground, walking: true }, { type: "stand-still" }), reduce(ground, { type: "reduced-motion", reduced: true }),
+    reduce({ ...ground, place: at("/manifest/") }, { type: "filter", filter: "a" }),
+    // One that an event leaves as it was.
+    reduce({ ...ground }, { type: "stand-still" }),
+  ] as unknown as Record<string, unknown>[];
+  for (const state of states) {
+    const { place } = state as { place: Record<string, unknown> }, before = JSON.stringify(state);
+    for (const field of ["place", "yaw", "walking", "reducedMotion"]) expect(() => { state[field] = 0; }, field).toThrow(TypeError);
+    for (const field of Object.keys(place)) expect(() => { place[field] = 7; }, field).toThrow(TypeError);
+    expect(JSON.stringify(state)).toBe(before);
+  }
+});
+
+/** Each place in `source` that gives a state, a field of one or anything in its
+ * place another value, by any operator. */
+const writes = (source: string) => [
+  ...source.matchAll(/^.*\bstate(?:\??\.\w+|\[[^\]]+\])*\s*(?:(?:[-+*/%&|^?]{1,3}|<<|>>>?)?=(?![=>])|\+\+|--).*$/gm),
+  ...source.matchAll(/^.*\bplace(?:\??\.\w+|\[[^\]]+\])+\s*(?:(?:[-+*/%&|^?]{1,3}|<<|>>>?)?=(?![=>])|\+\+|--).*$/gm),
+].map(([line]) => line.trim());
+
 test("reduce is the only code that makes a state after the first", () => {
+  // The guard sees a second writer, whichever way it writes.
+  for (const line of ["this.state.yaw = 0;", "this.state = { ...this.state, yaw: 0 };", "rig.state.place.step = 3", "state.yaw += 0.1;", "place.step++;", "state['walking'] = true", "rig.state.reducedMotion ||= true"])
+    expect(writes(line), line).not.toEqual([]);
+  for (const line of ["if (state.yaw === 0) return;", "const { place } = rig.state;", "state: () => this.state,", "const same = state.yaw == yaw;", "this.place = place;"])
+    expect(writes(line), line).toEqual([]);
   const written = readdirSync("src/rig", { recursive: true, encoding: "utf8" }).filter((file) => /\.ts$/.test(file))
-    .flatMap((file) => [...readFileSync(`src/rig/${file}`, "utf8").matchAll(/\bstate\s*=[^=>].*/g)].map(([line]) => `${file}: ${line}`));
+    .flatMap((file) => writes(readFileSync(`src/rig/${file}`, "utf8")).map((line) => `${file}: ${line}`));
   expect(written).toEqual([
-    "the-rig.ts: state = { place, yaw: 0, walking: false, reducedMotion: motion.matches };",
-    "the-rig.ts: state = next;",
+    "the-rig.ts: this.state = opening(place, motion.matches);",
+    "the-rig.ts: this.state = next;",
   ]);
 });

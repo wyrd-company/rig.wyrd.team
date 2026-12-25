@@ -1,7 +1,7 @@
 // A phone on its side, at most 500 CSS pixels tall: no stage, the reading
 // layout, and the page's own picture follows the place the navigator shows.
-import { test, expect } from "@playwright/test";
-import { ready, shown } from "./helpers.ts";
+import { expect } from "@playwright/test";
+import { ready, shown, test } from "./helpers.ts";
 
 test.use({ viewport: { width: 844, height: 390 } });
 

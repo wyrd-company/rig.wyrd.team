@@ -1,10 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 import { site } from "../../src/rig/routes.ts";
 import type { RigData } from "../../src/rig/tour.ts";
 import { phoneCallouts } from "../../src/scene/views/phone-callouts.ts";
 import { overflow } from "./bench-parts.ts";
-import { cuts, isLive, phoneOverflow, ready, setOf, settledOn } from "./helpers.ts";
+import { cuts, isLive, phoneOverflow, ready, setOf, settledOn, test } from "./helpers.ts";
 
 async function visitData(page: Page) {
   await page.goto("/");

@@ -3,8 +3,8 @@
 // network off, and a stage that is replaced or lost on the way. The address,
 // the words and the picture always agree. The navigation spike's own suite,
 // tests/navigation.spec.ts, has the rows that need no stage.
-import { test, expect, type Page } from "@playwright/test";
-import { focused, isLive, ready, settledOn, shotOf, shown, stage } from "./helpers.ts";
+import { expect, type Page } from "@playwright/test";
+import { focused, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", WIRE = "/wires/events/", PART = "/parts/cabin/";
 
@@ -84,6 +84,8 @@ test("Close on a part opened from its address goes to its level", async ({ page 
 });
 
 test("a level, a part, a wire and a step, then Back and Forward through all of them", async ({ page }) => {
+  // Twelve flights, each some dozen pictures drawn in software.
+  if (isLive()) test.setTimeout(480_000);
   await open(page, "/");
   const been: Awaited<ReturnType<typeof visit>>[] = [];
   for (const [selector, next] of [["#ground-ground-n-cabins", LEVEL], ["#callout-cabin", PART], ["#part-cabin-n-events", WIRE], ["#wire-events-s-3", `${WIRE}#step-3`]] as const) {
@@ -206,7 +208,7 @@ test("a window made low is the page to read, with the picture of the place that 
   await shown(page, "/levels/workbench/");
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width, height: 400 });
-  await expect.poll(() => stage(page)).toBe(null);
+  await expect.poll(() => stage(page), { timeout: 30_000 }).toBe(null);
   await expect(page.locator("[data-frame] .stage")).toHaveCount(0);
   await expect(page.locator("img[data-frame-img]").first()).toBeVisible();
   await expect(page.locator("img[data-frame-img]").first()).toHaveAttribute("src", /\/frames\/bench\.desk\./);

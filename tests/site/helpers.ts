@@ -1,11 +1,47 @@
 // Shared steps for the site's suite.
-import { expect, test, type Page } from "@playwright/test";
+import { test as base, expect, type Browser, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import type { FramesStage } from "../../src/rig/frames-stage.ts";
 import type { TheRig } from "../../src/rig/the-rig.ts";
 import type { LiveStage } from "../../src/scene/live/contracts.ts";
 
 export const siteDist = resolve(process.env.RIG_DIST || "node_modules/.rigsite/dist");
+
+/** What a project says of its browser. The pictures' projects are refused WebGL
+ * before a page's own script runs, which holds in every engine and on every
+ * machine. The live one has to be given it. */
+export type Drawing = { webgl: "refused" | "given" };
+
+function refuseWebGL() {
+  for (const canvas of [HTMLCanvasElement, globalThis.OffscreenCanvas]) {
+    if (!canvas) continue;
+    const { getContext } = canvas.prototype;
+    canvas.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return /webgl/.test(kind) ? null : (getContext as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof getContext;
+  }
+}
+
+let given: Promise<boolean> | undefined;
+async function gives(browser: Browser) {
+  const page = await browser.newPage();
+  const context = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  await page.close();
+  return context;
+}
+
+export const test = base.extend<Drawing>({
+  webgl: ["refused", { option: true }],
+  context: async ({ context, webgl, browser, browserName }, use, info) => {
+    if (webgl === "refused") await context.addInitScript(refuseWebGL);
+    else if (!(await (given ??= gives(browser)))) {
+      // The suite's own Chromium draws in software, so there it is a fault.
+      if (browserName === "chromium") throw Error("This Chromium gives no WebGL 2, and the live stage was not tested");
+      info.skip(true, "this browser gives no WebGL 2 here");
+    }
+    await use(context);
+  },
+});
 
 /** Whether this project's desk has the live stage. */
 export const isLive = () => test.info().project.name.endsWith("-live");
