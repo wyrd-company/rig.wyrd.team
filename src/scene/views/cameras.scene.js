@@ -73,9 +73,10 @@ export default function install({ defineView }) {
       phone: camera([34, 24, 16], head, 30, 11.3, [0.5, 0.44]),
     },
     // The upright view reads the trunk from its side. The three-quarter desk view separates the crown from the mast.
+    // Both stand just far enough back to leave 2% of the frame clear of the tree.
     wyrwood: {
-      desk: camera([2, 44, 32], [-6.5, 35.8, 3], 72, 16, [0.5, 0.56]),
-      phone: camera([-9.8, 52, 24], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
+      desk: camera([2.434, 44.419, 33.482], [-6.5, 35.8, 3], 72, 16, [0.5, 0.56]),
+      phone: camera([-9.811, 52.045, 24.063], [-6, 36.4, 2.3], 85.91, 8, [0.596, 0.656]),
     },
     // The upright view stands off until the crane's load is in it from end to end.
     // Both are low enough for the lifting bar to hide where the root leads change to line drawing.
