@@ -214,7 +214,10 @@ export function createLiveStage(canvas, parts, {
     pulse.resized();
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.
-    return drawing.resize(framed(), bufferCap, !pulse.launched);
+    const size = drawing.resize(framed(), bufferCap, !pulse.launched);
+    // The picture stands elsewhere, and the page asks where its names are at once.
+    if (drawn && !pulse.launched) names.drew(drawn, framed());
+    return size;
   }
 
   // It plays from where its camera stands, and not from where a visitor turned
