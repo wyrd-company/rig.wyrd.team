@@ -11,13 +11,14 @@ const MOVE = 0.6;
 const END = Infinity;
 
 /** `stops()` gives where each step of the wire in view is along its cables. It
- * is asked while the picture is drawn, when every part stands where it is. */
+ * is asked once a picture of the wire is drawn, when every part stands where it is. */
 export function wirePulse({ stops = () => [1] } = {}) {
   // `run` is its way from the first step to the last, and `move` that to one step.
   let run = null, move = null, resized = false;
   // The step it is to rest at, END, or null where it runs. `at` is where it is.
   let goal = null, at = null, places = null;
-  const target = () => places[Math.min(goal, places.length) - 1];
+  const known = () => (places ??= stops());
+  const target = () => known()[Math.min(goal, known().length) - 1];
   const self = {
     /** Whether it is on its way along the wire, at the present picture's pace. */
     get running() { return !!run && at < 1; },
@@ -26,8 +27,8 @@ export function wirePulse({ stops = () => [1] } = {}) {
     /** The step it has come to last, or was sent to. Null before it sets off. */
     get step() {
       if (goal !== null && goal !== END) return goal;
-      if (at === null || !places) return null;
-      return places.findLastIndex(place => place <= at) + 1 || null;
+      if (at === null) return null;
+      return known().findLastIndex(place => place <= at) + 1 || null;
     },
     /** Lets go of it, for a flight to another view. It then runs, unless it is
      * sent to a step. */
@@ -54,7 +55,7 @@ export function wirePulse({ stops = () => [1] } = {}) {
         return () => {
           if (!rest || at === null) {
             // Nobody has seen it anywhere else. It is there as the picture comes.
-            places = stops();
+            places = null;
             at = target();
           } else {
             move ??= { from: at, seconds: 0 };
@@ -74,10 +75,7 @@ export function wirePulse({ stops = () => [1] } = {}) {
       }
       // Launch on the settled picture. A turn or resize spends this
       // draw's interval at the new pace from the last place shown.
-      if (!run || run.yaw !== pose.yaw || resized) return clock => {
-        places ??= stops();
-        return advance(clock, run ? seconds : 0);
-      };
+      if (!run || run.yaw !== pose.yaw || resized) return clock => advance(clock, run ? seconds : 0);
       advance(run.clock, run.time + seconds);
     },
   };
