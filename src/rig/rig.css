@@ -106,6 +106,16 @@ html.rig-panel .page { padding-right: calc(var(--plate) + 24px); }
   .panel { top: auto; left: 0; width: 100%; max-height: 70vh; border-left: 0; border-top: 1.5px solid var(--ink); }
   html.rig-panel .page { padding-right: var(--margin); padding-bottom: 70vh; }
 }
+/* What stands round the view is for the desk. A page to read has the modes
+   and the altimeter in lines at its head, and the wires after its words. */
+.modes, .altimeter, .legend, .sentence-short, .open-plate { display: none; }
+@media (scripting: none) and (width > 700px) and (height > 500px) {
+  .modes, .altimeter, .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .bar > .modes { margin-left: auto; }
+  .altimeter { padding: 0 var(--margin) 16px; }
+  .modes a, .altimeter a, .legend a { min-height: 24px; }
+  [aria-current="true"] { font-weight: 700; }
+}
 /* A phone on its side: the reading layout, the frame beside its words. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -282,4 +292,196 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
    fragment scroll from carrying the picture above the viewport. */
 @media (max-width: 700px) {
   html.rig-panel .page:has(.frames-stage):not(:has(.read > *)) { padding-bottom: 0; gap: 0; }
+}
+
+/* === The desk: the Rig fills the window, and the rest stands round it, where
+   DESIGN.md's Layout and docs/features/the-climb.yml say. All of it is in its
+   place before any script has run, so nothing that was painted moves when the
+   Rig comes. host.ts has the same two limits for which stage runs. With script
+   off this is a page to read, and none of it holds.
+
+   The sizes the operator is still to rule on are each in one place: the margins
+   and the names' sizes under "Sizes", and the words' widths under "The words". */
+@media (scripting: enabled) and (min-width: 700.02px) and (not ((orientation: landscape) and (max-height: 500px))) {
+  /* A phone reads the page in its own letters, and is sent none of these. */
+  @font-face { font-family: "Syne"; font-weight: 800; font-display: swap; src: url("./fonts/syne-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Martian Mono"; font-weight: 400; font-display: swap; src: url("./fonts/martian-mono-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Martian Mono"; font-weight: 700; font-display: swap; src: url("./fonts/martian-mono-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Instrument Sans"; font-weight: 500; font-display: swap; src: url("./fonts/instrument-sans-latin-500-normal.woff2") format("woff2"); }
+
+  /* --- Sizes --- */
+  .rig-site {
+    --view-side: 24px;
+    --view-end: 16px;
+    --name: 28px;
+    --title: 96px;
+    --plate: min(430px, 50vw);
+    /* The modes' row. A plate's paper is behind it, and its words begin under it. */
+    --control: 44px;
+    --plate-top: calc(var(--view-end) + var(--control) + 12px);
+    /* Text on the picture is in ink with paper round it, and over a wire's
+       picture in the blueprint's pair. */
+    --view-ink: var(--ink);
+    --view-muted: var(--muted);
+    --view-paper: var(--paper);
+  }
+  @media (width >= 1280px) {
+    .rig-site { --view-side: 40px; --view-end: 24px; --name: 36px; --title: 120px; }
+  }
+  .rig-site:has(.words[data-type="wire"]) { --view-ink: var(--bp-on); --view-muted: var(--bp-muted); --view-paper: var(--bp-surface); }
+
+  /* --- The picture --- */
+  /* The scroll bar is always there at a stop, and its room beside a plate, so
+     that the picture has one width before the Rig comes and after. */
+  html:has(.rig-site) { overflow-y: scroll; }
+  html:has(.rig-site .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { overflow-y: auto; scrollbar-gutter: stable; }
+  html:has(.rig-site .words[data-type="wire"]) { background: var(--bp-surface); }
+  /* Under the picture, until the Rig is there, are the rest of a stop's words. */
+  .rig-site .page { display: block; padding: 100vh 0 0; }
+  .rig-site[data-round] .page { padding: 0; }
+  .rig-site .read { padding: 0 var(--view-side); }
+  .rig-site .page > .read > .words > .survey { padding-bottom: 64px; }
+  .rig-site .frame, html.rig-staged .rig-site .frame {
+    position: absolute; inset: 0; width: auto; height: auto; max-width: none; aspect-ratio: auto;
+    border: 0; background: var(--sky); container-type: size;
+    --covered: 0px;
+  }
+  html.rig-panel .rig-site .frame, .rig-site .frame:has(~ .read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { --covered: var(--plate); }
+  /* The page's own picture, placed as `fit` in frame-fit.ts places it. */
+  .rig-site .frame > .still {
+    --w: max(100cqw - var(--covered), 160cqh);
+    --h: calc(var(--w) / 1.6);
+    position: absolute; width: var(--w); height: var(--h);
+    left: clamp(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--focal-x), 0px);
+    top: calc(max(0px, (100cqh - var(--h)) / 2) + min(0px, clamp(100cqh - var(--h), 50cqh - var(--h) * var(--focal-y), 0px)));
+  }
+  /* The container's is seen whole, in the middle of a room higher than it is. */
+  .rig-site .frame[data-whole] > .still { --w: calc(100cqw - var(--covered)); }
+  .rig-site .still img { width: 100%; height: 100%; }
+
+  /* --- What stands round it --- */
+  .rig-site :is(.bar, .altimeter, .legend, .names) { position: absolute; z-index: 10; }
+  .rig-site[data-round] :is(.frame, .bar, .altimeter, .legend, .names) { position: fixed; }
+  .rig-site :is(.wordmark, .altimeter a, .legend a, .names h1, .names .stack-name, .sentence-short) {
+    --r: 3px; --d: calc(var(--r) * 0.7); --c: var(--view-paper);
+    color: var(--view-ink);
+    text-shadow: var(--r) 0 var(--c), 0 var(--r) var(--c), calc(-1 * var(--r)) 0 var(--c), 0 calc(-1 * var(--r)) var(--c),
+      var(--d) var(--d) var(--c), calc(-1 * var(--d)) var(--d) var(--c), var(--d) calc(-1 * var(--d)) var(--c), calc(-1 * var(--d)) calc(-1 * var(--d)) var(--c);
+  }
+  .rig-site :is(.bar, .altimeter, .legend) :focus-visible, .rig-site .names :focus-visible { outline-color: var(--view-ink); box-shadow: 0 0 0 2px var(--view-paper), 0 0 0 6px var(--view-paper); }
+
+  .rig-site .bar { inset: var(--view-end) var(--view-side) auto; padding: 0; justify-content: space-between; align-items: center; pointer-events: none; z-index: 25; }
+  .rig-site .bar > * { pointer-events: auto; }
+  .rig-site .bar-title { display: none; }
+  .rig-site .wordmark { font-size: 28px; line-height: var(--control); letter-spacing: -0.02em; }
+
+  .rig-site .modes { display: flex; background: var(--view-paper); border: 1.5px solid var(--view-ink); }
+  .rig-site .modes a { display: grid; align-items: center; height: calc(var(--control) - 3px); padding: 0 12px; color: var(--view-ink); font: 400 14px/1.4 var(--mono); letter-spacing: 0.04em; text-decoration: none; }
+  .rig-site .modes a + a { border-left: 1.5px solid var(--view-ink); }
+  .rig-site .modes [aria-current="true"] { font-weight: 700; box-shadow: inset 0 -4px 0 var(--mode, var(--accent)); }
+  .rig-site:has(.words[data-type="wire"]) .modes { --mode: var(--bp-on); }
+
+  .rig-site .altimeter { display: flex; flex-direction: column-reverse; top: calc(var(--plate-top) + 8px); left: var(--view-side); border-left: 1.5px solid var(--view-ink); }
+  .rig-site .altimeter a { display: flex; align-items: center; gap: 8px; height: 32px; color: var(--view-muted); font: 400 14px/1.2 var(--mono); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap; }
+  .rig-site .altimeter a::before { content: ""; width: 8px; height: 1.5px; background: var(--view-ink); }
+  .rig-site .altimeter [aria-current="true"] { color: var(--view-ink); font-weight: 700; }
+  .rig-site .altimeter [aria-current="true"]::before { width: 22px; height: 4px; }
+
+  .rig-site .legend { display: grid; grid-template-columns: repeat(var(--columns, 1), max-content); column-gap: 16px; left: var(--view-side); bottom: var(--view-end); }
+  .rig-site .legend a { display: flex; align-items: center; gap: 6px; height: 24px; font: 400 14px/1.2 var(--mono); letter-spacing: 0; text-decoration: none; white-space: nowrap; }
+  .rig-site .legend a::before { content: ""; width: 16px; height: 5px; border-radius: 9999px; background: var(--wire); outline: 1px solid var(--view-ink); }
+  .rig-site .legend:has([aria-current="true"]) a { color: var(--view-muted); }
+  .rig-site .legend [aria-current="true"][aria-current="true"] { color: var(--view-ink); font-weight: 700; }
+  .rig-site .legend [aria-current="true"]::before { width: 28px; }
+  [data-wire="ingress"] { --wire: #22d6ee; }
+  [data-wire="credentials"] { --wire: #4fe08a; }
+  [data-wire="events"] { --wire: #ff3f86; }
+  [data-wire="model-exchanges"] { --wire: #b79aff; }
+  [data-wire="telemetry"] { --wire: #ffb41f; }
+  [data-wire="skills"] { --wire: #fff0a0; }
+
+  /* --- The words at the bottom left: a stop's names, its short sentence and
+     the control for the rest, on the legend. data-stop is the stop shown, or the
+     one behind what is open, so that the legend stays where it was. --- */
+  .rig-site { --words: 230px; --columns: 1; --rows: 6; }
+  .rig-site[data-stop="workbench"] { --words: 265px; }
+  .rig-site:is([data-stop="cabins"], [data-stop="frame"]) { --words: 430px; --columns: 3; --rows: 2; }
+  .rig-site:is([data-stop="merge"], [data-stop="ground"]) { --words: 330px; --columns: 2; --rows: 3; }
+  @media (width >= 1280px) {
+    .rig-site { --words: 280px; }
+    .rig-site[data-stop="workbench"] { --words: 335px; }
+    .rig-site[data-stop="cabins"] { --words: 500px; }
+    .rig-site[data-stop="frame"] { --words: 420px; }
+    .rig-site[data-stop="merge"] { --words: 420px; --columns: 3; --rows: 2; }
+    .rig-site[data-stop="ground"] { --words: 440px; --columns: 3; --rows: 2; }
+  }
+  .rig-site .names { left: var(--view-side); bottom: calc(var(--view-end) + 24px * var(--rows) + 4px); width: var(--words); pointer-events: none; }
+  .rig-site .names a { pointer-events: auto; }
+  .rig-site .names h1 { margin: 0; font: 800 var(--name)/0.92 var(--display); letter-spacing: -0.025em; }
+  .rig-site .names .stack-name { display: block; margin-top: 6px; font: 400 14px/1.4 var(--mono); letter-spacing: 0.04em; }
+  .rig-site .names .stack-dot { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .rig-site .sentence-short { display: block; margin: 6px 0; font: 500 15px/1.4 var(--body); }
+  .rig-site .open-plate { display: inline-grid; align-items: center; height: 36px; margin: 6px 0 2px; padding: 0 12px; background: var(--paper); border: 1.5px solid var(--ink); font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em; text-decoration: none; }
+  /* The low block: the control on the name's own line. */
+  .rig-site:is([data-stop="cabins"], [data-stop="frame"], [data-stop="merge"]) .names {
+    display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; align-items: center;
+    h1 { display: flex; align-items: baseline; gap: 12px; }
+    .stack-name { margin: 0; }
+    .open-plate { grid-area: 1 / 2; justify-self: start; margin: 2px 0; }
+    .sentence-short { grid-column: 1 / -1; margin: 0; }
+  }
+  /* The title. Room is kept under its sentence for the line of
+     docs/features/the-ground-and-the-night.yml: see --hint there. */
+  .rig-site[data-stop="ground"] {
+    --hint: 42px;
+    .names h1 { width: min-content; font-size: var(--title); line-height: 0.84; letter-spacing: -0.035em; overflow-wrap: normal; --r: 4px; }
+    .sentence-short { margin: 22px 0 0; }
+    .open-plate { margin-top: calc(var(--hint) + 8px); }
+  }
+  @media (width >= 1280px) { .rig-site[data-stop="ground"] { --hint: 21px; } }
+  /* With less room the plate alone has the sentence, as at Frame. */
+  .rig-site[data-stop="frame"] .sentence-short { display: none; }
+  @media (width < 1024px) or (height < 700px) { .rig-site .names .sentence-short { display: none; } }
+  @media (height < 640px) {
+    .rig-site .altitude { display: none; }
+    .rig-site .altimeter { top: var(--plate-top); }
+    .rig-site .altimeter a { height: 24px; }
+  }
+
+  /* --- The plate: a part's, a wire's route, the manifest, and a stop's own
+     words once they are opened. Until the Rig is there a thing's words stand in
+     the page's own column, in the same place. --- */
+  .rig-site :is(.panel, .stop-plate:not([hidden])), .rig-site .read:has(> .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) {
+    position: absolute; inset: 0 0 0 auto; width: var(--plate); max-width: none; z-index: 20; overflow: auto; overscroll-behavior: contain;
+    padding: 0 var(--view-side) 28px 28px; border: 0 solid var(--paper); border-top-width: var(--plate-top); background: var(--paper);
+    /* The paper's edge. A border here would be cut at a slant by the one above. */
+    box-shadow: -1.5px 0 0 var(--ink);
+  }
+  .rig-site :is(.panel, .stop-plate:not([hidden])) { position: fixed; }
+  .rig-site :is(.panel[data-type="wire"], .read:has(> .words[data-type="wire"])) { background: var(--bp-surface); color: var(--bp-on); border-color: var(--bp-surface); box-shadow: -1.5px 0 0 var(--bp-on); }
+  .rig-site .read > .words[data-type="wire"] {
+    a { color: var(--bp-on); }
+    .kicker, .survey { color: var(--bp-muted); }
+    .step-number { border-color: var(--bp-on); }
+  }
+  .rig-site .panel[hidden] { display: none; }
+  /* The room of the control that closes it, which script makes. */
+  .rig-site .read:has(> .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { padding-top: 56px; }
+  .rig-site .panel-close { display: block; float: none; margin: 0 0 12px auto; }
+  .rig-site .read > .words h1:not(.names > h1) { font-size: 1.8rem; }
+  .rig-site .panel > div { display: flow-root; }
+  /* The words of the stop behind it are put away. */
+  html.rig-panel .rig-site .read { display: none; }
+  .stop-plate[hidden] { position: absolute; }
+  .stop-plate:focus { outline: none; }
+  .stop-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .stop-plate-head .panel-close { margin: 0; }
+  .callouts [data-under] { visibility: hidden; }
+
+  /* --- Over the picture --- */
+  /* A view's controls stand in the middle of what the words leave of the foot. */
+  .rig-site .foot { bottom: var(--view-end); flex-wrap: wrap; padding-left: calc(var(--view-side) + var(--words)); }
+  /* The status line, between the wordmark and the modes. */
+  .rig-site .rig-status { inset: var(--view-end) auto auto calc(var(--view-side) + 164px); max-width: calc(100% - 2 * var(--view-side) - 164px - 290px); padding: 8px 12px; font: 500 15px/1.4 var(--body); }
+  @media (width < 1024px) { .rig-site .rig-status { inset: calc(var(--view-end) + var(--control) + 8px) var(--view-side) auto; max-width: none; } }
 }
