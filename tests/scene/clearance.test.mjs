@@ -513,7 +513,8 @@ test("the 21 surveyed roof, hem and fallback pins seat on their closed castings"
     if (!model.entries.has(at)) continue; // draft without this level
     for (const fitting of fittings) {
       const pin = endpoint(model, defs, { at, fitting });
-      assert.equal(socketCasting(meshes, pin)?.geometry.type, "BoxGeometry", at + "." + fitting);
+      // The host agent's is the round collar on its lid.
+      assert.equal(socketCasting(meshes, pin)?.geometry.type, at === "wyrwood-agent" ? "CylinderGeometry" : "BoxGeometry", at + "." + fitting);
       checked++;
     }
   }
