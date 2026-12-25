@@ -125,6 +125,10 @@ function lantern({ frame }) {
   }
   tier(frame, 0.28, 0.28, 0.05, C.dark, -0.57);
 }
+function lanternShadow({ frame }) {
+  tier(frame, 0.07, 0.23, 0.13, C.dark, -0.08);
+  tier(frame, 0.19, 0.28, 0.41, C.dark, -0.21);
+}
 export default function install({ defineBody, placePart, defineDefault, definePlacement }) {
   const structures = {
     "lantern-lines": [lines(), ({ frame, carrier, part }) => {
@@ -139,7 +143,7 @@ export default function install({ defineBody, placePart, defineDefault, definePl
     placePart(slug, rule);
   }
   // Its light is at the middle of the panes.
-  defineDefault("lantern", { build: lantern, anchor: V(0, -0.39, 0), fittings: { line: V() } });
+  defineDefault("lantern", { build: lantern, shadow: lanternShadow, anchor: V(0, -0.39, 0), fittings: { line: V() } });
   definePlacement("lantern", ({ frame, part, index }) => {
     const [line, y] = stations[part.slug.slice("lantern-".length)] ?? [index % falls.length, 39 + index % 6];
     frame.position.copy(atHeight(falls[line], y));
