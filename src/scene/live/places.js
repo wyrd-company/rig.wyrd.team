@@ -50,7 +50,7 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
   const known = new Map();
 
   function place(spot) {
-    at.copy(spot.point ? spot.node.localToWorld(spot.point.clone()) : location(spot.copy));
+    at.copy(spot.point ? spot.node.localToWorld(spot.point.clone()) : location(spot.copy, spot.fitting));
     const away = at.distanceTo(camera.position);
     at.project(camera);
     return at.z < -1 || at.z > 1 ? null : { ...fixFrom([(1 + at.x) / 2, (1 - at.y) / 2, 0], area), away };
@@ -125,6 +125,11 @@ export function namePlaces({ drawing, copies, views, parts, carrier, turned }) {
     where(part) {
       const copy = copies.get(part)?.length > 1 && copies.get(part).find(copy => copy.on === carrier() && shown(copy));
       return ask(part, part, copy ? { copy } : undefined);
+    },
+    /** The place of a fitting on a part that stands once: a socket is no part. */
+    fitting(part, name) {
+      const [copy] = copies.get(part) ?? [];
+      return copy ? ask(part + "." + name, part, { copy, fitting: name }) : null;
     },
     /** The place of the name painted under a tool or a landmark's plate, on the
      * rack the view is of. */

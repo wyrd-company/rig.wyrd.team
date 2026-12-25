@@ -84,7 +84,19 @@ export interface LiveStage extends Stage {
      * a step of theirs is held at its end. */
     recorded(place: Place): void;
     /** Plays one step, while another is the view. A state whose place is a step
-     * holds it at its end. */
+     * holds it at its end, but for the next one to name this step, which is only
+     * its name. */
     pick(step: number): void;
+  };
+  /** The pulse of the wire in view. It goes to the step that the place names and
+   * rests there. Where the place names none it runs once from the first step to
+   * the last, as the picture comes to rest. */
+  readonly wire: {
+    /** The step it has come to, or was sent to. Null before it sets off, and
+     * where no wire is traced. */
+    readonly step: number | null;
+    /** The visitor has come back to this place, now or as the state next names
+     * it. Nothing runs, and the pulse stands at its step, or at the last. */
+    rest(place: Place): void;
   };
 }
