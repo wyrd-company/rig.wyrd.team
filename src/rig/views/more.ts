@@ -6,7 +6,6 @@ export class More {
   /** The words now shown. */
   private article: Element | null = null;
   private sheet: { home: HTMLElement; button: HTMLButtonElement; dialog: HTMLDialogElement } | null = null;
-  private hadFocus = false;
 
   /** `ask` is called when the visitor opens or closes it: the navigator owns
    * the history entry that goes with it. */
@@ -40,7 +39,6 @@ export class More {
     button.hidden = true;
     home.append(button);
     this.sheet = null;
-    this.hadFocus = false;
   }
 
   /** Upgrade the reading page's disclosure using the same list of plain links. */
@@ -62,12 +60,6 @@ export class More {
     dialog.append(list);
     details.hidden = true;
     button.hidden = !first;
-    // A layout that hides the focused invoker drops focus without moving it,
-    // so remember that it held focus until the reader moves on.
-    button.onfocus = () => { this.hadFocus = true; };
-    button.onblur = event => {
-      if (event.relatedTarget || button.getClientRects().length) this.hadFocus = false;
-    };
     button.onclick = () => {
       button.focus({ preventScroll: true });
       this.ask(true);
@@ -123,15 +115,7 @@ export class More {
     if (!this.sheet) return;
     const { home, button, dialog } = this.sheet;
     const parent = phone ? this.frame : home;
-    const active = document.activeElement;
-    const focused = active === button || (this.hadFocus && (!active || active === document.body));
-    if (!focused) this.hadFocus = false;
     if (button.parentElement !== parent) parent.append(button);
-    if (focused && (document.activeElement !== button || !button.getClientRects().length)) {
-      const shown = button.getClientRects().length ? button : this.article!.querySelector<HTMLElement>("h1[tabindex]");
-      if (shown !== button) this.hadFocus = false;
-      shown?.focus({ preventScroll: true });
-    }
     if (dialog.open && !button.getClientRects().length) this.close();
   }
 

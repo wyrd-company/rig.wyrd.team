@@ -45,9 +45,6 @@ export class Navigator {
   private saveTimer = 0;
   /** Requests started and pushes made, for the suite to read. */
   readonly counts = { requests: 0, pushes: 0, fullLoads: 0 };
-  /** A control that exists only once the picture settles (a tag over it),
-   * to be focused then, unless the visitor has moved focus from the heading. */
-  private pendingFocus: { id: string; from: HTMLElement | null } | null = null;
   private placeFromAddress: Routes["placeFromAddress"];
   private addressFromPlace: Routes["addressFromPlace"];
   private addressOf: Routes["addressOf"];
@@ -82,7 +79,8 @@ export class Navigator {
       this.tour.show(place, article);
       this.placed(place);
     }
-    if (kept) this.restore(kept);
+    // A visitor who has moved since the page was loaded again stays there.
+    if (kept) this.restore(kept, this.tour.focus.held);
 
     document.addEventListener("click", this.onClick);
     window.addEventListener("popstate", this.onPop);
@@ -91,18 +89,6 @@ export class Navigator {
     window.addEventListener("pagehide", () => this.save());
     this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
-    this.tour.onSettled = () => this.settled();
-  }
-
-  /** The stage settled: a control that needed the picture can take focus. */
-  private settled() {
-    const pending = this.pendingFocus;
-    if (!pending) return;
-    const target = document.getElementById(pending.id);
-    if (!target) return;
-    this.pendingFocus = null;
-    const active = document.activeElement;
-    if (active === pending.from || active === document.body || active === null) target.focus({ preventScroll: true });
   }
 
   // --- links are links ----------------------------------------------------
@@ -122,13 +108,13 @@ export class Navigator {
 
   // --- the current entry's scroll and focus --------------------------------
 
-  /** Writes the present scroll position and focused control into the
-   * current entry. */
+  /** Writes the present scroll position, and the control the visitor left the
+   * focus on, into the current entry. Back can have taken that to a page whose
+   * words are still to come, and then it keeps its own. */
   private save() {
     clearTimeout(this.saveTimer);
-    if (!isEntry(history.state)) return;
-    const active = document.activeElement as HTMLElement | null;
-    const focus = active && active !== document.body && active.id ? active.id : null;
+    if (!isEntry(history.state) || location.pathname !== this.shown) return;
+    const focus = this.tour.focus.name;
     const next = { ...history.state, scrollY: window.scrollY, focus };
     if (next.scrollY !== history.state.scrollY || next.focus !== history.state.focus)
       history.replaceState(next, "", location.href);
@@ -183,7 +169,7 @@ export class Navigator {
       this.counts.pushes += 1;
     }
     this.shown = url.pathname;
-    this.pendingFocus = null;
+    this.tour.focus.leaves();
     this.tour.show(place, document.importNode(page.article, true), page.overlays);
     this.placed(place);
     document.title = page.title;
@@ -192,7 +178,7 @@ export class Navigator {
       if (place.at === "climb") window.scrollTo(0, 0);
       // On the desk the Rig flies there, at the top of the page. A phone goes on
       // to the words, which are under a picture that fills its window.
-      this.tour.heading()?.focus({ preventScroll: place.at !== "climb" || this.tour.onDesk });
+      this.tour.focus.goes(null, place.at === "climb" && !this.tour.onDesk);
       if (place.at !== "climb" && place.step) this.scrollToStep(place.step);
     }
     return "shown";
@@ -254,6 +240,7 @@ export class Navigator {
       // A step, or the same words: nothing to fetch.
       this.seq += 1;
       this.controller?.abort();
+      this.tour.focus.leaves();
       this.tour.light(entry.place);
       this.placed(entry.place);
       this.restore(entry);
@@ -262,23 +249,16 @@ export class Navigator {
     void this.go(url.href, entry);
   };
 
-  /** Returns an entry's scroll position and focus. A control that exists
-   * only once the picture has settled gets focus then; the heading has it
-   * meanwhile. */
-  private restore(entry: Entry) {
+  /** Returns an entry's scroll position and its focus, unless that stays. */
+  private restore(entry: Entry, stays = false) {
     this.tour.setMore(Boolean(entry.more));
     window.scrollTo(0, entry.scrollY);
-    const found = entry.focus ? document.getElementById(entry.focus) : null;
-    // A control this layout hides, or a link in a closed sheet, cannot take focus.
-    const target = found?.getClientRects().length ? found : null;
-    const heading = this.tour.heading();
-    (target ?? heading)?.focus({ preventScroll: true });
+    if (stays) return;
+    this.tour.focus.goes(entry.focus);
     // A keyboard click can save the entry before the browser scrolls to the focused link.
+    const target = document.activeElement as HTMLElement | null;
     if (target?.closest("dialog[open]") || (target?.matches(".narrow-callouts[open] a") && labelOutsideViewport(target)))
       target.scrollIntoView({ block: "nearest", inline: "nearest" });
-    this.pendingFocus = !target && entry.focus && /^(callout|marker)-/.test(entry.focus)
-      ? { id: entry.focus, from: heading }
-      : null;
   }
 
   // --- a step is a fragment -------------------------------------------------
@@ -291,8 +271,10 @@ export class Navigator {
     this.controller?.abort();
     this.save();
     const from = isEntry(history.state) ? history.state : null;
+    // The step has the focus where the visitor chose it.
+    this.tour.focus.here();
     history.pushState({
-      place, scrollY: window.scrollY, focus: (document.activeElement as HTMLElement)?.id || null,
+      place, scrollY: window.scrollY, focus: this.tour.focus.name,
       inside: from?.inside ?? false, steps: (from?.steps ?? 0) + 1,
     } satisfies Entry, "", url.href);
     this.counts.pushes += 1;

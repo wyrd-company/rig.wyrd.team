@@ -72,14 +72,16 @@ export class TheRig extends HTMLElement implements Rig {
       (choice, why) => {
         this.dataset.stage = choice;
         this.dataset.stages = String(host.created);
-        tour.staged(choice, why);
-        this.tell("stage");
+        tour.focus.through(() => {
+          tour.staged(choice, why);
+          this.tell("stage");
+        });
       },
       stages,
       () => tour.whole,
     ));
     host.onLayout = (moving) => tour.layout(moving);
-    host.onArrive = () => { tour.arrived(); this.tell("arrive"); };
+    host.onArrive = () => { tour.layout(); this.tell("arrive"); };
     host.onPicture = () => { tour.drew(); this.tell("picture"); };
     host.watch(tour.panel);
     this.navigator = new Navigator(tour, this.data, this.dataset.build ?? this.data.build, (next: Place) => {
@@ -121,9 +123,11 @@ export class TheRig extends HTMLElement implements Rig {
     const next = reduce(this.state, event);
     if (next === this.state) return;
     this.state = next;
-    this.host.change();
-    this.tour.changed();
-    this.tell("change");
+    this.tour.focus.through(() => {
+      this.host.change();
+      this.tour.changed();
+      this.tell("change");
+    });
   }
 
   on<What extends keyof Events>(what: What, hear: (told: Events[What]) => void, left?: AbortSignal) {

@@ -65,9 +65,8 @@ export interface Rig {
   on<What extends keyof Events>(what: What, hear: (told: Events[What]) => void, left?: AbortSignal): void;
   /** Marks a step in the words as the one shown, and no other. */
   light(step: number | null): void;
-  /** Shows a control, which has an id, or hides it. One that has the keyboard's
-   * focus as it goes has it again when it is back, unless the visitor has moved
-   * it, and the words' heading has it meanwhile. */
+  /** Shows a control, which has an id, or hides it. The keyboard's focus is kept
+   * with it, as focus.ts says, and no view keeps focus by itself. */
   reveal(control: HTMLElement, shown: boolean): void;
   /** Lays the callouts and markers out again. */
   layout(): void;

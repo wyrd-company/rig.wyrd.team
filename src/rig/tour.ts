@@ -13,6 +13,7 @@ import { spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice, Why } from "./host.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
 import type { Seen } from "./stage.ts";
+import { Focus } from "./focus.ts";
 import { CABIN } from "./shots.ts";
 import { Layer } from "./views/layer.ts";
 import { Callouts } from "./views/callouts.ts";
@@ -51,6 +52,8 @@ export class Tour {
   readonly status: HTMLElement;
   /** Where a view's controls over the picture stand. */
   readonly foot: HTMLElement;
+  /** Where the keyboard's focus is, through every change of the page. */
+  readonly focus = new Focus(() => this.heading());
   private layer: Layer;
   private callouts: Callouts;
   private markers: Markers;
@@ -62,9 +65,6 @@ export class Tour {
   private entered: { view?: View; words?: HTMLElement } = {};
   private left = new AbortController();
   private place: Place | null = null;
-  /** The tag or control that lost the keyboard's focus as it went, and what has
-   * it meanwhile. */
-  private unfocused: { id: string; from: HTMLElement | null } | null = null;
   /** Whether tags stand on the picture, and the turn they stand for. */
   private standing = false;
   private angle = 0;
@@ -75,8 +75,6 @@ export class Tour {
   /** Whether the status line now reports a picture that failed. */
   private pictureFailed = false;
   onClose: () => void = () => {};
-  /** Called when the visitor arrives, after the tags are laid out. */
-  onSettled: () => void = () => {};
   private data: RigData;
 
   constructor(private rig: Rig & { readonly host: StageHost }) {
@@ -167,10 +165,10 @@ export class Tour {
   /** Puts a place's words in place, in one step. The state follows, and with it
    * the picture and its tags. */
   show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
-    // The page's own words move to where the Rig has them, and a visitor who is
-    // in them stays there.
-    const active = document.activeElement as HTMLElement | null;
-    const reading = article.contains(active) ? active : null;
+    this.focus.through(() => this.put(place, article, stillOverlays));
+  }
+
+  private put(place: Place, article: Element, stillOverlays: Element[] | null) {
     this.stillOverlays = stillOverlays;
     this.more.leave();
     const view = (this.view = this.viewOf(place));
@@ -188,7 +186,6 @@ export class Tour {
     }
     this.more.take(article);
     this.light(place);
-    reading?.focus({ preventScroll: true });
     this.pictureFailed = false;
     this.say("");
   }
@@ -201,9 +198,7 @@ export class Tour {
     this.view = this.viewOf(place);
     this.enter();
     this.light(place);
-    // Where the focus is at another place is the navigator's.
-    this.unfocused = null;
-    this.layout(false, false);
+    this.layout();
   }
 
   /** Tells the view that is shown now of its words, and the last that it went. */
@@ -244,9 +239,12 @@ export class Tour {
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
-   * without a stage, and none until the visitor has arrived. `staying` is
-   * false where they have just set off for another place. */
-  layout(sheetMoving = false, staying = true) {
+   * without a stage, and none until the visitor has arrived. */
+  layout(sheetMoving = false) {
+    this.focus.through(() => this.tags(sheetMoving));
+  }
+
+  private tags(sheetMoving: boolean) {
     const { host, routes } = this.rig;
     const { place, view } = this;
     const { stage } = host;
@@ -270,9 +268,7 @@ export class Tour {
       const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
       this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }
-    const gone = this.layer.sweep();
-    if (staying && gone) this.yieldFocus(gone);
-    this.returnFocus();
+    this.layer.sweep();
     const { left, right } = host.box().clear;
     Object.assign(this.foot.style, { left: `${left}px`, right: `${right}px` });
     if (stage && pictures) this.reportPicture(!!failed);
@@ -280,30 +276,9 @@ export class Tour {
     else if (!pictures) this.spikeStill();
   }
 
-  /** Tags go with the picture they stand on, and some controls with the stage
-   * they are for. The words' heading has the focus of one that had it. */
-  private yieldFocus(id: string) {
-    const from = this.heading();
-    this.unfocused = { id, from };
-    from?.focus({ preventScroll: true });
-  }
-
-  /** What went with the focus has it back when it is there again, unless the
-   * visitor has moved it. */
-  private returnFocus() {
-    const back = this.unfocused && document.getElementById(this.unfocused.id);
-    if (!back?.getClientRects().length) return;
-    const active = document.activeElement;
-    if (!active || active === document.body || active === this.unfocused!.from) back.focus({ preventScroll: true });
-    this.unfocused = null;
-  }
-
   /** Shows a control or hides it, and keeps the keyboard's focus with it. */
   reveal(control: HTMLElement, shown: boolean) {
-    const focused = control === document.activeElement;
-    control.hidden = !shown;
-    if (!shown && focused) this.yieldFocus(control.id);
-    else if (shown) this.returnFocus();
+    this.focus.through(() => { control.hidden = !shown; });
   }
 
   /** The live stage has drawn a picture. Tags go when the visitor sets off, and
@@ -324,12 +299,6 @@ export class Tour {
       this.pictureFailed = false;
       this.say("");
     }
-  }
-
-  /** Called by the host when the visitor arrives, or a picture has failed. */
-  arrived() {
-    this.layout();
-    this.onSettled();
   }
 
   /** The reading layout has no stage, and neither has a window whose live stage
@@ -394,7 +363,7 @@ export class Tour {
       a.textContent = link.text;
       a.dataset.rigIgnore = "";
       status.append(" ", a);
-      if (sheet) a.focus();
+      if (sheet) this.focus.goes(a, true);
     }
   }
 }
