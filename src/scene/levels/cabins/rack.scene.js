@@ -1,10 +1,11 @@
 import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
-import { bankFittings, cabins, overlay, scaffold } from "./rack.js";
-import { berth, crane, hook, registryFairleads, tree } from "./landmarks.js";
+import { bankFittings, bankShadow, cabins, overlay, scaffold } from "./rack.js";
+import { berth, crane, hook, registryFairleads } from "./landmarks.js";
 import { slingLugs } from "./container.js";
 import { TOWER, TURN } from "./measures.js";
 import { pin, rope, seat, structure } from "./fittings.js";
+import { tree, treeShadow } from "./wyrwood.js";
 
 export default function install({ include, defineBody, placePart }) {
   const fixed = {
@@ -13,9 +14,9 @@ export default function install({ include, defineBody, placePart }) {
     // On the lower floor, which the container on the hook leaves in view.
     cabin: [cabins, V(2.55, 2.75, -6.21), seat("mount"), {
       ...bankFittings, mount: pin("new-cabin", "mount"), collector: pin("group-connection-strip", "telemetry"),
-    }],
+    }, bankShadow],
     // Inside the trunk over the lifting bar, so that it is seen from both its views.
-    wyrwood: [tree, V(-7.2, 29.4, 2.4), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-5.437, 21.102, 0.102) }],
+    wyrwood: [tree, V(-7.2, 29.4, 2.4), surveyed(1, 10.6, 0), { in: V(0, 3.25, 0), out: V(-5.437, 21.102, 0.102) }, treeShadow],
   };
   // One seat on the hook block's underside for each sling, on the side its lug
   // on the lifting bar is.
@@ -37,8 +38,8 @@ export default function install({ include, defineBody, placePart }) {
   defineBody("menagerie-crane", { ...derrick, spans: slings, fixedTo: "overlay-deck" });
   placePart("menagerie-crane", surveyed(...TOWER));
   include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
-  for (const [slug, [build, anchor, placement, fittings]] of Object.entries(fixed)) {
-    defineBody(slug, structure(build, anchor, fittings));
+  for (const [slug, [build, anchor, placement, fittings, shadow]] of Object.entries(fixed)) {
+    defineBody(slug, { ...structure(build, anchor, fittings), shadow });
     placePart(slug, placement);
   }
 }

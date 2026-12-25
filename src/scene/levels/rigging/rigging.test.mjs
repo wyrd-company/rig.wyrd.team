@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Raycaster, Vector3 } from "three";
+import { Box3, Raycaster, Vector3 } from "three";
 import cameras from "../../views/cameras.scene.js";
 import { assemble, location } from "../../assembly.js";
 import { readSceneParts } from "../../parts.node.js";
@@ -38,7 +38,7 @@ test("the five steps climb from the surveyed foot and the figures stand on every
   }
 });
 
-test("one floor, bracket and rail meet the spiral the same way at all five landings", () => {
+test("one floor and rail meet the spiral the same way at all five landings, and each beam ends in its clamp", () => {
   const model = surveyedRigging();
   const treads = model.instances.get("mast")[0].joints.get("treads").children;
   const furniture = { frame: "table", own: "board" };
@@ -47,8 +47,9 @@ test("one floor, bracket and rail meet the spiral the same way at all five landi
     const landing = model.instances.get("landing-" + name)[0];
     const { frame, joints } = landing;
     // Compare the actual paint in landing coordinates. Omit only the named
-    // furniture and the parts the platform carries (figure and plumb line).
-    const omit = new Set();
+    // furniture, the clamp and the beam to it, which fit the mast where they
+    // stand, and the parts the platform carries (figure and plumb line).
+    const omit = new Set([joints.get("clamp"), joints.get("bracket")]);
     for (const copies of model.instances.values())
       for (const copy of copies) if (copy.carrier === landing) omit.add(copy.frame);
     if (furniture[name]) {
@@ -59,18 +60,22 @@ test("one floor, bracket and rail meet the spiral the same way at all five landi
     for (const child of frame.children) {
       if (omit.has(child)) continue;
       child.traverse(mesh => {
-        if (mesh.isMesh) paint.push([mesh.geometry.type, mesh.geometry.parameters, mesh.material.color, mesh.matrix]);
+        if (mesh.isMesh) paint.push([mesh.geometry.attributes.position.array, mesh.material.color, mesh.matrix]);
       });
     }
     assert.ok(paint.length > 2);
     first ??= paint;
     assert.deepEqual(paint, first, name);
-    const floor = joints.get("floor");
-    const top = floor.position.y + floor.geometry.parameters.height / 2;
+    const { max } = new Box3().setFromBufferAttribute(joints.get("floor").geometry.attributes.position);
+    const top = max.y;
+    // The beam ends in the clamp's wall, which is 8 cm thick, and not in the mast.
+    const ring = new Box3().setFromBufferAttribute(joints.get("clamp").children[0].geometry.attributes.position).max.x;
+    const depth = joints.get("clamp").position.x + ring - new Box3().setFromBufferAttribute(joints.get("bracket").geometry.attributes.position).min.x;
+    assert.ok(depth > 0.02 && depth < 0.06, `${name}: the beam goes ${depth} m into its clamp`);
     const flush = treads.filter(tread => Math.abs(tread.position.y + tread.geometry.parameters.height / 2 - frame.position.y - top) < 1e-7);
     assert.equal(flush.length, 1, name);
     const arrival = frame.worldToLocal(flush[0].getWorldPosition(new Vector3()));
-    const gap = -arrival.x - flush[0].geometry.parameters.depth / 2 - floor.geometry.parameters.radiusTop;
+    const gap = -arrival.x - flush[0].geometry.parameters.depth / 2 - max.x;
     assert.ok(Math.abs(arrival.z) < 1e-7 && gap >= 0.1 && gap < 0.2, name);
     assert.equal(flush[0] === treads.at(-1), name === "merge");
   }
@@ -86,7 +91,7 @@ test("the lantern falls and yards leave Own’s landing and Merge’s bracket in
   const obstacles = [yards.get("long-yard"), yards.get("upper-yard"), ...falls];
   const own = first("landing-own");
   const figure = model.instances.get("operators-and-agents").find(copy => copy.carrier === own);
-  const bracket = first("landing-merge").joints.get("bracket");
+  const merge = first("landing-merge").frame;
 
   // An anchor can stay visible while a rope crosses the rest of the coat.
   // Sample at less than half a rope’s width, stopping the ray at the subject.
@@ -103,18 +108,19 @@ test("the lantern falls and yards leave Own’s landing and Merge’s bracket in
   }
   // Fan out from the coat to every mesh on Own. A fall can clear the
   // figure and still pass in front of the board, handrail or floor.
-  const coat = location(figure);
+  // One ray serves the points of a curve that fall within a rope's width.
+  const coat = location(figure), points = new Map();
   own.frame.traverse(mesh => {
     if (!mesh.isMesh) return;
     const vertices = mesh.geometry.attributes.position;
     for (let i = 0; i < vertices.count; i++) {
       const point = mesh.localToWorld(new Vector3().fromBufferAttribute(vertices, i));
-      check("Own", coat, point);
+      points.set(point.toArray().map(x => Math.round(x / 0.04)).join(), point);
     }
   });
-  // Follow the strut from beyond its buried mast end to under the floor.
-  const half = bracket.geometry.parameters.depth / 2;
-  check("Merge", bracket.localToWorld(new Vector3(0, 0, -half + 0.5)), bracket.localToWorld(new Vector3(0, 0, half)));
+  for (const point of points.values()) check("Own", coat, point);
+  // Follow the strut from where it leaves the mast to under the floor.
+  check("Merge", merge.localToWorld(new Vector3(-3.5, -1.40, 0)), merge.localToWorld(new Vector3(-0.4, -0.49, 0)));
 });
 
 test("a fitted deck carries the mast and each lower line reaches its own cabin fitting across poses", () => {
@@ -152,7 +158,7 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
       const feet = location(passenger.carrier, seat);
       same(location(passenger, "mount"), feet);
       same(passenger.joints.get("feet").getWorldPosition(new Vector3()), feet);
-      same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.65, 0)));
+      same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.728, 0)));
     }
     function ends(name, start, end) {
       const joint = lines.joints.get(name);

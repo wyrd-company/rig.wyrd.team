@@ -24,7 +24,21 @@ export function solidInventory(model) {
     add("L4 " + landing + " on", "clear");
     if (landing !== "merge") add("L4 " + landing + " off", "clear");
     add("L5 " + landing, "clear");
+    add("L8 " + landing, "meets");
+    add("L14 " + landing, "apart", { gap: 0.1 });
   }
+  for (const side of ["left", "right"]) add("L9 " + side, "bears");
+  add("L10 project ring", "apart", { gap: 0.2 });
+  add("L10 lantern line", "apart", { gap: 0.15 });
+  add("L11", "apart", { gap: 0.2 });
+  add("L12", "apart", { gap: 0.07 });
+  add("L13 project ring", "apart", { gap: 0.15 });
+  add("L13 landing", "apart", { gap: 0.25 });
+  for (const slug of model.instances.keys()) if (slug.startsWith("lantern-") && slug !== "lantern-lines") {
+    add("L15 " + slug, "apart");
+    add("L16 " + slug, "meets");
+  }
+  add("L17", "apart");
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
     add("B1 " + rack, "apart", { gap: 0.3 });
@@ -56,6 +70,18 @@ export function solidInventory(model) {
 
   for (const saddle of saddles)
     add("C11 " + saddle, "apart");
+
+  // The tank on leg 03, and the host agent on each foot.
+  for (const side of ["-x", "+x"]) add("K6 " + side, "meets");
+  add("K7", "apart", { gap: 0.05 });
+  for (const leg of ["infra", "worker", "postgres", "menagerie", "workstation"]) {
+    add("K8 " + leg, "meets");
+    for (const side of ["-x", "+x"]) add(`K9 ${leg} ${side}`, "meets");
+    add("K10 " + leg, "apart", { gap: 0.04 });
+  }
+  add("K11 postgres", "apart", { gap: 0.1 });
+  // What leg 03 hangs from, and what it stands in.
+  for (const id of ["K12", "K13", "K14"]) add(id, "meets");
 
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];
@@ -94,5 +120,12 @@ export function solidInventory(model) {
   for (const id of ["C16", "C17", "C18"]) add(id, "apart", { gap: 0.1 });
   for (let cabin = 1; cabin <= 13; cabin++)
     for (const end of ["outer", "aisle"]) add(`C19 foot-${cabin}-${end}`, "bears");
+  for (let n = 1; n <= 4; n++) {
+    add("C20 root-" + n, "meets");
+    add("C21 support-" + n, "apart", { gap: 0.3 });
+  }
+  for (const deck of ["overlay", "bench"]) add("C22 " + deck, "bears");
+  add("C23", "apart", { gap: 0.1 });
+  for (const casting of ["sill", "head"]) add("C24 " + casting, "meets");
   return inventory;
 }
