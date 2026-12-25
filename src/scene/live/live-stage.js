@@ -259,8 +259,9 @@ export function createLiveStage(canvas, parts, {
     }
     pulse.resized();
     if (place) keeps = kept(place);
-    // The next picture is of another place. The last one stays where it is.
-    if (!resized && movesOver()) return size;
+    // The next picture is of another place. The last one stays where it is, but for
+    // a visitor who has asked for reduced motion: theirs is there already.
+    if (!resized && movesOver() && share() < 1) return size;
     slid = aim();
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.

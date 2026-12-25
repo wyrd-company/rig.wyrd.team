@@ -1,13 +1,13 @@
 {
-  "build": "bb1905d7e7a5",
-  "files": 381,
+  "build": "5099d5f39c6e",
+  "files": 382,
   "pages": 196,
-  "bytes": 8982046,
+  "bytes": 9073370,
   "links": 5359,
   "anchors": 618,
   "byKind": {
     "html": 197,
-    "astro": 11,
+    "astro": 12,
     "frames": 168,
     "framesBytes": 6464182
   },
@@ -20,24 +20,46 @@
   "largestPages": [
     [
       "wires/events/index.html",
-      6660
+      6884
     ],
     [
       "wires/credentials/index.html",
-      6344
+      6569
     ],
     [
       "wires/model-exchanges/index.html",
-      5577
+      5799
     ],
     [
       "wires/ingress/index.html",
-      5035
+      5252
     ],
     [
       "wires/skills/index.html",
-      5004
+      5223
     ]
   ],
+  "weight": {
+    "words": {
+      "bytes": 11910,
+      "address": "/wires/events/"
+    },
+    "painted": {
+      "bytes": 146566,
+      "address": "/parts/t3-code/"
+    },
+    "fonts": {
+      "bytes": 51868,
+      "address": "/"
+    },
+    "script": {
+      "bytes": 244658,
+      "address": "/"
+    },
+    "usable": {
+      "bytes": 453975,
+      "address": "/parts/t3-code/"
+    }
+  },
   "failures": []
 }

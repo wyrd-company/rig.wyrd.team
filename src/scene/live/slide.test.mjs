@@ -96,9 +96,9 @@ test("under reduced motion it is there at once", t => {
   stage.resize(whole);
   for (let i = 0; i < 90; i++) show({ reducedMotion: true });
   show({ place: at("/parts/pipx/") });
+  // The page lays its names out as it opens the plate, and not again after.
   stage.resize(beside);
-  const { arrived } = show();
-  const there = stands(rig.box);
+  const there = stands(rig.box), { arrived } = show();
   assert.ok(arrived);
   for (let i = 0; i < 40; i++) show();
   assert.equal(stands(rig.box), there);
