@@ -94,5 +94,12 @@ export function solidInventory(model) {
   for (const id of ["C16", "C17", "C18"]) add(id, "apart", { gap: 0.1 });
   for (let cabin = 1; cabin <= 13; cabin++)
     for (const end of ["outer", "aisle"]) add(`C19 foot-${cabin}-${end}`, "bears");
+  for (let n = 1; n <= 4; n++) {
+    add("C20 root-" + n, "meets");
+    add("C21 support-" + n, "apart", { gap: 0.3 });
+  }
+  for (const deck of ["overlay", "bench"]) add("C22 " + deck, "bears");
+  add("C23", "apart", { gap: 0.1 });
+  for (const casting of ["sill", "head"]) add("C24 " + casting, "meets");
   return inventory;
 }
