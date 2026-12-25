@@ -313,7 +313,6 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     replay.add(copy);
   };
   const tint = (ref, bits) => canWash ? new T.MeshBasicMaterial({
-    color: colors["focus-line-drawing"],
     opacity: 0.08,
     transparent: true,
     depthTest: false,
@@ -324,6 +323,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     stencilFunc: T.EqualStencilFunc,
   }) : null;
   const wash = tint(1, 3), crossingWash = tint(6, 7);
+  const washColor = nightfall(rgb("focus-wash"), rgb("focus-wash-night")).value;
   const carrierInk = canWash ? new T.RawShaderMaterial({
     ...strokeMaterialOptions,
     defines: { CARRIER: 1 },
@@ -412,6 +412,8 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       uniforms.blueprint.value = blueprint;
       uniforms.night.value = night;
       for (const { value, dusk, night: dark } of falling) value.lerpColors(dusk, dark, night);
+      for (const material of canWash ? [wash, crossingWash] : [])
+        material.color.copy(washColor).convertSRGBToLinear();
       renderer.info.reset();
       renderer.setRenderTarget(target);
       renderer.setClearColor(0, 0);
