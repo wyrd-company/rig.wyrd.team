@@ -210,6 +210,7 @@ proposed-design:
         press(): void;
         pause(): void;
         stand(still: boolean): void;
+        recorded(place: Place): void;        // the page is about to put this place in the state, to record where the sequence stopped
         pick(step: number): void;            // plays one step
       };
 
@@ -240,7 +241,7 @@ proposed-design:
     - **The place** is the state's. The stage takes a place for a new choice where it is another object than the last, so `reduce` gives the same one back when the visitor has chosen nothing. `take` is called as the state changes and not with the next picture, so that a flight sets off from what is on the screen.
     - **The turn** is the state's as well. The stage listens to the pointer on its canvas, because a drag has to follow the hand within the view's own arc, and because telling a press from a drag needs both ends of it. It says so through `onturn`, and the tour puts `yaw` into the state through `reduce`. In the site the keys are the tour's, since Escape and the arrows mean other things there too. An arrow asks the stage for one step with `turnStep`, because only the stage knows the view's arc and where a turn under way has come to, and the turn it gives goes into the state in the same way. Escape brings the view back by a turn to 0. The tour lays its names out by `angle`, so that they move with the picture and not ahead of it. The canvas leaves an upright movement of a finger to the page.
     - **A press** gives the part under it and chooses nothing. What it chooses, and that a press while the sequence plays only pauses it, is the view's.
-    - **The step** is the state's while the container is held, and the sequence's while it plays. When it stops, by a pause or at its end, the tour puts the step it stopped in into the state and the address. `pick` plays a step the visitor chose from the list. A state whose place is a step, as after Back or a reload, holds it at its end.
+    - **The step** is the state's while the container is held, and the sequence's while it plays. When it stops, by a pause or at its end, the page puts the step it stopped in into the state and the address, and from then on it is theirs. It hands the stage that same place through `recorded` first, so the stage does not take it for a choice: a paused step stays where it was paused, and `Carry on` goes on from there. Any other place is the visitor's, as with Back, and ends a play. `pick` plays a step the visitor chose from the list. A state whose place is a step, as after Back or a reload, holds it at its end.
   where-a-part-is: |
     Both stages answer `where()` from one definition, in one module that
     both import.
@@ -551,6 +552,14 @@ proposed-design:
     either stage, with the phone layout of `DESIGN.md` applied by CSS and
     by a layout table that gives the callout limit, the plate's form and
     the box's clear area for each width.
+
+    A view is a module in `src/rig/views/`, and `view.ts` there is the
+    whole of what it is handed. It adds its controls, hears of the state,
+    the stage and the visitor's presses, and changes the state through
+    `reduce`. A control that is there only some of the time is shown and
+    hidden with `reveal`. One that has the keyboard's focus as it goes
+    gives it to the words' heading, and has it again when it is back,
+    unless the visitor has moved it.
   loading: >-
     The page paints its frame and its words from static HTML. The
     element's script is a separate chunk imported when the browser is idle

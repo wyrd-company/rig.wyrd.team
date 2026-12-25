@@ -337,7 +337,10 @@ proposed-design:
       destination's. Where the picture cannot be shown the words stay,
       the stage stays veiled, and the status line says so with a link
       that loads the address in full.
-    - **Focus** goes to the words' heading when they commit. Where an
+    - **Focus** goes to the words' heading when they commit. At a stop on
+      the desk the page opens at its top and does not scroll to the
+      heading, so that the flight there is seen. A phone goes on to the
+      heading, under a picture that fills its window. Where an
       entry being restored had its focus on a control that exists only
       once the stage has arrived, a tag over the picture, focus goes
       to the heading first and moves to that control when the stage
