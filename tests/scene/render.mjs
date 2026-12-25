@@ -109,6 +109,9 @@ try {
       h,
     );
     assert.ok(legs.fixes["leg-02-worker"]);
+    const { fixes: byDay } = await capture("ground-" + set, { camera: "ground", set }, w, h);
+    const { fixes: byNight } = await capture("ground-night-" + set, { camera: "ground", set, ground: "night" }, w, h);
+    assert.deepEqual(byNight, byDay);
     const events = await capture(
       "events-" + set,
       {

@@ -65,8 +65,8 @@ const quadFragment = `
 precision highp float; in vec2 st;out vec4 finalColor;
 uniform sampler2D castStrength;
 uniform vec3 shadowTint;
-uniform sampler2D albedo, normals, depths; uniform vec2 pixel;uniform float blueprint,night,farPlane;
-uniform mat4 eyeToWorld, invProj;uniform vec3 eye,ink,blueLine,ground,haze,top,mid,low,horizon,blueGround,navy,nightSky,nightGround;
+uniform sampler2D albedo, normals, depths; uniform vec2 pixel;uniform float blueprint,farPlane;
+uniform mat4 eyeToWorld, invProj;uniform vec3 eye,ink,blueLine,ground,haze,top,mid,low,horizon,blueGround,navy;
 float distAt(vec2 uv){float d=texture(depths,uv).r;return .5*farPlane/(farPlane-d*(farPlane-.5));}
 float heightAt(float a){return .014*floor(2.+1.3*sin(a*12.)+.7*sin(a*27.)) + .013*sin(a*9.5);}
 vec3 atmosphere(){
@@ -86,7 +86,6 @@ vec3 atmosphere(){
   sand=mix(sand,haze,smoothstep(70.,1100.,d)*.87);
   sky=mix(sky,sand,1.-smoothstep(800.,1500.,d));
  }
- sky=mix(sky,mix(nightGround,nightSky,smoothstep(-.18,.20,alt)),night*.93);
  return mix(sky,mix(blueGround,navy,smoothstep(-.24,.15,alt)),blueprint);
 }
 void main(){
@@ -139,6 +138,14 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   selectedBodies.needsUpdate = true;
   const previous = new Uint8Array(bodyMask.length);
   let selectedKey = "", lastProgress = 1;
+  // Each of these goes from its colour at dusk to its colour at night. They are
+  // mixed once a frame, before the passes that draw with them.
+  const falling = [];
+  const nightfall = (dusk, night) => {
+    const value = dusk.clone();
+    falling.push({ value, dusk, night });
+    return u(value);
+  };
   const uniforms = {
     selectedBodies: u(selectedBodies),
     weights: u(weights),
@@ -146,11 +153,13 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     night: u(0),
     shadow: u(false),
     lettering: u(batches.texture),
-    ghost: u(rgb("focus-line-drawing")),
+    ghost: nightfall(rgb("focus-line-drawing"), rgb("focus-line-drawing-night")),
     navy: u(rgb("blueprint-fill")),
     windowBlue: u(rgb("blueprint-window")),
     shadeSky: u(rgb("sky-night-low")),
-    shadowTint: u(rgb("rig-wood").lerp(rgb("sky-dusk-ground"), 0.57)),
+    shadowTint: nightfall(
+      rgb("rig-wood").lerp(rgb("sky-dusk-ground"), 0.57), rgb("sky-night-shadow"),
+    ),
   };
   const paint = {
     uniforms,
@@ -193,23 +202,16 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     invProj: u(cam.projectionMatrixInverse),
     farPlane: u(cam.far),
     blueprint: uniforms.blueprint,
-    night: uniforms.night,
   };
   for (const [name, token] of Object.entries({
     ink: "primary",
     blueLine: "blueprint-line",
-    ground: "sky-dusk-ground",
-    haze: "sky-dusk-haze",
-    top: "sky-dusk-top",
-    mid: "sky-dusk-mid",
-    low: "sky-dusk-low",
-    horizon: "sky-dusk-horizon",
     blueGround: "blueprint-ground",
     navy: "blueprint-surface",
-    nightSky: "sky-night-top",
-    nightGround: "sky-night-ground",
   }))
     quadUniforms[name] = u(rgb(token));
+  for (const name of ["ground", "haze", "top", "mid", "low", "horizon"])
+    quadUniforms[name] = nightfall(rgb("sky-dusk-" + name), rgb("sky-night-" + name));
   const shader = new T.RawShaderMaterial({
     uniforms: quadUniforms,
     defines: cast ? { ...defines, CAST_STRENGTH: 1 } : defines,
@@ -409,6 +411,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       quadUniforms.farPlane.value = cam.far;
       uniforms.blueprint.value = blueprint;
       uniforms.night.value = night;
+      for (const { value, dusk, night: dark } of falling) value.lerpColors(dusk, dark, night);
       renderer.info.reset();
       renderer.setRenderTarget(target);
       renderer.setClearColor(0, 0);
