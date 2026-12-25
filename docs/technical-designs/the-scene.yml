@@ -105,6 +105,14 @@ proposed-design:
       reducedMotion: boolean;
     };
 
+    type TourEvent =
+      | { type: "go"; place: Place }             // a place chosen, or scrolled to
+      | { type: "turn"; yaw: number }            // the view turned, or brought back with 0
+      | { type: "walk" }                         // the Rig walks on into the night
+      | { type: "stand-still" }
+      | { type: "filter"; filter: string }       // typed in the manifest's filter
+      | { type: "reduced-motion"; reduced: boolean };   // asked for in the visitor's system, or taken back
+
     function placeFromAddress(url: URL): Place;
     function addressFromPlace(place: Place): string;
     function reduce(state: State, event: TourEvent): State;
@@ -114,7 +122,10 @@ proposed-design:
     and is the top; there is no stop above it. `placeFromAddress` and
     `addressFromPlace` use the routes module of `content-and-pages` and are
     the only code that turns an address into a place. `reduce` is the only
-    code that changes the state. A place holds no memory of where the
+    code that changes the state. An event that changes nothing gives the
+    same state back. A visitor can ask their system for reduced motion while
+    a page is open: the state takes it at once, and a Rig that was walking
+    stands still. A place holds no memory of where the
     visitor came from: the browser's history is that record, and the
     navigator in `content-and-pages` reads it. Scroll position maps to
     `station` on the climb's pages and nowhere else.
@@ -186,6 +197,8 @@ proposed-design:
       readonly flying: boolean;              // the camera is on a flight
       readonly yaw: number;                  // the turn it is at, or on its way to
       readonly turned: boolean;              // the picture is away from its authored angle now
+      readonly angle: number;                // the turn of the picture on screen, while it eases toward `yaw`
+      turnStep(side: -1 | 1): boolean;       // one press of the left arrow or the right; false where the view cannot be turned now
       onturn: (() => void) | null;           // the visitor has turned the view, or a flight has gone back to one they had turned
       onpress: ((part: string | null) => void) | null;   // a press that did not become a drag
 
@@ -200,7 +213,7 @@ proposed-design:
         pick(step: number): void;            // plays one step
       };
 
-      readonly pose: Pose | null;            // the pose last drawn, for the inspection page and the checks
+      readonly pose: Pick<Pose, "container"> | null;   // of the pose last drawn, what the page shows of it
     }
     ```
 
@@ -225,7 +238,7 @@ proposed-design:
     **What the live stage has beside the interface** is there because only the stage can know it, and each has one owner:
 
     - **The place** is the state's. The stage takes a place for a new choice where it is another object than the last, so `reduce` gives the same one back when the visitor has chosen nothing. `take` is called as the state changes and not with the next picture, so that a flight sets off from what is on the screen.
-    - **The turn** is the state's as well. The stage listens to the pointer on its canvas, because a drag has to follow the hand within the view's own arc, and because telling a press from a drag needs both ends of it. It says so through `onturn`, and the tour puts `yaw` into the state through `reduce`. In the site the keys are the tour's: it turns the view by the state's `yaw`, and brings it back by 0, since Escape and the arrows mean other things there too. The canvas leaves an upright movement of a finger to the page.
+    - **The turn** is the state's as well. The stage listens to the pointer on its canvas, because a drag has to follow the hand within the view's own arc, and because telling a press from a drag needs both ends of it. It says so through `onturn`, and the tour puts `yaw` into the state through `reduce`. In the site the keys are the tour's, since Escape and the arrows mean other things there too. An arrow asks the stage for one step with `turnStep`, because only the stage knows the view's arc and where a turn under way has come to, and the turn it gives goes into the state in the same way. Escape brings the view back by a turn to 0. The tour lays its names out by `angle`, so that they move with the picture and not ahead of it. The canvas leaves an upright movement of a finger to the page.
     - **A press** gives the part under it and chooses nothing. What it chooses, and that a press while the sequence plays only pauses it, is the view's.
     - **The step** is the state's while the container is held, and the sequence's while it plays. When it stops, by a pause or at its end, the tour puts the step it stopped in into the state and the address. `pick` plays a step the visitor chose from the list. A state whose place is a step, as after Back or a reload, holds it at its end.
   where-a-part-is: |
@@ -244,6 +257,8 @@ proposed-design:
     - Otherwise it is **seen**. The tour gives a callout, a tag or a step
       marker only to a part that is seen.
 
+    At a view's own angle the tour takes `covered` for `seen`. The build has already held that every name of a place is seen there, from the frame's record, and the nine pixels read for a thin part can fall on what is behind it in a small window. Once the view is turned, cover counts.
+
     Cover is read from a part index, not from depth and not from a second model. Every vertex carries the slot it belongs to, and a slot belongs to one mounted copy of one part, as `focus` says. The index is drawn by replaying the same batched geometry into a target of its own, one sample to the pixel, with each fragment's slot as its colour. It is a pass of its own, not a channel beside the paint, because the contour line paints into the multisampled canvas, where an index would be averaged. Things with no geometry of their own that can be pointed at write into the same target: a horizon light writes its own slot, and a lit route's fitting writes the first slot of the part its step is at, so a step is read where its cable ends and not where its part's body may be hidden behind that cable.
 
     **What is read is a mounted copy, and its name comes last.** At a copy's anchor the three by three pixels are read, and the copy that holds most of them is the one that is there, the slots of one copy counted together. Two copies of a part are never counted together. The anchor is seen where that copy is its own, or stands on its own, and it is covered where it is any other, another copy of the same part included. So a foot in front of another leg's foot covers it. `where()` and a frame's record then choose among a part's copies by that answer, as `frames` says of the record: the instance on `on`, or the first of the others that is seen. Only the answer given out is by part: `partAt` and the record's key are the part's name, whichever copy and whichever slot was read.
@@ -252,7 +267,9 @@ proposed-design:
     a view, at most ten times a second while that view is turned and has
     callouts, and on a pointer press. The live stage reads the few pixels
     it needs back through a pixel buffer without stalling the frame, and
-    its answers are a frame or two old. `partAt` returns the part read
+    its answers are a frame or two old. So in a turn a name's place is
+    worked out for every picture, and whether its part is covered is the
+    last answer there is. `partAt` returns the part read
     under the pointer. The frame renderer reads the whole target at the
     moment it saves the picture, and that is what a frame's record holds.
     The spike built this in the proof: turning the Rig hides a callout

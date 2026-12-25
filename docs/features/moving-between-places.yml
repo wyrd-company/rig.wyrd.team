@@ -140,6 +140,13 @@ rules:
           - and: a drag across the whole width of the scene turns the view through the whole arc, and each press of an arrow key turns it 5 degrees
           - and: its distance from the subject, its height and the width it frames do not change
           - but: there is no tilt, no zoom and no pan
+      the-pointer-says-that-a-view-turns:
+        description: The line that tells a visitor to drag stands on the ground alone, and many arrive at another address.
+        steps:
+          - given: a live view that can be turned, on the desk
+          - when: the visitor's mouse is over the scene
+          - then: the pointer is the system's open hand, and its closed hand while they drag
+          - but: it is the usual arrow where the view does not turn, and over the frames stage
       the-turn-stops-at-its-arc:
         steps:
           - given: a view turned by the arc to one side of its authored line of sight
