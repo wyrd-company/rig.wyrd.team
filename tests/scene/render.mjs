@@ -104,6 +104,10 @@ try {
     return result;
   }
   await open("?telemetry");
+  // Behind the scene the mesas' level steps and their roll changes sign at the
+  // same bearing. The sky over that edge is one flat run, with no streak.
+  const { pixels: over } = await draw({ camera: "part-xolotl", set: "desk", focus: { parts: ["xolotl"] } }, 1920, 1200, [1170, 918, 20, 1]);
+  for (let i = 4; i < over.length; i++) assert.ok(Math.abs(over[i] - over[i - 4]) <= 1, "a streak over the mesas at x " + (1170 + (i >> 2)));
   for (const set of ["desk", "phone"]) {
     const [w, h] = set === "desk" ? [960, 600] : [390, 844];
     const legs = await capture(
