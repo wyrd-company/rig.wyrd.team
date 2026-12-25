@@ -71,8 +71,14 @@ test("a picked step is paused and carried on, and its address is held where it i
   await holds(page, 8);
   await pick(page, 4);
   await expect.poll(async () => (await look(page)).mode, SLOW).toBe("playing");
-  await page.keyboard.press("a");
+  // Space pauses it where the focus is on nothing, and scrolls nothing as well.
+  await page.locator("#part-new-cabin-heading").evaluate((heading: HTMLElement) => heading.focus({ preventScroll: true }));
+  const scrolled = () => page.evaluate(() => [scrollY, document.querySelector(".panel")!.scrollTop]);
+  const before = await scrolled();
+  await page.keyboard.press("Space");
   await expect(control(page)).toHaveText("Carry on");
+  await wait(page, 500);
+  expect(await scrolled()).toEqual(before);
   expect(await look(page)).toMatchObject({ mode: "paused", step: 4, address: "#step-4", state: 4 });
   await control(page).click();
   await holds(page, 4);
