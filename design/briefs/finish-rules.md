@@ -52,7 +52,7 @@ Under 65 pixels only the first holds, and the part gets an outline and one paint
 
 - **Nothing on it looks like a connection that does not exist.** A pipe or a cable that leaves one part toward another says that the two are joined, and the scene draws only the connections in the notes. A machine's own hose starts and ends on that machine and is seen to.
 - **No real mark without a source, and none invented.** A plain sign, such as a padlock's shackle or a funnel, is not a mark.
-- **Nothing alive that is not.** Lamps and windows stay where they are lit today, because the night is judged with them. A new one needs a reason in the brief.
+- **Nothing alive that is not.** Two round things of one size, side by side on a box, are a pair of eyes. Set them one above the other, or make them different. Lamps and windows stay where they are lit today, because the night is judged with them. A new one needs a reason in the brief.
 
 ## What a body keeps
 
