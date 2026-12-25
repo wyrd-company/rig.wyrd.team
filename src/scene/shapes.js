@@ -82,11 +82,11 @@ export function hatch(parent, w, h, paint, x, y, z) {
 /** A handwheel `r` to its outside, on a hub that stands on the surface. */
 export function handwheel(parent, r, spokes, paint, x, y, z) {
   const g = group(parent, x, y, z), t = 0.1 * r, out = 0.35 * r, inner = r - 2 * t;
-  // Round to the front and flat behind. A turn of 45 degrees carries no line,
-  // so the rim shows its two outlines and nothing between them.
+  // Round to the front, with one run of normals across it, and flat behind. The
+  // only hard edges are the two at the back.
   const c = (2 - Math.SQRT2) * t;
-  const section = [[r, -t], [r, t - c], [r - c, t], [inner + c, t], [inner, t - c], [inner, -t]].map(p => new Vector2(...p));
-  const rim = mergeGeometries(section.map((from, i) => new LatheGeometry([from, section[(i + 1) % 6]], 20)));
+  const front = [[r, -t], [r, t - c], [r - c, t], [inner + c, t], [inner, t - c], [inner, -t]].map(p => new Vector2(...p));
+  const rim = mergeGeometries([front, [front[5], front[0]]].map(band => new LatheGeometry(band, 20)));
   add(g, rim.rotateX(Math.PI / 2), paint, 0, 0, out);
   const reach = out + 1.5 * t;
   const hub = cyl(g, 0.22 * r, 0.22 * r, reach + SUNK, 12, paint, 0, 0, (reach - SUNK) / 2);
@@ -95,7 +95,7 @@ export function handwheel(parent, r, spokes, paint, x, y, z) {
   hub.geometry.setIndex([...hub.geometry.index.array].slice(0, -36));
   for (let i = 0; i < spokes; i++) {
     const angle = Math.PI / 2 + i * 2 * Math.PI / spokes, middle = (r - t) / 2;
-    const spoke = box(g, r - t, 0.17 * r, t, paint, Math.cos(angle) * middle, Math.sin(angle) * middle, out);
+    const spoke = box(g, r - t, 0.17 * r, 0.8 * t, paint, Math.cos(angle) * middle, Math.sin(angle) * middle, out);
     spoke.rotation.z = angle;
     // Both ends are inside the hub and the rim.
     spoke.geometry.setIndex([...spoke.geometry.index.array].slice(12));
