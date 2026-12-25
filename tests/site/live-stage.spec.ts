@@ -10,6 +10,7 @@ import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
+const FROM_PICTURES = "The Rig is now shown from pictures; every level, wire and plate still works.";
 const STEP = Math.PI / 36;
 
 const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
@@ -423,7 +424,7 @@ test("a context lost while the sequence plays: the step it was in is shown from 
     return step;
   });
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   const now = Number((await page.locator("li[aria-current=step]").getAttribute("id"))!.slice(5));
   expect(now).toBeGreaterThanOrEqual(step);
   await settledOn(page, `container-step-${now}`);
@@ -448,7 +449,7 @@ test("a context lost with a plate open: the frames take over at the same place, 
   await loseContext(page);
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
   await settledOn(page, await shotOf(page, "/parts/cabin/"));
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   await expect(page.locator(".stage canvas")).toHaveCount(0);
   await expect(page.locator("#part-cabin-n-events")).toBeFocused();
   // It is not tried again until the page is loaded anew.
@@ -464,7 +465,8 @@ for (const moved of [false, true]) {
   test(`a context lost with the focus on a name: ${moved ? "a visitor who moves on meanwhile stays there" : "the name has it again on its picture"}`, async ({ page }) => {
     await open(page, LEVEL);
     await page.locator("#callout-cabin").focus();
-    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.webp$/);
+    // The page has the picture. Its record is what the names wait for.
+    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.json$/);
     await loseContext(page);
     await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
     await expect.poll(picture.asked).toBe(1);

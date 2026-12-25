@@ -4,7 +4,7 @@
 // rest are changes that come on top of one another, in an order the test makes.
 import { expect, type Page } from "@playwright/test";
 import { focused, pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
-import { hold, LIVE, loseContext, open, rig } from "./live.ts";
+import { hold, LIVE, loseContext, open, rig, uncovered } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CABIN = "/parts/cabin/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
 const PLAY = "part-new-cabin-play";
@@ -19,6 +19,7 @@ const chosen = (page: Page, address: string) => rig(page, ({ navigator }, addres
 async function restaged(page: Page, created: number, kind: "live" | "frames") {
   await expect.poll(async () => { const now = await stage(page); return now && [now.kind, now.created > created]; }, { timeout: 90_000 }).toEqual([kind, true]);
   await arrived(page);
+  await uncovered(page);
 }
 
 /** A control that only the live stage has, as a view of its own would add it. */
@@ -129,6 +130,8 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     if (!made) {
       await through("the page loaded again", async () => {
         await page.reload();
+        // At a stop the Rig waits for a visitor who is down in the words.
+        await page.evaluate(() => scrollTo(0, 0));
         await ready(page);
         await arrived(page);
       }, gives.restored);
@@ -214,6 +217,8 @@ for (const moved of [false, true]) {
     await page.keyboard.press("Enter");
     await expect(play).toHaveText("Pause");
     expect(await rig(page, ({ stage: { container } }) => [container.mode, container.step])).toEqual(["playing", 1]);
+    // The stage goes by the step of the picture it has drawn.
+    await expect.poll(() => rig(page, ({ stage }) => stage.view), { timeout: 60_000 }).toBe("container-step-1");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(play).toBeHidden();
     // The step it was in is recorded, which is no choice of the visitor's.
@@ -299,29 +304,30 @@ for (const { on, at, control, away, back } of [
 
 test("a visitor who moves on while the page is loaded again stays there, and the entry holds where they are", async ({ page }) => {
   await open(page, "/levels/workbench/");
-  await chosen(page, LEVEL);
-  await shown(page, LEVEL);
+  await chosen(page, CABIN);
+  await shown(page, CABIN);
   await arrived(page);
   // The page never scrolls here, for that would write the entry as well.
-  const crane = page.locator("#level-cabins-c-menagerie-crane");
+  // Its words are in a plate. At a stop the Rig waits for a visitor in the words.
+  const events = page.locator("#part-cabin-n-events");
   const still = (link: HTMLElement) => link.focus({ preventScroll: true });
-  await page.locator("#level-cabins-c-new-cabin").evaluate(still);
+  await page.locator("#part-cabin-n-telemetry").evaluate(still);
   const live = await hold(page, LIVE);
   await page.reload();
   await expect.poll(live.asked).toBe(1);
-  await crane.evaluate(still);
+  await events.evaluate(still);
   live.release();
   await ready(page);
   await arrived(page);
-  await expect(crane).toBeFocused();
+  await expect(events).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  expect.soft(await held(page)).toBe("level-cabins-c-menagerie-crane");
+  expect.soft(await held(page)).toBe("part-cabin-n-events");
   await page.goBack();
   await shown(page, "/levels/workbench/");
   await page.goForward();
-  await shown(page, LEVEL);
+  await shown(page, CABIN);
   await arrived(page);
-  await expect(crane).toBeFocused();
+  await expect(events).toBeFocused();
 });
 
 test("Back to a page whose words are still to come: its entry keeps its own control", async ({ page }) => {
