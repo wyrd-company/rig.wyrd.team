@@ -22,7 +22,7 @@ background:
     This changes what two documents say of the arrival. `docs/concepts/the-rig.yml` has the Rig walk into view, with the title, the altimeter and the legend appearing then, and `DESIGN.md`, in its motion section, has it take its last steps. Here it is in view from the first paint, with the words, and takes one step.
 
 
-    The scene cannot do three things this asks for yet. The Rig has no distance: `src/scene/stage.js` needs one that the hull, the camera, the shadow, the cables and the plain share. Its night is there or not there: `stage.js` has to pass on how far it has fallen, which the renderer can already draw. And a leg moves its foot forward of a hull that stays, so a foot that is planted slides once the hull moves: `src/scene/levels/legs-and-keel/legs.scene.js` has to take the distance off the foot before it works out the knee. That last change is made with the finish of the legs and not with the walk, together with a clearance check over a foot's new range, from 7.1 metres behind its place to 6.5 in front. Until both are in, the feet slide, and `a-foot-on-the-ground-does-not-slide` is judged once they are.
+    The scene cannot do three things this asks for yet. The Rig has no distance: `src/scene/stage.js` needs one that the hull, the camera, the shadow, the cables and the plain share. Its night is there or not there: `stage.js` has to pass on how far it has fallen, which the renderer can already draw. And a leg moves its foot forward of a hull that stays, so a foot that is planted slides once the hull moves: `src/scene/levels/legs-and-keel/legs.scene.js` has to take the distance off the foot before it works out the knee. That last change is made with the finish of the legs and not with the walk, together with a clearance check over the whole of the stride as it is walked. Seen from the hull a foot then runs from 7.06 metres behind its place to 6.52 in front, so a check that takes a range takes 7.1 behind to 6.6 in front. Until both are in, the feet slide, and `a-foot-on-the-ground-does-not-slide` is judged once they are.
   steps:
     - given: the ground, on the desk, with the live Rig ready
     - and: the visitor has not asked for reduced motion
@@ -38,6 +38,13 @@ rules:
           - then: after 0.4 seconds it walks one stride, in 4 seconds, slowing toward the end
           - and: each foot lifts, goes forward and is planted once, in turn, and the last comes down as the Rig stops
           - and: the camera moves with the Rig, so that its place in the window does not change
+      leaving-before-it-has-begun:
+        description: Between the page's first paint and the step there are the fade and 0.4 seconds more.
+        steps:
+          - given: the front page, with the live Rig fading in, or in the 0.4 seconds after that
+          - when: the visitor chooses a place other than the ground, or scrolls out of the ground's pause
+          - then: the step is not taken, then or later in the visit, and the Rig stands wherever they go
+          - but: turning the view does not count, and the step is taken as it would have been
       a-foot-on-the-ground-does-not-slide:
         description: It holds for every step the Rig takes, here and in the night.
         steps:
@@ -56,7 +63,7 @@ rules:
           - given: the Rig in the middle of its last step
           - when: the visitor scrolls, chooses something or turns the view
           - then: the camera does what they asked at once
-          - and: the Rig finishes the step at twice its pace, wherever the camera is by then
+          - and: the Rig finishes the step at twice its pace, wherever the camera is by then, and stands within 3 seconds
       what-the-page-says-meanwhile:
         steps:
           - given: the front page from its first paint
@@ -64,6 +71,7 @@ rules:
           - then: the title, the sentence, the altimeter, the modes and the wire legend have been there all along
           - and: once the Rig stands, the line `Scroll to climb · Drag to look round · Select any part` appears under the sentence, in room that was kept for it from the first paint, so that nothing moves
           - and: it goes for the rest of the visit as soon as the visitor has done any one of the three, and its room stays
+          - but: in a window where `docs/features/the-climb.yml` has the sentence in the plate, the line and its room are directly under the title, with the control below them, from the first paint on
   - rule: Left alone, night falls and the Rig walks on
     description: >-
       This is for someone who has stopped and is looking. It must not start while they are reading or about to do something, and it must be over the moment they want the page back.
@@ -120,10 +128,18 @@ rules:
         steps:
           - given: the Rig walking, with some of its feet off the ground
           - when: the visitor brings the dusk back
-          - then: it finishes the stride it is in at twice its pace, and stands with all five feet planted
+          - then: it finishes the stride it is in at twice its pace, and stands with all five feet planted within 3 seconds, wherever in the stride it was
           - and: it does not step backward, and no foot is put down where it was not going
           - and: a move to another pose begins only then, since the scene's own player would take an unfinished stride back the way it came
-          - and: the levels do not part for the manifest, nor the container open, until it stands
+      what-needs-it-standing-waits:
+        description: A stride can take longer to finish than a flight does, which is 1.8 seconds at most. So the levels, and the container's side, cannot always move during the flight as they do from anywhere else. It holds for the arrival's step as for the night's walk.
+        steps:
+          - given: the Rig in the middle of a stride
+          - when: the visitor chooses the manifest, a wire, or anything else that parts the levels or opens the container
+          - then: the camera sets off and the panel opens at once, as from a standing Rig, and the panel can be used
+          - and: the levels begin to part, or the container's side to go down, as soon as the Rig stands, and take the time they always take
+          - and: callouts, markers and a wire's pulse come after that
+          - but: where the visitor has chosen something else by then that needs neither, neither moves
       it-can-fall-again:
         steps:
           - given: a visitor who brought the dusk back and is at the ground again
@@ -155,7 +171,7 @@ rules:
         steps:
           - given: any stop but the ground, or a part, a wire or the manifest
           - when: the picture is shown
-          - then: this control is not there, and the Rig stands
+          - then: this control is not there, and the Rig stands, once it has finished a stride it was in when the visitor left the ground
   - rule: With reduced motion, over frames and on a phone nothing moves
     scenarios:
       reduced-motion:
@@ -163,7 +179,7 @@ rules:
           - given: a visitor who has asked for reduced motion
           - when: they are at the ground, however long
           - then: the Rig stands, no night falls, and the control is not shown
-          - and: the line under the sentence is there from the start
+          - and: the line under the sentence is there from the start, or under the title where the sentence is in the plate
       asked-for-while-it-walks:
         steps:
           - given: the Rig walking through the night
@@ -179,4 +195,12 @@ rules:
         steps:
           - given: a phone
           - when: the front page is opened
-          - then: it is as it is today
+          - then: the ground's picture is shown, in dusk, with the ground's words under it, and it is the same picture however long the visitor stays
+          - and: neither `Stand still` nor the line `Scroll to climb · Drag to look round · Select any part` is on the page
+      a-phone-on-its-side:
+        description: A window that is wider than it is high and no more than 500 pixels high has no stage at all.
+        steps:
+          - given: the page to read, with its picture beside its words
+          - when: the visitor stays on it
+          - then: the picture is the ground's, in dusk, and does not change
+          - and: neither the control nor the line is on the page
