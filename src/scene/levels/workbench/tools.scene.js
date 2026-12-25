@@ -1,9 +1,12 @@
-import { Group } from "three";
+import { ExtrudeGeometry, Group, Path, Shape, Vector2 } from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { V, C, box, cyl, sph } from "../../../proof/primitives.js";
 import { buildRack } from "../../../proof/finish.js";
 import { otherRacks, tag } from "../../../proof/catalog.js";
 import { toolNames } from "../../../proof/tools.js";
+import { add } from "../cabins/cast.js";
 import { seat } from "./seat.js";
+import { toolPlates } from "./tool-plates.js";
 import { toolColumn } from "./pegs.js";
 
 function toolSeat(ctx) {
@@ -48,9 +51,51 @@ function unfinished(frame, slug) {
   }
 }
 
+const paints = { ...C, iron: C.dark, leaflight: C.leaf2, window: C.win };
+
+/** The corners of a disc, a box or a poly, in metres. */
+function corners({ disc, box: b, poly }) {
+  if (disc) {
+    const [x, y, r] = disc, sides = r > 9 ? 20 : r > 5 ? 14 : 10;
+    poly = Array.from({ length: sides }, (_, i) => {
+      const angle = (i + 0.5) * 2 * Math.PI / sides;
+      return [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+    });
+  } else if (b) {
+    const [x, y, w, h] = b;
+    poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => [x + sx * w / 2, y + sy * h / 2]);
+  }
+  return poly.map(([x, y]) => new Vector2(x / 100, y / 100));
+}
+
+/** One piece of a tool, from `back` to `front`. What bends gently is shaded round. */
+function cut(frame, piece, holes, back, front) {
+  const shape = new Shape(corners(piece));
+  shape.holes = holes.map(hole => new Path(corners(hole)));
+  const solid = new ExtrudeGeometry(shape, { depth: front - back, bevelEnabled: false });
+  return add(frame, toCreasedNormals(solid, 0.8), paints[piece.paint], 0, 0, back, piece.lit);
+}
+
+/** A tool's plate and what is laid on it. */
+function toolPlate(frame, { paint, outline, holes = [], raised }) {
+  cut(frame, { paint, poly: outline }, holes, -0.06, 0.06);
+  // Each runs a centimetre into the plate.
+  for (const piece of raised) cut(frame, piece, [], 0.05, piece.out ?? 0.1);
+}
+
+/** How high a plate stands on its middle line. */
+function topEdge({ outline }) {
+  return Math.max(...outline.flatMap(([ax, ay], i) => {
+    const [bx, by] = outline[(i + 1) % outline.length];
+    return ax * bx > 0 ? [] : [ax === bx ? Math.max(ay, by) : ay + (by - ay) * ax / (ax - bx)];
+  })) / 100;
+}
+
 const engraved = new Set(toolNames.map(name => name.toLowerCase()));
 export function plateBody(frame, part, upper) {
-  if (engraved.has(part.slug)) {
+  const plate = toolPlates[part.slug];
+  if (plate) toolPlate(frame, plate);
+  else if (engraved.has(part.slug)) {
     const die = planningDies().get(part.slug).clone();
     die.position.set(0, 0, 0);
     frame.add(die);
@@ -58,8 +103,9 @@ export function plateBody(frame, part, upper) {
     unfinished(frame, part.slug);
   }
   // The horizontal return catches the rail behind the front of the plate.
-  const reach = upper ? 0.66 : 0.58;
-  box(frame, 0.065, reach, 0.07, C.dark, 0, reach / 2, -0.06);
+  // It ends behind the top of a finished plate, out of sight through its holes.
+  const reach = upper ? 0.66 : 0.58, end = plate ? topEdge(plate) - 0.04 : 0;
+  box(frame, 0.065, reach - end, 0.07, C.dark, 0, (reach + end) / 2, -0.06);
   box(frame, 0.065, 0.07, 0.18, C.dark, 0, reach, -0.12);
   tag(frame, part.name, 0.81, 0.18, 0, part.slug === "gh" ? -0.66 : -0.44, 0.22);
   if (part.slug === "awscli")
@@ -71,7 +117,11 @@ const tool = {
   build({ frame, part }) {
     plateBody(frame, part, frame.position.y > 2.1);
   },
-  shadow({ frame }) { box(frame, 0.5, 0.7, 0.26, C.dark, 0, 0, 0); },
+  shadow({ frame, part }) {
+    const plate = toolPlates[part.slug];
+    if (plate) toolPlate(frame, plate);
+    else box(frame, 0.5, 0.7, 0.26, C.dark, 0, 0, 0);
+  },
 };
 
 export default function install({ defineBody, defineDefault, definePlacement }) {
