@@ -68,16 +68,20 @@ test("a link before the Rig is ready is followed by the browser", async ({ page 
 });
 
 test("a Rig that is ready soon says nothing", async ({ page }) => {
-  // Software takes seconds to draw it, so the page's clock stands still meanwhile.
+  // Software takes seconds to draw it, so the page's clock goes on by 5 ms each
+  // time this looks, and by five seconds once the Rig is there.
   await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
   await page.addInitScript(() => {
     const told: string[] = ((window as unknown as { told: string[] }).told = []);
     new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches?.(".rig-status")) told.push(target.textContent!); })
       .observe(document, { subtree: true, childList: true });
   });
   await page.goto(LEVEL);
-  await page.clock.runFor(200);
-  await ready(page);
+  await expect.poll(async () => {
+    await page.clock.runFor(5);
+    return page.locator("the-rig").getAttribute("data-ready");
+  }, { timeout: 60_000, intervals: [100] }).not.toBeNull();
   await page.clock.runFor(5000);
   expect((await page.evaluate(() => (window as unknown as { told: string[] }).told)).filter(Boolean)).toEqual([]);
 });

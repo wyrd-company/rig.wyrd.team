@@ -291,6 +291,8 @@ for (const { on, at, control, away, back } of [
     const script = await hold(page, /\/_astro\/the-rig\.[^/]+\.js$/);
     await page.reload();
     await expect.poll(script.asked).toBe(1);
+    // The page is back where it was, which can be past the picture.
+    await page.evaluate(() => scrollTo(0, 0));
     const { x, y } = (await page.locator("[data-frame]").boundingBox())!;
     await page.mouse.click(x + 40, y + 40);
     await expect(page.locator("main")).toBeFocused();
