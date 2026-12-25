@@ -60,9 +60,11 @@ export class Focus {
 
   /** The name of the control that has the focus, or waits for it. */
   get name() { return (this.waiting ?? this.on)?.name || null; }
-  /** Whether the visitor has moved the focus since the page began to load. For
-   * the navigator to ask before it gives the focus to anything. */
-  get moved() { return !!(this.waiting ?? this.on ?? focused()); }
+  /** Whether the visitor has moved the focus to a control since the page began to
+   * load. For the navigator to ask before it gives the focus to anything: what
+   * the entry holds waits for it from then on, and a press on an empty part of
+   * the page is no move. */
+  get moved() { return !!(this.waiting ?? this.on); }
 
   /** The visitor has it where it is. */
   here() {
