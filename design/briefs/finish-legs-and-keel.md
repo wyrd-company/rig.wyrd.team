@@ -156,7 +156,7 @@ Heights are above the bracket, in metres, after each pod's own scale.
 | **ClickHouse** | Three discs with vents drawn on | The three discs, with a step on each rim and a narrow neck between them. Round the outside stand twenty upright bars of five heights, bone and brass by turns: a store that keeps its columns apart. The top face stays clear |
 | **OpenTelemetry gateway** | A box with a name that cannot be read | Three funnels on three corners of the lid, 0.42 m in radius at the mouth: traces, logs and metrics come in. The fourth corner and the middle stay clear, because the telemetry wire is held and leaves there |
 | **Grafana** | A blank lit screen | The screen under a hood, in a deep frame, with a rising line in oxide and five bars in teal on both faces. The housing's front slopes like a desk and has three brass knobs |
-| **Arcane agent** | A plain box | Three shallow trays, one on another, each its own project, with a brass handwheel on the front that works all three. The lid stays level and bare on the side where the proxy stands |
+| **Arcane agent** | A plain box | Three shallow trays, one on another, each its own project, with a brass `handwheel` on the front that works all three, 0.30 m in radius. At 0.50 m its 20 sides show. The lid stays level and bare on the side where the proxy stands |
 | **Docker socket proxy** | A box with a knob | One round socket behind a thick rim, with a flap beside it that opens one way. Nothing else: it is 87 pixels at most |
 | **PostgreSQL** | Three discs and a cap | Below |
 | **Menagerie pod** | A plain box | A small crane on the lid: a post, a jib 2.2 m long with its counterweight, and a hook that holds a crate of 0.5 m. It is the crane on the deck, at work in small |
