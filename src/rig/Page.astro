@@ -30,8 +30,9 @@ type Props = {
   frameAlt: string;
   dataHref: string;
   cannotDraw: string;
+  drawing?: string;
 };
-const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw } = Astro.props;
+const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw, drawing } = Astro.props;
 const routes = routesFor(Astro.url.pathname);
 // The spike's stages are stand-ins.
 const host = stills ? "site" : "spike";
@@ -123,7 +124,7 @@ const view = stills ? await round() : null;
         </nav>
       )}
     </main>
-    <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw}></the-rig>
+    <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw} data-drawing={drawing}></the-rig>
     <script>
       import { loadRig } from "./load.ts";
       loadRig();

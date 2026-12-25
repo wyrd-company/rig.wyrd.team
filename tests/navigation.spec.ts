@@ -7,6 +7,7 @@ import {
 
 const VIAS: Via[] = ["pointer", "keyboard"];
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
+const FROM_PICTURES = "The Rig is now shown from pictures; every level, wire and plate still works.";
 
 // --- Direct links ------------------------------------------------------------
 
@@ -363,7 +364,7 @@ for (const via of VIAS) {
     });
     await expect.poll(() => stageOf(page)).toEqual({ stage: "frames-desk", stages: 2 });
     expect(await shot(page)).toEqual(before);
-    await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+    await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
     await expect(page.locator(".stage canvas")).toHaveCount(0);
   });
 }

@@ -70,7 +70,7 @@ export class Tour {
   private angle = 0;
   onMore: (open: boolean) => void = () => {};
   private stillOverlays: Element[] | null = null;
-  /** What the status line says about the stage, kept until the next load. */
+  /** What the status line says about the stage, until the visitor goes on. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
   private pictureFailed = false;
@@ -102,9 +102,8 @@ export class Tour {
     this.panel.append(close, this.panelBody);
     document.addEventListener("keydown", this.onKey);
 
-    this.status = document.createElement("p");
-    this.status.className = "rig-status";
-    this.status.setAttribute("role", "status");
+    // load.ts has made it, to say that the Rig is coming.
+    this.status = document.querySelector(".rig-status")!;
     document.body.append(this.panel, this.status);
     this.views = {
       ground: ground(rig), climb: climb(rig), plate: plate(rig),
@@ -171,6 +170,8 @@ export class Tour {
   private put(place: Place, article: Element, stillOverlays: Element[] | null) {
     this.stillOverlays = stillOverlays;
     this.more.leave();
+    // What it says of the stage is said once, at the place where it changed.
+    if (this.view) this.stageNote = "";
     const view = (this.view = this.viewOf(place));
     if (!view.close) {
       this.read.replaceChildren(article);
@@ -344,8 +345,8 @@ export class Tour {
   staged(choice: Choice, why: Why) {
     document.documentElement.classList.toggle("rig-staged", !!this.rig.stage);
     document.documentElement.dataset.layout = choice === "reading" ? "reading" : "rig";
-    if (why === "refused" || why === "lost") {
-      this.stageNote = this.data.states.cannot_draw;
+    if (why === "refused" || why === "lost" || why === "saving") {
+      this.stageNote = this.data.states[why === "refused" ? "cannot_draw" : "from_pictures"];
       this.say("");
     }
     this.layout();

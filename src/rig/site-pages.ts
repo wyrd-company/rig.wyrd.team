@@ -89,6 +89,7 @@ export async function sitePage(type: SiteType, slug = "") {
       frameAlt: type === "ground" ? "The Rig on the plain at dusk" : `The Rig at ${name}`,
       dataHref: data.href,
       cannotDraw: rig.site.states.cannot_draw.text,
+      drawing: rig.site.states.drawing.text,
     },
   };
 }
