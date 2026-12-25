@@ -308,6 +308,7 @@ rules:
           - and: each step is its number, its title and its line, with no picture of its own, since the Rig beside the list shows the step that is chosen
           - and: the control stays in sight at the head of the plate while the steps are scrolled
           - and: the whole container is seen in what the plate leaves of the window, closed and running
+          - and: where that room is higher than the picture, the picture stands low enough in it for the lifting bar to be clear of the altimeter, and the container above the legend
       the-list-without-the-rig:
         description: What the list is where nothing beside it can show a step, and on a phone, which keeps what it has.
         steps:
