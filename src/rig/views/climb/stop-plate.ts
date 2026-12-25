@@ -7,6 +7,7 @@
 // Closed, the plate is hidden "until found": the browser's search looks in it,
 // and opens it where the browser can.
 
+import type { Entry } from "../climb.ts";
 import type { Rig } from "../view.ts";
 
 /** As in host.ts and rig.css: where neither holds, the page is the desk's. */
@@ -28,16 +29,12 @@ function move(el: Element, parent: Element, next: Node | null = null) {
 
 type Plate = { el: HTMLElement; trigger: HTMLElement; undo(): void };
 
-export function stopPlate(rig: Rig) {
+export function stopPlate(rig: Rig, entry: Entry) {
   /** The plate made of the words that are shown, or null where they have none. */
   let plate: Plate | null = null;
   /** The control the visitor had last, to open the plate again where it is in it. */
   let last = document.activeElement;
   document.addEventListener("focusin", ({ target }) => { last = target as Element; }, true);
-  /** The control that the entry gives back, on the way to it by Back or Forward.
-   * The entry itself does not have it while the words are changed. */
-  let returning: string | null = null;
-  window.addEventListener("popstate", ({ state }) => { returning = state?.focus ?? null; }, true);
   const isOpen = () => !!plate && !plate.el.hidden;
 
   function show(open: boolean) {
@@ -112,14 +109,15 @@ export function stopPlate(rig: Rig) {
       plate = null;
     }
     if (desk && words && !plate) fold(words);
-    returning = null;
+    entry.focus = null;
     // Another browser takes the focus off what is moved.
     if (on && on !== document.activeElement && on.getClientRects().length) on.focus({ preventScroll: true });
   }
   function fold(words: HTMLElement) {
-    const held = [returning, (history.state as { focus?: string } | null)?.focus, last?.id];
+    const held = [entry.focus, (history.state as { focus?: string } | null)?.focus, last?.id];
     plate = gather(words);
-    show(held.some((id) => !!id && !!plate?.el.querySelector(`#${CSS.escape(id)}`)));
+    // A phone's list of more parts is in the words, and is not for the desk.
+    show(held.some((id) => !!id && !!plate?.el.querySelector(`#${CSS.escape(id)}:not(.phone-more *)`)));
   }
 
   /** Hides the names of parts that the open plate stands over. */

@@ -6,7 +6,8 @@
 import { expect, type Page } from "@playwright/test";
 import { site } from "../../src/rig/routes.ts";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { cuts, focused, framesOnly, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { cuts, focused, framesOnly, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { hold, LIVE } from "./live.ts";
 
 const CABINS = "/levels/cabins/", CRANE = "/parts/menagerie-crane/";
 const WINDOWS = [[1024, 640], [1024, 768], [1152, 720], [1279, 800], [1280, 700], [1280, 800], [1440, 789], [1920, 1080], [2560, 1440]] as const;
@@ -105,6 +106,19 @@ test("before the Rig is there the rest of a stop's words are under the picture, 
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   await page.locator(".open-plate").click();
   await expect.poll(() => page.locator("article .kicker").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(height / 2);
+});
+
+test("a visitor who has gone down to a stop's words stays there until there is a stage", async ({ page }) => {
+  test.skip(!isLive(), "the frames stage is there as soon as it is asked for");
+  const live = await hold(page, LIVE);
+  await page.goto(CABINS);
+  await page.evaluate(() => scrollTo(0, 400));
+  await expect.poll(live.asked).toBe(1);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBe(400);
+  live.release();
+  await ready(page);
+  await expect(plate(page)).toBeHidden();
 });
 
 /** What is marked as current: the mode, the level and the wire. */
@@ -269,6 +283,48 @@ test("a window made narrow with the plate open is the phone's page, whole and in
   await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
   await expect(plate(page)).toBeVisible();
   await expect(page.locator("#level-cabins-c-cabin")).toBeFocused();
+});
+
+/** The steps of the container whose pictures the page asks for, but for the last,
+ * which is the page's own. */
+function stepsAskedFor(page: Page) {
+  const asked = new Set<number>();
+  page.on("request", (request) => { const step = /\/container-step-(\d+)\.desk\..*webp$/.exec(request.url()); if (step && step[1] !== "12") asked.add(Number(step[1])); });
+  return () => [...asked].sort((a, b) => a - b);
+}
+const CONTAINER = "/parts/new-cabin/";
+const toItsEnd = async (page: Page, selector: string) => {
+  const end = await page.locator(selector).evaluate(async (el) => {
+    for (let y = 0; y < el.scrollHeight; y += el.clientHeight / 2) { el.scrollTop = y; await new Promise((done) => setTimeout(done, 50)); }
+    return Math.round(el.scrollHeight - el.scrollTop - el.clientHeight);
+  });
+  expect(end).toBeLessThan(2);
+  await page.waitForTimeout(300);
+};
+
+test("the container's list beside the Rig has no small pictures", async ({ page }) => {
+  await cuts(page);
+  await open(page, CONTAINER);
+  await expect(page.locator(".panel .steps > li")).toHaveCount(12);
+  await expect(page.locator(".still-small").filter({ visible: true })).toHaveCount(0);
+});
+
+test("before any script the container's list asks for no small pictures, and it has them once the Rig is known not to come", async ({ page }) => {
+  framesOnly();
+  const asked = stepsAskedFor(page);
+  await painted(page, CONTAINER);
+  await toItsEnd(page, ".read");
+  await page.evaluate(() => document.documentElement.classList.add("rig-failed"));
+  await expect(page.locator(".still-small").filter({ visible: true })).toHaveCount(12);
+  await toItsEnd(page, ".read");
+  await expect.poll(asked).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+test("a phone on its side keeps the small pictures in the container's list", async ({ page }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await painted(page, CONTAINER);
+  await expect(page.locator(".still-small").filter({ visible: true })).toHaveCount(12);
 });
 
 test("a plate is no more than half of a narrow window", async ({ page }) => {

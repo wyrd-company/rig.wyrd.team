@@ -478,6 +478,11 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   .stop-plate-head .panel-close { margin: 0; }
   .callouts [data-under] { visibility: hidden; }
 
+  /* The Rig beside the container's list shows the step that is chosen, so the
+     list has no small pictures, and the browser asks for none. It has them where
+     the Rig's script or data never comes: load.ts says so on the page. */
+  html:not(.rig-failed) .still-small { display: none; }
+
   /* --- Over the picture --- */
   /* A view's controls stand in the middle of what the words leave of the foot. */
   .rig-site .foot { bottom: var(--view-end); flex-wrap: wrap; padding-left: calc(var(--view-side) + var(--words)); }
