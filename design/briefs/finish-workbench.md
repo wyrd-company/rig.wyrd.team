@@ -254,7 +254,7 @@ One body, in five widths and paints. Metres. Heights are from the rack's own ori
 |---|---|---|
 | Two posts | As now: 0.25 square, their middles 0.25 in from the rack's ends, up to 3.6 | Iron |
 | Foot plates | One under each post, 0.5 along the rack, 1.5 across it and 0.05 thick. Four flat bolts, 0.08 across, 0.09 in from its corners | Iron |
-| Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate. **On the workspace commands' rack the left one has a notch in its top edge**, 0.3 wide with its middle at `z` 0.12, and down to 0.5: one of Wyrwood's root leads goes through there, at 0.67, and does not move | Iron |
+| Gussets | In place of the solid block: one plate at each post, 0.06 thick, on the post's inner side. **It runs across the rack, from front to back**, so from the front it is seen on edge. It is 1.4 wide under the shelf, at 0.725, and narrows in a straight line to 0.6 at the foot plate. | Iron |
 | Top beam | As now: the rack's width by 0.3 by 0.5, its middle at 3.7 | The rack's |
 | Beam caps | One over each end, 0.06 thick, 0.36 high and 0.56 deep | Iron |
 | Beam plates | On the beam's front where a post meets it, 0.45 along the rack, 0.24 high and 0.03 thick. Four flat bolts, 0.06 across | Iron |
@@ -263,6 +263,17 @@ One body, in five widths and paints. Metres. Heights are from the rack's own ori
 | Shelf strip | Along the front edge, 0.1 high and 0.03 thick, level with the top | Iron |
 
 The shelf is empty and stays empty: nothing on the list stands on it.
+
+**The workspace commands' rack differs below its shelf.** Wyrwood's two root leads cross under it from the back to the front left corner, about 56 degrees off square. They do not move. Today they run up to 5 cm into the shelf and 3 to 4 into the left post, and a notch in the gusset would have missed one of them. So, on this rack only:
+
+| Piece | Figures | What it leaves the leads |
+|---|---|---|
+| Shelf | 0.13 thick, its top where it is, at 0.975, so its underside is at 0.845. The strip along its front stays 0.1 high | 6.6 cm |
+| Posts, below the shelf | 0.14 along the rack in place of 0.25, cut from the inner side. Both of them, so that the rack stands evenly | 5.5 cm at the left one |
+| Gussets | On the inner side of the narrower posts, and up to 0.845 | |
+| The left gusset | One step in place of the notch: down to 0.5 in front, and its full height from `z` -0.1 back | 11.9 cm in front, 13.3 at the step |
+
+At these figures nothing of the rack touches a lead with the Rig at rest. The other poses are for the case to check.
 
 ## The hoists
 
@@ -352,7 +363,7 @@ Besides what `finish-rules.md` keeps for every part:
 
 **Names the checks use.** Deck: `deck` and `rail`. Beholder: `platform`, `bracket` and `base`. All four landmarks: `hardware`, for the machine, and `peg`, for the plate on the rack.
 
-**New cases to declare:** the root lead clear of the notched gusset by 0.1 m, and of the same rack's shelf strip, which is 0.096 m from it, by 0.05; the Homebrew hoist's foot plate, 0.2 m from the planning rack's; the loads of `hoist-uv` and `hoist-vendor-script` hang 4 cm from the rail's posts, and so do the feet and caps those posts get, which stand out no more than 2 cm on that side; the horn and the crane's tower.
+**New cases to declare:** on the workspace commands' rack, Wyrwood's root leads clear of the left gusset by 0.1 m, and of the shelf, its strip and the left post by 0.05; the Homebrew hoist's foot plate, 0.2 m from the planning rack's; the loads of `hoist-uv` and `hoist-vendor-script` hang 4 cm from the rail's posts, and so do the feet and caps those posts get, which stand out no more than 2 cm on that side; the horn and the crane's tower.
 
 **Clearances.** Every rack stands 0.3 m or more from Wyrwood and from the mast. The Beholder's platform and foot stay clear of the rail.
 
