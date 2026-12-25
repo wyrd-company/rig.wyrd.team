@@ -9,6 +9,8 @@ import { C, V, box, cyl, group } from "../cabins/cast.js";
 import { bent, spun } from "./castings.js";
 
 const RING = 1.5; // its top, which the agent stands on
+/** The top of the gaiter that the ankle turns in. */
+export const GAITER = RING + 0.81;
 // Where the brackets of the agent's shelf stand on the base, from the agent's origin.
 export const brackets = [-0.75, 0.75].map(x => [x, -0.5, -0.2]);
 
@@ -19,7 +21,7 @@ export function buildFoot(frame, role) {
   spun(frame, [[2.2 * s, 1], [2.2 * s, RING], [0, RING]], role.col, 36).name = "ring";
   // The ankle turns in it. The agent's cabinet stands 5 cm off its first step.
   const gaiter = [0.8, 0.68, 0.56].flatMap((r, i) => [[r * s, RING + 0.27 * i], [r * s, RING + 0.27 * (i + 1)]]);
-  spun(frame, [...gaiter, [0, RING + 0.81]], C.dark, 24).name = "gaiter";
+  spun(frame, [[0, RING], ...gaiter, [0, GAITER]], C.dark, 24).name = "gaiter";
 
   const toes = group(frame);
   toes.rotation.y = out;
