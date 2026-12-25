@@ -66,7 +66,7 @@ test("each of the desk's views is live, with its names where the page's own pict
   // A cut to each is a picture or two, and a flight is many.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, LEVEL);
-  const { shots, frames, places } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places }));
+  const { shots, frames, places, parts } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places, parts: data.parts }));
   const one = new Map(Object.entries(shots).filter(([address]) => !address.includes("#")).map(([address, { desk }]) => [desk[0], address]));
   expect(one.size).toBeGreaterThan(25);
   for (const [shot, address] of one) {
@@ -88,6 +88,8 @@ test("each of the desk's views is live, with its names where the page's own pict
       // of a thin part a window of this size has is not what is asked here.
       expect(want[i].seen, `${address}: ${name}`).not.toBe("covered");
       expect.soft(fixes[i]?.seen === "off", `${address}: ${name}`).toBe(want[i].seen === "off");
+      // Of a pod that stands on several legs, another can be the one outside.
+      if (want[i].seen === "off" && parts[name]?.also_on) continue;
       expect.soft(Math.hypot(fixes[i]!.x - want[i].x, fixes[i]!.y - want[i].y), `${address}: ${name}`).toBeLessThan(2);
     }
     expect.soft(standing.sort(), address).toEqual([

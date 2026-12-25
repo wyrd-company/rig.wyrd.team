@@ -249,7 +249,7 @@ test("a press on the picture leaves a control that is there for good, whatever t
   await open(page, CONTAINER);
   const play = page.locator(`#${PLAY}`), main = page.locator("main"), { width, height } = page.viewportSize()!;
   await play.focus();
-  await page.locator(".stage canvas").first().click({ position: { x: 40, y: 40 }, force: true });
+  await page.locator(".stage canvas").first().click({ position: { x: 300, y: 40 }, force: true });
   await expect(main).toBeFocused();
   expect.soft(await held(page)).toBe(null);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
@@ -288,7 +288,7 @@ for (const { on, at, control, away, back } of [
     await page.reload();
     await expect.poll(script.asked).toBe(1);
     const { x, y } = (await page.locator("[data-frame]").boundingBox())!;
-    await page.mouse.click(x + 40, y + 40);
+    await page.mouse.click(x + 300, y + 40);
     await expect(page.locator("main")).toBeFocused();
     script.release();
     await ready(page);
