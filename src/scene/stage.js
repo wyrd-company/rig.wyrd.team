@@ -104,7 +104,6 @@ export function createStage(canvas, parts, defs) {
     focal = placeCamera(look.cam, defs.views, pose, box);
     look.weights.fill(0);
     look.weights[0] = Number(!pose.focus);
-    plain.pose(pose);
     cables.draw(pose, look.cam, box.height, pose.still, measurePulse);
     index.invalidate();
     const carriers = pose.ground === "blueprint" ? [] : batches.carriers(
@@ -119,6 +118,7 @@ export function createStage(canvas, parts, defs) {
     }
     const elapsed = elapsedSeconds ?? (live && changedAt !== null ? (performance.now() - changedAt) / 1000 : 0.6);
     look.focusParts(parts, carriers, focusChange(elapsed));
+    plain.pose(pose, Number(pose.ground === "night"), pose.focus && parts, batches.index.names);
     current = pose;
     return look.draw(
       Number(pose.ground === "blueprint"),

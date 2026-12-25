@@ -7,7 +7,7 @@ import { rgb } from "../../src/proof/render.js";
 import { readSceneParts } from "../../src/scene/parts.node.js";
 
 const ghost = rgb("focus-line-drawing").toArray().map(c => c * 255);
-const tint = rgb => rgb.map((c, i) => c * 0.92 + ghost[i] * 0.08);
+const tint = behind => behind.map((c, i) => c * 0.92 + rgb("focus-wash").toArray()[i] * 255 * 0.08);
 const quarter = (background, paint) => background.map((c, i) => c * 0.75 + paint[i] * 0.25);
 function near(actual, expected, tolerance, label) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ${expected} ± ${tolerance}, got ${actual}`);
