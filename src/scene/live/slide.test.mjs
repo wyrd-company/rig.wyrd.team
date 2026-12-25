@@ -24,7 +24,7 @@ function live(t) {
   t.mock.method(performance, "now", () => now);
   const canvas = Object.assign(new EventTarget(), { clientWidth: 1280, clientHeight: 800, style: {} });
   const stage = createLiveStage(canvas, parts, {
-    scene, inPage: true, viewOf: () => "rack",
+    scene, inPage: true, viewOf: place => place.at === "manifest" ? "manifest" : "rack",
     kept: place => place.at === "part" ? { part: place.part, round: [] } : null,
     createScene(_, list, defs) {
       const model = assemble(list, defs);
@@ -96,10 +96,21 @@ test("under reduced motion it is there at once", t => {
   stage.resize(whole);
   for (let i = 0; i < 90; i++) show({ reducedMotion: true });
   show({ place: at("/parts/pipx/") });
-  // The page lays its names out as it opens the plate, and not again after.
   stage.resize(beside);
-  const there = stands(rig.box), { arrived } = show();
+  const { arrived } = show();
+  const there = stands(rig.box);
   assert.ok(arrived);
   for (let i = 0; i < 40; i++) show();
+  assert.equal(stands(rig.box), there);
+});
+
+test("from the manifest, whose levels are apart, one picture under reduced motion has it where it is to be", t => {
+  const rig = live(t), { stage, show } = rig, chosen = { place: at("/parts/pipx/"), yaw: 0, walking: false, reducedMotion: true };
+  stage.resize(beside);
+  show(chosen);
+  const there = stands(rig.box);
+  assert.notEqual(there, stands(beside));
+  show({ place: at("/manifest/") });
+  show({ ...chosen, place: at("/parts/pipx/") });
   assert.equal(stands(rig.box), there);
 });

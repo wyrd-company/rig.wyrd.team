@@ -228,7 +228,15 @@ export function createLiveStage(canvas, parts, {
     if (container.cuts(step, next.container)) follows ? keep() : cross();
     drawn = next;
     drawnFocus = reduced ? undefined : focusSeconds;
-    const stats = drawing.drawPose(next, drawnFocus, measure);
+    let stats = drawing.drawPose(next, drawnFocus, measure);
+    // The bodies stood elsewhere as this was placed, where a cut takes them from
+    // the manifest's levels, and no other picture need come.
+    const { x, y } = aim();
+    if (!left && (x !== slid.x || y !== slid.y)) {
+      slid = { x, y };
+      drawing.frame(framed());
+      stats = drawing.drawPose(next, drawnFocus, measure);
+    }
     turn.shown();
     const reading = names.drew(next, framed(), box);
     // On the way: the camera, the levels, the container's side, the walk, or
@@ -259,9 +267,8 @@ export function createLiveStage(canvas, parts, {
     }
     pulse.resized();
     if (place) keeps = kept(place);
-    // The next picture is of another place. The last one stays where it is, but for
-    // a visitor who has asked for reduced motion: theirs is there already.
-    if (!resized && movesOver() && share() < 1) return size;
+    // The next picture is of another place. The last one stays where it is.
+    if (!resized && movesOver()) return size;
     slid = aim();
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.
