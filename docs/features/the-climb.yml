@@ -19,10 +19,13 @@ background:
     The nearer of two stops is the one whose place on the page is closer. Exactly half way it is the later of the two, the one further up the Rig. One rule for this serves the names, the altimeter, the paint, the address, the frames stage and reduced motion alike, so the same place on the page always gives the same stop.
 
 
-    The proof has a climb of this kind, and nobody has judged it by hand on a trackpad yet. The figures here start from the proof's and are starting values: what the operator says of it changes them here and in the climb's own module, which holds all five in one place. They are the direction, down the page for up the Rig; the length of a stop, 1 window of scrolling; its pause, 0.4 of a window; the time the camera takes to close most of a gap, 0.1 seconds; and how long scrolling has to be still before the address follows, 0.15 seconds.
+    The operator has climbed the proof on a trackpad. Scrolling down the page takes the visitor up the Rig, and that is settled. Coming to rest between two stops felt aimless, so the page is carried on to a stop when it does, while a quick scroll still passes as many stops as it reaches.
 
 
-    Two answers are still the operator's, and this is what each would change. If scrolling down the page should not take the visitor up the Rig, the direction is turned round, the ground's page opens at its foot, and Home and End change places; so does every scenario that names a way down or up the page or a place on it, which are `the-page-is-as-long-as-ten-stops`, `an-address-opens-at-its-own-stop`, `scrolling-down-the-page-climbs-the-rig` and `every-ordinary-way-of-scrolling-works` here, and `merge-is-the-end` in `docs/features/the-landing-stops.yml`. If a visitor who stops between two stops should be carried on to the nearer one, the first rule loses that part of its guarantee, and `the-page-is-never-moved-on-to-a-stop` gives way to this: once scrolling has been still for 0.15 seconds outside a pause, the page moves by itself to the nearer stop's place in 0.9 seconds, and the camera with it; any scroll, press or key ends that at once, where it is, and it begins again once the page has been still as long; with reduced motion the page is moved in one go. No height between two stops is then ever saved. Whatever the visitor chooses while the page waits or moves, the entry they leave has the nearer stop's place, so Back and Close both bring them to that stop at rest, and `back-returns-to-the-height-it-left` and `closing-returns-to-the-same-height` hold for that place instead. The pauses, the easing, the callouts and the hand-over from a flight stay as they are.
+    The other figures are starting values, and the climb's own module holds all of them in one place: the direction; the length of a stop, 1 window of scrolling; its pause, 0.4 of a window; the time the camera takes to close most of a gap, 0.1 seconds; how long scrolling has to be still before the address follows and before the page is carried on, 0.15 seconds; and how long it takes to be carried on, 0.9 seconds.
+
+
+    The browser's own scroll snapping does not do this, and is not used. With `scroll-snap-type: y mandatory` on ten stops of one window, in Chromium 158 at 800 pixels high, one press of a key goes on to the next stop, but one notch of a wheel is taken back, and so are five notches 60 milliseconds apart, which would have come 0.63 of a window without it. A visitor with a wheel could hardly leave a stop. `proximity` leaves the page at rest in the middle, which is what this is to prevent. Nobody has measured a trackpad, Firefox or Safari.
 
 
     A window is the height of the browser's window. "The desk" is a window more than 700 pixels wide, but for one that is wider than it is high and no more than 500 pixels high, which gets the page to read with no Rig over it. It shows the live stage, or the frames stage where the browser cannot draw the live one. The rules hold for both, and say where they differ. A phone keeps what it has today: each stop is a page of its own, reached by links. Its climb by scrolling is a later stage, and puts a cross-fade between two pictures where the desk has a moving camera.
@@ -33,7 +36,7 @@ background:
 rules:
   - rule: The ten stops are one page that scrolls, and the browser scrolls it
     description: >-
-      The visitor's hand and the browser decide how the page moves, as on any page. This rule guarantees that nothing on the way takes that over: no wheel, touch or key is swallowed, no scroll is moved on to a stop for the visitor, and none is slowed.
+      The visitor's hand and the browser decide how the page moves, as on any page. This rule guarantees that nothing on the way takes that over: no wheel, touch or key is swallowed, and none is slowed. The page moves by itself in one case only, when it has come to rest between two stops.
     scenarios:
       the-page-is-as-long-as-ten-stops:
         steps:
@@ -52,7 +55,7 @@ rules:
           - but: with script off the page is as long as its picture and its words, and no longer
       scrolling-down-the-page-climbs-the-rig:
         description: >-
-          The page's top is the ground, since that is where the site's front page opens. So the page goes down as the visitor goes up. This is the proof's direction and is the first thing to ask the operator about.
+          The page's top is the ground, since that is where the site's front page opens. So the page goes down as the visitor goes up.
         steps:
           - given: the ground
           - when: the visitor scrolls the page down
@@ -65,13 +68,25 @@ rules:
           - then: the page scrolls as far, and with the same momentum, as the browser scrolls any page
           - and: Home ends at the ground and End at Merge
           - and: a finger moving up or down on the Rig scrolls the page, and only one moving sideways turns the view
-      the-page-is-never-moved-on-to-a-stop:
-        description: What happens when the visitor stops on the way. Inside a stop's pause the camera is at the stop, as the next rule says.
+      the-page-comes-to-rest-at-a-stop:
+        description: What happens when the visitor stops on the way. Inside a stop's pause the camera is at the stop already, as the next rule says, so the page stays where it is and small movements add up.
         steps:
-          - given: scrolling that ends in the 0.6 of a window between the pauses of two stops, on the live stage
-          - when: the page comes to rest
-          - then: it stays where the visitor left it, and the camera rests between the two views
-          - and: the names shown are those of the nearer stop
+          - given: scrolling that ends in the 0.6 of a window between the pauses of two stops
+          - when: it has been still for 0.15 seconds
+          - then: the page is carried on to the nearer stop's place in 0.9 seconds, starting and settling gently, and the camera goes with it
+          - but: a visitor is not taken back to the stop they set out from, which is the one the page last rested at. Where that is the nearer one, the page goes on to the next stop, unless they had turned back toward it themselves
+          - and: so two notches of a wheel or five presses of an arrow lead on from any stop, however slowly they come, in a window 800 pixels high
+      a-quick-scroll-passes-stops:
+        steps:
+          - given: the ground
+          - when: the visitor pushes hard enough for the page's own momentum to take it past the cabins, to rest just beyond the workbench's pause
+          - then: nothing holds the page at the stops on the way, and it is carried from where it rests to the workbench
+      the-visitor-can-always-take-over:
+        steps:
+          - given: the page being carried on to a stop
+          - when: the visitor scrolls, presses or uses a key
+          - then: the page stops being carried at once, where it is, and what they did is done
+          - and: once scrolling has been still for 0.15 seconds again, and nothing they have chosen is on its way, it is carried on as before
       a-changed-window-keeps-the-stop:
         steps:
           - given: the climb at any place
@@ -141,6 +156,7 @@ rules:
           - given: the visitor has scrolled past one or more stops
           - when: scrolling has been still for 0.15 seconds
           - then: the address, the page's title and the words become those of the nearest stop, all three together
+          - and: a page that is being carried on counts as scrolling until it is there, so they change once and to the stop it rests at
           - and: the browser's history has as many entries as before, since scrolling replaces the entry and never adds one
           - and: focus stays where it was
       the-words-cannot-be-had:
@@ -328,7 +344,7 @@ rules:
         description: The words of a chosen place take a moment to come. What happens must not depend on how long. It holds for a part, a wire and the manifest as for a stop, since the page still scrolls until they open.
         steps:
           - given: a visitor on the climb who has chosen a stop, a part, a wire or the manifest, whose words have not come yet
-          - when: the page has come a twentieth of a window or more from where it stood when they chose
+          - when: the visitor's scrolling has brought the page a twentieth of a window or more from where it stood when they chose
           - then: the choice is given up, whether its words come afterwards or not, and the climb goes on from where the page is
           - and: small movements one way add up, so in a window 800 pixels high one scroll of 40 gives the choice up, and so do two of 24
           - and: the address, the names and the history are as if nothing had been chosen
@@ -356,13 +372,12 @@ rules:
           - when: the visitor chooses that same stop on the altimeter
           - then: the page goes to the stop's place, and the view to its authored one in 0.4 seconds
           - and: the history has no new entry
-      back-returns-to-the-height-it-left:
+      back-returns-to-the-stop-it-left:
+        description: A visitor can choose something while the page is still being carried on, or before that begins. No place between two stops is ever kept.
         steps:
-          - given: a visitor who scrolled to between the cabins and the workbench, and then chose Legs and keel on the altimeter
+          - given: a visitor at the workbench, or whose page was to be carried on to it, who then chose Legs and keel on the altimeter
           - when: they press Back
-          - then: the page is at the place it left, between the cabins and the workbench
-          - and: that holds for any place on the page, a stop's pause and the middle between two stops included
-          - and: the camera flies there from the legs, timed as any flight, from the subject, the width and the line of sight of the picture the climb gives at that place
+          - then: the page is at the workbench's place, and the camera flies to the workbench from the legs, timed as any flight
           - and: Forward returns to the legs in the same way
   - rule: While a thing is open the climb waits
     description: >-
@@ -375,12 +390,12 @@ rules:
           - then: the page does not scroll and the camera does not move
           - and: with the pointer or focus in the plate, the plate scrolls where it is longer than its room
           - and: scrolling past the plate's end moves nothing else
-      closing-returns-to-the-same-height:
+      closing-returns-to-the-same-stop:
         steps:
-          - given: a part opened from a place on the climb
+          - given: a part opened from a stop, or while the page was being carried on to one
           - when: it is closed, or the visitor presses Back
-          - then: the page is as long as ten stops again and stands at the place it left, before the next picture is drawn
-          - and: the camera flies from the part to that place
+          - then: the page is as long as ten stops again and stands at that stop's place, before the next picture is drawn
+          - and: the camera flies from the part to that stop
           - and: focus returns to what opened the part, if it is there
       a-thing-opened-from-its-own-address:
         steps:
@@ -426,6 +441,7 @@ rules:
           - given: a visitor who has asked for reduced motion
           - when: they scroll
           - then: the page scrolls as ever, and the camera stands at the authored view of the nearest stop and nowhere else
+          - and: a page that comes to rest between two stops is moved to its stop in one go
           - and: passing the middle between two stops cross-fades from the one picture to the other, over the time `DESIGN.md` gives `control`
           - and: the nearest stop's callouts are there whenever the page is at rest, wherever it rests
       a-link-cuts:
@@ -437,4 +453,4 @@ rules:
         steps:
           - given: a visitor between two stops
           - when: they turn on reduced motion in their system
-          - then: the camera goes to the nearest stop with a cross-fade, and the page does not move
+          - then: the page is moved in one go to the stop it would have been carried on to, and the camera is there by a cross-fade

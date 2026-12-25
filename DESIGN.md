@@ -399,4 +399,4 @@ Every control has a visible focus ring: a 2px ink outline offset by 2px on paper
 - Don't put text on the scene without paper, the blueprint surface or a halo behind it.
 - Do compose so the machine is never under the words.
 - Don't draw anything on the Rig that the foundation survey does not name.
-- Don't add sound, a preloader that covers the page, a replaced cursor or scroll that the visitor does not drive.
+- Don't add sound, a preloader that covers the page, a replaced cursor or scroll that the visitor does not drive. The one exception is the climb, which carries a page that has come to rest between two stops on to a stop.
