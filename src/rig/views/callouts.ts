@@ -31,7 +31,7 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
     "lantern-task-authoring": [0, 0.09],
     "lantern-task-ownership": [0, -0.09],
     "lantern-epic-planning": [0.08, -0.09],
-    "lantern-epic-orchestration": [0.02, 0.09],
+    "lantern-epic-orchestration": [0.15, -0.02],
   },
   merge: {
     "operators-and-agents": [0.14, -0.14],
@@ -116,7 +116,7 @@ export function inOrder(els: HTMLElement[]) {
 
 /** How far a name may stand from its place, in picture widths: a long one, and
  * one that has no shorter form or has taken it. */
-const REACH = { long: 0.05, short: 0.12 };
+const REACH = { long: 0.05, short: 0.2 };
 
 export class Callouts {
   /** Where each stood from its part at the view's own angle, in picture widths,
