@@ -12,11 +12,13 @@ export type Player = {
   /** What it does next, a key of the copy's controls, or null where nothing plays. */
   readonly control: string | null;
   press(): void;
-  /** Another stage draws the Rig now. */
-  replaced?(): void;
+  /** Another stage draws the Rig now. It stops, with the step it was in named by
+   * the state and the address, and gives that step where it can be carried on
+   * from. */
+  replaced(): number | null;
 };
 
-const nothing: Player = { control: null, press() {} };
+const nothing: Player = { control: null, press() {}, replaced: () => null };
 
 export const workspace: MakeView = (rig) => {
   const goTo = (step: number) => rig.change({ type: "go", place: { at: "part", part: CABIN, step } });
@@ -31,9 +33,16 @@ export const workspace: MakeView = (rig) => {
     label: (key) => { label = key; changed(); },
   });
   const overStills: Player = {
-    // Reduced motion has a still for each step, and nothing plays.
-    get control() { return rig.stage && !rig.state.reducedMotion ? label : null; },
+    // Reduced motion has a still for each step, and nothing plays. The navigation
+    // spike's stand-ins have none.
+    get control() { return rig.stage && rig.data.shots && !rig.state.reducedMotion ? label : null; },
     press: () => stills.press(),
+    replaced() {
+      const { at } = stills;
+      if (at) rig.navigator.nameStep(at);
+      stills.leave();
+      return at;
+    },
   };
   rig.on("arrive", () => stills.settled());
 
@@ -51,21 +60,28 @@ export const workspace: MakeView = (rig) => {
         button.hidden = !control;
         if (control) button.textContent = rig.data.controls[control];
       };
-      const take = async () => {
+      /** Hands the control to what plays over the stage there is. The pictures
+       * carry on from `step`. The live sequence has no way to. */
+      const take = async (step: number | null = null) => {
         running.abort();
         const { signal } = (running = new AbortController());
         const container = rig.stage?.container;
         player = container ? nothing : overStills;
+        if (!container && step) stills.stand(step);
         changed();
         if (!container) return;
-        // Only a desk that draws the Rig has use for it.
-        const { sequence } = await import("./sequence.ts");
+        // A phone does not fetch it. A stage that plays by itself came with it.
+        const { sequence } = await import("../live.ts");
         if (signal.aborted) return;
         player = sequence(rig, container, { changed: () => changed(), goTo, button }, signal);
         changed();
       };
       button.onclick = () => player.press();
-      rig.on("stage", () => { player.replaced?.(); void take(); }, left);
+      rig.on("stage", () => {
+        // The pictures' player goes on over another set of pictures.
+        if (player === overStills && rig.stage && !rig.stage.container) return changed();
+        void take(player.replaced());
+      }, left);
       rig.on("change", () => {
         if (rig.state.reducedMotion || (rig.state.place !== place && !asked)) stills.leave();
         ({ place } = rig.state);

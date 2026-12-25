@@ -8,7 +8,7 @@
 
 import { routesAt } from "./routes.ts";
 import type { Base, Place, Routes } from "./routes.ts";
-import { reduce } from "./state.ts";
+import { opening, reduce } from "./state.ts";
 import type { State, TourEvent } from "./state.ts";
 import { StageHost } from "./host.ts";
 import type { Stages } from "./host.ts";
@@ -42,15 +42,26 @@ export class TheRig extends HTMLElement implements Rig {
   async connectedCallback() {
     if (this.navigator) return;
     const routes = (this.routes = routesAt((this.dataset.base ?? "/spike") as Base));
+    // Until the navigator runs, Back is the browser's. It can go to an entry of
+    // this same page, made before a reload, and then changes the address alone.
+    // The page of that address is loaded, as a link's is until then.
+    const starting = new AbortController();
+    const elsewhere = () => {
+      const words = document.querySelector<HTMLElement>("article[data-words]");
+      if (!words || words.dataset.address === location.pathname) return false;
+      location.reload();
+      return true;
+    };
+    window.addEventListener("popstate", elsewhere, { signal: starting.signal });
     const place = routes.placeFromAddress(new URL(location.href));
-    if (!place || !this.dataset.rig) return;
+    if (elsewhere() || !place || !this.dataset.rig) return;
     try {
       this.data = await (await fetch(this.dataset.rig)).json();
     } catch {
       return; // the page stays a Read surface
     }
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    this.state = { place, yaw: 0, walking: false, reducedMotion: motion.matches };
+    this.state = opening(place, motion.matches);
     motion.addEventListener("change", () => this.change({ type: "reduced-motion", reduced: motion.matches }));
 
     const stages = this.dataset.host === "spike" ? (await import("./stage.ts")).standIns : this.stages();
@@ -78,6 +89,7 @@ export class TheRig extends HTMLElement implements Rig {
     }, routes);
     // Links are the browser's until there is a stage to show a place on.
     await host.start();
+    starting.abort();
     this.navigator.start();
     this.dataset.ready = "";
   }
@@ -87,14 +99,15 @@ export class TheRig extends HTMLElement implements Rig {
     const { data, routes } = this;
     return {
       frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, routes, data.states.drawing),
-      live: async (container, box, drew, lost) => {
+      live: async (container, box, drew, lost, unwanted) => {
         if (!draws()) throw Error("The browser gives no WebGL 2 context");
         const { liveStage } = await import("./live.ts");
+        unwanted.throwIfAborted();
         const running = await liveStage(container, {
           parts: data.parts as PartsList,
           viewOf: (place) => shotOf(data, routes, place)!.desk[0],
           state: () => this.state,
-          box, drew, lost,
+          box, drew, lost, unwanted,
         });
         const { stage } = running;
         stage.onturn = () => this.change({ type: "turn", yaw: stage.yaw });

@@ -5,6 +5,7 @@
 export class Layer {
   readonly root: HTMLElement;
   private keep = new Set<string>();
+  private focused: string | undefined;
 
   constructor(frame: HTMLElement) {
     this.root = document.createElement("div");
@@ -15,6 +16,7 @@ export class Layer {
   /** Starts a layout: only what is tagged from here on is kept by `sweep`. */
   begin() {
     this.keep.clear();
+    this.focused = this.root.querySelector(":focus")?.id;
   }
 
   tag<T extends HTMLElement>(id: string, make: () => T): T {
@@ -45,9 +47,11 @@ export class Layer {
     line.style.transform = `rotate(${Math.atan2(toY - y, toX - x)}rad)`;
   }
 
-  /** A focused tag that is going away hands focus to the heading; the
-   * navigator returns it when the stage settles. */
-  sweep() {
+  /** Takes away what was not tagged since `begin`. Gives the tag that had the
+   * keyboard's focus and is gone with it, or null. */
+  sweep(): string | null {
+    const { focused } = this;
     for (const el of [...this.root.children]) if (!this.keep.has(el.id)) el.remove();
+    return focused && !this.keep.has(focused) ? focused : null;
   }
 }

@@ -53,6 +53,9 @@ export function sequence(rig: Rig, container: Sequence, { changed, goTo, button 
       rig.draw();
       follow();
     },
-    replaced() { if (mode === "playing") stopped(); },
+    replaced() {
+      if (mode === "playing") stopped();
+      return mode === "playing" || mode === "paused" ? step : null;
+    },
   };
 }

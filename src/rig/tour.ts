@@ -62,6 +62,9 @@ export class Tour {
   private entered: { view?: View; words?: HTMLElement } = {};
   private left = new AbortController();
   private place: Place | null = null;
+  /** The tag that lost the keyboard's focus as its picture went, and what has
+   * it meanwhile. */
+  private unfocused: { id: string; from: HTMLElement | null } | null = null;
   /** Whether tags stand on the picture, and the turn they stand for. */
   private standing = false;
   private angle = 0;
@@ -187,7 +190,9 @@ export class Tour {
     this.view = this.viewOf(place);
     this.enter();
     this.light(place);
-    this.layout();
+    // Where the focus is at another place is the navigator's.
+    this.unfocused = null;
+    this.layout(false, false);
   }
 
   /** Tells the view that is shown now of its words, and the last that it went. */
@@ -228,8 +233,9 @@ export class Tour {
   }
 
   /** Lays the callouts and markers out from the stage's `where()`; none
-   * without a stage, and none until the visitor has arrived. */
-  layout(sheetMoving = false) {
+   * without a stage, and none until the visitor has arrived. `staying` is
+   * false where they have just set off for another place. */
+  layout(sheetMoving = false, staying = true) {
     const { host, routes } = this.rig;
     const { place, view } = this;
     const { stage } = host;
@@ -245,20 +251,37 @@ export class Tour {
     const area = drawn && pictures ? host.area : null;
     this.standing = !!drawn;
     this.angle = this.live?.angle ?? 0;
-    this.layer.root.toggleAttribute("data-veiled", !drawn);
     this.layer.begin();
+    this.layer.root.toggleAttribute("data-veiled", !drawn);
     const named = drawn && this.live && !this.angle ? asAuthored(drawn) : drawn;
     this.callouts.layout(named, stop, phone, area);
     if (named && area && place && view) {
       const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
       this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }
-    this.layer.sweep();
+    const gone = this.layer.sweep();
+    if (staying) this.keepFocus(gone);
     const { left, right } = host.box().clear;
     Object.assign(this.foot.style, { left: `${left}px`, right: `${right}px` });
     if (stage && pictures) this.reportPicture(!!failed);
     if (!stage) this.stillForPlace();
     else if (!pictures) this.spikeStill();
+  }
+
+  /** Tags go with the picture they stand on, as when another stage takes over.
+   * The words' heading has the focus of one that had it, and the tag has it back
+   * when it stands again, unless the visitor has moved it. */
+  private keepFocus(gone: string | null) {
+    if (gone) {
+      const from = this.heading();
+      this.unfocused = { id: gone, from };
+      from?.focus({ preventScroll: true });
+    }
+    const tag = this.unfocused && document.getElementById(this.unfocused.id);
+    if (!tag) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || active === this.unfocused!.from) tag.focus({ preventScroll: true });
+    this.unfocused = null;
   }
 
   /** The live stage has drawn a picture. Tags go when the visitor sets off, and

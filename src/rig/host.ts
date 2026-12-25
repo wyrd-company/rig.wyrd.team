@@ -21,8 +21,9 @@ export type Stages = {
   frames(container: HTMLElement, set: FrameSet): Stage;
   /** Throws where the browser cannot draw it. The page's own picture stands in
    * its place until it is there, laid out in `box`. `lost` is called if its
-   * context goes later, and `drew` after each picture. */
-  live(container: HTMLElement, box: Box, drew: () => void, lost: () => void): Running | Promise<Running>;
+   * context goes later, and `drew` after each picture. Once `unwanted` is
+   * aborted another stage runs, and this one need not be built. */
+  live(container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Running | Promise<Running>;
 };
 
 const READING = "(orientation: landscape) and (max-height: 500px)";
@@ -39,8 +40,10 @@ export class StageHost {
   private shown: Shown = { arrived: false, settled: false };
   /** The box the stage has. */
   private given = "";
-  /** Counts the stages asked for: the live one can come after another was. */
-  private turn = 0;
+  /** Aborted as another stage is asked for: the live one can be long in coming. */
+  private asked = new AbortController();
+  /** Called when a stage is there, or there is to be none. */
+  private started = () => {};
   /** Set when the live stage was refused or lost; it returns on the next load. */
   private liveGone = false;
   private queries = [matchMedia(READING), matchMedia(PHONE)];
@@ -85,7 +88,11 @@ export class StageHost {
   /** Resolves when the first stage is there, or there is to be none. */
   start() {
     for (const q of this.queries) q.addEventListener("change", () => void this.evaluate("window"));
-    return this.evaluate("start");
+    // The stage asked for first may no longer be wanted when it comes.
+    return new Promise<void>((resolve) => {
+      this.started = resolve;
+      void this.evaluate("start");
+    });
   }
 
   /** Also lays out again when this element changes size: the sheet. */
@@ -104,7 +111,8 @@ export class StageHost {
   async evaluate(why: Why, force = false): Promise<void> {
     const choice = this.want();
     if (choice === this.choice && !force) return;
-    const turn = ++this.turn;
+    this.asked.abort();
+    const { signal } = (this.asked = new AbortController());
     this.stage?.dispose();
     this.stage = this.loop = null;
     this.shown = { arrived: false, settled: false };
@@ -114,14 +122,14 @@ export class StageHost {
       if (why !== "start") this.changed(choice, why);
       const box = this.box();
       try {
-        next = await this.stages.live(this.container, box, () => this.onPicture(), () => this.lost());
+        next = await this.stages.live(this.container, box, () => this.onPicture(), () => this.lost(), signal);
       } catch (error) {
-        if (turn !== this.turn) return;
+        if (signal.aborted) return;
         console.warn("The live Rig could not start.", error);
         this.liveGone = true;
         return this.evaluate("refused");
       }
-      if (turn !== this.turn) return next.stage.dispose();
+      if (signal.aborted) return next.stage.dispose();
       this.given = JSON.stringify(box);
     } else if (choice !== "reading") {
       next = { stage: this.stages.frames(this.container, choice === "frames-phone" ? "phone" : "desk") };
@@ -138,6 +146,7 @@ export class StageHost {
     }
     this.resize();
     this.changed(choice, why);
+    this.started();
   }
 
   /** A lost context is not waited for: the frames stage takes over. */

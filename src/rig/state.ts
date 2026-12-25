@@ -5,12 +5,12 @@
 import type { Place } from "./routes.ts";
 
 export type State = {
-  place: Place;
+  readonly place: Readonly<Place>;
   /** How far the view is turned, in radians. The stage holds it to its arc. */
-  yaw: number;
+  readonly yaw: number;
   /** The idle night walk. False when stood still. */
-  walking: boolean;
-  reducedMotion: boolean;
+  readonly walking: boolean;
+  readonly reducedMotion: boolean;
 };
 
 export type TourEvent =
@@ -26,10 +26,22 @@ export type TourEvent =
   /** They have asked their system for reduced motion, or taken it back. */
   | { type: "reduced-motion"; reduced: boolean };
 
+/** Nobody can write in a state, or in its place, once it is made. */
+function made(state: State): State {
+  Object.freeze(state.place);
+  return Object.freeze(state);
+}
+
+/** The state a page opens in. */
+export const opening = (place: Place, reducedMotion: boolean) =>
+  made({ place, yaw: 0, walking: false, reducedMotion });
+
 /** The only code that changes the state. An event that changes nothing gives
  * the same state back. A place is a new choice where it is another object, so
  * going to the place that is shown brings a turned view back. */
-export function reduce(state: State, event: TourEvent): State {
+export const reduce = (state: State, event: TourEvent) => made(next(state, event));
+
+function next(state: State, event: TourEvent): State {
   const { place } = state;
   switch (event.type) {
     case "go":

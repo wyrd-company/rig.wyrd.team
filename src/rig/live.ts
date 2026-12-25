@@ -24,14 +24,33 @@ type Options = {
   drew(): void;
   /** Called when the browser has taken the context away. */
   lost(): void;
+  /** Aborted where another stage runs by now. */
+  unwanted: AbortSignal;
 };
+
+/** What the container's control does over this stage comes with the stage, so
+ * that it cannot be missing where the stage is not. */
+export { sequence } from "./views/sequence.ts";
+
+/** What `build` makes with the faces there. The page's words are set in these
+ * families too, and keep the letters they have: the faces go again at once,
+ * also where nothing could be built. */
+function built(faces: FontFace[], build: () => LiveStage) {
+  for (const face of faces) document.fonts.add(face);
+  try {
+    return build();
+  } finally {
+    for (const face of faces) document.fonts.delete(face);
+  }
+}
 
 /** The live stage in `container`, with its opening picture drawn. Rejects where
  * it cannot be drawn, and leaves nothing behind. */
-export async function liveStage(container: HTMLElement, { parts, viewOf, state, box, drew, lost }: Options): Promise<Running & { stage: LiveStage }> {
+export async function liveStage(container: HTMLElement, { parts, viewOf, state, box, drew, lost, unwanted }: Options): Promise<Running & { stage: LiveStage }> {
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
   await Promise.all(lettering.map((face) => face.load()));
+  unwanted.throwIfAborted();
   const root = document.createElement("div");
   root.className = "stage";
   root.dataset.stage = "live";
@@ -43,11 +62,7 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
   container.append(root);
   let undo = () => root.remove();
   try {
-    // The page's words are set in these families too, and keep the letters
-    // they have: the faces are there while the scene is built and no longer.
-    for (const face of lettering) document.fonts.add(face);
-    const stage: LiveStage = createLiveStage(canvas, parts, { createScene, scene, viewOf, inPage: true });
-    for (const face of lettering) document.fonts.delete(face);
+    const stage = built(lettering, () => createLiveStage(canvas, parts, { createScene, scene, viewOf, inPage: true }));
     const loop = frameLoop(stage, state, drew);
     canvas.addEventListener("webglcontextlost", lost);
     const { dispose } = stage;
