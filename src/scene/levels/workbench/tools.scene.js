@@ -3,7 +3,7 @@ import { V, C, box, cyl, sph } from "../../../proof/primitives.js";
 import { buildRack } from "../../../proof/finish.js";
 import { otherRacks, tag } from "../../../proof/catalog.js";
 import { toolNames } from "../../../proof/tools.js";
-import { seat } from "./deck.scene.js";
+import { seat } from "./seat.js";
 import { toolColumn } from "./pegs.js";
 
 function toolSeat(ctx) {
