@@ -1,5 +1,5 @@
 // The ground: the first stop of the climb, and the site's front page.
 
-import type { View } from "./view.ts";
+import type { MakeView } from "./view.ts";
 
-export const ground: View = { close: null, step: null, stop: "ground", pin: null };
+export const ground: MakeView = () => ({ close: null, pin: null, stop: () => "ground" });

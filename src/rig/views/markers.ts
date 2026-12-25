@@ -1,9 +1,11 @@
-// The marks `shotFor` gives an address: a marker on each that is seen, an edge
-// marker toward each that is out. The view draws each pin; this places them.
+// The marks of a picture: a marker on each that is seen, an edge marker toward
+// each that is out. The view draws each pin; this places them, from the stage's
+// `where()`.
 
 import { placeMarkers, placeNames, type NamePlace } from "../marker-layout.ts";
 import { edgeSide } from "../frame-fit.ts";
-import type { FramesStage } from "../frames-stage.ts";
+import type { Fitted } from "../frame-fit.ts";
+import type { Stage } from "../stage.ts";
 import { markLabel } from "../shots.ts";
 import type { Layer } from "./layer.ts";
 import type { RigData } from "./view.ts";
@@ -29,16 +31,16 @@ export function newPin<K extends "a" | "span">(tag: K, className: string, ...tex
   return pin;
 }
 
+/** The marks' names, and which of them is filled. */
+export type Marks = { names: readonly string[]; filled: number | null };
+
 export class Markers {
   private previousNames = new Map<string, NamePlace>();
 
   constructor(private layer: Layer, private data: RigData) {}
 
-  layout(stage: FramesStage, pin: Pin | null, sheetMoving: boolean) {
-    const { marks, filled } = stage.shownMarks();
-    const area = stage.clearArea();
-
-    const visible = !pin ? [] : marks.flatMap((name, i) => {
+  layout(stage: Stage, { names, filled }: Marks, pin: Pin | null, area: Fitted, sheetMoving: boolean) {
+    const visible = !pin ? [] : names.flatMap((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return [];
       const label = markLabel(name, (w) => this.data.wires[w]?.steps, (slug) => this.data.parts[slug]?.name);
@@ -59,7 +61,7 @@ export class Markers {
     const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
       text: m.caption.getBoundingClientRect() }));
     const positions = placeMarkers(sizes, area);
-    const names = placeNames(positions.map(p => p.pin), sizes, area,
+    const labels = placeNames(positions.map(p => p.pin), sizes, area,
       sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
     this.previousNames.clear();
     visible.forEach(({ el, caption, x, y }, i) => {
@@ -68,7 +70,7 @@ export class Markers {
       const { pin } = positions[i];
       el.style.left = `${pin.left + pin.width / 2}px`;
       el.style.top = `${pin.top + pin.height / 2}px`;
-      const name = names[i];
+      const name = labels[i];
       caption.hidden = !name;
       if (name) {
         this.previousNames.set(el.id, name);

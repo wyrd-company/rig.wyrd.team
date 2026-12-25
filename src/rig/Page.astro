@@ -7,6 +7,7 @@
 // with its markers. The navigation spike's pages, under /spike, give it
 // `frame`, their stand-in picture, and keep their stand-in stages.
 import "./rig.css";
+import "./views/view.css";
 import { BUILD } from "./build.ts";
 import { routesFor } from "./routes.ts";
 import type { Still } from "./site.ts";
@@ -24,8 +25,8 @@ type Props = {
 };
 const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw } = Astro.props;
 const routes = routesFor(Astro.url.pathname);
-// The site shows its frames stage at every width; the spike keeps its own table.
-const host = stills ? "frames" : "spike";
+// The spike's stages are stand-ins.
+const host = stills ? "site" : "spike";
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -67,11 +68,8 @@ const host = stills ? "frames" : "spike";
     </main>
     <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw}></the-rig>
     <script>
-      // The element's code is its own chunk, imported once the page has
-      // painted and the browser is idle, so it never delays the words.
-      const load = () => import("./the-rig.ts");
-      if ("requestIdleCallback" in window) requestIdleCallback(load, { timeout: 1500 });
-      else setTimeout(load, 200);
+      import { loadRig } from "./load.ts";
+      loadRig();
     </script>
   </body>
 </html>

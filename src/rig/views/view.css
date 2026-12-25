@@ -1,0 +1,4 @@
+/* What the views share over the picture. A view's own styles are in a file of
+   its own beside its module. */
+.foot { position: absolute; bottom: 16px; z-index: 3; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.foot > * { pointer-events: auto; }

@@ -4,28 +4,58 @@
 // Neither draws the Rig; both answer `where()` from the same definition.
 
 import type { Place } from "./routes.ts";
+import type { State } from "./state.ts";
+import type { Fitted } from "./frame-fit.ts";
+import type { Stages } from "./host.ts";
 import { addressFromPlace, frameOf } from "./routes.ts";
 
-// The site's frames stage is src/rig/frames-stage.ts. The two stand-ins here
-// are the navigation spike's, under /spike.
+// The site's stages are src/rig/frames-stage.ts and src/scene/live/. The two
+// stand-ins here are the navigation spike's, under /spike. The site imports
+// the types alone, so that it does not fetch them.
 import { spotsFor } from "./where-table.ts";
 
-export type State = { place: Place; yaw: number; walking: boolean; reducedMotion: boolean };
+export type { State };
 export type Fix = { x: number; y: number; seen: "seen" | "covered" | "off"; edge: [number, number] | null };
 export type Box = { width: number; height: number; clear: { top: number; right: number; bottom: number; left: number } };
+
+/** What the picture has come to. The two are kept apart, as `the-stage` says:
+ * a picture can have arrived and never settle. */
+export type Shown = {
+  /** The visitor is where they were going: names may stand on the parts. */
+  arrived: boolean;
+  /** The next picture would be the same as this one. */
+  settled: boolean;
+  /** A picture could not be shown: the stage stays veiled. */
+  failed?: boolean;
+};
+
+/** The workspace container's twelve steps, played by the stage itself. */
+export interface Sequence {
+  readonly step: number;
+  readonly mode: "held" | "playing" | "paused" | "standing";
+  /** What the one control does next, a key of the copy's controls. */
+  readonly control: "play_steps" | "pause_steps" | "resume_steps" | "replay_steps" | null;
+  press(): void;
+  pause(): void;
+}
 
 export interface Stage {
   readonly kind: "live" | "frames";
   readonly set: "desk" | "phone";
   ready: Promise<void>;
-  /** `failed` where a picture could not be shown: the stage stays veiled. */
-  show(state: State, dtSeconds: number): { settled: boolean; failed?: boolean };
-  /** Called when a picture still decoding has been swapped in, or has failed. */
+  show(state: State, dtSeconds: number): Shown;
+  /** Called when the visitor arrives, or a picture has failed. */
   onsettle: (() => void) | null;
   where(part: string): Fix | null;
   partAt(x: number, y: number): string | null;
   resize(box: Box): void;
   dispose(): void;
+  /** Where the picture stands in the box, where the stage shows one. */
+  clearArea?(): Fitted;
+  /** Fetches the picture of a place that is about to be shown. */
+  prefetch?(place: Place): void;
+  /** Left out where the stage plays no sequence, and shows a step's picture. */
+  readonly container?: Sequence;
 }
 
 /** One definition of where a part is, shared by both stages: the picture
@@ -79,7 +109,7 @@ export class PictureStage implements Stage {
       this.ready = this.img.decode().catch(() => {});
     }
     // The stand-in has nothing to wait for: its callouts show at once.
-    return { settled: true };
+    return { arrived: true, settled: true };
   }
 
   where(part: string): Fix | null {
@@ -156,3 +186,9 @@ export class FlatGlStage extends PictureStage {
     super.dispose();
   }
 }
+
+/** What the spike's host makes its stages with. */
+export const standIns: Stages = {
+  frames: (container, set) => new PictureStage(container, set),
+  live: (container, _box, _drew, lost) => ({ stage: new FlatGlStage(container, lost) }),
+};

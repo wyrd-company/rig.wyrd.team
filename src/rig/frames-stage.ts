@@ -6,7 +6,7 @@
 //   with `shotFor` (the same function the page was built with). When the
 //   shot changes it veils the picture at once, fetches the picture and its
 //   record, decodes the picture, and only then swaps both in together.
-//   `settled` is false from the request until the swap.
+//   `arrived` and `settled` are false from the request until the swap.
 // - A picture or record that fails, or has not come within eight seconds,
 //   leaves the stage veiled, settled and failed. A request overtaken by a
 //   newer one is dropped. Every request ends in a picture or that state.
@@ -16,7 +16,7 @@
 //   idle and the visitor has not asked for reduced data.
 
 import type { Place, Routes } from "./routes.ts";
-import type { Stage, State, Box, Fix } from "./stage.ts";
+import type { Stage, State, Shown, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
 
@@ -42,8 +42,6 @@ export class FramesStage implements Stage {
   /** The shot asked for, and the one shown (null while veiled). */
   private wanted = "";
   private current: Loaded | null = null;
-  private marks: string[] = [];
-  private filled: number | null = null;
   private version = 0;
   private settled = true;
   private failed = false;
@@ -88,19 +86,17 @@ export class FramesStage implements Stage {
     return { address, entry: entry?.[this.set] ?? null };
   }
 
-  show(state: State) {
+  show(state: State): Shown {
     const { address, entry } = this.lookup(state.place);
     if (!entry) {
       // An address the build gave no frame: the stage says so, like a failure.
       this.wanted = "";
       this.veilNow();
       this.end(true);
-      return { settled: true, failed: true };
+      return this.shown();
     }
-    const [shot, marks, filled] = entry;
-    this.marks = marks;
-    this.filled = filled;
-    if (shot === this.wanted) return { settled: this.settled, failed: this.failed };
+    const [shot] = entry;
+    if (shot === this.wanted) return this.shown();
     this.wanted = shot;
     const n = ++this.version;
     this.controller?.abort();
@@ -108,7 +104,7 @@ export class FramesStage implements Stage {
     const hit = this.decoded.get(shot);
     if (hit) {
       this.swap(hit, address);
-      return { settled: true, failed: false };
+      return this.shown();
     }
     // The place changed: veil the old picture at once, and wait.
     this.veilNow();
@@ -136,7 +132,12 @@ export class FramesStage implements Stage {
         this.end(true);
       },
     );
-    return { settled: false, failed: false };
+    return this.shown();
+  }
+
+  /** A picture stands still, so the visitor arrives as it settles. */
+  private shown(): Shown {
+    return { arrived: this.settled, settled: this.settled, failed: this.failed };
   }
 
   /** Fetches a picture and its record and decodes the picture. */
@@ -267,11 +268,6 @@ export class FramesStage implements Stage {
     const run = () => void this.load(next).catch(() => {});
     if ("requestIdleCallback" in window) this.idle = requestIdleCallback(run, { timeout: 2000 });
     else this.idle = globalThis.setTimeout(run, 200) as unknown as number;
-  }
-
-  /** The marks the present address shows, in order, and the filled one. */
-  shownMarks(): { marks: string[]; filled: number | null } {
-    return { marks: this.settled && !this.failed ? this.marks : [], filled: this.filled };
   }
 
   clearArea() { return this.placed!; }
