@@ -8,6 +8,16 @@ Three squares cast overlapping shadows on sand. The check runs with and without 
 
 To check both TypeScript call forms on the stage returned by `createScene`, run `pnpm --package=typescript@5.9.3 dlx tsc --noEmit --allowJs --strict --skipLibCheck --target es2022 --module preserve --allowImportingTsExtensions tests/scene/hairlines.types.ts`.
 
+## The ink line
+
+`node --test tests/scene/ink-line.test.mjs` draws a few plain bodies with the real renderer, with ink and without, and measures the difference. It holds three rules:
+
+- **A hard edge in sight has its whole line**, walked a pixel at a time round a disc the size of a landing and along a box. A round rim that rests on a slab keeps some ink even from a low camera, where little of its line has room to show.
+- **An edge behind another body does not come through it.** The check goes over twenty distances through three lenses, each edge 2 cm past the reach the line needs.
+- **An edge let a little way into another body keeps its line**: the container's floor in its back wall, and the disc under its ring in the Automation rack.
+
+The last two pull against each other, so change neither limit without running both. The test needs Chromium, as above, but no dev server. It runs on the software renderer that draws the held pictures, so it does not speak for a graphics card.
+
 ## The container on the live page
 
 `node --test tests/scene/container-page.test.mjs` opens the inspection page in Chromium and does what a visitor does: plays the steps, pauses them with a press and with a key, picks a step, goes Back, traces a wire and asks for reduced motion. What plays, and when, is held by `player.test.mjs` beside the player, over many shuffled runs and with no browser.

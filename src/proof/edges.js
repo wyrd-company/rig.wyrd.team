@@ -97,11 +97,18 @@ export function appendEdges(geometry, transform, ink, part) {
 
 export function makeStrokeGeometry(lines, bounds) {
   const g = new T.InstancedBufferGeometry();
+  // Two strips along the edge, one to each side of it.
   g.setAttribute(
     "position",
-    new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3),
+    new T.Float32BufferAttribute(
+      [-1, 0, 1].flatMap((y) => [0, y, 0, 1, y, 0]),
+      3,
+    ),
   );
-  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]);
+  // The renderer draws a carrier's strokes twice, with a material for each.
+  g.addGroup(0, 12, 0);
+  g.addGroup(0, 12, 1);
   const attributes = ["start", "end", "left", "right", "part"].map((name) => {
     const source = new Float32Array(lines[name]);
     const attribute = new T.InstancedBufferAttribute(
@@ -220,21 +227,54 @@ void main() {
   float strength=mix(.24,.78,blueprint);
   #endif
   float extent=halfWidth+.5;
-  float along=mix(-extent,segmentLength+extent,position.x);
   // A tangent surface approaches the camera faster than a depth bias can
   // follow. Print the contour outside that surface, with its inner edge on it.
   float rimOffset=rim ? (front>0. ? -halfWidth : halfWidth) : 0.;
   // A fitted rope uses one centred line in place of two silhouette edges.
   bool rope=dot(left,left)==0. && dot(right,right)==0.;
   if(rope) rimOffset=0.;
-  vec2 shift=tangent*(position.x*2.-1.)*extent + vec2(-tangent.y,tangent.x)*(position.y*extent+rimOffset);
-  gl_Position=mix(p,q,position.x);
-  gl_Position.xy+=2.*shift/viewport*gl_Position.w;
-  // Half of a centred stroke lies on the approaching face at a crease.
-  gl_Position.z-=.00006 + .000008*gl_Position.w;
+  bool last=position.x>.5;
+  gl_Position=last ? q : p;
+  float w=gl_Position.w, cap=extent;
+  // Nearness in depth: of a metre, and of what a face at 45 degrees gains from
+  // one pixel to the next.
+  float metre=-projectionMatrix[3][2]/(w*w);
+  float pixel=metre*2.*w/(projectionMatrix[1][1]*viewport.y);
+  // How fast the edge runs away from the camera past this end of it.
+  float away=(q.z/q.w-p.z/p.w)/segmentLength*(last ? 1. : -1.);
+  // This bias reaches farther the farther off it is. Hold it to a few pixels,
+  // or an edge comes out through what stands in front of it. The edge of a floor
+  // is let 2 cm into its wall and shows where they meet, so leave it that much.
+  float most=.000008+.00006/w, nearer=most;
+  if(rim && !rope)
+   nearer=min(most,clamp(.022*metre,2.5*pixel,4.*pixel)+clamp(-away*extent,0.,.5*pixel));
+  if(!rim) {
+   // A crease lies half on each of its faces. Fold it along the edge, so that
+   // each half has the depth of its own face and needs little bias.
+   vec2 rate=2.*projectionMatrix[3][2]*vec2(-tangent.y,tangent.x)
+    /(viewport*vec2(projectionMatrix[0][0],projectionMatrix[1][1]));
+   float l=dot(n.xy,rate)/front, r=dot(m.xy,rate)/back;
+   float rise=position.y>0. ? l : position.y<0. ? -r : 0.;
+   nearer=min(most,2.*pixel);
+   // What is left for the slopes below: about a centimetre close up, and from
+   // far off what the bias was held back by. A steep face needs more to follow
+   // it, except where the bias is already wide enough to cover the stroke.
+   float spare=max(most-nearer,max(0.,.012*metre-.5*nearer));
+   float lean=min(2.*pixel,most>1.5*pixel ? max(most-nearer,.004*metre) : .02*metre);
+   // Stop at an end that is near, before the slope of the edge carries it out
+   // in front of its body. Whatever meets it there has ink of its own.
+   if(away<0.) cap=clamp(min(.5*pixel,spare)/-away-.5,-.5*segmentLength,extent);
+   // The rasterizer moves corners by part of a pixel, which tells on a steep face.
+   float slack=min(.15*min(max(abs(l),abs(r)),10.*pixel),min(.006*metre,spare));
+   nearer+=slack-cap*min(away,32.*pixel)+extent*clamp(rise,-lean,min(.4*pixel,spare)/extent);
+  }
+  float along=last ? cap : -cap, across=position.y*extent;
+  gl_Position.xy+=2.*(tangent*along+vec2(-tangent.y,tangent.x)*(across+rimOffset))/viewport*w;
+  if(last) along+=segmentLength;
+  gl_Position.z-=nearer*w;
   // Bring the centre line to the visible side of the rope's section.
   if(rope) gl_Position.z-=.01/gl_Position.w;
-  coord=vec2(along,position.y*extent)*gl_Position.w;
+  coord=vec2(along,across)*w;
   opacity=mix(strength,1.,focus)*(1.-smoothstep(260.,900.,-a.z));
 }`;
 export const strokeFragment = `
