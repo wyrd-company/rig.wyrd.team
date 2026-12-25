@@ -30,13 +30,15 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
  * shots does for the frames stage. The rest is for a page that has it:
  * - `setFor(box)` picks the cameras. The site gives a phone the frames stage.
  * - `pace()` is read as a flight sets off.
- * - `covers(open)` is how much of the canvas the list of steps covers from the
- *   right, asked at each picture while the list is there or on its way out.
+ * - `covers(open)` is how much of the canvas the page's own list of steps covers
+ *   from the right, asked at each picture while the list is there or on its way
+ *   out. It is for a page that gives the whole canvas as its box. Without it a
+ *   step is seen in the box's clear area, as any other view is.
  * @param {HTMLCanvasElement} canvas
  * @param {import("../contracts.ts").PartsList} parts
  * @param {import("./contracts.ts").LiveOptions} options */
 export function createLiveStage(canvas, parts, {
-  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers = () => 0,
+  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers,
 }) {
   const drawing = createScene(canvas, parts);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
@@ -123,7 +125,7 @@ export function createLiveStage(canvas, parts, {
     turn.advance();
     const step = stepOf(goal);
     // The picture makes room for the list on the same flight that opens it.
-    if (container.makeRoom(step, flights.share)) drawing.frame(framed());
+    if (covers && container.makeRoom(step, flights.share)) drawing.frame(framed());
     const straightening = turn.returning && container.player.mode === "playing";
     if (step) goal = containerShot(container.advance(seconds, straightening));
     const pose = shotPose(goal, flights.camera, set, subjects[set].get(goal), scene, parts);

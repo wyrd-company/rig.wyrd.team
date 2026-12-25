@@ -30,10 +30,10 @@ const level = slug => site.addressOf({ level: slug });
 function liveStage(t, options = {}) {
   let now = 0;
   t.mock.method(performance, "now", () => now);
-  const calls = { resize: [], poses: [], disposed: 0 };
+  const calls = { resize: [], boxes: [], poses: [], disposed: 0 };
   const canvas = Object.assign(new EventTarget(), { clientWidth: 1280, clientHeight: 800, style: {}, setPointerCapture() {} });
   const stage = createLiveStage(canvas, parts, { scene, viewOf, ...options, createScene: () => ({
-    resize(...args) { calls.resize.push(args); }, frame() {},
+    resize(...args) { calls.resize.push(args); calls.boxes.push(args[0]); }, frame(box) { calls.boxes.push(box); },
     drawPose(pose, seconds, measure) {
       measure?.(time => Math.min(1, time));
       calls.poses.push(pose);
@@ -75,6 +75,26 @@ test("every buffer the live stage asks for is held to the cap in buffer-cap.js",
   assert.equal(calls.resize.length, 4);
   // One that is handed no cap would draw at stage.js's own.
   for (const [, cap] of calls.resize) assert.equal(cap, bufferCap);
+});
+
+test("a container step is seen in the box the host gives, and beside a page's own list", t => {
+  const step = { place: at("/parts/new-cabin/#step-11") }, cabins = { place: at(level("cabins")) };
+  const plate = { width: 960, height: 600, clear: { top: 0, right: 288, bottom: 24, left: 0 } };
+  const live = liveStage(t);
+  live.stage.resize(plate);
+  live.settle(cabins);
+  for (const change of [step, cabins, step, { reducedMotion: true }, cabins, step]) {
+    live.show(change);
+    for (let i = 0; i < 150; i++) live.show();
+    live.stage.resize(plate);
+  }
+  assert.deepEqual(live.calls.boxes.slice(1).filter(box => box !== plate), [], "nothing takes the plate's room back");
+  const listed = liveStage(t, { covers: () => 288 }), whole = wholeBox({ width: 960, height: 600 });
+  listed.stage.resize(whole);
+  listed.show({ ...step, reducedMotion: true });
+  assert.equal(listed.calls.boxes.at(-1).clear.right, 288);
+  listed.show(cabins);
+  assert.deepEqual(listed.calls.boxes.at(-1), whole);
 });
 
 test("the opening place is stood at, and the next is flown to", t => {
@@ -235,21 +255,28 @@ test("in a browser: the buffer at its cap, a part where it is drawn, and nothing
     const { createLiveStage } = await import("/src/scene/live/live-stage.js");
     const { wholeBox } = await import("/src/rig/frame-fit.ts");
     const canvas = document.querySelector("canvas");
-    const stage = createLiveStage(canvas, parts, { createScene, scene, viewOf: () => "part-xolotl" });
+    const stage = createLiveStage(canvas, parts, { createScene, scene, viewOf: place => place.view });
     const pixels = [[480, 300], [5120, 2880]].map(([width, height]) => {
       stage.resize(wholeBox({ width, height }));
       return canvas.width * canvas.height;
     });
     stage.resize(wholeBox({ width: 480, height: 300 }));
-    const { settled, stats } = stage.show({ place: {}, yaw: 0, walking: false, reducedMotion: true }, 0);
+    const still = view => stage.show({ place: { view }, yaw: 0, walking: false, reducedMotion: true }, 0);
+    const { settled, stats } = still("part-xolotl");
     const fix = stage.where("xolotl"), part = stage.partAt(fix.x, fix.y), canvases = document.querySelectorAll("canvas").length;
+    // What a plate of the host's covers is off, at a step of the container too.
+    stage.resize({ width: 960, height: 600, clear: { top: 0, right: 288, bottom: 0, left: 0 } });
+    still("container-step-11");
+    const behind = Object.entries(stage.fixAll()).filter(([, { x }]) => x > 672);
     stage.dispose();
-    return { pixels, settled, calls: stats.calls, fix, part, canvases, left: document.querySelectorAll("canvas").length, deaf: canvas.onpointerdown === null };
+    return { pixels, settled, calls: stats.calls, fix, part, canvases, behind: behind.length, seen: behind.filter(([, { seen }]) => seen !== "off").map(([slug]) => slug), left: document.querySelectorAll("canvas").length, deaf: canvas.onpointerdown === null };
   }, parts);
   const [small, large] = seen.pixels;
   assert.equal(small, 480 * 300);
   assert.ok(Math.abs(large / (bufferCap * 1e6) - 1) < 0.001, `${large} pixels at a cap of ${bufferCap} million`);
   assert.ok(seen.settled && seen.calls > 0);
   assert.deepEqual([seen.fix.seen, seen.part], ["seen", "xolotl"]);
+  assert.ok(seen.behind > 0);
+  assert.deepEqual(seen.seen, [], "none of them is given for one that can be seen");
   assert.deepEqual([seen.canvases, seen.left, seen.deaf], [2, 1, true]);
 });
