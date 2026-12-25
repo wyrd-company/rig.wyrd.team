@@ -33,6 +33,7 @@ export function solidInventory(model) {
   add("B3", "apart");
   add("B4", "bears", { future: "beholder.platform" });
   add("B5", "meets", { future: "beholder.bracket" });
+  add("B7", "apart", { gap: 0.1 });
   add("B8", "apart", { gap: 0.05 });
   add("B9 vendor-script", "apart");
 

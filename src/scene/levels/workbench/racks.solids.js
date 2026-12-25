@@ -9,6 +9,7 @@ export default function racks({ step }) {
   }
   const roots = { body: "wyrwood-roots" }, rack = "rack-workspace-commands";
   cases.push(
+    { id: "B7", kind: "apart", gap: 0.1, a: { body: rack, piece: "stepped-gusset" }, b: roots },
     { id: "B8", kind: "apart", gap: 0.05, a: { body: rack, piece: "shelf-strip" }, b: roots },
     { id: "B9 vendor-script", kind: "apart", a: { body: "hoist-vendor-script", piece: "load" }, b: { body: "bench-deck", piece: "rail" } },
   );

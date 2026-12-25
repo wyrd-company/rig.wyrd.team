@@ -43,13 +43,15 @@ function finishedRack({ frame, part, joint }) {
     box(frame, 0.5, 0.05, 1.5, C.dark, x, foot - 0.025, 0);
     bolts(frame, fixings(0.5, 1.5, 0.09).map(([a, b]) => [x + a, foot, b]), 0.08, C.bone2, [0, 1, 0], laid);
     // The plate runs from front to back, a centimetre into the foot and the
-    // shelf. One of Wyrwood's root leads goes through the notch in the left one.
-    const notch = side < 0 && part.slug === "rack-workspace-commands";
+    // shelf. Wyrwood's root leads cross the front of the left one here, so it
+    // is cut down under them and holds the shelf behind them.
+    const step = side < 0 && part.slug === "rack-workspace-commands";
     const gusset = prism(frame, [
-      [0.3, foot - 0.01], [0.7, 0.735], ...(notch ? [[0.27, 0.735], [0.27, 0.5], [-0.03, 0.5], [-0.03, 0.735]] : []), [-0.7, 0.735], [-0.3, foot - 0.01],
+      [0.3, foot - 0.01], ...(step ? [[0.567, 0.5], [-0.21, 0.5], [-0.21, 0.735]] : [[0.7, 0.735]]), [-0.7, 0.735], [-0.3, foot - 0.01],
     ], 0.06, C.dark, x - side * 0.125 + (side < 0 ? 0.06 : 0), 0, 0);
     // The outline's x is the rack's z, and its thickness runs toward -x.
     gusset.rotation.y = -Math.PI / 2;
+    if (step) joint("stepped-gusset", gusset);
     box(frame, 0.06, 0.36, 0.56, C.dark, side * (width / 2 + 0.03), 3.7, 0);
     box(frame, 0.45, 0.24, 0.03, C.dark, x, 3.7, 0.265);
     bolts(frame, fixings(0.45, 0.24, 0.06).map(([a, b]) => [x + a, 3.7 + b, 0.28]), 0.06, C.bone2, [0, 0, 1], laid);
