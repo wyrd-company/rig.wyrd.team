@@ -37,6 +37,9 @@ export interface Sequence {
   readonly control: "play_steps" | "pause_steps" | "resume_steps" | "replay_steps" | null;
   press(): void;
   pause(): void;
+  /** The page is about to put this place in the state, to record the step the
+   * sequence has stopped in. Any other place is a choice of the visitor's. */
+  recorded(place: Place): void;
 }
 
 export interface Stage {
@@ -56,6 +59,9 @@ export interface Stage {
   prefetch?(place: Place): void;
   /** Left out where the stage plays no sequence, and shows a step's picture. */
   readonly container?: Sequence;
+  /** What the page's control does with that sequence. It comes with the stage, so
+   * that it is there as soon as the stage is, and a phone does not fetch it. */
+  readonly steps?: typeof import("./views/sequence.ts").sequence;
 }
 
 /** What a name needs of a stage to stand on its part. */

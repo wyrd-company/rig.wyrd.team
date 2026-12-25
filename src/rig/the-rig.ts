@@ -135,6 +135,7 @@ export class TheRig extends HTMLElement implements Rig {
   }
 
   light(step: number | null) { this.tour.lightStep(step); }
+  reveal(control: HTMLElement, shown: boolean) { this.tour.reveal(control, shown); }
   layout() { this.tour.layout(); }
   draw() { this.host.draw(); }
 }

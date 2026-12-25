@@ -190,7 +190,9 @@ export class Navigator {
     if (pop) this.restore(pop);
     else {
       if (place.at === "climb") window.scrollTo(0, 0);
-      this.tour.heading()?.focus({ preventScroll: place.at !== "climb" });
+      // On the desk the Rig flies there, at the top of the page. A phone goes on
+      // to the words, which are under a picture that fills its window.
+      this.tour.heading()?.focus({ preventScroll: place.at !== "climb" || this.tour.onDesk });
       if (place.at !== "climb" && place.step) this.scrollToStep(place.step);
     }
     return "shown";

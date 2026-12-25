@@ -11,6 +11,7 @@ import type { LiveStage } from "../scene/live/contracts.ts";
 import { createScene, scene } from "../scene/index.js";
 import { createLiveStage } from "../scene/live/live-stage.js";
 import { frameLoop } from "../scene/live/frame-loop.js";
+import { sequence } from "./views/sequence.ts";
 import syne from "./fonts/syne-latin-800-normal.woff2?url";
 import mono from "./fonts/martian-mono-latin-700-normal.woff2?url";
 
@@ -27,10 +28,6 @@ type Options = {
   /** Aborted where another stage runs by now. */
   unwanted: AbortSignal;
 };
-
-/** What the container's control does over this stage comes with the stage, so
- * that it cannot be missing where the stage is not. */
-export { sequence } from "./views/sequence.ts";
 
 /** What `build` makes with the faces there. The page's words are set in these
  * families too, and keep the letters they have: the faces go again at once,
@@ -62,7 +59,10 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, state, 
   container.append(root);
   let undo = () => root.remove();
   try {
-    const stage = built(lettering, () => createLiveStage(canvas, parts, { createScene, scene, viewOf, inPage: true }));
+    const stage = Object.assign(
+      built(lettering, () => createLiveStage(canvas, parts, { createScene, scene, viewOf, inPage: true })),
+      { steps: sequence },
+    );
     const loop = frameLoop(stage, state, drew);
     canvas.addEventListener("webglcontextlost", lost);
     const { dispose } = stage;

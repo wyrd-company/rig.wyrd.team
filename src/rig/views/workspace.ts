@@ -3,9 +3,13 @@
 // is marked. A stage that plays the sequence itself is asked to, by sequence.ts;
 // over any other, step-player.ts shows one step's picture after another.
 
+import type { Place } from "../routes.ts";
 import { CABIN } from "../shots.ts";
 import { StepPlayer } from "../step-player.ts";
 import type { MakeView } from "./view.ts";
+
+/** The place that records the step a play has stopped in. */
+export type Stopped = Extract<Place, { at: "part" }> & { step: number };
 
 /** What the control does over a stage. */
 export type Player = {
@@ -18,18 +22,21 @@ export type Player = {
   replaced(): number | null;
 };
 
-const nothing: Player = { control: null, press() {}, replaced: () => null };
-
 export const workspace: MakeView = (rig) => {
-  const goTo = (step: number) => rig.change({ type: "go", place: { at: "part", part: CABIN, step } });
+  const at = (step: number): Stopped => ({ at: "part", part: CABIN, step });
+  /** Names a step in the address, unless Back has taken that to another page
+   * whose words are still to come. */
+  function name(step: number) {
+    if (location.pathname === rig.routes.addressFromPlace({ ...at(step), step: null })) rig.navigator.nameStep(step);
+  }
   let label = "play_steps";
   let changed = () => {};
   // The place the stills' player asked for. Any other is the visitor's own.
   let asked = 0;
   const stills = new StepPlayer({
-    show: (step) => { asked = step; goTo(step); asked = 0; },
-    fetch: (step) => rig.stage?.prefetch?.({ at: "part", part: CABIN, step }),
-    stopped: (step) => rig.navigator.nameStep(step),
+    show: (step) => { asked = step; rig.change({ type: "go", place: at(step) }); asked = 0; },
+    fetch: (step) => rig.stage?.prefetch?.(at(step)),
+    stopped: name,
     label: (key) => { label = key; changed(); },
   });
   const overStills: Player = {
@@ -38,10 +45,10 @@ export const workspace: MakeView = (rig) => {
     get control() { return rig.stage && rig.data.shots && !rig.state.reducedMotion ? label : null; },
     press: () => stills.press(),
     replaced() {
-      const { at } = stills;
-      if (at) rig.navigator.nameStep(at);
+      const step = stills.at;
+      if (step) name(step);
       stills.leave();
-      return at;
+      return step;
     },
   };
   rig.on("arrive", () => stills.settled());
@@ -53,34 +60,33 @@ export const workspace: MakeView = (rig) => {
     enter(words, left) {
       const button = words.querySelector<HTMLButtonElement>("[data-play-steps]");
       if (!button) return;
-      let player = nothing, { place } = rig.state;
+      let player: Player, { place } = rig.state;
       let running = new AbortController();
       changed = () => {
-        const { control } = player;
-        button.hidden = !control;
-        if (control) button.textContent = rig.data.controls[control];
+        const { control } = player, words = control && rig.data.controls[control];
+        if (words && button.textContent !== words) button.textContent = words;
+        rig.reveal(button, !!words);
       };
       /** Hands the control to what plays over the stage there is. The pictures
        * carry on from `step`. The live sequence has no way to. */
-      const take = async (step: number | null = null) => {
+      const take = (step: number | null = null) => {
         running.abort();
         const { signal } = (running = new AbortController());
-        const container = rig.stage?.container;
-        player = container ? nothing : overStills;
-        if (!container && step) stills.stand(step);
-        changed();
-        if (!container) return;
-        // A phone does not fetch it. A stage that plays by itself came with it.
-        const { sequence } = await import("../live.ts");
-        if (signal.aborted) return;
-        player = sequence(rig, container, { changed: () => changed(), goTo, button }, signal);
+        const { container, steps } = rig.stage ?? {};
+        if (container && steps) {
+          const record = (stop: Stopped) => { name(stop.step); rig.change({ type: "go", place: stop }); };
+          player = steps(rig, container, { changed: () => changed(), record, button }, signal);
+        } else {
+          player = overStills;
+          if (step) stills.stand(step);
+        }
         changed();
       };
       button.onclick = () => player.press();
       rig.on("stage", () => {
         // The pictures' player goes on over another set of pictures.
         if (player === overStills && rig.stage && !rig.stage.container) return changed();
-        void take(player.replaced());
+        take(player.replaced());
       }, left);
       rig.on("change", () => {
         if (rig.state.reducedMotion || (rig.state.place !== place && !asked)) stills.leave();
@@ -92,7 +98,7 @@ export const workspace: MakeView = (rig) => {
         stills.leave();
         changed = () => {};
       });
-      void take();
+      take();
     },
   };
 };

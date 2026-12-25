@@ -62,7 +62,7 @@ export class Tour {
   private entered: { view?: View; words?: HTMLElement } = {};
   private left = new AbortController();
   private place: Place | null = null;
-  /** The tag that lost the keyboard's focus as its picture went, and what has
+  /** The tag or control that lost the keyboard's focus as it went, and what has
    * it meanwhile. */
   private unfocused: { id: string; from: HTMLElement | null } | null = null;
   /** Whether tags stand on the picture, and the turn they stand for. */
@@ -124,6 +124,12 @@ export class Tour {
     }
   }
 
+  /** Whether the page is laid out for the desk, whichever stage runs there. */
+  get onDesk() {
+    const { choice } = this.rig.host;
+    return choice === "live" || choice === "frames-desk";
+  }
+
   /** Whether the view's picture is one to be seen whole. */
   get whole() { return !!this.view?.whole; }
 
@@ -161,6 +167,10 @@ export class Tour {
   /** Puts a place's words in place, in one step. The state follows, and with it
    * the picture and its tags. */
   show(place: Place, article: Element, stillOverlays: Element[] | null = null) {
+    // The page's own words move to where the Rig has them, and a visitor who is
+    // in them stays there.
+    const active = document.activeElement as HTMLElement | null;
+    const reading = article.contains(active) ? active : null;
     this.stillOverlays = stillOverlays;
     this.more.leave();
     const view = (this.view = this.viewOf(place));
@@ -178,6 +188,7 @@ export class Tour {
     }
     this.more.take(article);
     this.light(place);
+    reading?.focus({ preventScroll: true });
     this.pictureFailed = false;
     this.say("");
   }
@@ -260,7 +271,8 @@ export class Tour {
       this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }
     const gone = this.layer.sweep();
-    if (staying) this.keepFocus(gone);
+    if (staying && gone) this.yieldFocus(gone);
+    this.returnFocus();
     const { left, right } = host.box().clear;
     Object.assign(this.foot.style, { left: `${left}px`, right: `${right}px` });
     if (stage && pictures) this.reportPicture(!!failed);
@@ -268,20 +280,30 @@ export class Tour {
     else if (!pictures) this.spikeStill();
   }
 
-  /** Tags go with the picture they stand on, as when another stage takes over.
-   * The words' heading has the focus of one that had it, and the tag has it back
-   * when it stands again, unless the visitor has moved it. */
-  private keepFocus(gone: string | null) {
-    if (gone) {
-      const from = this.heading();
-      this.unfocused = { id: gone, from };
-      from?.focus({ preventScroll: true });
-    }
-    const tag = this.unfocused && document.getElementById(this.unfocused.id);
-    if (!tag) return;
+  /** Tags go with the picture they stand on, and some controls with the stage
+   * they are for. The words' heading has the focus of one that had it. */
+  private yieldFocus(id: string) {
+    const from = this.heading();
+    this.unfocused = { id, from };
+    from?.focus({ preventScroll: true });
+  }
+
+  /** What went with the focus has it back when it is there again, unless the
+   * visitor has moved it. */
+  private returnFocus() {
+    const back = this.unfocused && document.getElementById(this.unfocused.id);
+    if (!back?.getClientRects().length) return;
     const active = document.activeElement;
-    if (!active || active === document.body || active === this.unfocused!.from) tag.focus({ preventScroll: true });
+    if (!active || active === document.body || active === this.unfocused!.from) back.focus({ preventScroll: true });
     this.unfocused = null;
+  }
+
+  /** Shows a control or hides it, and keeps the keyboard's focus with it. */
+  reveal(control: HTMLElement, shown: boolean) {
+    const focused = control === document.activeElement;
+    control.hidden = !shown;
+    if (!shown && focused) this.yieldFocus(control.id);
+    else if (shown) this.returnFocus();
   }
 
   /** The live stage has drawn a picture. Tags go when the visitor sets off, and
