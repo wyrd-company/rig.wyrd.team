@@ -10,7 +10,7 @@ const pole = { body: "mast", piece: "pole", pick: ({ frame }) => frame.children.
 export const waiting = ["L17 closed"];
 
 /** @type {import("../../contracts.ts").SolidInstaller} */
-export default function landings({ step, instance }) {
+export default function landings({ step, instance, slugs = [] }) {
   if (step) return [];
   const cases = [];
   const mast = instance("mast");
@@ -88,6 +88,26 @@ export default function landings({ step, instance }) {
   for (const [i, side] of ["left", "right"].entries()) {
     const pick = ({ joints }) => [joints.get("board").children.filter(n => n.geometry?.type === "ExtrudeGeometry")[i]];
     cases.push({ id: "L9 " + side, kind: "bears", a: { ...landing("own"), piece: side + " leg", pick }, b: { ...landing("own"), piece: "floor" } });
+  }
+  for (const body of slugs.filter(slug => slug.startsWith("lantern-") && slug !== "lantern-lines")) {
+    const lines = ({ frame }) => frame.children.filter(n => n.isMesh), under = "under-" + body;
+    // No line touches a lantern but at its ring and under its base.
+    cases.push({
+      id: "L15 " + body, kind: "apart",
+      a: { body, piece: "housing", pick: ({ frame }) => frame.children.filter(n => n.geometry?.type !== "TorusGeometry") },
+      b: { body: "lantern-lines", piece: "other lengths", pick: owner => lines(owner).filter(n => n.name !== under) },
+    });
+    cases.push({
+      id: "L16 " + body, kind: "meets",
+      a: { body: "lantern-lines", piece: under, pick: owner => lines(owner).filter(n => n.name === under) },
+      b: { body, piece: "base", pick: ({ frame }) => frame.children.filter(n => n.name === "base") },
+      joint() {
+        const rope = lines(instance("lantern-lines")).find(n => n.name === under);
+        // Beside the middle of the rope, where its underside comes out of the base.
+        const at = new Vector3(0.01, 0.005, 0.025 - rope.geometry.parameters.depth / 2);
+        return { at: rope.localToWorld(at), direction: new Vector3(0, 0, -1).transformDirection(rope.matrixWorld) };
+      },
+    });
   }
   return cases;
 }

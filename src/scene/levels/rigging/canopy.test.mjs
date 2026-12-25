@@ -15,10 +15,11 @@ test("the fixed lantern falls clear Wyrwood throughout level separation", async 
   const [tree] = model.instances.get("wyrwood");
   const paint = obstacles(model);
   const wood = paint.filter(item => item.owner === tree);
-  // The sweep already checks the fitted drops and returns. The two fixed
-  // beams per roof, from the masthead over the yard to the hem, rise as one.
+  // The sweep already checks the fitted drops and returns. The fixed lengths,
+  // from the masthead over the yard and past the lanterns to the hem, rise as
+  // one: two to a line, and two more for each of the thirteen lanterns.
   const falls = paint.filter(item => item.node.parent === lines.frame && !item.isSpan);
-  assert.equal(falls.length, 26);
+  assert.equal(falls.length, 52);
   assert.ok(wood.length);
 
   // Both levels translate linearly. Keep the tree at rest and expand the

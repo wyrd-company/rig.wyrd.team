@@ -34,6 +34,10 @@ export function solidInventory(model) {
   add("L12", "apart", { gap: 0.07 });
   add("L13 project ring", "apart", { gap: 0.15 });
   add("L13 landing", "apart", { gap: 0.25 });
+  for (const slug of model.instances.keys()) if (slug.startsWith("lantern-") && slug !== "lantern-lines") {
+    add("L15 " + slug, "apart");
+    add("L16 " + slug, "meets");
+  }
   add("L17", "apart");
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
