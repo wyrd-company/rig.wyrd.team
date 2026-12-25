@@ -1,2 +1,2 @@
 // The most the live page's drawing buffer holds, in megapixels.
-export const bufferCap = 6;
+export const bufferCap = 4;
