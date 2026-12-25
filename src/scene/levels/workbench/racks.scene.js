@@ -2,7 +2,7 @@ import { CylinderGeometry, Group, LatheGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { V, C, box, beam, cyl } from "../../../proof/primitives.js";
 import { bolts } from "../../shapes.js";
-import { add, flat, prism, rod } from "../cabins/cast.js";
+import { add, flat, group, prism, rod } from "../cabins/cast.js";
 import { seat } from "./seat.js";
 
 // The two shorter racks fit behind the trunk and mast. Step the shelves
@@ -37,31 +37,42 @@ const fixings = (w, h, inset) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y
 function finishedRack({ frame, part, joint }) {
   const { paint, width, rise } = racks[part.slug];
   const end = width / 2 - 0.25, foot = 0.05 - rise;
+  // Wyrwood's root leads cross under this rack's shelf, from the back to the
+  // front left corner. So the shelf is thinner, the posts are narrower below
+  // it, and the left gusset is cut down in front.
+  const crossed = part.slug === "rack-workspace-commands";
+  const thick = crossed ? 0.13 : 0.25, stem = crossed ? 0.14 : 0.25, under = 0.975 - thick;
   for (const side of [-1, 1]) {
     const x = side * end;
-    box(frame, 0.25, 3.6 + rise, 0.25, C.dark, x, 1.8 - rise / 2, 0);
+    // The stem ends in the shelf. Its outer side is the post's.
+    const inner = side * (end + 0.125 - stem);
+    box(frame, 0.25, 2.7, 0.25, C.dark, x, 2.25, 0);
+    const post = box(frame, stem, 0.9 + rise, 0.25, C.dark, inner + side * stem / 2, 0.45 - rise / 2, 0);
     box(frame, 0.5, 0.05, 1.5, C.dark, x, foot - 0.025, 0);
     bolts(frame, fixings(0.5, 1.5, 0.09).map(([a, b]) => [x + a, foot, b]), 0.08, C.bone2, [0, 1, 0], laid);
-    // The plate runs from front to back, a centimetre into the foot and the
-    // shelf. Wyrwood's root leads cross the front of the left one here, so it
-    // is cut down under them and holds the shelf behind them.
-    const step = side < 0 && part.slug === "rack-workspace-commands";
+    // The plate runs from front to back, a centimetre into the foot and the shelf.
+    const step = crossed && side < 0;
     const gusset = prism(frame, [
-      [0.3, foot - 0.01], ...(step ? [[0.567, 0.5], [-0.21, 0.5], [-0.21, 0.735]] : [[0.7, 0.735]]), [-0.7, 0.735], [-0.3, foot - 0.01],
-    ], 0.06, C.dark, x - side * 0.125 + (side < 0 ? 0.06 : 0), 0, 0);
+      [0.3, foot - 0.01], ...(step ? [[0.526, 0.5], [-0.1, 0.5], [-0.1, under + 0.01]] : [[0.7, under + 0.01]]), [-0.7, under + 0.01], [-0.3, foot - 0.01],
+    ], 0.06, C.dark, inner + (side < 0 ? 0.06 : 0), 0, 0);
     // The outline's x is the rack's z, and its thickness runs toward -x.
     gusset.rotation.y = -Math.PI / 2;
-    if (step) joint("stepped-gusset", gusset);
+    if (side < 0) {
+      joint("left-post", post);
+      joint("left-gusset", gusset);
+    }
     box(frame, 0.06, 0.36, 0.56, C.dark, side * (width / 2 + 0.03), 3.7, 0);
     box(frame, 0.45, 0.24, 0.03, C.dark, x, 3.7, 0.265);
     bolts(frame, fixings(0.45, 0.24, 0.06).map(([a, b]) => [x + a, 3.7 + b, 0.28]), 0.06, C.bone2, [0, 0, 1], laid);
   }
   box(frame, width, 0.3, 0.5, paint, 0, 3.7, 0);
   box(frame, width - 0.3, 0.12, 0.12, C.dark, 0, 2.1, 0);
-  box(frame, width, 0.25, 1.6, C.bone2, 0, 0.85, 0);
+  const shelf = group(frame);
+  joint("shelf", shelf);
+  box(shelf, width, thick, 1.6, C.bone2, 0, under + thick / 2, 0);
   // Three seams, so that the shelf is four planks.
-  for (const z of [-0.4, 0, 0.4]) flat(box(frame, width, 0.01, 0.02, C.dark, 0, 0.975, z));
-  joint("shelf-strip", box(frame, width, 0.1, 0.03, C.dark, 0, 0.925, 0.815));
+  for (const z of [-0.4, 0, 0.4]) flat(box(shelf, width, 0.01, 0.02, C.dark, 0, 0.975, z));
+  box(shelf, width, 0.1, 0.03, C.dark, 0, 0.925, 0.815);
 }
 
 /** A body turned from its profile, with a hard edge between one band and the next. */
