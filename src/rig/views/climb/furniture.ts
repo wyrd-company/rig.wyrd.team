@@ -5,14 +5,13 @@
 // words as a plate.
 
 import { LANDINGS, LEVELS } from "../../routes.ts";
-import type { Entry } from "../climb.ts";
 import type { Rig } from "../view.ts";
 import { plain, stopPlate } from "./stop-plate.ts";
 
 const STOPS: readonly string[] = ["ground", ...LEVELS, ...LANDINGS];
 const LEVEL_OF: Record<string, string> = { "01": LEVELS[0], "02": LEVELS[1], "03": LEVELS[2], "04": LEVELS[3] };
 
-export function furniture(rig: Rig, entry: Entry) {
+export function furniture(rig: Rig) {
   const { body } = document, { data, routes } = rig;
   const all = (name: string) => [...document.querySelectorAll<HTMLAnchorElement>(`nav > [data-${name}]`)];
   const modes = all("mode"), levels = all("level"), wires = all("wire");
@@ -39,7 +38,7 @@ export function furniture(rig: Rig, entry: Entry) {
       : stop && (LANDINGS as readonly string[]).includes(stop) ? "rigging" : stop);
   }
 
-  const plate = stopPlate(rig, entry);
+  const plate = stopPlate(rig);
   rig.on("change", follow);
   follow();
   // Once there is a stage the rest of a stop's words are in its plate, and the page
@@ -47,6 +46,9 @@ export function furniture(rig: Rig, entry: Entry) {
   const staged = () => { if (rig.stage) body.dataset.round = ""; };
   rig.on("stage", staged);
   staged();
+  // In a narrow window the altimeter moves down by the height of the status line.
+  const status = document.querySelector<HTMLElement>(".rig-status")!;
+  new ResizeObserver(() => body.style.setProperty("--status", `${status.offsetHeight}px`)).observe(status);
   // Climb does what closing does. A link to the place that is shown leads
   // nowhere, and makes no entry in the history: it brings the authored view back.
   document.addEventListener("click", (event) => {

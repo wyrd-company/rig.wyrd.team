@@ -50,7 +50,7 @@ async function round() {
   if (Object.keys(wires).sort().join() !== [...order].sort().join()) throw Error("The wire legend does not have the wires of the content");
   const { focal } = loadFrames().records.desk[stills!.find(({ set }) => set === "desk")!.shot];
   return {
-    stop, focal, wires: site.controls.mode_wires.label,
+    stop, focal, names: { modes: site.controls.modes.label, altimeter: site.controls.altimeter.label, wires: site.controls.mode_wires.label },
     // The container's picture is seen whole.
     whole: place.at === "part" && place.part === CABIN,
     modes: [
@@ -80,18 +80,18 @@ const view = stills ? await round() : null;
   <body class:list={["rig-page", { "rig-site": view }]} data-stop={view?.stop}>
     <a class="skip" href="#main">Skip to the words</a>
     <header class="bar">
-      <a class="wordmark" href={routes.addressOf({ ground: true })} data-keep-clear={view ? "" : undefined}>WYRD</a>
+      <a class="wordmark" id={view ? "wordmark" : undefined} href={routes.addressOf({ ground: true })} data-keep-clear={view ? "" : undefined}>WYRD</a>
       <span class="bar-title">The Rig</span>
       {view && (
-        <nav class="modes" aria-label="Modes" data-keep-clear>
-          {view.modes.map(({ mode, href, text, current }) => <a href={href} data-mode={mode} aria-current={current ? "true" : undefined}>{text}</a>)}
+        <nav class="modes" aria-label={view.names.modes} data-keep-clear>
+          {view.modes.map(({ mode, href, text, current }) => <a id={`mode-${mode}`} href={href} data-mode={mode} aria-current={current ? "true" : undefined}>{text}</a>)}
         </nav>
       )}
     </header>
     {view && (
-      <nav class="altimeter" aria-label="Altimeter" data-keep-clear>
+      <nav class="altimeter" aria-label={view.names.altimeter} data-keep-clear>
         {view.marks.map(({ slug, href, name, altitude, current }) => (
-          <a href={href} data-level={slug} aria-current={current ? "true" : undefined}><span>{name}</span> <span class="altitude">{altitude}</span></a>
+          <a id={`altimeter-${slug}`} href={href} data-level={slug} aria-current={current ? "true" : undefined}><span>{name}</span> <span class="altitude">{altitude}</span></a>
         ))}
       </nav>
     )}
@@ -118,8 +118,8 @@ const view = stills ? await round() : null;
         <slot />
       </div>
       {view && (
-        <nav class="legend" aria-label={view.wires} data-keep-clear>
-          {view.legend.map(({ slug, href, name, current }) => <a href={href} data-wire={slug} aria-current={current ? "true" : undefined}>{name}</a>)}
+        <nav class="legend" aria-label={view.names.wires} data-keep-clear>
+          {view.legend.map(({ slug, href, name, current }) => <a id={`legend-${slug}`} href={href} data-wire={slug} aria-current={current ? "true" : undefined}>{name}</a>)}
         </nav>
       )}
     </main>
