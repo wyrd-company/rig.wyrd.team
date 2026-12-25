@@ -32,7 +32,8 @@ export const tank = {
     spun(body, [[0, PLATE[0]], [2.25, PLATE[0]], [2.25, PLATE[1]], [0, PLATE[1]]], C.dark, SIDES);
     for (const [i, middle] of middles.entries()) {
       const low = middle - HIGH / 2, high = middle + HIGH / 2;
-      const outline = [[2.03, low], [2.03, low + 0.08], [2, low + 0.08], [2, high - 0.08], [2.03, high - 0.08], [2.03, high], [0, high]];
+      // Each lip slopes back to the wall, so that its rim is the only line on it.
+      const outline = [[2.03, low], [2.03, low + 0.08], [2, low + 0.12], [2, high - 0.12], [2.03, high - 0.08], [2.03, high], [0, high]];
       // The lowest stands on the plate, and the others show their undersides.
       spun(body, i ? [[0, low], ...outline] : outline, i % 2 ? C.bone : C.teal, SIDES);
       if (i < 2) spun(body, [[1.75, high], [1.75, high + 0.155]], C.dark, SIDES);
