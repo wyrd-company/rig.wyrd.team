@@ -12,6 +12,7 @@ import type { Place } from "./routes.ts";
 import { spike, frameOf } from "./routes.ts";
 import type { StageHost, Choice, Why } from "./host.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
+import type { Seen } from "./stage.ts";
 import { CABIN } from "./shots.ts";
 import { Layer } from "./views/layer.ts";
 import { Callouts } from "./views/callouts.ts";
@@ -30,6 +31,17 @@ export type { RigData };
 
 /** What uses the arrow keys, or Escape, for itself. */
 const KEYED = "input, textarea, select, [contenteditable], dialog[open]";
+
+/** Where the parts are in a view at its own angle. The build has held each name
+ * of a place to be seen there, in the picture of that view. The live stage reads
+ * nine pixels, which in a small window can miss a thin part, so whether another
+ * covers it is asked only of a view that has been turned. */
+const asAuthored = (stage: Seen): Seen => ({
+  where(part) {
+    const fix = stage.where(part);
+    return fix?.seen === "covered" ? { ...fix, seen: "seen" } : fix;
+  },
+});
 
 export class Tour {
   readonly read: HTMLElement;
@@ -235,10 +247,11 @@ export class Tour {
     this.angle = this.live?.angle ?? 0;
     this.layer.root.toggleAttribute("data-veiled", !drawn);
     this.layer.begin();
-    this.callouts.layout(drawn, stop, phone, area);
-    if (drawn && area && place && view) {
-      const [, names, filled] = shotOf(this.data, routes, place)![drawn.set];
-      this.markers.layout(drawn, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
+    const named = drawn && this.live && !this.angle ? asAuthored(drawn) : drawn;
+    this.callouts.layout(named, stop, phone, area);
+    if (named && area && place && view) {
+      const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
+      this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }
     this.layer.sweep();
     const { left, right } = host.box().clear;

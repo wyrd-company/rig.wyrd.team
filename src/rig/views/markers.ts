@@ -5,7 +5,7 @@
 import { placeMarkers, placeNames, type NamePlace } from "../marker-layout.ts";
 import { edgeSide } from "../frame-fit.ts";
 import type { Fitted } from "../frame-fit.ts";
-import type { Stage } from "../stage.ts";
+import type { Seen } from "../stage.ts";
 import { markLabel } from "../shots.ts";
 import type { Layer } from "./layer.ts";
 import type { RigData } from "./view.ts";
@@ -39,7 +39,7 @@ export class Markers {
 
   constructor(private layer: Layer, private data: RigData) {}
 
-  layout(stage: Stage, { names, filled }: Marks, pin: Pin | null, area: Fitted, sheetMoving: boolean) {
+  layout(stage: Seen, { names, filled }: Marks, pin: Pin | null, area: Fitted, sheetMoving: boolean) {
     const visible = !pin ? [] : names.flatMap((name, i) => {
       const fix = stage.where(name);
       if (!fix || fix.seen === "covered") return [];

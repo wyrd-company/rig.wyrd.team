@@ -58,6 +58,9 @@ export interface Stage {
   readonly container?: Sequence;
 }
 
+/** What a name needs of a stage to stand on its part. */
+export type Seen = Pick<Stage, "where">;
+
 /** One definition of where a part is, shared by both stages: the picture
  * covers the box, and a spot outside the clear area is off, with the point on
  * the clear area's edge toward it. */

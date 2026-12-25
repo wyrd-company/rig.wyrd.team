@@ -4,7 +4,7 @@
 import { clamp } from "../marker-layout.ts";
 import { landingTagSpots, phoneTagBox, phoneTagOffsets } from "../phone-tag-layout.ts";
 import type { Fitted } from "../frame-fit.ts";
-import type { Stage } from "../stage.ts";
+import type { Seen } from "../stage.ts";
 import type { Layer } from "./layer.ts";
 import type { More } from "./more.ts";
 import type { RigData } from "./view.ts";
@@ -57,7 +57,7 @@ export class Callouts {
   /** Lays out a stop's callouts, or none: without a stop, or without a stage
    * whose visitor has arrived. `area` is where its picture stands, or null for
    * the navigation spike's stand-ins, whose tags stand where they fall. */
-  layout(stage: Stage | null, stop: string | null, phone: boolean, area: Fitted | null) {
+  layout(stage: Seen | null, stop: string | null, phone: boolean, area: Fitted | null) {
     const landing = !!(phone && stop && landingTagSpots[stop]);
     this.layer.root.toggleAttribute("data-landing-tags", landing);
     if (!stage || !stop) return;
