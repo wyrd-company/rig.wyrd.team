@@ -111,7 +111,8 @@ export default function install({ include, defineBody, defineDefault, definePlac
     box(frame, 0.26, 0.08, 0.08, C.brass, -0.11, 0, 0);
     box(frame, 0.06, plumbDrop, 0.06, C.brass, 0, -plumbDrop / 2, 0);
     cyl(frame, 0.38, 0.02, 1, 12, C.brass, 0, -plumbDrop, 0);
-  }, V(-0.11, 0, 0)), ({ frame }) => {
+    // Clear of the round rail, which stands before the inner half of the hook.
+  }, V(-0.06, 0, 0)), ({ frame }) => {
     frame.position.copy(point);
     frame.rotation.y = -a;
     frame.translateX(0.22);

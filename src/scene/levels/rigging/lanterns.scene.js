@@ -143,7 +143,10 @@ export default function install({ defineBody, placePart, defineDefault, definePl
     placePart(slug, rule);
   }
   // Its light is at the middle of the panes.
-  defineDefault("lantern", { build: lantern, shadow: lanternShadow, anchor: V(0, -0.39, 0), fittings: { line: V() } });
+  const body = { build: lantern, shadow: lanternShadow, anchor: V(0, -0.39, 0), fittings: { line: V() } };
+  defineDefault("lantern", body);
+  // At Own two of the lines pass before the middle of this one. Name it beside them.
+  defineBody("lantern-task-ownership", { ...body, anchor: V(0, -0.43, -0.16) });
   definePlacement("lantern", ({ frame, part, index }) => {
     const [line, y] = stations[part.slug.slice("lantern-".length)] ?? [index % falls.length, 39 + index % 6];
     frame.position.copy(atHeight(falls[line], y));
