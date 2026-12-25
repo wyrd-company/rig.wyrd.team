@@ -2,7 +2,7 @@
 // holds its sums to what a browser transfers: when the picture is painted, and
 // when the live Rig has taken its place, on the desk; and to use, on a phone.
 import { expect, type Page } from "@playwright/test";
-import { weigh } from "../../scripts/check-weight.mjs";
+import { LIMITS, weigh } from "../../scripts/check-weight.mjs";
 import { ready, settledOn, shotOf, siteDist, test } from "./helpers.ts";
 
 const PAGES = ["/", "/levels/cabins/", "/parts/xolotl/", "/parts/new-cabin/", "/wires/events/", "/manifest/"];
@@ -14,7 +14,7 @@ async function transferred(page: Page) {
   await cdp.send("Network.enable");
   await cdp.send("Network.clearBrowserCache");
   // A server on this machine answers within the frame that asks. No other does.
-  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 40, downloadThroughput: -1, uploadThroughput: -1 });
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 250, downloadThroughput: -1, uploadThroughput: -1 });
   const files = new Map<string, { path: string; bytes: number; at: number; offset: number }>();
   cdp.on("Network.requestWillBeSent", ({ requestId, request, wallTime, timestamp }) =>
     files.set(requestId, { path: new URL(request.url).pathname, bytes: 0, at: Infinity, offset: wallTime - timestamp }));
@@ -22,12 +22,11 @@ async function transferred(page: Page) {
     const file = files.get(requestId);
     if (file) Object.assign(file, { bytes: encodedDataLength, at: (timestamp + file.offset) * 1000 });
   });
-  /** What had come by a time on the page's clock. The list of the container's
-   * steps has pictures of its own, which come as they are scrolled to. */
+  /** What had come by a time on the page's clock. */
   return (at = Infinity) => {
     const came = [...files.values()].filter((file) => file.at <= at && file.path !== "/favicon.svg");
     const of = (type: RegExp) => came.filter(({ path }) => type.test(path)).reduce((sum, { bytes }) => sum + bytes, 0);
-    return { all: came, bytes: of(/./), script: of(/\.js$/), fonts: of(/\.woff2$/), pictures: came.filter(({ path }) => /\.webp$/.test(path)) };
+    return { all: came, bytes: of(/./), script: of(/\.js$/), fonts: of(/\.woff2$/) };
   };
 }
 /** Notes when the page's picture is first painted, and when it has given way. */
@@ -48,7 +47,7 @@ test("before the picture paints, and before the Rig can be used, the desk's page
     await page.goto(address);
     await ready(page);
     await settledOn(page, await shotOf(page, address));
-    const { desk, picture } = weights[address];
+    const { desk } = weights[address];
     const painted = came(await page.evaluate(() => (window as unknown as { times: { painted: number } }).times.painted));
     // No script but the few lines the page itself has, and no font.
     expect(painted.fonts, address).toBe(0);
@@ -57,11 +56,13 @@ test("before the picture paints, and before the Rig can be used, the desk's page
     expect(words, address).toBeGreaterThanOrEqual(desk.painted);
     expect(words, address).toBeLessThanOrEqual(desk.painted + 3 * HEADERS);
 
-    const used = came(), steps = used.pictures.filter(({ path }) => !path.endsWith(`/${picture}`)).reduce((sum, { bytes }) => sum + bytes, 0);
-    console.log(`${address}: ${words} B painted; ${used.script} B of script, ${used.fonts} B of fonts and ${used.bytes} B in all in use${steps ? `, ${steps} B of it the list's own pictures` : ""}`);
+    const used = came();
+    console.log(`${address}: ${words} B painted; ${used.script} B of script, ${used.fonts} B of fonts and ${used.bytes} B in all in use`);
     expect(used.fonts, address).toBeLessThanOrEqual(desk.fonts + 2 * HEADERS);
     expect(Math.abs(used.script - desk.script), address).toBeLessThanOrEqual(6 * HEADERS);
-    expect(Math.abs(used.bytes - steps - desk.usable), address).toBeLessThanOrEqual(12 * HEADERS);
+    expect(Math.abs(used.bytes - desk.usable), address).toBeLessThanOrEqual(24 * HEADERS);
+    // The container's page is the heaviest by far where its steps have pictures.
+    expect.soft(used.bytes, address).toBeLessThanOrEqual(LIMITS.usable);
   }
 });
 

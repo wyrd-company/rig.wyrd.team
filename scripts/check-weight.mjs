@@ -9,9 +9,11 @@
 // - 450 kB for the script, with every chunk the page can come to ask for;
 // - 1 MB for all of it and the data file, before the Rig can be used.
 //
-// The container's page also has a small picture beside each of its steps. The
-// browser fetches those as it sees fit, and Chromium has them all before the Rig
-// can be used. They are named in the report and not in the sums.
+// The container's page has a small picture beside each of its steps for whoever
+// has no Rig beside them. They are marked to load lazily, and a browser has them
+// all before the Rig can be used, so they count toward the 1 MB unless the style
+// hides them where there is script (docs/technical-designs/frames.yml,
+// `the-containers-step-pictures`).
 //
 // It also holds a desk picture to its limit, 142 kB for step 11 of the
 // workspace container. It reports a phone's page too, which has no limit here:
@@ -35,6 +37,8 @@ const picture = (file) => (file.startsWith("container-step-11.") ? 142_000 : 120
 const LIVE = /^live\.[^/]+\.js$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
+/** The rule that leaves the steps' pictures out beside the Rig. */
+const HIDDEN = /\(scripting:\s*enabled\)[^{}]*\{[^{}]*\.still-small[^{}]*\{[^{}]*display:\s*none/;
 
 /** What each Rig page of a built site transfers, by address. */
 export function weigh(dist) {
@@ -71,6 +75,9 @@ export function weigh(dist) {
   const records = new Map(readdirSync(join(dist, "frames"))
     .filter((name) => /\.phone\.\d+\..+\.json$/.test(name)).map((name) => [name.split(".")[0], `frames/${name}`]));
 
+  /** All the style a page has. */
+  const style = (text) => reached(text, []).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(dist, name), "utf8")).join("\n");
+
   const pages = {};
   for (const file of readdirSync(dist, { recursive: true }).filter((file) => basename(file) === "index.html")) {
     const text = readFileSync(join(dist, file), "utf8");
@@ -92,8 +99,7 @@ export function weigh(dist) {
     const directory = dirname(file);
     pages[directory === "." ? "/" : `/${directory}/`] = {
       picture: basename(desk),
-      others: sum(others),
-      desk: weights(desk),
+      desk: weights(desk, HIDDEN.test(style(text)) ? [] : others),
       // The frames stage asks for its picture's record too.
       phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE]),
     };
@@ -131,8 +137,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`${relative(process.cwd(), dist) || "."}: ${Object.keys(pages).length} Rig pages\n\nOn the desk, the most of any page:`);
   for (const [what, { bytes, address }] of Object.entries(most))
     console.log(`  ${SAYS[what].padEnd(38)} ${n(bytes).padStart(9)} of ${n(LIMITS[what]).padStart(9)}, ${n(LIMITS[what] - bytes).padStart(9)} left  (${address})`);
-  for (const [address, { others, desk }] of Object.entries(pages).filter(([, { others }]) => others))
-    console.log(`\n${address} has ${n(others)} more in pictures of its own beside the words, ${n(others + desk.usable)} with them. A browser can fetch them before the Rig can be used.`);
   const against = after("--against");
   if (against) {
     const before = weigh(resolve(against));

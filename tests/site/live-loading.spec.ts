@@ -282,6 +282,7 @@ for (const [what, file] of [["the Rig's own script", ELEMENT], ["its data file",
     await page.goto(LEVEL);
     const place = await picture(page).boundingBox();
     await expect(status(page)).toHaveText(CANNOT_DRAW);
+    await expect(page.locator("html")).toHaveClass(/rig-failed/);
     // Also once the time has come to say that the Rig is on its way.
     await page.waitForTimeout(1500);
     await expect(status(page)).toHaveText(CANNOT_DRAW);

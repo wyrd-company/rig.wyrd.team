@@ -30,7 +30,11 @@ export function loadRig() {
     coming = false;
     status.textContent = words;
   };
-  const failed = () => say(dataset.cannotDraw);
+  const failed = () => {
+    say(dataset.cannotDraw);
+    // The style gives the container's steps the pictures that the Rig stood for.
+    document.documentElement.classList.add("rig-failed");
+  };
   addEventListener("rig:drawn", () => say());
   addEventListener("rig:failed", failed);
 
