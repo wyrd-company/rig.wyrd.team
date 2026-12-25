@@ -121,7 +121,9 @@ function astroBuild(out, withRoutes) {
     rmSync(copy, { recursive: true, force: true });
     mkdirSync(copy, { recursive: true });
     const leaveOut = [
-      ...(withRoutes.has("proof") ? [] : ["src/pages/proof", "src/proof", "public/proof"]),
+      // The scene is built from modules in src/proof, so they stay. Its pages
+      // and its public files do not.
+      ...(withRoutes.has("proof") ? [] : ["src/pages/proof", "public/proof"]),
       ...(withRoutes.has("spike") ? [] : ["src/pages/spike"]),
       "public/frames", "public/storyboards",
     ].map((p) => join(root, p));
