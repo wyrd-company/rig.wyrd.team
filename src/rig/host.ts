@@ -20,8 +20,8 @@ export type Running = {
 export type Stages = {
   frames(container: HTMLElement, set: FrameSet): Stage;
   /** Throws where the browser cannot draw it. The page's own picture stands in
-   * its place until it is there. `lost` is called if its context goes later,
-   * and `drew` after each picture. */
+   * its place until it is there, laid out in `box`. `lost` is called if its
+   * context goes later, and `drew` after each picture. */
   live(container: HTMLElement, box: Box, drew: () => void, lost: () => void): Running | Promise<Running>;
 };
 

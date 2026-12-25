@@ -193,5 +193,9 @@ export class FlatGlStage extends PictureStage {
 /** What the spike's host makes its stages with. */
 export const standIns: Stages = {
   frames: (container, set) => new PictureStage(container, set),
-  live: (container, _box, _drew, lost) => ({ stage: new FlatGlStage(container, lost) }),
+  live: (container, box, _drew, lost) => {
+    const stage = new FlatGlStage(container, lost);
+    stage.resize(box);
+    return { stage };
+  },
 };
