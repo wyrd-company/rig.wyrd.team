@@ -110,9 +110,11 @@ export class Navigator {
     if (a.target && a.target !== "_self") return;
     const url = new URL(a.href);
     if (url.origin !== location.origin) return;
-    if (!this.placeFromAddress(url)) return; // a note, or anything else: the browser's
+    const place = this.placeFromAddress(url);
+    if (!place) return; // a note, or anything else: the browser's
     e.preventDefault();
-    if (url.pathname === this.shown && url.hash) this.step(url);
+    // The wire that is shown, by its own address, runs again: a step within it.
+    if (url.pathname === this.shown && (url.hash || place.at === "wire")) this.step(url);
     else void this.go(url.href);
   };
 
@@ -282,11 +284,14 @@ export class Navigator {
     const from = isEntry(history.state) ? history.state : null;
     // The step has the focus where the visitor chose it.
     this.tour.focus.here();
-    history.pushState({
-      place, scrollY: window.scrollY, focus: this.tour.focus.name,
-      inside: from?.inside ?? false, steps: (from?.steps ?? 0) + 1,
-    } satisfies Entry, "", url.href);
-    this.counts.pushes += 1;
+    // A wire asked to run again where the address names no step adds nothing.
+    if (url.hash || location.hash) {
+      history.pushState({
+        place, scrollY: window.scrollY, focus: this.tour.focus.name,
+        inside: from?.inside ?? false, steps: (from?.steps ?? 0) + 1,
+      } satisfies Entry, "", url.href);
+      this.counts.pushes += 1;
+    }
     this.tour.light(place);
     this.placed(place);
     if (place.at !== "climb" && place.step) this.scrollToStep(place.step);
