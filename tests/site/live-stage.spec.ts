@@ -321,6 +321,28 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   expect(await heard()).toHaveLength(last);
 });
 
+test("a view takes a press before the rest hear of it, and says what else to mark", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "/parts/wyrwood/");
+  await expect(page.locator("#marker-wyrwood")).toHaveCount(1);
+  const heard = await rig(page, (rig) => {
+    // The view that is shown, with what a module of its own would give it.
+    const { view } = rig.tour as unknown as { view: import("../../src/rig/views/view.ts").View };
+    const heard: unknown[] = [], press = (part: string | null) => rig.stage.onpress!(part);
+    rig.on("press", (part) => heard.push(part));
+    press("cabin");
+    view.press = (part) => part === "nats";
+    press("nats");
+    press(null);
+    view.marks = () => ["wyrwood", "openbao-vault"];
+    rig.layout();
+    return heard;
+  });
+  expect(heard).toEqual(["cabin", null]);
+  await expect(page.locator("#marker-wyrwood")).toHaveCount(1);
+  await expect(page.locator("#marker-openbao-vault")).toHaveCount(1);
+});
+
 test("the page's words keep their own letters while the plates are engraved with the design's", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (request) => { if (/\.woff2$/.test(request.url())) fonts.push(new URL(request.url()).pathname); });
