@@ -72,7 +72,9 @@ function finishedRack({ frame, part, joint }) {
   box(shelf, width, thick, 1.6, C.bone2, 0, under + thick / 2, 0);
   // Three seams, so that the shelf is four planks.
   for (const z of [-0.4, 0, 0.4]) flat(box(shelf, width, 0.01, 0.02, C.dark, 0, 0.975, z));
-  box(shelf, width, 0.1, 0.03, C.dark, 0, 0.925, 0.815);
+  // On the thin shelf the strip is its whole edge. The rest would be a sliver.
+  const strip = crossed ? thick : 0.1;
+  box(shelf, width, strip, 0.03, C.dark, 0, 0.975 - strip / 2, 0.815);
 }
 
 /** A body turned from its profile, with a hard edge between one band and the next. */
