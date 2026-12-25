@@ -1,0 +1,456 @@
+$schema: https://refinery.systems/ontology/feature
+world-schema:
+  stop: string
+  stops-from-the-ground: number
+  windows-scrolled: number
+  camera-at: string
+  names-shown: string
+  callouts: array
+  address: string
+  title: string
+  entries-in-history: number
+  seconds: number
+  stage: string
+background:
+  description: >-
+    A visitor on a desktop climbs the Rig by scrolling the page. There are ten stops, in order: the ground, the four levels, which are the legs and keel, the cabins, the workbench and the rigging, and the five landings on the mast, which are Frame, Own, Prove, Review and Merge. This document says how scrolling moves the camera, where it pauses, what stands round the picture, and what a wheel, a trackpad, a key and a link each do. What each stop shows is in that stop's own document. How a flight and a turn move is in `docs/features/moving-between-places.yml`.
+
+
+    The nearer of two stops is the one whose place on the page is closer. Exactly half way it is the later of the two, the one further up the Rig. One rule for this serves the names, the altimeter, the paint, the address, the frames stage and reduced motion alike, so the same place on the page always gives the same stop.
+
+
+    The operator has climbed the proof on a trackpad. Scrolling down the page takes the visitor up the Rig, and that is settled. Coming to rest between two stops felt aimless, so the page is carried on to a stop when it does, while a quick scroll still passes as many stops as it reaches.
+
+
+    The other figures are starting values, and the climb's own module holds all of them in one place: the direction; the length of a stop, 1 window of scrolling; its pause, 0.4 of a window; the time the camera takes to close most of a gap, 0.1 seconds; how long scrolling has to be still before the address follows and before the page is carried on, 0.15 seconds; and how long it takes to be carried on, 0.9 seconds.
+
+
+    The browser's own scroll snapping does not do this, and is not used. With `scroll-snap-type: y mandatory` on ten stops of one window, in Chromium 158 at 800 pixels high, one press of a key goes on to the next stop, but one notch of a wheel is taken back, and so are five notches 60 milliseconds apart, which would have come 0.63 of a window without it. A visitor with a wheel could hardly leave a stop. `proximity` leaves the page at rest in the middle, which is what this is to prevent. Nobody has measured a trackpad, Firefox or Safari.
+
+
+    A window is the height of the browser's window. "The desk" is a window more than 700 pixels wide, but for one that is wider than it is high and no more than 500 pixels high, which gets the page to read with no Rig over it. It shows the live stage, or the frames stage where the browser cannot draw the live one. The rules hold for both, and say where they differ. A phone keeps what it has today: each stop is a page of its own, reached by links. Its climb by scrolling is a later stage, and puts a cross-fade between two pictures where the desk has a moving camera.
+  steps:
+    - given: a stop's address opened on the desk with script on, and the Rig ready
+    - and: no part, wire or manifest is open
+    - and: the visitor has not asked for reduced motion
+rules:
+  - rule: The ten stops are one page that scrolls, and the browser scrolls it
+    description: >-
+      The visitor's hand and the browser decide how the page moves, as on any page. This rule guarantees that nothing on the way takes that over: no wheel, touch or key is swallowed, and none is slowed. The page moves by itself in one case only, when it has come to rest between two stops.
+    scenarios:
+      the-page-is-as-long-as-ten-stops:
+        steps:
+          - given: any of the ten stops' addresses, in a window of any height
+          - when: the Rig is ready
+          - then: the page is ten windows long, and the Rig stays in the window while the page scrolls
+          - and: each stop has a place on that length, the ground's at the top and Merge's at the foot, with the others at equal steps of 1 window between them
+      an-address-opens-at-its-own-stop:
+        steps:
+          - given: the address of the workbench, opened from a link on another site
+          - when: the Rig is ready
+          - then: the page stands at the workbench's place, with the camera at the workbench
+          - and: nothing has flown or scrolled on the way
+          - and: its plate is closed, and so is a landing's
+          - and: scrolling the page down reaches the rigging next, and scrolling it up reaches the cabins
+          - but: with script off the page is as long as its picture and its words, and no longer
+      scrolling-down-the-page-climbs-the-rig:
+        description: >-
+          The page's top is the ground, since that is where the site's front page opens. So the page goes down as the visitor goes up.
+        steps:
+          - given: the ground
+          - when: the visitor scrolls the page down
+          - then: the camera climbs, through the legs, the cabins, the workbench and the rigging to the landings
+          - and: at the foot of the page it is at Merge, and the page scrolls no further
+      every-ordinary-way-of-scrolling-works:
+        steps:
+          - given: any stop, with focus on nothing that uses the key itself
+          - when: the visitor uses a wheel, a trackpad, a finger on a touch screen, the scroll bar, the up and down arrows, Space, Shift and Space, Page Up, Page Down, Home or End
+          - then: the page scrolls as far, and with the same momentum, as the browser scrolls any page
+          - and: Home ends at the ground and End at Merge
+          - and: a finger moving up or down on the Rig scrolls the page, and only one moving sideways turns the view
+      the-page-comes-to-rest-at-a-stop:
+        description: What happens when the visitor stops on the way. Inside a stop's pause the camera is at the stop already, as the next rule says, so the page stays where it is and small movements add up.
+        steps:
+          - given: scrolling that ends in the 0.6 of a window between the pauses of two stops
+          - when: it has been still for 0.15 seconds
+          - then: the page is carried on to the nearer stop's place in 0.9 seconds, starting and settling gently, and the camera goes with it
+          - but: a visitor is not taken back to the stop they set out from, which is the one the page last rested at. Where that is the nearer one, the page goes on to the next stop, unless they had turned back toward it themselves
+          - and: so two notches of a wheel or five presses of an arrow lead on from any stop, however slowly they come, in a window 800 pixels high
+      a-quick-scroll-passes-stops:
+        steps:
+          - given: the ground
+          - when: the visitor pushes hard enough for the page's own momentum to take it past the cabins, to rest just beyond the workbench's pause
+          - then: nothing holds the page at the stops on the way, and it is carried from where it rests to the workbench
+      the-visitor-can-always-take-over:
+        steps:
+          - given: the page being carried on to a stop
+          - when: the visitor scrolls, presses or uses a key
+          - then: the page stops being carried at once, where it is, and what they did is done
+          - and: once scrolling has been still for 0.15 seconds again, and nothing they have chosen is on its way, it is carried on as before
+      a-changed-window-keeps-the-stop:
+        steps:
+          - given: the climb at any place
+          - when: the window changes height, or the page is zoomed
+          - then: the page is scrolled to the same place among the stops, and the camera does not travel
+  - rule: The camera's place follows the page's
+    description: >-
+      The camera has no journey of its own on the climb. Its place is worked out from how far the page is scrolled, so the same scroll position always gives the same picture, in either direction and at any speed. Between two stops it takes the way a flight between them takes.
+    scenarios:
+      each-stop-pauses:
+        description: The pause is a length of scrolling and not a time. It is what lets a visitor stop at a stop without having to hit it.
+        steps:
+          - given: the page within 0.2 of a window of a stop's place, on either side
+          - when: the camera is at rest
+          - then: it stands exactly at that stop's authored view
+          - and: scrolling on inside that length does not move it
+      between-two-pauses-the-camera-travels:
+        steps:
+          - given: the 0.6 of a window between the pauses of two stops
+          - when: the visitor scrolls through it
+          - then: the camera goes from the one authored view to the other, starting gently and settling gently
+          - and: at any place in between the picture is the one a flight between the two passes through
+          - and: scrolling back passes through the same pictures the other way
+      the-camera-is-eased-toward-its-place:
+        description: A wheel moves the page in steps. Without this the camera would jump with each.
+        steps:
+          - given: the camera at rest
+          - when: one notch of a wheel moves the page
+          - then: the camera closes about two thirds of the gap in 0.1 seconds, and is at rest within 0.6 seconds of the page being still
+          - and: it never passes the place the page gives and comes back
+      nothing-is-drawn-when-nothing-moves:
+        steps:
+          - given: the page and the camera at rest at a stop where nothing else moves
+          - when: a second passes
+          - then: no new picture of the Rig is drawn
+      the-frames-stage-has-no-place-between:
+        description: Where the browser cannot draw the live Rig.
+        steps:
+          - given: the frames stage on the desk
+          - when: the visitor scrolls to the middle between two stops or past it
+          - then: the picture changes to that of the nearer stop, as the frames stage changes any picture
+          - and: a picture is asked for only once the same stop has been the nearest for 0.15 seconds, so a fast scroll past six stops asks for one picture and not six
+          - and: the nearest stop's callouts are on its picture whenever the page is at rest, wherever it rests
+          - and: everything else in this document holds
+  - rule: What stands round the picture keeps up with the climb
+    description: >-
+      The names, the altimeter, the callouts, the paint, the address and the words all say where the visitor is. This rule guarantees that once the page is at rest they all name one place, but for the one case below where the words cannot be had.
+    scenarios:
+      the-names-change-half-way:
+        steps:
+          - given: the visitor scrolling from one stop to the next
+          - when: the page comes to the middle between them
+          - then: the names and the sentence at the bottom left are those of the nearer stop from there on, by the one rule for which that is
+          - and: the altimeter marks its level
+          - and: the paint moves to what that stop focuses, over the time `DESIGN.md` gives `focus-change`
+          - but: a place reached and left within 0.15 seconds may be skipped
+      callouts-belong-to-the-pause:
+        steps:
+          - given: a stop's pause, with the camera at rest
+          - when: the picture is shown
+          - then: the stop's callouts stand on its parts, as the stop's own document says
+          - and: they leave as soon as the camera travels, and none is shown while the camera is between two views
+          - but: a part that the window's shape leaves outside the picture has no callout, and is in the plate's list
+      the-address-follows-when-the-page-is-still:
+        description: This changes `content-and-pages`, `navigation`, which has the address replaced as each stop is passed.
+        steps:
+          - given: the visitor has scrolled past one or more stops
+          - when: scrolling has been still for 0.15 seconds
+          - then: the address, the page's title and the words become those of the nearest stop, all three together
+          - and: a page that is being carried on counts as scrolling until it is there, so they change once and to the stop it rests at
+          - and: the browser's history has as many entries as before, since scrolling replaces the entry and never adds one
+          - and: focus stays where it was
+      the-words-cannot-be-had:
+        description: What happens with no network, or after a new deployment.
+        steps:
+          - given: the nearest stop's words cannot be fetched, or come from another build
+          - when: the visitor stops scrolling
+          - then: the camera, the names, the sentence, the callouts and the altimeter are the nearest stop's, since the Rig's own data has them
+          - and: the address and the title stay those of the last stop whose words came
+          - and: choosing `Open plate` loads the nearest stop's page in full, as any link does whose words cannot be had
+          - and: they are asked for again the next time the page comes to rest
+          - but: nothing is reported and the page is not loaded again, since the visitor asked for no page
+      a-turn-is-left-behind:
+        steps:
+          - given: a stop whose view the visitor has turned
+          - when: they scroll out of its pause
+          - then: the turn goes back to nothing over 0.4 seconds, while the camera travels
+          - but: scrolling that stays inside the pause leaves the view turned
+  - rule: A stop's words are on the picture, and all of them can be opened
+    description: >-
+      On the desk the Rig fills the window, so the words that stood beside the picture have to stand somewhere else. A stop's two names, its short sentence, the control for the rest and the wire legend stand together at the bottom left. They take one of two shapes, because the ten pictures leave two kinds of room there. Both were worked out over all ten accepted pictures, with the widths of the site's own fonts, in windows from 1024 by 640 up to 3880 wide and 2175 high, from square to 2.2 times as wide as high. Nothing that is in focus was behind the words in any of them, and the closest it came was 6 pixels.
+
+
+      In a window from 1280 pixels wide the words stand 40 pixels from the side and 24 from the foot, and a stop's name is set at 36 pixels. In a narrower one the three are 24, 16 and 28. The sentence is in `body-sm`, the stack name in `label-meta`, and each wire has the proof's swatch, 16 pixels wide, with 6 between it and its name, in a row 24 high. `DESIGN.md` has the same margins and the same sizes for the names. They are set by the room there is: Prove leaves 328 pixels beside its lifeboats, and the words have no side of the window to themselves.
+
+
+      **The sentence on the picture is the short one**, the copy's `sentence_short`, since the room was measured for it. The full `sentence` is the first thing in the plate, at every stop and in every window. Where this document says that the sentence is in the plate, the short one is not shown, and nothing is lost by it.
+
+
+      Its other words, which are its callouts with their lines, who acts there and what is left behind, a landing's plate, and the links onward, open as a plate at the right. This rule guarantees that every word a page has with script off can be read on the desk with script on, and that it is there once. The short sentence is not one of them: it says less than the full one, and stands in for it on the picture.
+    scenarios:
+      the-names-are-the-pages-own-heading:
+        steps:
+          - given: any stop
+          - when: the page is read by its headings
+          - then: there is one first-level heading, which is the stop's name, and it is the name seen at the bottom left
+          - and: the short sentence follows it where it is shown, and then the control that opens the rest
+          - and: at the ground these are the title of the site and the ground's short sentence
+      the-column:
+        steps:
+          - given: the legs, the workbench, the rigging, Own, Prove or Review
+          - when: the words are laid out
+          - then: they stand in a column, from the top the stop's name, a level's stack name, the sentence, the control, and the six wires one to a row
+          - and: the column is 280 pixels wide in a window from 1280 wide, and 230 in a narrower one
+          - and: at the workbench it is 335 and 265, since `Workbench` is one long word
+          - and: "`Legs and keel` is on two lines, and every other name on one"
+          - and: it is no more than 365 pixels high
+          - and: nothing that is in focus at the stop is behind it
+      the-low-block:
+        steps:
+          - given: the cabins, Frame or Merge
+          - when: the words are laid out
+          - then: they stand in a block, with the control on the name's own line and at the cabins the stack name between the two, then the sentence on two lines, then the wires on two rows of three
+          - and: it is no more than 500 pixels wide at the cabins and 420 at the two landings, or 430 at the cabins and at Frame in a window narrower than 1280
+          - and: at Merge in a narrower window it is 330 wide, with the sentence on three lines at most and the wires on three rows of two, since the foot of the mast stands beside it
+          - and: it is no more than 140 pixels high, and 180 at Merge in a narrower window
+          - and: at Frame the sentence is in the plate and the block is no more than 90 high, since the Kaizen locker hangs just above
+          - and: nothing that is in focus at the stop is behind it
+      the-title-at-the-ground:
+        description: There is more room beside the Rig here than at any other stop, and the title takes it.
+        steps:
+          - given: the ground
+          - when: its words are laid out
+          - then: they are the title `The Rig` on two lines, the sentence, the control and the wires, with room kept under the sentence for the line that `docs/features/the-ground-and-the-night.yml` puts there
+          - and: where the sentence is in the plate, that room is kept under the title instead
+          - and: the title is set at 120 pixels in a window from 1280 wide, over words 440 wide with the wires on two rows of three
+          - and: it is set at 96 in a narrower one, over words 330 wide with the wires on three rows of two
+          - and: they are no more than 410 pixels high, and end left of the first foot
+      a-window-narrow-for-its-height:
+        description: It has to leave out part of the picture's width. Taking that from the right keeps the Rig clear of the words.
+        steps:
+          - given: a stop in a window from 1024 pixels wide, whose shape leaves out part of the picture's width
+          - when: the Rig is fitted to it
+          - then: it is moved to the right of where `fit` in `the-scene` puts it, by as much as the words need and no more, and never past the picture's own left edge
+          - and: at 1024 by 768 nothing in focus is behind the words, though the outermost toe on the right may be cut
+      a-window-wide-for-its-height:
+        description: It has to leave out part of the picture's height. A laptop's browser window is usually this shape, 1440 by 789 for one.
+        steps:
+          - given: a stop in a window from 1024 pixels wide and 640 high, more than 1.6 and up to 2.2 times as wide as it is high
+          - when: the Rig is fitted to it
+          - then: it is left out from the top and the foot as `fit` in `the-scene` does it, and the picture is moved up or down from there only as far as the next two need
+          - and: nothing that is in focus is behind the words
+          - and: every part the stop calls out is in the picture, its leader's end at least 5 pixels inside the window
+          - and: with today's pictures four stops need it. In parts of the picture's height from its top, what has to stay in is at 0.17 at the cabins, the crane's, at 0.35 at Frame and 0.36 at Own, the figure's head, and at 0.07 at Merge, the masthead light's top. What has to stay above the words is at 0.76, the overlay deck, at 0.83, the locker, at 0.54, the lantern on the left, and at 0.69, the foot of the pennants
+          - and: where the two cannot both be had, the sentence goes into the plate, which happens at the cabins and at Merge in low windows about twice as wide as high
+          - but: at Merge, from about 2.09 times as wide as high, that is not enough. The words come first and the top of the masthead light is cut, by 22 pixels at most
+      wider-or-lower-than-that:
+        description: Past 2.2 times as wide as high, or under 640 pixels, there are windows in which no place for the picture keeps both the words and every named part. At 3440 by 1200 the masthead and the pennants alone are further apart than the window is high.
+        steps:
+          - given: a stop on the desk in a window wider for its height than 2.2, or lower than 640 pixels
+          - when: the Rig is fitted to it
+          - then: the words come first, and the picture is moved toward the named parts only as far as the words allow
+          - and: a part that is then outside the picture has no callout, and is in the plate's list
+          - and: with today's pictures those are first the skills repository, at Merge and at the rigging, and the Menagerie crane at the cabins, and from about 2.4 times as wide as high Wyrwood as well, from 2.6 the pennants at the rigging and from 2.75 the Beholder
+          - and: at Merge the masthead light can be outside altogether
+      the-ground-in-a-wide-window:
+        description: The front page calls nothing out, so nothing here is held in the picture. What it loses is for the operator to judge when the climb is tuned.
+        steps:
+          - given: the ground in a window more than 1.6 times as wide as it is high
+          - when: the Rig is fitted to it
+          - then: "`fit` in `the-scene` decides, and the whole Rig is in the picture up to 1.85 times as wide as high"
+          - and: from there on the masthead and the nearest foot, leg 02's, are cut
+          - and: from about 2.05 the masthead light is outside altogether, and from about 2.1 so is leg 02's foot, as at 1536 by 730
+          - and: at 2.2, as at 1540 by 700, the foot of leg 03 is outside too
+      less-room-than-that:
+        steps:
+          - given: a window narrower than 1024 pixels, or lower than 700
+          - when: a stop is shown
+          - then: the sentence is in the plate at every stop, and the rest stays as above
+      the-rest-opens-at-the-right:
+        steps:
+          - given: any stop
+          - when: the visitor chooses `Open plate`
+          - then: the stop's words open where a part's plate does, with its close control, and begin with the full sentence
+          - and: the camera does not move, and the callouts the plate covers are hidden until it closes
+          - and: the page still scrolls, and passing to another stop closes it
+          - and: Escape or `Close plate` closes it and returns focus to the control that opened it
+          - and: neither changes the address or the history
+      the-skip-link-opens-them:
+        steps:
+          - given: a visitor using a keyboard at any stop
+          - when: they follow `Skip to the words`, the first link on the page
+          - then: the plate opens and focus is at its top, and the page does not scroll
+      find-in-page-finds-them:
+        steps:
+          - given: a stop whose plate is closed
+          - when: the visitor searches the page for a word that is only in the plate
+          - then: in a browser that can open hidden text when it is found, the plate opens at the word
+          - but: in one that cannot, the word is found once the plate is open
+  - rule: The altimeter and the modes are links to places
+    description: >-
+      They are the way round for someone who does not want to scroll, and the way back for someone who is lost. Each is an ordinary link, so it can be opened in another tab, copied, and followed with script off.
+    scenarios:
+      the-altimeter-has-five-marks:
+        steps:
+          - given: the climb on the desk
+          - when: the altimeter is drawn at the left edge
+          - then: it has the ground and the four levels, the ground lowest, each with its name and its altitude
+          - and: the current one is marked as current, to the eye and to a screen reader
+          - and: at a landing the current one is Rigging, since the landings are on it
+      the-modes-stand-top-right:
+        steps:
+          - given: any place on the desk
+          - when: the three modes are drawn
+          - then: they read Climb, Wires and Manifest, and the one the visitor is in is marked as current
+          - and: Wires leads to ingress, the first of the six
+          - and: Manifest leads to the manifest
+      climb-goes-back-to-the-climb:
+        steps:
+          - given: a wire, a part or the manifest is open
+          - when: the visitor chooses Climb
+          - then: it does what closing that thing does, as `content-and-pages` says under `close`
+      the-wire-legend-is-there-too:
+        steps:
+          - given: any stop
+          - when: the picture is shown
+          - then: the six wires stand below the sentence, each a link with its colour and its name
+          - and: they are in this order, which is `docs/concepts/wires.yml`'s and not the alphabet's, ingress, credentials, events, model exchanges, telemetry and skills
+      nothing-covers-anything:
+        steps:
+          - given: a window 1024 pixels wide or more, and 640 high or more
+          - when: any of the ten stops is shown
+          - then: the wordmark, the modes, the altimeter, the names, the sentence, the plate's control and the legend overlap neither each other nor a callout
+      a-low-window:
+        description: What happens where there is no room for all of it.
+        steps:
+          - given: a window on the desk that is less than 640 pixels high
+          - when: a stop is shown
+          - then: the sentence is in the plate already, and the altimeter's altitudes are left out as well
+          - and: the names, the modes, the altimeter's links, the legend and the plate's control stay
+  - rule: Choosing a place flies there, and the page goes with it
+    description: >-
+      A link and a scroll are timed in two ways. A flight takes its time from how far the picture travels. A scroll takes its pace from the visitor's hand. This rule says which of them has the camera, so that there is never a moment when both or neither do.
+    scenarios:
+      a-stop-chosen-by-a-link:
+        steps:
+          - given: the ground
+          - when: the visitor chooses Workbench on the altimeter
+          - then: as soon as the workbench's words have come, the camera flies straight there by the rule for flights, and does not stop at the stops between
+          - and: the page is moved to the workbench's place as the flight sets off, and that movement does not count as the visitor's scrolling
+          - and: the address, the title, the words and the names become the workbench's in the same moment
+          - and: the browser's history has one entry more
+          - and: focus goes to the workbench's name
+      a-scroll-before-the-flight-sets-off:
+        description: The words of a chosen place take a moment to come. What happens must not depend on how long. It holds for a part, a wire and the manifest as for a stop, since the page still scrolls until they open.
+        steps:
+          - given: a visitor on the climb who has chosen a stop, a part, a wire or the manifest, whose words have not come yet
+          - when: the visitor's scrolling has brought the page a twentieth of a window or more from where it stood when they chose
+          - then: the choice is given up, whether its words come afterwards or not, and the climb goes on from where the page is
+          - and: small movements one way add up, so in a window 800 pixels high one scroll of 40 gives the choice up, and so do two of 24
+          - and: the address, the names and the history are as if nothing had been chosen
+          - but: while the page is less far than that from where it stood, the movement is taken for what was left of an earlier push, and the choice stands
+      scrolling-takes-the-camera-from-a-flight:
+        description: The question this document was asked to settle. A visitor clicks the altimeter and then scrolls.
+        steps:
+          - given: a flight under way toward a stop
+          - when: the visitor scrolls
+          - then: the page scrolls from the place of the stop that was chosen, as far as the visitor scrolls it
+          - and: the flight ends, and the camera heads from where it is for the place the page now gives, following it if it goes on changing
+          - and: it is there when the flight would have been, or 0.4 seconds after the scroll began, whichever is later
+          - and: the camera does not jump, stop or turn back on the way, unless the visitor scrolls back
+          - and: from then on it follows the page as it does on any part of the climb
+      a-link-takes-the-camera-from-a-scroll:
+        description: Touching a trackpad to press it stops its momentum on most machines, so there is rarely any left. A page cannot tell what is left from a new push, and does not try.
+        steps:
+          - given: the page still moving after a push on the trackpad
+          - when: the visitor chooses a stop
+          - then: the flight sets off from where the camera is, and the page is moved to the chosen stop's place
+          - but: any scrolling that still arrives counts as the visitor's, and the scenario above governs
+      the-stop-already-shown:
+        steps:
+          - given: a stop, with the view turned or the page a little way off its place
+          - when: the visitor chooses that same stop on the altimeter
+          - then: the page goes to the stop's place, and the view to its authored one in 0.4 seconds
+          - and: the history has no new entry
+      back-returns-to-the-stop-it-left:
+        description: A visitor can choose something while the page is still being carried on, or before that begins. No place between two stops is ever kept.
+        steps:
+          - given: a visitor at the workbench, or whose page was to be carried on to it, who then chose Legs and keel on the altimeter
+          - when: they press Back
+          - then: the page is at the workbench's place, and the camera flies to the workbench from the legs, timed as any flight
+          - and: Forward returns to the legs in the same way
+  - rule: While a thing is open the climb waits
+    description: >-
+      A part, a wire and the manifest are places beside the climb and not on it. This rule guarantees that a visitor who opens one and scrolls does not lose their place on the climb without seeing it.
+    scenarios:
+      an-open-thing-does-not-climb:
+        steps:
+          - given: a part, a wire or the manifest open on the desk
+          - when: the visitor scrolls with the pointer over the Rig
+          - then: the page does not scroll and the camera does not move
+          - and: with the pointer or focus in the plate, the plate scrolls where it is longer than its room
+          - and: scrolling past the plate's end moves nothing else
+      closing-returns-to-the-same-stop:
+        steps:
+          - given: a part opened from a stop, or while the page was being carried on to one
+          - when: it is closed, or the visitor presses Back
+          - then: the page is as long as ten stops again and stands at that stop's place, before the next picture is drawn
+          - and: the camera flies from the part to that stop
+          - and: focus returns to what opened the part, if it is there
+      a-thing-opened-from-its-own-address:
+        steps:
+          - given: a part's address opened from another site, so there is no place on the climb to return to
+          - when: it is closed
+          - then: the visitor is at the stop of the part's level, with the page at that stop's place
+  - rule: A keyboard climbs as well as a pointer does
+    scenarios:
+      the-order-of-the-controls:
+        steps:
+          - given: any stop
+          - when: the visitor moves through the page with Tab
+          - then: the order is the skip link, the wordmark, the modes, the altimeter from the ground up, the plate's control, the wires, and then the callouts from the top of the picture down
+          - and: each has a visible focus ring, and nothing that is hidden takes focus
+      a-stop-by-key:
+        steps:
+          - given: focus on a level on the altimeter
+          - when: the visitor presses Enter
+          - then: it does what a click does
+          - and: focus goes to that stop's name, and the next press of Tab goes on from there
+      up-and-down-from-the-plate:
+        description: The altimeter has no landing, so the landings are reached by scrolling or from here.
+        steps:
+          - given: a stop's plate, open
+          - when: the visitor follows `Climb up` or `Climb down`, with the next stop's name
+          - then: the camera flies to that stop, as from any link
+          - and: the plate closes, and focus goes to the new stop's name
+      the-side-arrows-turn:
+        steps:
+          - given: any stop
+          - when: the visitor presses the left or right arrow
+          - then: the view turns, as `moving-between-places` says, and the page does not scroll
+      scrolling-says-where-it-has-got-to:
+        steps:
+          - given: a visitor using a screen reader, whose focus is not in the names
+          - when: the page comes to rest at another stop
+          - then: the stop's name is announced once, politely
+          - but: stops passed on the way are not announced
+  - rule: With reduced motion the stops change without a journey
+    scenarios:
+      no-camera-between-stops:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they scroll
+          - then: the page scrolls as ever, and the camera stands at the authored view of the nearest stop and nowhere else
+          - and: a page that comes to rest between two stops is moved to its stop in one go
+          - and: passing the middle between two stops cross-fades from the one picture to the other, over the time `DESIGN.md` gives `control`
+          - and: the nearest stop's callouts are there whenever the page is at rest, wherever it rests
+      a-link-cuts:
+        steps:
+          - given: a visitor who has asked for reduced motion
+          - when: they choose a stop
+          - then: it is shown with the same cross-fade, and the page is moved to its place
+      asked-for-half-way:
+        steps:
+          - given: a visitor between two stops
+          - when: they turn on reduced motion in their system
+          - then: the page is moved in one go to the stop it would have been carried on to, and the camera is there by a cross-fade

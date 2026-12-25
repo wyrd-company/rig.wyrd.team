@@ -162,7 +162,7 @@ rules:
           - given: a part opened from a stop, or from another part
           - when: the visitor presses `Close plate` or Escape
           - then: they are where they were before it, as the browser's Back would take them, but past any steps taken inside it
-          - and: a stop is at the height it was left at, and focus is on what opened the part
+          - and: a stop is at rest at its own place, and focus is on what opened the part
       after-several-parts:
         steps:
           - given: a visitor who opened a leg from the legs stop, then a pod on it, then the pod's neighbour

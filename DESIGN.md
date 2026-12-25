@@ -76,13 +76,13 @@ colors:
 typography:
   display-hero:
     fontFamily: Syne
-    fontSize: 190px
+    fontSize: 120px
     fontWeight: 800
     lineHeight: 0.84
     letterSpacing: -0.035em
   display-level:
     fontFamily: Syne
-    fontSize: 86px
+    fontSize: 36px
     fontWeight: 800
     lineHeight: 0.92
     letterSpacing: -0.025em
@@ -152,6 +152,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   margin: 56px
+  margin-view: 40px
   section: 96px
   measure: 34em
 rounded:
@@ -281,13 +282,13 @@ Three faces, each with one job.
 - **Instrument Sans, weight 500,** for every sentence: blurbs, plate text, panel steps and reading pages.
 - **Martian Mono** for names and measures: part names in callouts, the altimeter, the wire legend, altitudes, file paths and commands. Part names are set in capitals with open tracking; paths and commands keep their case.
 
-`display-hero` is the arrival title and `display-level` is a level's name; both are fluid between their `-sm` sizes on a phone and their full sizes on a desktop. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
+`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
 
 Lettering painted on the Rig itself (leg numbers, host roles, workspace names, the stencil, WYRD on the keel) uses Syne for numerals and the wordmark and Martian Mono for names, in ink on bone or bone on a painted panel.
 
 ## Layout
 
-The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale inside a `margin` of 56px on a desktop and 16px on a phone.
+The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
 
 - **Top left:** the wordmark. **Top right:** the three modes, Climb, Wires and Manifest.
 - **Left edge:** the altimeter.
@@ -343,7 +344,7 @@ The Rig moves the way a machine and a camera move. The page furniture barely mov
 - **Flights** between places the visitor chooses (a part, a wire, the manifest, a level picked on the altimeter) move on `flight`'s curve. A flight's time follows how far the picture travels, between a shortest and a longest time, and `flight`'s duration is the time halfway between the two: 1350ms while they are 0.9 and 1.8 seconds. A new choice made mid-flight redirects it from where the camera is. No move the scene animates, a flight, a redirect, a retrace or the return from a turn, takes less than 0.4 seconds; a drag follows the visitor's hand and has no least time. `docs/features/moving-between-places.yml` gives the measure, the two times and what happens when a move is interrupted.
 - **A turn.** On the desk a drag turns the live view round its subject, through a set arc each way and no further, and one action brings the authored view back. It is the only freedom the camera gives: there is no tilt, zoom or pan, and every place keeps its one authored view. The same feature document gives the arc.
 - **Focus changes** (paint to line drawing, dusk to blueprint) cross-fade with `focus-change`.
-- **The walk** is a five-legged gait with planted feet: a foot on the ground does not slide. Arriving, the Rig takes its last steps and each foot settles in turn. Left alone at the ground it walks on into the night with no caption, and a visible control stands it still.
+- **The walk** is a five-legged gait with planted feet: a foot on the ground does not slide. Arriving, the Rig is in view from the first paint and takes one last step, in which each foot lifts once and settles in turn. Left alone at the ground it walks on into the night with no caption, and a visible control stands it still.
 - **The workspace is put together** in twelve steps. A thing that arrives is drawn as an outline in window light, fills with paint from the bottom up, and then rolls straight into its place; the side turns once on its hinge. It never starts by itself, one press plays it and any press pauses it. `docs/features/the-workspace-opens.yml` has the steps.
 - **Nothing flashes** three times or more in any one second, at any spot on the picture. The same document says how it is counted. A light that comes on to say that something happened comes on once and stays.
 - **The pulse** travels each run of a wire's cable at one constant speed across the picture, seven tenths of the picture's width in a second, so a long run takes longer than a short one. It takes at least 0.6 seconds on a run, so a short one is still seen, and it does not wait for cable that is outside the picture. When the view turns or the window changes size it goes on from where it is, at the new picture's pace, and never starts again.
@@ -398,4 +399,4 @@ Every control has a visible focus ring: a 2px ink outline offset by 2px on paper
 - Don't put text on the scene without paper, the blueprint surface or a halo behind it.
 - Do compose so the machine is never under the words.
 - Don't draw anything on the Rig that the foundation survey does not name.
-- Don't add sound, a preloader that covers the page, a replaced cursor or scroll that the visitor does not drive.
+- Don't add sound, a preloader that covers the page, a replaced cursor or scroll that the visitor does not drive. The one exception is the climb, which carries a page that has come to rest between two stops on to a stop.
