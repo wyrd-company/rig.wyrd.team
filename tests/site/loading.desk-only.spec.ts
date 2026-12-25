@@ -2,9 +2,9 @@
 // says: the frames stage takes the page's own picture, and says so once.
 import { expect } from "@playwright/test";
 import { test } from "./counted.ts";
-import { ready, recordOf, settledOn, shotOf, stage } from "./helpers.ts";
+import { pictureOf, ready, recordOf, settledOn, shotOf, stage } from "./helpers.ts";
 
-const LEVEL = "/levels/cabins/";
+const LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
 
 test("no WebGL: the picture that was painted stays, is not fetched again, and the page says so until the visitor goes on", async ({ page, counted }) => {
@@ -55,4 +55,92 @@ test("no WebGL: a visitor who has gone down to a stop's words before the picture
   await ready(page);
   await settledOn(page, "cabins");
   await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+});
+
+test("nothing of the Rig is asked for before the picture has come, however long that takes, or has failed", async ({ page }) => {
+  for (const [ends, route] of [["comes", "continue"], ["fails", "abort"]] as const) {
+    let release = () => {}, held = new Promise<void>((done) => { release = done; });
+    await page.route(pictureOf("cabins", "desk"), async (route_) => { await held; await route_[route](); });
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await page.goto(LEVEL, { waitUntil: "commit" });
+    await page.waitForTimeout(4500);
+    const early = asked.filter((path) => /\/(the-rig|reader)\.|\/rig\..*\.json$/.test(path));
+    expect(early, `before it ${ends}`).toEqual([]);
+    expect(await page.locator("[data-frame] img[data-frame-img]").evaluate((img: HTMLImageElement) => img.complete)).toBe(false);
+    release();
+    await expect(page.locator("the-rig")).toHaveAttribute("data-ready", "");
+    await page.unroute(pictureOf("cabins", "desk"));
+  }
+});
+
+test("the file that looks for a reader cannot be fetched: the page stays one to read, with what they have chosen", async ({ page }) => {
+  let release = () => {}, asked = 0;
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(/\/_astro\/reader\.[^/]+\.js$/, async (route) => { asked++; await held; await route.abort(); });
+  await page.goto(LEVEL);
+  await expect.poll(() => asked).toBe(1);
+  await page.evaluate(() => { scrollTo(0, 300); getSelection()!.selectAllChildren(document.querySelector(".words .sentence")!); });
+  const where = () => page.evaluate(() => [scrollY, String(getSelection()).length, document.querySelector(".words .sentence")!.getBoundingClientRect().top]);
+  const before = await where();
+  expect(before[1]).toBeGreaterThan(20);
+  release();
+  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  // A window that changes shape does not start it either.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 40, height });
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(500);
+  expect(await where()).toEqual(before);
+  await expect(page.locator(".stage")).toHaveCount(0);
+  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+});
+
+test("a reader who is well down a long plate keeps their place in it as the stage takes over", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(/\/rig\.[0-9a-f]+\.json$/, async (route) => { await held; await route.continue(); });
+  await page.goto(CONTAINER);
+  // The words scroll with the page, or in a plate of their own.
+  const top = () => page.locator("article[data-words]").evaluate((el) => el.getBoundingClientRect().top);
+  await page.evaluate(() => {
+    const words = document.querySelector("article[data-words]")!, plate = document.querySelector("[data-read]")!;
+    const by = plate.scrollHeight > plate.clientHeight + 1 ? plate : document.scrollingElement!;
+    by.scrollTop += words.getBoundingClientRect().top + 400;
+  });
+  const before = await top();
+  expect(before).toBeCloseTo(-400, 0);
+  release();
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  await expect(page.locator(".panel article[data-words]")).toBeVisible();
+  expect(Math.abs((await top()) - before)).toBeLessThan(2);
+});
+
+test("the line about pictures is told once", async ({ page }) => {
+  await page.addInitScript(() => {
+    const told: string[] = ((window as unknown as { told: string[] }).told = []);
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes } of changes) if (addedNodes.length && (target as Element).matches?.(".rig-status")) told.push(target.textContent!);
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await page.goto(CONTAINER);
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { told: string[] }).told.filter((words) => words.trim()))).toEqual([CANNOT_DRAW]);
+});
+
+test("the line about pictures goes when another step is chosen, and Back does not bring it back", async ({ page }) => {
+  await page.goto(CONTAINER);
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  const status = page.locator(".rig-status");
+  await expect(status).toHaveText(CANNOT_DRAW);
+  await page.locator("#part-new-cabin-s-6").click();
+  await expect(page).toHaveURL(/#step-6$/);
+  await expect(status).toHaveText("");
+  await page.goBack();
+  await settledOn(page, "container-step-12");
+  await expect(status).toHaveText("");
 });
