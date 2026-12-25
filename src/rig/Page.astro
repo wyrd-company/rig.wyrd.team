@@ -54,7 +54,7 @@ async function round() {
   // What the picture slides to keep in sight beside a plate, as slide.ts has it.
   const [mark] = place.at === "part" ? still.markers : [];
   return {
-    stop, focal, mark: mark && parts[mark.name].kind !== "rack" ? [mark.x / 100, mark.y / 100, named(parts[mark.name].kind) ? 0 : 1] : null, wires: site.controls.mode_wires.label,
+    stop, focal, mark: mark && parts[mark.name].kind !== "rack" ? [mark.x / 100, mark.y / 100, named(parts[mark.name]) ? 0 : 1] : null, wires: site.controls.mode_wires.label,
     // The container's picture is seen whole.
     whole: place.at === "part" && place.part === CABIN,
     modes: [
