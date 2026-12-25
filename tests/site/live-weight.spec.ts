@@ -85,7 +85,7 @@ test("a phone's page transfers what the build's check says, and nothing of the l
     await ready(page);
     await settledOn(page, await shotOf(page, address));
     const { all, script, fonts } = came(), { phone } = weights[address];
-    expect(all.filter(({ path }) => /\/(live|reader)\./.test(path)), address).toEqual([]);
+    expect(all.filter(({ path }) => /\/(live|reader|desk|furniture)\./.test(path)), address).toEqual([]);
     expect(fonts, address).toBe(0);
     expect(Math.abs(script - phone.script), address).toBeLessThanOrEqual(4 * HEADERS);
     const first = all.filter(({ path }) => !path.startsWith("/frames/")).reduce((sum, { bytes }) => sum + bytes, 0);

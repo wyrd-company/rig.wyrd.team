@@ -35,7 +35,7 @@ import { hiddenOnDesk } from "./desk-style.mjs";
 export const LIMITS = { words: 12_000, painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
 const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 120_000);
 /** Only a desk asks for these chunks, and for what only they name. */
-const LIVE = /^live\.[^/]+\.js$/, READER = /^reader\.[^/]+\.js$/;
+const LIVE = /^live\.[^/]+\.js$/, DESK = /^(reader|desk|furniture)\.[^/]+\.js$/;
 /** A phone's page is set in the letters it has. The style names fonts for a desk. */
 const FONT = /\.woff2$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
@@ -102,7 +102,7 @@ export function weigh(dist) {
       picture: basename(desk),
       desk: weights(desk, hiddenOnDesk(styleOf(text), "still-small") ? [] : others),
       // The frames stage asks for its picture's record too.
-      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, READER, FONT]),
+      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, DESK, FONT]),
     };
   }
   return pages;
