@@ -6,7 +6,11 @@
 //   with `shotFor` (the same function the page was built with). When the
 //   shot changes it veils the picture at once, fetches the picture and its
 //   record, decodes the picture, and only then swaps both in together.
-//   `arrived` and `settled` are false from the request until the swap.
+//   `arrived` and `settled` are false from the request until the swap. Where
+//   the page's own picture is of that shot, it is shown in place of the veil.
+// - A picture is asked for as an image, which is how the page asks for it, so
+//   that each engine answers with the one it holds. WebKit keeps no picture for
+//   a `fetch`, and would load the page's a second time.
 // - A picture or record that fails, or has not come within eight seconds,
 //   leaves the stage veiled, settled and failed. A request overtaken by a
 //   newer one is dropped. Every request ends in a picture or that state.
@@ -33,6 +37,34 @@ const isStep = (key: string | undefined) => !!key?.startsWith("container-step-")
 /** How long a picture may take before the stage says it failed. */
 export const PICTURE_TIMEOUT_MS = 8000;
 
+/** The page's own picture, where it has come. */
+export function pagePicture(container: HTMLElement) {
+  const img = container.querySelector<HTMLImageElement>("img[data-frame-img]");
+  return img?.complete && img.naturalWidth ? img : null;
+}
+
+/** Shows the page's own picture over the stage, where it stands, until the
+ * function this gives is called. */
+export function keepOver(img: HTMLImageElement) {
+  const position = getComputedStyle(img).position.replace("static", "relative");
+  Object.assign(img.style, { visibility: "visible", position, zIndex: "2", pointerEvents: "none" });
+  return () => img.removeAttribute("style");
+}
+
+/** Loads a picture and decodes it, unless it is given up first. */
+async function decodedImage(src: string, signal?: AbortSignal) {
+  const img = new Image();
+  const giveUp = () => img.removeAttribute("src");
+  signal?.addEventListener("abort", giveUp);
+  try {
+    img.src = src;
+    await img.decode();
+    return img;
+  } finally {
+    signal?.removeEventListener("abort", giveUp);
+  }
+}
+
 export class FramesStage implements Stage {
   readonly kind = "frames" as const;
   readonly root: HTMLDivElement;
@@ -53,12 +85,14 @@ export class FramesStage implements Stage {
   private decoded = new Map<string, Loaded>();
   private pending = new Map<string, { task: Promise<Loaded>; signal?: AbortSignal }>();
   private veil: HTMLDivElement;
+  /** Ends the showing of the page's own picture. */
+  private uncover = () => {};
   private idle = 0;
   /** What was swapped in, in order, for the suite to read. */
   readonly log: { key: string; address: string; at: number }[] = [];
 
   constructor(
-    container: HTMLElement,
+    private frame: HTMLElement,
     readonly set: FrameSet,
     private data: FramesData,
     private routes: Routes,
@@ -73,7 +107,7 @@ export class FramesStage implements Stage {
     this.veil.innerHTML = `<p class="veil-note"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M8 1.5a6.5 6.5 0 1 1-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span></span></p>`;
     this.veil.querySelector("span")!.textContent = veilText;
     this.root.append(this.veil);
-    container.append(this.root);
+    frame.append(this.root);
     this.mark();
   }
 
@@ -108,6 +142,8 @@ export class FramesStage implements Stage {
     }
     // The place changed: veil the old picture at once, and wait.
     this.veilNow();
+    const own = pagePicture(this.frame);
+    if (own?.currentSrc.endsWith(`/${this.data.frames.files[this.set][shot]?.[0]}`)) this.uncover = keepOver(own);
     this.settled = false;
     this.failed = false;
     this.mark();
@@ -152,28 +188,16 @@ export class FramesStage implements Stage {
     if (!files) return Promise.reject(new Error(`no frame ${key}`));
     const base = this.data.frames.base;
     const task = (async () => {
-      const [record, blob] = await Promise.all([
+      const [record, img] = await Promise.all([
         fetch(base + files[1], { signal }).then((r) => {
           if (!r.ok) throw new Error(`record ${r.status}`);
           return r.json() as Promise<FrameRecord>;
         }),
-        fetch(base + files[0], { signal }).then((r) => {
-          if (!r.ok) throw new Error(`picture ${r.status}`);
-          return r.blob();
-        }),
+        decodedImage(base + files[0], signal),
       ]);
-      const img = new Image();
       img.alt = "";
       img.className = "frame-picture";
       img.dataset.shot = key;
-      const url = URL.createObjectURL(blob);
-      try {
-        img.src = url;
-        await img.decode();
-      } finally {
-        // The decoded picture stays drawable after its URL is revoked.
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-      }
       const loaded = { key, img, record };
       this.keep(loaded);
       return loaded;
@@ -183,14 +207,16 @@ export class FramesStage implements Stage {
     return task;
   }
 
-  /** Keeps at most three decoded pictures: the one shown, the one wanted,
-   * and the most recent other. */
+  /** Keeps at most three decoded pictures: the one shown, the one wanted, and
+   * the page's own or else the most recent other. The page has its own in any
+   * case, and WebKit can fetch it again where the words have a copy of it. */
   private keep(loaded: Loaded) {
+    const own = pagePicture(this.frame)?.currentSrc;
     this.decoded.delete(loaded.key);
     this.decoded.set(loaded.key, loaded);
-    for (const key of this.decoded.keys()) {
+    for (const [key, { img }] of this.decoded) {
       if (this.decoded.size <= 3) break;
-      if (key !== this.current?.key && key !== this.wanted && key !== loaded.key) this.decoded.delete(key);
+      if (img.src !== own && key !== this.current?.key && key !== this.wanted && key !== loaded.key) this.decoded.delete(key);
     }
   }
 
@@ -219,12 +245,14 @@ export class FramesStage implements Stage {
   }
 
   private veilNow() {
+    this.uncover();
     this.veil.hidden = false;
   }
 
   private end(failed: boolean) {
     this.settled = true;
     this.failed = failed;
+    this.uncover();
     if (failed) this.veilNow();
     this.mark();
     this.onsettle?.();
@@ -293,6 +321,7 @@ export class FramesStage implements Stage {
     clearTimeout(this.timer);
     if ("cancelIdleCallback" in window) cancelIdleCallback(this.idle);
     this.decoded.clear();
+    this.uncover();
     this.root.remove();
   }
 
