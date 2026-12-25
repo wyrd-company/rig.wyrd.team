@@ -355,6 +355,11 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
     left: clamp(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--focal-x), 0px);
     top: calc(max(0px, (100cqh - var(--h)) / 2) + min(0px, clamp(100cqh - var(--h), 50cqh - var(--h) * var(--focal-y), 0px)));
   }
+  /* It slides until its part's marker is clear of the plate: src/rig/slide.ts. */
+  .rig-site .frame[style*="--mark-x"] > .still {
+    --x: clamp(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--focal-x), 0px);
+    left: clamp(100cqw - var(--covered) - var(--w), clamp(24px, var(--x) + var(--w) * var(--mark-x), 100cqw - var(--covered) - 24px) - var(--w) * var(--mark-x), 0px);
+  }
   /* The container's is seen whole, in the middle of a room higher than it is. */
   .rig-site .frame[data-whole] > .still { --w: calc(100cqw - var(--covered)); }
   .rig-site .still img { width: 100%; height: 100%; }

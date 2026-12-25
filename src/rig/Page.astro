@@ -48,9 +48,11 @@ async function round() {
   // In the order of docs/concepts/wires.yml, which no collection keeps.
   const order = ["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"];
   if (Object.keys(wires).sort().join() !== [...order].sort().join()) throw Error("The wire legend does not have the wires of the content");
-  const { focal } = loadFrames().records.desk[stills!.find(({ set }) => set === "desk")!.shot];
+  const still = stills!.find(({ set }) => set === "desk")!, { focal } = loadFrames().records.desk[still.shot];
+  // What the picture slides to keep in sight beside a plate, as slide.ts has it.
+  const [mark] = place.at === "part" ? still.markers : [];
   return {
-    stop, focal, wires: site.controls.mode_wires.label,
+    stop, focal, mark: mark && parts[mark.name].kind !== "rack" ? mark.x / 100 : null, wires: site.controls.mode_wires.label,
     // The container's picture is seen whole.
     whole: place.at === "part" && place.part === CABIN,
     modes: [
@@ -97,7 +99,7 @@ const view = stills ? await round() : null;
     )}
     <main id="main" class="page" tabindex="-1">
       {stills ? (
-        <figure class="frame frame-still" data-frame data-whole={view!.whole ? "" : undefined} style={`--focal-x:${view!.focal[0]};--focal-y:${view!.focal[1]}`}>
+        <figure class="frame frame-still" data-frame data-whole={view!.whole ? "" : undefined} style={`--focal-x:${view!.focal[0]};--focal-y:${view!.focal[1]}${view!.mark === null ? "" : `;--mark-x:${view!.mark}`}`}>
           <Stills stills={stills} alt={frameAlt}>
             {!!phoneTags?.length && <nav class:list={["phone-still-tags", { "landing-still-tags": phoneTags.every(tag => tag.spot) }]} aria-label="Parts in view">
               {phoneTags.map(({ part, href, text, spot }) => spot ? (
