@@ -6,7 +6,7 @@ import type { Place } from "../routes.ts";
 import type { Fitted } from "../frame-fit.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
-import { clear, downward, inOrder, nearest, touches } from "./callouts.ts";
+import { clear, downward, inOrder, stand, touches } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import { placeTags } from "./tool-tags.ts";
 import { shotOf, type Rig } from "./view.ts";
@@ -195,17 +195,16 @@ export function desk(rig: Rig) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
     const occupied = clear(layer.root, area, !!live()), here: string[] = [];
-    // A name that finds its spot taken stands off every pod.
+    const bodyAt = ({ x, y }: { x: number; y: number }) => new DOMRect(x - area.w * 0.04, y - area.w * 0.028, area.w * 0.08, area.w * 0.056);
     const pods = own.flatMap((slug) => {
       const fix = rig.stage!.where(slug);
-      return fix && fix.seen !== "off" ? [new DOMRect(fix.x - area.w * 0.04, fix.y - area.w * 0.028, area.w * 0.08, area.w * 0.056)] : [];
+      return fix && fix.seen !== "off" ? [bodyAt(fix)] : [];
     });
-    /** At the authored spot, or as near to it as is clear of the pods too. */
-    const settle = (left: number, top: number, width: number, height: number) =>
-      nearest(left, top, width, height, area, occupied, 0)
-      ?? nearest(left, top, width, height, area, [...occupied, ...pods], area.w * 0.12);
+    /** At the authored spot, or as near to it as is clear of every pod. */
+    const settle = (fix: { x: number; y: number }, spot: readonly [number, number], size: { width: number; height: number }) =>
+      stand(fix, spot, size, area, [...occupied, bodyAt(fix)], 0) ?? stand(fix, spot, size, area, [...occupied, ...pods], 0.12);
     for (const slug of own) {
-      const spot = places[slug] ?? (parts[slug].also_on?.length ? null : [0, -0.1]);
+      const spot = places[slug] ?? (parts[slug].also_on?.length ? null : ([0, -0.1] as const));
       if (!spot || here.length === MOST || (turned && !standing.has(slug))) continue;
       const fix = rig.stage!.where(slug);
       if (!fix) continue;
@@ -215,7 +214,7 @@ export function desk(rig: Rig) {
       const width = el.offsetWidth, height = el.offsetHeight;
       const box = fix.seen !== "seen" ? null : turned
         ? within(fix.x + standing.get(slug)!.dx, fix.y + standing.get(slug)!.dy, width, height, area)
-        : settle(fix.x + spot[0] * area.w - width / 2, fix.y + spot[1] * area.w - height / 2, width, height);
+        : settle(fix, spot, { width, height });
       el.hidden = !box || occupied.some((other) => touches(box, other));
       if (!box || el.hidden) continue;
       if (!turned) standing.set(slug, { dx: box.x - fix.x, dy: box.y - fix.y });
