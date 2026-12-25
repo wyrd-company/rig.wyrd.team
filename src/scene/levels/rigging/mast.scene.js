@@ -1,13 +1,13 @@
 import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
 import { heights, landings } from "../../../proof/finish.js";
-import { C, M, V, beam, box, cyl, figure } from "../../../proof/primitives.js";
+import { C, M, V, beam, box, cyl } from "../../../proof/primitives.js";
+import { figure, figureShadow } from "../../figures.js";
 import { mountAt } from "../../fittings.js";
 import { structure, yardHeight } from "./structure.js";
 
 // The foot is the origin of the mast. Heights in the concept and proof are
 // elevations above ground, so convert them here before building the spiral.
 const deck = 34.6;
-const balconySeats = new WeakMap();
 const elevations = new Map(landings.map((name, i) => ["landing-" + name.toLowerCase(), heights[i]]));
 // The floor sits a hand beyond the outside stringer. In each landing's
 // frame +X points out from the mast and +Z follows the climb.
@@ -90,6 +90,39 @@ const landing = {
   },
 };
 
+// Who stands where, and how far round from straight out of the mast they face,
+// in degrees toward +z: what they are busy with, with their mark to the camera.
+const standing = {
+  "landing-frame": ["operator", 110],
+  "landing-own": ["agent", -50],
+  "landing-prove": ["agent", 110],
+  "landing-review": ["reviewer", -20],
+  "landing-merge": ["holder", 180],
+};
+function figures() {
+  const seats = new WeakMap();
+  // The scene shades each copy straight after it builds it.
+  let kind;
+  return [{
+    ...structure(({ frame, joint, part }) => {
+      const seat = seats.get(frame);
+      [kind] = standing[seat?.part.slug] ?? ["agent"];
+      // The balcony passenger stays with the cabin when the levels part in the
+      // manifest, so take it off the lift the scene put this level on.
+      if (seat?.part.slug === "cabin") mountAt(frame, seat, "balcony", part.slug);
+      const person = figure(frame, kind);
+      joint("feet", person);
+      joint("coat", person, V(0, 0.728, 0));
+    }, "coat", { mount: "feet" }),
+    shadow({ frame }) { figureShadow(frame, kind); },
+  }, ({ frame, carrier, part }) => {
+    const [, facing] = standing[carrier.part.slug] ?? [];
+    mountAt(frame, carrier, facing === undefined ? "balcony" : "mount", part.slug);
+    frame.rotation.y = -(facing ?? 0) * Math.PI / 180;
+    seats.set(frame, carrier);
+  }];
+}
+
 const outline = [[0, 0], [-2.8, 0.24], [-1.95, -0.56], [-2.75, -0.94], [0, -0.7]];
 const flag = new ExtrudeGeometry(new Shape(outline.map(([x, y]) => new Vector2(x, y))), {
   depth: 0.06, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.045, bevelThickness: 0.045,
@@ -111,20 +144,7 @@ export default function install({ include, defineBody, defineDefault, definePlac
     "kaizen-locker": [structure(({ frame }) => {
       box(frame, 1.2, 1.7, 1, C.tealD, 0, 0.85, 0);
     }, V(0, 1.1, 0)), offset(-1.72, 0, 0.4)],
-    "operators-and-agents": [structure(({ frame, joint, part }) => {
-      const person = figure(frame, 0, 0, 0, frame.userData.operator ? C.oxide : C.teal, C.bone, 1.12);
-      // The balcony passenger takes the cabin's pose, including in the
-      // manifest. Bind its paint, shadow, anchor and fittings to those feet.
-      const balcony = balconySeats.get(frame);
-      if (balcony) mountAt(person, balcony, "balcony", part.slug);
-      joint("feet", person);
-      joint("coat", person, V(0, 0.65, 0));
-    }, "coat", { mount: "feet" }), ({ frame, carrier, part }) => {
-      const seat = carrier.part.slug;
-      mountAt(frame, carrier, seat === "cabin" ? "balcony" : "mount", part.slug);
-      if (seat === "cabin") balconySeats.set(frame, carrier);
-      frame.userData.operator = seat === "landing-frame" || seat === "landing-merge";
-    }],
+    "operators-and-agents": figures(),
     "instruction-pennants": [structure(({ frame }) => {
       box(frame, 0.1, 4.1, 0.1, C.brass, 0, -1.9, 0);
       for (const y of [0.1, -3.9]) box(frame, 0.48, 0.1, 0.12, C.dark, 0.2, y, 0);

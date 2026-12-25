@@ -152,7 +152,7 @@ test("a fitted deck carries the mast and each lower line reaches its own cabin f
       const feet = location(passenger.carrier, seat);
       same(location(passenger, "mount"), feet);
       same(passenger.joints.get("feet").getWorldPosition(new Vector3()), feet);
-      same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.65, 0)));
+      same(location(passenger), passenger.joints.get("feet").localToWorld(new Vector3(0, 0.728, 0)));
     }
     function ends(name, start, end) {
       const joint = lines.joints.get(name);
