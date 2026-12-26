@@ -11,10 +11,21 @@ export function corners(box) {
   return points;
 }
 
-// poseLeg solves a planar triangle in a vertical plane. The foot changes X by
-// 9*smoothstep(s) and Y by 4.2*sin(pi*s) within 0.22 of a cycle.
+// poseLeg solves a planar triangle in a vertical plane. On the ground a foot
+// changes X by 9*smoothstep(s) and Y by 4.2*sin(pi*s) within 0.22 of a cycle, and
+// stays for the rest. The hull goes on by 9 a cycle the whole time, and all of
+// this is seen from the hull: a planted foot goes back at 9, and one that swings
+// goes forward by 9 less than it does on the ground.
+const STRIDE = 9, SWING = 0.22;
+// The foot's furthest places behind and ahead of where it stands, from the hull.
+// It turns round just after it lifts and just before it lands.
+const BEHIND = -7.1, AHEAD = 6.6;
+/** The most a foot moves in a cycle, as seen from the hull, at this phase of it. */
+const swinging = Math.hypot(STRIDE * 1.5 / SWING - STRIDE, 4.2 * Math.PI / SWING);
+export const footSpeed = phase => phase % 1 < 1 - SWING ? STRIDE : swinging;
+
+/** Each walking joint, with how fast it moves and turns for each metre its foot goes. */
 export function walkingJoints(model) {
-  const footSpeed = Math.hypot(9 * 1.5, 4.2 * Math.PI) / 0.22;
   const joints = new Map();
   let index = 0;
   for (const [slug, [leg]] of model.instances) {
@@ -25,14 +36,15 @@ export function walkingJoints(model) {
     const delta = foot.clone().sub(hip);
     const knee = at(shin), ankle = foot.clone().add(new Vector3(0, 1.6, 0));
     const upper = hip.distanceTo(knee), lower = knee.distanceTo(ankle);
-    const xmin = delta.x * (delta.x + 9) <= 0 ? 0 : Math.min(Math.abs(delta.x), Math.abs(delta.x + 9));
-    const xmax = Math.max(Math.abs(delta.x), Math.abs(delta.x + 9));
+    const back = delta.x + BEHIND, front = delta.x + AHEAD;
+    const xmin = back * front <= 0 ? 0 : Math.min(Math.abs(back), Math.abs(front));
+    const xmax = Math.max(Math.abs(back), Math.abs(front));
     const rmin = Math.hypot(xmin, delta.z);
     const dmin = Math.hypot(rmin, delta.y + 1.6 + 4.2);
     const dmax = Math.hypot(xmax, delta.z, delta.y + 1.6);
     if (dmax >= upper + lower - 0.01 || dmin <= Math.abs(upper - lower))
       throw Error(slug + " reaches the IK clamp; recalculate its motion bound");
-    // Bearing rate <= v/r and elevation rate <= v/d. Each limb adds its
+    // For a foot at speed v, bearing rate <= v/r and elevation rate <= v/d. Each limb adds its
     // cosine-rule angle. Bound |d acos(c)/dd| over the whole reach interval.
     function angularRate(length, other) {
       const k = length * length - other * other;
@@ -42,13 +54,13 @@ export function walkingJoints(model) {
       if (critical > dmin && critical < dmax) ds.push(critical);
       const sin = Math.sqrt(1 - Math.max(...ds.map(d => cos(d) ** 2)));
       const slope = Math.max(...ds.map(d => Math.abs(1 - k / (d * d)))) / (2 * length);
-      return footSpeed * (1 / rmin + 1 / dmin + slope / sin);
+      return 1 / rmin + 1 / dmin + slope / sin;
     }
     const thighRate = angularRate(upper, lower), shinRate = angularRate(lower, upper);
     const phase = [0, 0.4, 0.72, 0.2, 0.6][index++ % 5] + 1e-10;
     joints.set(thigh, { origin: hip, linear: 0, angular: thighRate, phase });
     joints.set(shin, { origin: knee, linear: upper * thighRate, angular: shinRate, phase });
-    joints.set(leg.joints.get("foot"), { origin: foot, linear: footSpeed, angular: 0, phase });
+    joints.set(leg.joints.get("foot"), { origin: foot, linear: 1, angular: 0, phase });
   }
   return joints;
 }
