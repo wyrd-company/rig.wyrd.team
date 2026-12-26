@@ -13,19 +13,10 @@ import type { State, TourEvent } from "./state.ts";
 import { StageHost } from "./host.ts";
 import type { Stages } from "./host.ts";
 import { Tour } from "./tour.ts";
-import { shotOf } from "./views/view.ts";
 import type { Events, Rig, RigData } from "./views/view.ts";
 import { Navigator } from "./navigator.ts";
 import { FramesStage } from "./frames-stage.ts";
 import type { FramesData } from "./frames-stage.ts";
-import type { PartsList } from "../scene/contracts.ts";
-
-/** Whether the browser gives a WebGL 2 context, asked before the scene is fetched. */
-function draws() {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return !!gl;
-}
 
 export class TheRig extends HTMLElement implements Rig {
   data!: RigData;
@@ -103,21 +94,7 @@ export class TheRig extends HTMLElement implements Rig {
     const pictures = { ...routes, addressFromPlace: (place: Place) => routes.addressFromPlace(pictured(place)) };
     return {
       frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing),
-      live: async (container, box, drew, lost, unwanted) => {
-        if (!draws()) throw Error("The browser gives no WebGL 2 context");
-        const { liveStage } = await import("./live.ts");
-        unwanted.throwIfAborted();
-        const running = await liveStage(container, {
-          parts: data.parts as PartsList,
-          viewOf: (place) => shotOf(data, routes, pictured(place))!.desk[0],
-          state: () => this.state,
-          box, drew, lost, unwanted,
-        });
-        const { stage } = running;
-        stage.onturn = () => this.change({ type: "turn", yaw: stage.yaw });
-        stage.onpress = (part) => { if (!this.tour.pressed(part)) this.tell("press", part); };
-        return running;
-      },
+      live: async (...given) => (await import("./live.ts")).siteStage(this, ...given),
     };
   }
 
@@ -140,6 +117,8 @@ export class TheRig extends HTMLElement implements Rig {
     this.dispatchEvent(new CustomEvent(`rig:${what}`, { detail }));
   }
 
+  /** A press on the live Rig, which the view shown can take for itself. */
+  pressed(part: string | null) { if (!this.tour.pressed(part)) this.tell("press", part); }
   light(step: number | null) { this.tour.lightStep(step); }
   reveal(control: HTMLElement, shown: boolean) { this.tour.reveal(control, shown); }
   layout() { this.tour.layout(); }

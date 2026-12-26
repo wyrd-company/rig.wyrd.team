@@ -2,12 +2,15 @@
 // knows which is running. It follows the table in the-scene.yml, `the-host`:
 // a phone on its side reads, a phone has the frames' phone set, and a wider
 // window has the live stage where the browser can draw it and the frames'
-// desk set where it cannot, or where its visitor saves data. The navigation
-// spike, under /spike, has the same table and stand-ins for both stages.
+// desk set where it cannot, or where its visitor saves data: desk-start.ts, which
+// a phone never fetches. The navigation spike, under /spike, has the same table
+// and stand-ins for both stages.
 
 import type { Stage, State, Shown, Box } from "./stage.ts";
 import { fit } from "./frame-fit.ts";
 import type { Fitted, FrameSet } from "./frame-fit.ts";
+import { savesData } from "./frames-stage.ts";
+import type { deskStart } from "./desk-start.ts";
 
 export type Choice = "reading" | "frames-phone" | "live" | "frames-desk";
 export type Why = "start" | "window" | "refused" | "lost" | "saving" | "asked";
@@ -33,12 +36,6 @@ const PHONE = "(max-width: 700px)";
 /** The desk set's picture. The live stage fits its view as that is fitted. */
 const DESK = { width: 1920, height: 1200, focal: [0.5, 0.5] as [number, number] };
 
-/** Whether the visitor has asked for less to be sent. */
-export function savesData() {
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  return !!connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches;
-}
-
 export class StageHost {
   stage: Stage | null = null;
   choice: Choice | null = null;
@@ -52,12 +49,9 @@ export class StageHost {
   private asked = new AbortController();
   /** Called when a stage is there, or there is to be none. */
   private started = () => {};
-  /** Set when the live stage was refused or lost; it returns on the next load. */
-  private liveGone = false;
-  /** Set where a script of the Rig did not come, and no stage is to. */
-  private over = false;
-  /** Set until the page has said that it shows pictures to save data. */
-  private saving = savesData();
+  /** What the window asks for. What a desk gets is desk-start.ts's to say. */
+  private wanted: "reading" | "phone" | "desk" | null = null;
+  private desk: ReturnType<typeof deskStart> | null = null;
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
@@ -112,61 +106,44 @@ export class StageHost {
     this.observer.observe(el);
   }
 
-  private want(): Choice {
-    if (this.queries[0].matches) return "reading";
-    if (this.queries[1].matches) return "frames-phone";
-    return this.liveGone || this.saving ? "frames-desk" : "live";
-  }
-
   /** Re-evaluates the table, and replaces the stage when the answer changed,
    * or when asked to (`force`), as a test of replacement does. */
   async evaluate(why: Why, force = false): Promise<void> {
-    const choice = this.want();
-    if (this.over) return;
-    if (choice === this.choice && !force) return;
+    const wanted = this.queries[0].matches ? "reading" : this.queries[1].matches ? "phone" : "desk";
+    if (wanted === this.wanted && !force) return;
+    this.wanted = wanted;
     this.asked.abort();
     const { signal } = (this.asked = new AbortController());
     this.stage?.dispose();
     this.stage = this.loop = null;
     this.shown = { arrived: false, settled: false };
-    this.choice = choice;
+    this.given = "";
     let next: Running | null = null;
-    if (choice === "live") {
-      if (why !== "start") this.changed(choice, why);
-      const box = this.box();
+    if (wanted === "desk") {
+      this.choice = "live";
+      let started, said = why === "start";
+      // The page's own picture shows the place where a stage is waited for.
+      const waits = () => {
+        if (!said) this.changed("live", why);
+        said = true;
+      };
       try {
-        next = await this.stages.live(this.container, box, () => this.onPicture(), () => this.lost(), signal);
+        if (!this.desk) waits();
+        this.desk ??= (await import("./desk-start.ts")).deskStart(this.stages, this.container, savesData(), {
+          box: () => this.box(), drew: () => this.onPicture(), lost: () => void this.evaluate("lost", true),
+        });
+        // A stop's words are under its picture. The others are in a plate.
+        started = await this.desk(why, !this.created, this.state().place.at === "climb", waits, signal);
       } catch (error) {
-        if (signal.aborted) return;
-        console.warn("The live Rig could not start.", error);
-        this.liveGone = true;
-        return this.evaluate("refused");
+        // The page stays one to read: nobody can say whether it is being read.
+        if (!signal.aborted) dispatchEvent(new Event("rig:failed"));
+        return console.warn("The Rig could not start.", error);
       }
-      if (signal.aborted) return next.stage.dispose();
-      this.given = JSON.stringify(box);
-    }
-    if (!this.created && (choice === "live" || choice === "frames-desk")) {
-      // For load.ts: nothing is waited for any more but the visitor.
-      dispatchEvent(new Event("rig:drawn"));
-      // The words of any other place are in a plate before and after.
-      const reader = this.state().place.at === "climb" && await import("./reader.ts").catch(() => null);
-      await (reader && reader.wordsLeft(signal));
-      if (signal.aborted) return next?.stage.dispose();
-      if (reader === null) {
-        // Nobody can say whether the words are being read. The page stays one.
-        this.over = true;
-        dispatchEvent(new Event("rig:failed"));
-        return next?.stage.dispose();
-      }
-    }
-    if (choice === "frames-phone" || choice === "frames-desk") {
-      if (choice === "frames-desk" && this.saving) {
-        this.liveGone = true;
-        this.saving = false;
-        why = "saving";
-      }
-      next = { stage: this.stages.frames(this.container, choice === "frames-phone" ? "phone" : "desk") };
-      this.given = "";
+      if (!started) return;
+      ({ choice: this.choice, why, next, given: this.given } = started);
+    } else {
+      this.choice = wanted === "phone" ? "frames-phone" : "reading";
+      if (wanted === "phone") next = { stage: this.stages.frames(this.container, "phone") };
     }
     if (next) {
       this.stage = next.stage;
@@ -179,14 +156,8 @@ export class StageHost {
       };
     }
     this.resize();
-    this.changed(choice, why);
+    this.changed(this.choice, why);
     this.started();
-  }
-
-  /** A lost context is not waited for: the frames stage takes over. */
-  private lost() {
-    this.liveGone = true;
-    void this.evaluate("lost");
   }
 
   /** What the picture on screen has come to. */

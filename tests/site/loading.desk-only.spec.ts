@@ -5,6 +5,8 @@ import { test } from "./counted.ts";
 import { pictureOf, ready, recordOf, settledOn, shotOf, stage } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
+const START = /\/_astro\/desk-start\.[^/]+\.js$/;
+const DRAWING = "Drawing the Rig. Every plate and route is ready to read below.";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
 
 test("no WebGL: the picture that was painted stays, is not fetched again, and the page says so until the visitor goes on", async ({ page, counted }) => {
@@ -65,7 +67,7 @@ test("nothing of the Rig is asked for before the picture has come, however long 
     page.on("request", (request) => asked.push(new URL(request.url()).pathname));
     await page.goto(LEVEL, { waitUntil: "commit" });
     await page.waitForTimeout(4500);
-    const early = asked.filter((path) => /\/(the-rig|reader)\.|\/rig\..*\.json$/.test(path));
+    const early = asked.filter((path) => /\/(the-rig|coming|desk-start)\.|\/rig\..*\.json$/.test(path));
     expect(early, `before it ${ends}`).toEqual([]);
     expect(await page.locator("[data-frame] img[data-frame-img]").evaluate((img: HTMLImageElement) => img.complete)).toBe(false);
     release();
@@ -74,10 +76,31 @@ test("nothing of the Rig is asked for before the picture has come, however long 
   }
 });
 
-test("the file that looks for a reader cannot be fetched: the page stays one to read, with what they have chosen", async ({ page }) => {
+test("the file that starts a desk's stage is long in coming: the page goes on saying that the Rig is on its way", async ({ page }) => {
   let release = () => {}, asked = 0;
   const held = new Promise<void>((done) => { release = done; });
-  await page.route(/\/_astro\/reader\.[^/]+\.js$/, async (route) => { asked++; await held; await route.abort(); });
+  await page.route(START, async (route) => { asked++; await held; await route.continue(); });
+  await page.goto(LEVEL);
+  await expect.poll(() => asked).toBe(1);
+  const status = page.locator(".rig-status");
+  await expect(status).toHaveText(DRAWING);
+  await page.waitForTimeout(1500);
+  await expect(status).toHaveText(DRAWING);
+  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+  // Somebody who reads meanwhile is waited for once it is there, and told nothing.
+  await page.evaluate(() => scrollTo(0, 300));
+  release();
+  await expect(status).toHaveText("");
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+  await page.evaluate(() => scrollTo(0, 0));
+  await ready(page);
+  await expect(status).toHaveText(CANNOT_DRAW);
+});
+
+test("the file that starts a desk's stage cannot be fetched: the page stays one to read, with what they have chosen", async ({ page }) => {
+  let release = () => {}, asked = 0;
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(START, async (route) => { asked++; await held; await route.abort(); });
   await page.goto(LEVEL);
   await expect.poll(() => asked).toBe(1);
   await page.evaluate(() => { scrollTo(0, 300); getSelection()!.selectAllChildren(document.querySelector(".words .sentence")!); });

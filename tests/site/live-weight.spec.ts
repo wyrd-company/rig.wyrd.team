@@ -1,9 +1,9 @@
 // The build's check on the weights (scripts/check-weight.mjs) adds up files. This
 // holds its sums to what a browser transfers: when the picture is painted, and
 // when the live Rig has taken its place, on the desk; and to use, on a phone.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Response } from "@playwright/test";
 import { LIMITS, weigh } from "../../scripts/check-weight.mjs";
-import { ready, settledOn, shotOf, siteDist, test } from "./helpers.ts";
+import { ready, settledOn, shotOf, siteDist, stage, test } from "./helpers.ts";
 
 const PAGES = ["/", "/levels/cabins/", "/parts/xolotl/", "/parts/new-cabin/", "/wires/events/", "/manifest/"];
 /** What a response's headers can take. The check adds up bodies. */
@@ -74,23 +74,26 @@ test("before the picture paints, and before the Rig can be used, the desk's page
   }
 });
 
-test("a phone's page transfers what the build's check says, and nothing of the live Rig", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "bytes are counted from the Chrome DevTools Protocol");
-  const weights = weigh(siteDist);
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const address of PAGES) {
-    const came = await transferred(page);
-    // What the stage fetches ahead is after the page can be used.
-    await page.goto(address);
-    await ready(page);
-    await settledOn(page, await shotOf(page, address));
-    const { all, script, fonts } = came(), { phone } = weights[address];
-    expect(all.filter(({ path }) => /\/(live|reader)\./.test(path)), address).toEqual([]);
-    expect(fonts, address).toBe(0);
-    expect(Math.abs(script - phone.script), address).toBeLessThanOrEqual(4 * HEADERS);
-    const first = all.filter(({ path }) => !path.startsWith("/frames/")).reduce((sum, { bytes }) => sum + bytes, 0);
-    const shot = await shotOf(page, address);
-    const own = all.filter(({ path }) => path.startsWith(`/frames/${shot}.`)).reduce((sum, { bytes }) => sum + bytes, 0);
-    expect(Math.abs(first + own - phone.usable), address).toBeLessThanOrEqual(8 * HEADERS);
-  }
-});
+for (const [which, viewport] of Object.entries({ upright: { width: 390, height: 844 }, "on its side": { width: 844, height: 390 } }))
+  test(`a phone ${which} asks for the files that the build's check counts, and no other`, async ({ page }) => {
+    const weights = weigh(siteDist);
+    await page.setViewportSize(viewport);
+    for (const address of PAGES) {
+      const came: Record<string, number> = {};
+      const hear = (response: Response) => { came[new URL(response.url()).pathname.replace(/^\/$/, "/index.html").replace(/\/$/, "/index.html").slice(1)] = Number(response.headers()["content-length"]); };
+      page.on("response", hear);
+      await page.goto(address);
+      await ready(page);
+      await expect.poll(async () => (await stage(page))?.settled ?? true).toBe(true);
+      page.off("response", hear);
+      const { phoneFiles } = weights[address];
+      const [file] = Object.keys(phoneFiles);
+      // On its side it has no stage, and so asks for no record of its picture. The
+      // list's own pictures and the next stop's come as they are needed.
+      const own = Object.keys(came).filter((path) => path in phoneFiles || !/^(frames\/|favicon)/.test(path));
+      const counted = Object.keys(phoneFiles).filter((path) => which === "upright" || !/^frames\/.*\.json$|\.phone\./.test(path));
+      expect(own.filter((path) => which === "upright" || !/\.phone\./.test(path)).sort(), address).toEqual(counted.sort());
+      for (const path of counted) expect(came[path], `${address}: ${path}`).toBe(phoneFiles[path]);
+      expect(file in came).toBe(true);
+    }
+  });
