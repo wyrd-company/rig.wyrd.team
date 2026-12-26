@@ -193,7 +193,7 @@ This is the view with no frame time to spare. Triangles of the scene at `b23a6c6
 
 The scene is not cut to the picture before it is drawn, so what a part costs there is more than what is seen of it. Even so, the picture says where to look first. The cabins are two thirds of what this level's unfinished parts put into it. At their new count they would put in about 4,400.
 
-**What piece 12 may add there** is set by the reading at the samples, as the plan has it. If the buffer's cap holds at 4 megapixels or more, piece 12 builds to these allowances. If 4 does not hold, it adds no triangles to what is in view at step 11: whatever the crane, the rack and the deck gain there comes off the parts below that are always small.
+**What piece 12 may add there** is these allowances, as they stand. The plan left it to the reading at the samples, and in [that reading](https://github.com/wyrd-company/rig.wyrd.team/pull/139) the buffer's cap holds at 4 megapixels, with room.
 
 **If a later reading is over**, the cap is lowered first, though not below 3 megapixels. Only then does detail come off, in this order, until the reading holds:
 
