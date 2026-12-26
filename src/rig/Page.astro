@@ -20,6 +20,7 @@ import { loadFrames } from "./frames-store.ts";
 import { loadSite } from "./site-pages.ts";
 import { CABIN } from "./shots.ts";
 import { named } from "./slide.ts";
+import slide from "./slide.css?inline";
 import Stills from "./Stills.astro";
 
 type Props = {
@@ -54,7 +55,7 @@ async function round() {
   // What the picture slides to keep in sight beside a plate, as slide.ts has it.
   const [mark] = place.at === "part" ? still.markers : [];
   return {
-    stop, focal, mark: mark && parts[mark.name].kind !== "rack" ? [mark.x / 100, mark.y / 100, named(parts[mark.name]) ? 0 : 1] : null,
+    stop, focal, isPart: place.at === "part", mark: mark && parts[mark.name].kind !== "rack" ? [mark.x / 100, mark.y / 100, named(parts[mark.name]) ? 0 : 1] : null,
     names: { modes: site.controls.modes.label, altimeter: site.controls.altimeter.label, wires: site.controls.mode_wires.label },
     // The container's picture is seen whole.
     whole: place.at === "part" && place.part === CABIN,
@@ -93,6 +94,7 @@ const view = stills ? await round() : null;
         </nav>
       )}
     </header>
+    {view?.isPart && <style is:inline set:html={slide} />}
     {view && (
       <nav class="altimeter" aria-label={view.names.altimeter} data-keep-clear>
         {view.marks.map(({ slug, href, name, altitude, current }) => (

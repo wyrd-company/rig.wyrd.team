@@ -2,7 +2,7 @@
 // the part's marker is well inside what its plate leaves, and clear of what stands
 // round the picture where that can be. The camera stays where it is and nothing is
 // scaled, since the part is in the whole picture. Both stages place a picture by
-// this, and so does the page before either is there, in rig.css.
+// this, and so does the page before either is there, in slide.css.
 // docs/features/a-part-up-close.yml, "a-part-at-the-side-of-its-view".
 
 import { clamp, type Bounds } from "./marker-layout.ts";
@@ -14,7 +14,7 @@ import { shotOf, type RigData } from "./views/view.ts";
 export const MARGIN = 48, BESIDE = 12;
 
 /** How wide the altimeter and the legend are, whatever they mark: a line set in
- * bold is wider. A low window's altimeter has no altitudes. rig.css has the same. */
+ * bold is wider. A low window's altimeter has no altitudes. slide.css has the same. */
 const WIDE = { altimeter: 240, low: 168, legend: (columns: number) => 48 + 124 * columns };
 
 /** What a picture is to keep in sight: the part, and what stands at the left of
