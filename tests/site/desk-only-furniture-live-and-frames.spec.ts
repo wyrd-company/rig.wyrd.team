@@ -9,6 +9,7 @@ import type { TheRig } from "../../src/rig/the-rig.ts";
 import { cuts, focused, framesOnly, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { hold, LIVE } from "./live.ts";
 
+const FURNITURE = /\/_astro\/furniture\.[^/]+\.js$/;
 const CABINS = "/levels/cabins/", CRANE = "/parts/menagerie-crane/";
 // The last are just above the height at which the page is one to read.
 const WINDOWS = [[701, 800], [1024, 640], [1024, 768], [1152, 720], [1279, 800], [1280, 700], [1280, 800], [1440, 789], [1920, 1080], [2560, 1440], [1280, 510], [1280, 501], [1024, 501], [701, 501]] as const;
@@ -111,18 +112,32 @@ test("before the Rig is there the rest of a stop's words are under the picture, 
   await expect.poll(() => page.locator("article .kicker").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(height / 2);
 });
 
-test("a visitor who has gone down to a stop's words stays there until there is a stage", async ({ page }) => {
-  test.skip(!isLive(), "the frames stage is there as soon as it is asked for");
-  const live = await hold(page, LIVE);
-  await page.goto(CABINS);
-  await page.evaluate(() => scrollTo(0, 400));
-  await expect.poll(live.asked).toBe(1);
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => scrollY)).toBe(400);
-  live.release();
-  await ready(page);
-  await expect(plate(page)).toBeHidden();
-});
+for (const late of ["the live stage", "the file that keeps the furniture"] as const) {
+  test(`a visitor who has gone down to a stop's words is left there when ${late} comes late, and the words fold at the top of the page`, async ({ page }) => {
+    test.skip(late === "the live stage" && !isLive(), "the frames stage is there as soon as it is asked for");
+    await page.setViewportSize({ width: 1024, height: 640 });
+    const held = await hold(page, late === "the live stage" ? LIVE : FURNITURE);
+    await page.goto(CABINS);
+    if (late !== "the live stage") await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    await expect.poll(held.asked).toBe(1);
+    // As the page's own link leads down.
+    await control(page).click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    const reading = await page.evaluate(() => scrollY), words = page.locator("article .callout-list").first();
+    const top = await words.evaluate((el) => el.getBoundingClientRect().top);
+    held.release();
+    await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => scrollY)).toBe(reading);
+    expect(await words.evaluate((el) => el.getBoundingClientRect().top)).toBe(top);
+    await expect(words).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator("body[data-round]").waitFor({ state: "attached" });
+    await expect(plate(page)).toBeHidden();
+    await control(page).click();
+    await expect(plate(page)).toBeFocused();
+  });
+}
 
 test("until there is a stage the links round the view are the browser's own", async ({ page }) => {
   test.skip(!isLive(), "the frames stage is there as soon as it is asked for");
@@ -407,7 +422,7 @@ for (const how of ["refused", "late"] as const) {
     await cuts(page);
     let release = () => {};
     const held = new Promise<void>((done) => { release = done; });
-    await page.route(/\/_astro\/furniture\.[^/]+\.js$/, async (route) => {
+    await page.route(FURNITURE, async (route) => {
       if (how === "refused") return route.abort();
       await held;
       await route.continue().catch(() => {});
@@ -446,6 +461,145 @@ for (const how of ["refused", "late"] as const) {
     }
   });
 }
+
+for (const close of ["Escape", "Close plate"]) {
+  test(`with the furniture's file refused, ${close} leaves the container after a step of it is chosen`, async ({ page }) => {
+    if (!isLive()) test.setTimeout(90_000);
+    await cuts(page);
+    await page.route(FURNITURE, (route) => route.abort());
+    await page.goto("/parts/new-cabin/");
+    await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    await settledOn(page, "container-step-12");
+    await page.locator("#part-new-cabin-s-6").click();
+    await settledOn(page, "container-step-6");
+    expect(await page.evaluate(() => [history.state.inside, history.state.steps])).toEqual([false, 1]);
+    if (close === "Escape") await page.keyboard.press("Escape");
+    else await page.locator("#rig-close").click();
+    // The page there is loaded in full, once the picture on its way is drawn.
+    await expect(page).toHaveURL(new RegExp(`${CABINS}$`), { timeout: 60_000 });
+    await expect(page.locator(`article[data-words][data-address="${CABINS}"]`)).toBeVisible();
+    expect(await page.locator("[data-stop]").getAttribute("data-stop")).toBe("cabins");
+  });
+}
+
+test("a link far down the words that has the focus on a phone is in sight in the plate when the window is widened", async ({ page }) => {
+  for (const id of ["level-cabins-n-up", "level-cabins-c-identity-keys"]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(CABINS);
+    await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    // The desk lists what a phone has behind More.
+    if (!await page.locator(`#${id}`).isVisible()) continue;
+    await page.locator(`#${id}`).focus();
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
+    await inHand(page, id);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  }
+});
+
+for (const [width, height] of [[701, 501], [701, 640], [701, 800], [1024, 501]] as const) {
+  test(`at ${width} by ${height} what could not be fetched is told in the clear, with its whole address`, async ({ page, context }) => {
+    framesOnly();
+    await page.setViewportSize({ width, height });
+    for (const [from, link] of [[CABINS, "#altimeter-workbench"], ["/levels/workbench/", ".stop-plate [data-part=rack-agents-search-comms]"]] as const) {
+      await open(page, from);
+      await control(page).click();
+      await context.setOffline(true);
+      await page.locator(link).click();
+      const line = page.locator(".rig-status"), address = line.locator("a");
+      await expect(address).toBeVisible();
+      // Its height moves the altimeter in the frame after.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const box = (await line.boundingBox())!, told = (await address.boundingBox())!, edge = (await plate(page).boundingBox())!;
+      const at = `${from} at ${width} by ${height}`;
+      expect(told.x >= box.x && told.x + told.width <= box.x + box.width && told.y + told.height <= box.y + box.height, `the address is on the paper, ${at}`).toBe(true);
+      if (width < 1024) expect(box.x + box.width, at).toBeLessThanOrEqual(edge.x);
+      const said: Box = { name: "the line", left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+      for (const other of await round(page)) expect(over(said, other), `the line over ${other.name}, ${at}`).toBe(false);
+      const boxes = await round(page);
+      for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(over(a, b), `${a.name} over ${b.name}, ${at}`).toBe(false);
+      await context.setOffline(false);
+    }
+  });
+}
+
+test("at 701 by 501 the longest message has its place beside every stop's plate, and the altimeter still climbs", async ({ page, context }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 701, height: 501 });
+  for (const from of site.climb) {
+    await open(page, from);
+    await control(page).click();
+    await context.setOffline(true);
+    // The part with the longest address of all.
+    const longest = await page.evaluate(() => {
+      const { data, navigator } = document.querySelector<TheRig>("the-rig")!;
+      const [longest] = Object.keys(data.shots!).filter((address) => !address.includes("#")).sort((a, b) => b.length - a.length);
+      void navigator.go(longest);
+      return longest;
+    });
+    const line = page.locator(".rig-status");
+    await expect(line.locator("a")).toHaveText(longest);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const paper = (await line.boundingBox())!, address = (await line.locator("a").boundingBox())!, edge = (await plate(page).boundingBox())!;
+    expect(paper.x + paper.width, from).toBeLessThanOrEqual(edge.x);
+    expect(address.x + address.width <= paper.x + paper.width && address.y + address.height <= paper.y + paper.height, `the address is on the paper, ${from}`).toBe(true);
+    const boxes = [...await round(page), { name: "the line", left: paper.x, top: paper.y, right: paper.x + paper.width, bottom: paper.y + paper.height }];
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(over(a, b), `${a.name} over ${b.name}, ${from}`).toBe(false);
+    // All five, from the foot of the first column up, and then of the second.
+    const marks = await page.locator(".altimeter a").evaluateAll((all) => all.map((el) => { const { left, bottom } = el.getBoundingClientRect(); return [el.querySelector("span")!.textContent, left, bottom] as const; }));
+    expect(marks.map(([name]) => name)).toEqual(["Ground", "Legs and keel", "Cabins", "Workbench", "Rigging"]);
+    const [ground, legs, cabins, bench, rigging] = marks;
+    expect([legs, cabins].every(([, left]) => left === ground[1]) && bench[1] > ground[1] && rigging[1] === bench[1], "two columns").toBe(true);
+    expect(ground[2] > legs[2] && legs[2] > cabins[2] && bench[2] > rigging[2] && bench[2] === ground[2], "each from its foot up").toBe(true);
+    await context.setOffline(false);
+  }
+});
+
+test("the title on the front page gives way to the message beside a plate alone, and has its size and the room under it back when the message goes", async ({ page, context }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 701, height: 501 });
+  await open(page, "/");
+  // The size, and the room that is kept for a line under the title.
+  const title = () => page.evaluate(() => [
+    getComputedStyle(document.querySelector(".names h1")!).fontSize,
+    Math.round(document.querySelector(".names .open-plate")!.getBoundingClientRect().top - document.querySelector(".names h1")!.getBoundingClientRect().bottom),
+  ]);
+  const say = (words: string) => page.evaluate((words) => document.querySelector<TheRig>("the-rig")!.tour.say(words), words);
+  const whole = await title();
+  expect(whole[0]).toBe("72px");
+  expect(whole[1]).toBeGreaterThanOrEqual(42);
+  await context.setOffline(true);
+  await page.locator("#altimeter-workbench").click();
+  await expect(page.locator(".rig-status a")).toBeVisible();
+  expect(await title(), "with no plate").toEqual(whole);
+  await control(page).click();
+  const beside = await title();
+  expect(beside[0], "beside a plate").toBe("36px");
+  expect(beside[1]).toBeLessThan(42);
+  await context.setOffline(false);
+  // A line about the stage can be left from before, and then is said again.
+  await page.evaluate(() => { Object.assign(document.querySelector<TheRig>("the-rig")!.tour, { stageNote: "" }); });
+  await say("");
+  await expect(page.locator(".rig-status")).toBeEmpty();
+  await expect(plate(page)).toBeVisible();
+  expect(await title(), "when the message has gone").toEqual(whole);
+});
+
+test("the marks are laid out again when the status line has moved the altimeter", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  await open(page, CRANE);
+  const top = () => page.locator(".altimeter").evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  // Where the altimeter is each time that they are.
+  await page.evaluate(() => {
+    const { tour } = document.querySelector<TheRig>("the-rig")!, { layout } = tour, laid: number[] = [];
+    Object.assign(window, { laid });
+    tour.layout = (...how) => { laid.push(document.querySelector(".altimeter")!.getBoundingClientRect().top); layout.apply(tour, how); };
+    document.querySelector(".rig-status")!.textContent = "A line that is long enough to take three rows of a window as narrow as this one, whatever it is that there is to say of the picture in it.";
+  });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { laid: number[] }).laid.at(-1) ?? 0)).toBeGreaterThan(before + 20);
+  expect(await page.evaluate(() => (window as unknown as { laid: number[] }).laid.at(-1))).toBe(await top());
+});
 
 test("by keyboard: the skip link, the wordmark, the modes, the altimeter from the ground up, the control, the wires, then the names of parts", async ({ page }) => {
   await open(page, CABINS);

@@ -12,20 +12,22 @@ function furnish(rig: Rig) {
   // The navigation spike's pages have none of it.
   if (!document.body.classList.contains("rig-site")) return;
   const wide = matchMedia("(min-width: 700.02px) and (not ((orientation: landscape) and (max-height: 500px)))");
-  const come = () => {
+  const come = (widened?: Event) => {
     if (!wide.matches) return;
     wide.removeEventListener("change", come);
-    // Until it is there, and where it cannot be had, a link is the browser's to
-    // follow, and anything else that leads away has its page loaded.
+    // Until it keeps them, and where it cannot be had, a link is the browser's to
+    // follow, and anything else that leads away has its page loaded. A step of what
+    // is shown is the navigator's, which has to know how many there are to close it.
     const at = location.pathname, until = new AbortController(), { signal } = until;
     document.addEventListener("click", (event) => {
-      if ((event.target as Element).closest?.("a[href]")) event.stopImmediatePropagation();
+      const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+      if (link && !(link.pathname === at && link.hash.startsWith("#step-"))) event.stopImmediatePropagation();
     }, { capture: true, signal });
     rig.on("change", () => { if (location.pathname !== at) location.reload(); }, signal);
-    void import("./climb/furniture.ts").then(({ furniture }) => {
-      until.abort();
-      furniture(rig);
-    }, () => {});
+    // A page that has just been widened is not where its visitor has gone.
+    const visitor = { gone: !widened };
+    for (const what of ["wheel", "pointerdown", "keydown"]) document.addEventListener(what, () => { visitor.gone = true; }, { capture: true, passive: true, signal });
+    void import("./climb/furniture.ts").then(({ furnished }) => furnished(rig, visitor, until), () => {});
   };
   wide.addEventListener("change", come);
   come();
