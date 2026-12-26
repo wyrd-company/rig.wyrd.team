@@ -122,7 +122,7 @@ const hoist = (load, paint, sides) => ({ frame, joint }) => {
   for (const side of [-1, 1]) axle(0.36, side * 0.22, side * 0.26, 1.6, sides);
   // The crank, straight up from the axis, with its handle at the end.
   box(frame, 0.05, 0.28, 0.05, C.dark, 0.275, 1.74, 0.62);
-  axle(0.03, 0.28, 0.42, 1.85, 8);
+  axle(0.03, 0.28, 0.42, 1.85, 10);
   box(frame, 0.05, 0.74, 0.05, paint, 0, 1.23, 0.92);
   // The hook's seat is at 0.79, where the load hangs.
   prism(frame, [
