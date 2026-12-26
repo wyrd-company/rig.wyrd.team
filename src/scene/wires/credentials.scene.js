@@ -15,7 +15,7 @@ export default function install({ defineRoute }) {
         { at: "wyrwood-controller", fitting: "in" },
         { at: "cabin-rack", fitting: "mount", offset: [-5.048, 10.603, 6.616], foot: [-5.15, 10.603, 6.55] },
         { at: "wyrwood", fitting: "out" },
-        { at: "menagerie-crane", fitting: "in", offset: [-0.969, -15.144, 2.601], foot: [-0.95, -15.144, 2.34], sag: 0 },
+        { at: "menagerie-crane", fitting: "in", offset: [-0.969, -15.144, 2.601], foot: [-0.95, -15.144, 2.34] },
         { at: "wyrwood-agent", fitting: "in" },
       ],
       // Climb the front post to the cab, then leave by its other side for the roots.
