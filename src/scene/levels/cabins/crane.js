@@ -180,19 +180,23 @@ function rigging(g) {
 const DRUM = V(3.8, 28.3, 0), WOUND = 0.45, SIDES = 24;
 function winch(g) {
   const w = group(g, DRUM.x, DRUM.y, 0);
-  // Turned about the drum's own axis, and laid across the jib.
-  const spin = (profile, paint, sides = SIDES) => { const m = turned(w, profile, paint, 0, 0, 0, sides); m.rotation.x = Math.PI / 2; return m; };
-  const wraps = 5, half = 0.31, wound = [];
-  for (let i = 0; i <= 2 * wraps; i++) wound.push([WOUND - (i % 2 ? 0 : 0.045), half - i * half / wraps]);
-  spin(wound.reverse(), C.rope);
+  // Turned about the drum's own axis, which lies across the jib. A profile is
+  // [radius, how far to the right] and faces out where it goes to the right. Each
+  // of its stretches is a surface of its own, with a hard edge to the next.
+  const spin = (profile, paint, sides = SIDES) => profile.slice(1).forEach((to, i) => {
+    turned(w, [profile[i], to], paint, 0, 0, 0, sides).rotation.x = Math.PI / 2;
+  });
+  // Five turns of rope, with a shallow groove to each side of every one.
+  const half = 0.31, thick = 0.06;
+  const wound = Array.from({ length: 11 }, (_, i) => [WOUND - (i % 2 ? 0 : 0.045), (i / 5 - 1) * half]);
+  turned(w, wound, C.rope, 0, 0, 0, SIDES).rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
-    const flange = [[0.4, s * half], [0.6, s * half], [0.6, s * (half + 0.06)], [0, s * (half + 0.06)]];
-    const pieces = flange.slice(1).map((p, i) => s > 0 ? [flange[i], p].map(q => [...q]) : [p, flange[i]].map(q => [...q]));
-    for (const piece of pieces) spin(piece.reverse(), C.dark);
-    // The bearing stands on the box, and the hub's end is in it.
-    const stand = prism(w, [[-0.34, HIGH - DRUM.y], [0.34, HIGH - DRUM.y], [0.15, 0.16], [-0.15, 0.16]], 0.05, C.oxide, 0, 0, s > 0 ? half + 0.085 : -half - 0.135);
+    const [left, right] = s > 0 ? [half, half + thick] : [-half - thick, -half];
+    spin([[s > 0 ? 0.4 : 0, left], [0.6, left], [0.6, right], [s > 0 ? 0 : 0.4, right]], C.dark);
+    // A bearing stands on the box beside each flange, with the hub's end in it.
+    const foot = HIGH - DRUM.y, stand = prism(w, [[-0.34, foot], [0.34, foot], [0.15, 0.16], [-0.15, 0.16]], 0.05, C.oxide, 0, 0, s > 0 ? 0.395 : -0.445);
     stand.name = "winch-" + (s > 0 ? "right" : "left");
-    spin([[0.09, s * (half + 0.2)], [0.09, s * (half + 0.1)]].sort((a, b) => a[1] - b[1]), C.brass, 10);
+    spin(s > 0 ? [[0.09, 0.4], [0.09, 0.5], [0, 0.5]] : [[0, -0.5], [0.09, -0.5], [0.09, -0.4]], C.brass, 10);
   }
   box(g, 0.5, 0.58, 0.62, C.dark, 2.87, HIGH + 0.29, 0).name = "motor";
 }
@@ -249,7 +253,8 @@ function counterweights(g) {
   mesh(g, [0, 1, 2].flatMap(i => block([0.2 + i * 0.675, 0.85 + i * 0.675], [25.1, 26.6], [-1.1, 1.1])), C.dark);
   // Two straps round them, hung under the back arm.
   for (const x of [0.525, 1.875]) {
-    mesh(g, bar([V(x, 26.675, -1.17), V(x, 25.03, -1.17), V(x, 25.03, 1.17), V(x, 26.675, 1.17), V(x, 26.675, -1.17)], 0.14, 0.14, { up: V(1, 0, 0) }), C.oxide);
+    const round = [[26.675, 0], [26.675, -1.17], [25.03, -1.17], [25.03, 1.17], [26.675, 1.17], [26.675, 0]];
+    mesh(g, bar(round.map(([y, z]) => V(x, y, z)), 0.14, 0.14, { up: V(1, 0, 0) }), C.oxide);
   }
 }
 
