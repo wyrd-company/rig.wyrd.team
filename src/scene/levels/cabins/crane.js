@@ -62,10 +62,11 @@ function surround(parent, x, z, turn) {
 }
 
 function house(frame) {
-  cyl(frame, 1.55, 1.55, FLOOR - SLEWS, 40, C.dark, 0, (FLOOR + SLEWS) / 2, 0);
-  // Each lies on the middle of one of the ring's sides.
-  for (let i = 0; i < 20; i++) {
-    const angle = (2 * i + 0.5) * Math.PI / 20, r = 1.55 * Math.cos(Math.PI / 40), way = [Math.sin(angle), 0, Math.cos(angle)];
+  // A bolt lies on the middle of every other side of the slewing ring.
+  const ring = 1.55, sides = 44;
+  cyl(frame, ring, ring, FLOOR - SLEWS, sides, C.dark, 0, (FLOOR + SLEWS) / 2, 0);
+  for (let i = 0; i < sides; i += 2) {
+    const angle = (2 * i + 1) * Math.PI / sides, r = ring * Math.cos(Math.PI / sides), way = [Math.sin(angle), 0, Math.cos(angle)];
     bolts(frame, [[r * way[0], (FLOOR + SLEWS) / 2, r * way[2]]], 0.13, C.brass, way, { laid: true });
   }
   box(frame, 2 * WALL, EAVES - FLOOR, 2 * WALL, C.oxide, 0, (EAVES + FLOOR) / 2, 0);
