@@ -21,7 +21,7 @@ const [corner, side] = [outline[3], outline[2]];
 const edge = x => corner[1] + (x - corner[0]) * (side[1] - corner[1]) / (side[0] - corner[0]);
 const shelves = posts.filter(({ x, z }) => Math.abs(z) + 0.15 > edge(x - 0.15)).map(({ x, z, tower }) => {
   const [left, right] = about(x, tower ? 0.3 : 0.6), way = Math.sign(z), out = way * (Math.abs(z) + (tower ? 0.2 : 0.3));
-  return { x, way, points: [[left, way * (edge(left) - 0.08)], [right, way * (edge(right) - 0.08)], [right, out], [left, out]] };
+  return { x, way, points: [[left, way * (edge(left) - 0.05)], [right, way * (edge(right) - 0.05)], [right, out], [left, out]] };
 });
 /** Where each goes into the deck's outer face, and which way, in the rack's frame. */
 export const shelfSeats = shelves.map(({ x, way }) => ({ at: V(x, DECK / 2, way * edge(x)), into: V(0, 0, -way) }));

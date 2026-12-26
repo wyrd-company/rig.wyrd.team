@@ -43,9 +43,9 @@ function plate(frame, joint) {
 // these two values of x.
 const CUT = 4, PLINTH = [-14.12, -11.88];
 /** An iron strip round the edge, down its outer face and over its top. It stops at
- * the two sides of the plinth. */
+ * the two sides of the plinth. The ingress wire leaves the deck over it, 8 cm clear. */
 function strip(frame) {
-  const inset = 0.07, wide = 0.16, high = 0.15, [a, b] = edges[CUT];
+  const wide = 0.09, high = 0.15, inset = wide / 2 - 0.01, [a, b] = edges[CUT];
   const onCut = x => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])];
   const path = [onCut(PLINTH[1]), ...outline.slice(CUT + 1), ...outline.slice(0, CUT + 1), onCut(PLINTH[0])];
   // Each corner is drawn in by the same distance from both of its sides.

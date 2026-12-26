@@ -33,13 +33,15 @@ function tower({ frame, joint }) {
   flat(mesh(g, rings, C.oxide));
   // A plate on each post at each joint, on the faces away from the rack. Its edge
   // is at the post's outer corner, and with its bolts it stands out by 3 cm. The
-  // post that has the credentials wire's bracket at 10.1 m has none beside it.
+  // credentials wire climbs the face of one post from 10.1 to 21.8 m, so its plates
+  // start beside the wire, and at its bracket there is none.
   const plates = [], heads = { "-1": [], 1: [] };
   for (const y of JOINTS.slice(0, -1)) for (const [x, z] of posts) {
-    if (x < 0 && z < 0 && Math.abs(y - 10.3) < 0.1) continue;
-    const way = Math.sign(z), inward = -Math.sign(x), edge = x - inward * 0.15, face = [z + way * 0.14, z + way * 0.17];
-    plates.push(...block([edge, edge + inward * 0.5].sort((a, b) => a - b), about(y, 0.48), face.sort((a, b) => a - b)));
-    for (const up of [-0.13, 0.13]) heads[way].push([x, y + up, z + way * 0.17]);
+    const wired = x < 0 && z < 0;
+    if (wired && Math.abs(y - 10.3) < 0.1) continue;
+    const way = Math.sign(z), inward = -Math.sign(x), face = [z + way * 0.14, z + way * 0.17], [from, to] = wired ? [0.09, 0.4] : [-0.15, 0.35];
+    plates.push(...block([x + inward * from, x + inward * to].sort((a, b) => a - b), about(y, 0.48), face.sort((a, b) => a - b)));
+    for (const up of [-0.13, 0.13]) heads[way].push([x + inward * (wired ? 0.25 : 0), y + up, z + way * 0.17]);
   }
   mesh(g, plates, C.oxideD);
   for (const [way, points] of Object.entries(heads)) bolts(g, points, 0.1, C.dark, [0, 0, +way], { laid: true });
@@ -213,10 +215,15 @@ function ropeway(g) {
   const over = z => [0, 1, 2, 3, 4].map(i => V(SHEAVE.x + 0.35 * Math.sin(i * EIGHTH), SHEAVE.y + 0.35 * Math.cos(i * EIGHTH), z));
   const under = Array.from({ length: 9 }, (_, i) => V(HOOK_AT, WHEEL.y - 0.2 * Math.sin(i * EIGHTH), 0.2 * Math.cos(i * EIGHTH)));
   const path = [V(DRUM.x, 28.75, 0), V(ROLLERS[2], slope(ROLLERS[2]), 0), ...over(0.2), ...under, ...over(-0.2).reverse(), V(SHEAVE.x - 0.5, 27.82, -0.2)];
-  // Square in section, which is meant: it is 2 pixels across.
-  const rope = mesh(g, bar(path, 0.05), C.rope);
-  rope.name = "rope";
-  rope.userData.flats = true;
+  // One skin in two meshes, the run along the jib and what hangs at its end, so that
+  // neither takes in the space under the jib, where a lantern hangs. It is square in
+  // section, which is meant: it is 2 pixels across.
+  const skin = bar(path, 0.05), along = 4 * 2;
+  for (const [name, faces] of [["rope-run", skin.slice(0, along)], ["rope-falls", skin.slice(along)]]) {
+    const rope = mesh(g, faces, C.rope);
+    rope.name = name;
+    rope.userData.flats = true;
+  }
   for (const x of ROLLERS) {
     const y = slope(x) - 0.125, roller = cyl(g, 0.1, 0.1, 0.3, 8, C.dark, x, y, 0);
     roller.rotation.x = Math.PI / 2;
@@ -247,12 +254,18 @@ function hookBlock(g, frame) {
   plate.rotation.y = TURN;
 }
 
+// Two of the lantern lines pass beside the weights as the levels draw apart, 1 m
+// from the jib's middle, so the weights and their straps are no wider than this.
+const WEIGHT = 0.85, STRAP = 0.12;
 function counterweights(g) {
-  mesh(g, [0, 1, 2].flatMap(i => block([0.2 + i * 0.675, 0.85 + i * 0.675], [25.1, 26.6], [-1.1, 1.1])), C.dark);
+  mesh(g, [0, 1, 2].flatMap(i => block([0.2 + i * 0.675, 0.85 + i * 0.675], [25.1, 26.6], [-WEIGHT, WEIGHT])), C.dark);
   // Two straps round them, hung under the back arm.
+  const side = WEIGHT + STRAP / 2, foot = 25.1 - STRAP / 2, head = 26.6 + STRAP / 2;
   for (const x of [0.525, 1.875]) {
-    const round = [[26.675, 0], [26.675, -1.17], [25.03, -1.17], [25.03, 1.17], [26.675, 1.17], [26.675, 0]];
-    mesh(g, bar(round.map(([y, z]) => V(x, y, z)), 0.14, 0.14, { up: V(1, 0, 0) }), C.oxide);
+    const round = [[head, 0], [head, -side], [foot, -side], [foot, side], [head, side], [head, 0]];
+    mesh(g, bar(round.map(([y, z]) => V(x, y, z)), STRAP, 0.14, { up: V(1, 0, 0) }), C.oxide);
+    // It is held to the arm's two chords.
+    for (const z of [-ACROSS, ACROSS]) box(g, 0.1, 0.1, 0.1, C.oxide, x, LOW - 0.02, z);
   }
 }
 
@@ -278,7 +291,7 @@ export function craneShadow({ frame }) {
   box(frame, 3, ROOF - SLEWS, 3, C.oxide, 0, (ROOF + SLEWS) / 2, 0);
   const g = onJib(frame);
   box(g, LONG, HIGH - LOW, 0.8, C.oxide, LONG / 2, (LOW + HIGH) / 2, 0);
-  box(g, 2, 1.5, 2.2, C.dark, 1.2, 25.85, 0);
+  box(g, 2, 1.5, 2 * WEIGHT, C.dark, 1.2, 25.85, 0);
   box(g, 1.7, 1.2, 0.9, C.dark, 3.5, 28.2, 0);
   mesh(g, [-0.65, 0.65].flatMap(z => [-0.9, 0.9].flatMap(x => bar([V(TOWER_AT + x, ROOF, z), PIN.clone().setZ(z)], 0.2))), C.oxide);
   mesh(g, [0.1, NARROWS].flatMap(x => bar([PIN, V(x, lower, 0)], 0.1, 0.3)), C.dark);
