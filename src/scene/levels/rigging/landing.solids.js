@@ -7,11 +7,6 @@ const ladder = { body: "mast", piece: "ladder" };
 const pole = { body: "mast", piece: "pole" };
 const lines = pick => ({ body: "lantern-lines", piece: "lengths", pick: ({ frame }) => frame.children.filter(n => n.isMesh && pick(n)) });
 
-// The Deck horn's lip is 1.5 m in radius until it is finished, and the line to the
-// tenth roof touches it. The finished lip is 0.95 m, which the line clears. The
-// piece that brings it takes this entry out.
-export const waiting = ["L21 closed"];
-
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function landings({ step, instance, slugs = [] }) {
   if (step) return [];
