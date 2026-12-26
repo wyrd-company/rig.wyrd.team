@@ -11,17 +11,17 @@ export function corners(box) {
   return points;
 }
 
-// poseLeg solves a planar triangle in a vertical plane. On the ground a foot
-// changes X by 9*smoothstep(s) and Y by 4.2*sin(pi*s) within 0.22 of a cycle, and
+// poseHostLeg solves a planar triangle in a vertical plane. On the ground a foot
+// changes X by 9*smoothstep(s) and Y by 2.4*sin(pi*s) within 0.22 of a cycle, and
 // stays for the rest. The hull goes on by 9 a cycle the whole time, and all of
 // this is seen from the hull: a planted foot goes back at 9, and one that swings
 // goes forward by 9 less than it does on the ground.
-const STRIDE = 9, SWING = 0.22;
+const STRIDE = 9, SWING = 0.22, LIFT = 2.4;
 // The foot's furthest places behind and ahead of where it stands, from the hull.
 // It turns round just after it lifts and just before it lands.
 const BEHIND = -7.1, AHEAD = 6.6;
 /** The most a foot moves in a cycle, as seen from the hull, at this phase of it. */
-const swinging = Math.hypot(STRIDE * 1.5 / SWING - STRIDE, 4.2 * Math.PI / SWING);
+const swinging = Math.hypot(STRIDE * 1.5 / SWING - STRIDE, LIFT * Math.PI / SWING);
 export const footSpeed = phase => phase % 1 < 1 - SWING ? STRIDE : swinging;
 
 /** Each walking joint, with how fast it moves and turns for each metre its foot goes. */
@@ -40,7 +40,7 @@ export function walkingJoints(model) {
     const xmin = back * front <= 0 ? 0 : Math.min(Math.abs(back), Math.abs(front));
     const xmax = Math.max(Math.abs(back), Math.abs(front));
     const rmin = Math.hypot(xmin, delta.z);
-    const dmin = Math.hypot(rmin, delta.y + 1.6 + 4.2);
+    const dmin = Math.hypot(rmin, delta.y + 1.6 + LIFT);
     const dmax = Math.hypot(xmax, delta.z, delta.y + 1.6);
     if (dmax >= upper + lower - 0.01 || dmin <= Math.abs(upper - lower))
       throw Error(slug + " reaches the IK clamp; recalculate its motion bound");

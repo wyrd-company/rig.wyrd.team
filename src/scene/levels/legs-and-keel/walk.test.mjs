@@ -112,10 +112,10 @@ test("the host agent keeps clear of its own shin through a stride", async t => {
   };
   assert.equal(agents.length, legs.length);
   assert.deepEqual(touched(), []);
-  // Ten centimetres nearer they are clear only while the Rig stands.
+  // Ten centimetres nearer, leg 01's is clear only while the Rig stands.
   const outer = agents.filter(({ frame }) => frame.position.z < -2.5);
   for (const { frame } of outer) frame.position.z += 0.1;
-  assert.deepEqual(touched(), ["leg-01-infra", "leg-05-workstation"]);
+  assert.deepEqual(touched(), ["leg-01-infra"]);
 });
 
 // What each leg passes on its way. The solids cases stand still.

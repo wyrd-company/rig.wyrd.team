@@ -1,7 +1,6 @@
 // One leg, for whichever host role it is. design/briefs/finish-legs-and-keel.md,
-// "The leg", has its figures. Lengths, angles, joints and the walk are the
-// proof's, so `poseLeg` moves it.
-import { ExtrudeGeometry, Path, Shape, Vector2 } from "three";
+// "The leg", has its figures. Lengths, angles and joints are the proof's.
+import { ExtrudeGeometry, Matrix4, Path, Shape, Vector2 } from "three";
 import { plate, put } from "../../../proof/primitives.js";
 import { bolts } from "../../shapes.js";
 import { C, V, add, box, cyl, flat, group, prism } from "../cabins/cast.js";
@@ -9,6 +8,10 @@ import { round, spun, taper } from "./castings.js";
 
 const THIGH = 14.5, SHIN = 27, HIP = 2.1;
 const phases = [0, 0.4, 0.72, 0.2, 0.6];
+// How far the Rig goes in one stride, toward its prow, how high a foot lifts, and
+// the part of a stride it is off the ground for. Leg 03's knee has the container
+// over it, and a higher lift would take it in.
+const STRIDE = 9, LIFT = 2.4, SWING = 0.22;
 
 /** Half the shin's width, `z` metres below the knee. */
 const shinHalf = z => 1.096 - 0.566 * z / SHIN;
@@ -195,7 +198,7 @@ export function buildHostLeg(role, index, parent) {
   const angle = role.th * Math.PI / 180, cx = Math.cos(angle), sz = Math.sin(angle), s = role.thin ? 0.78 : 1;
   const [thigh, shin, foot] = Array.from({ length: 3 }, () => group(parent));
   const leg = {
-    def: role, thigh, shin, foot, L1: THIGH, L2: SHIN, phase: phases[index],
+    thigh, shin, foot, L1: THIGH, phase: phases[index],
     hipLocal: V(cx * 15.6, 20.5, sz * 9.4), footHome: V(cx * role.fr, 0, sz * role.fr),
   };
 
@@ -219,4 +222,30 @@ export function buildHostLeg(role, index, parent) {
   shinBody(shin, s, role);
   devices[role.id]?.(leg);
   return leg;
+}
+
+const up = V(0, 1, 0), turn = new Matrix4();
+/** Stand a leg, or put it where it is `stride` of the way through a stride, as
+ * seen from the hull. A planted foot stays where it is on the ground while the
+ * hull goes on over it. The knee is where the two limbs meet over the line from
+ * the hip to the ankle. */
+export function poseHostLeg({ thigh, shin, foot, phase, hipLocal: hip, footHome }, stride) {
+  foot.position.copy(footHome);
+  if (stride) {
+    const at = stride + phase + 1e-10, steps = Math.floor(at), swing = Math.max(0, 1 - (steps + 1 - at) / SWING);
+    foot.position.x += STRIDE * (steps + swing * swing * (3 - 2 * swing) - stride);
+    foot.position.y = LIFT * Math.sin(Math.PI * swing);
+  }
+  const ankle = foot.position.clone().setY(foot.position.y + 1.6), way = ankle.clone().sub(hip), far = way.length();
+  way.divideScalar(far);
+  const along = (THIGH ** 2 - SHIN ** 2 + far ** 2) / (2 * far);
+  const knee = hip.clone().addScaledVector(way, along)
+    .addScaledVector(up.clone().addScaledVector(way, -way.y).normalize(), Math.sqrt(THIGH ** 2 - along ** 2));
+  thigh.position.copy(hip);
+  thigh.quaternion.setFromRotationMatrix(turn.lookAt(knee, hip, up));
+  // The shin's plate faces out as the ankle passes under the knee. The hip and
+  // the ankle give the plane it walks in, even when the shin is plumb.
+  const across = V(ankle.z - hip.z, 0, hip.x - ankle.x).normalize(), down = ankle.sub(knee).normalize();
+  shin.position.copy(knee);
+  shin.quaternion.setFromRotationMatrix(turn.makeBasis(across, down.clone().cross(across), down));
 }
