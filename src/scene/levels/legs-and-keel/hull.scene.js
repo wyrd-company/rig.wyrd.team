@@ -117,17 +117,18 @@ const vault = {
     cyl(ring, 3.42, 3.42, 0.7, 44, C.dark, 0, 0, 0);
     for (let i = 0; i < 4; i++) seam(frame, (i * 11 + 3) * 2 * Math.PI / 44);
     spun(frame, [[0, -3.42], [0.95, -3.42], [1.05, -3.3], [1.05, -3.05]], C.dark, 28);
-    // The door. The credentials wire leaves from the middle of its hub.
+    // The door. The credentials wire is held in the middle of its hub, and all
+    // else is 8 cm clear of it.
     const door = group(frame);
     door.rotation.x = Math.PI / 2;
-    spun(door, [[1.2, 2.9], [1.2, 3.56], [0.96, 3.56], [0.96, 3.45], [0, 3.45]], C.dark, 32);
-    bolts(door, round(8, 1.08, 3.56), 0.13, C.brass, [0, 1, 0]);
+    spun(door, [[1.2, 2.9], [1.2, 3.52], [0.96, 3.52], [0.96, 3.4], [0, 3.4]], C.dark, 32);
+    bolts(door, round(8, 1.08, 3.52), 0.13, C.brass, [0, 1, 0]);
     for (let i = 0; i < 3; i++) {
       const spoke = group(door);
       spoke.rotation.y = Math.PI / 6 + i * 2 * Math.PI / 3;
-      box(spoke, 0.78, 0.1, 0.15, C.mustard, 0.48, 3.52, 0);
+      box(spoke, 0.64, 0.12, 0.15, C.mustard, 0.65, 3.42, 0);
     }
-    cyl(door, 0.27, 0.27, 0.36, 16, C.mustard, 0, 3.48, 0);
+    cyl(door, 0.37, 0.37, 0.27, 16, C.mustard, 0, 3.415, 0);
     cyl(frame, 0.5, 0.5, 2.2, 16, C.dark, 0, 3.6, 0);
     // The ring projects only 12 cm beyond the brass. Give each foot a
     // lug flush with its top, wide enough for the whole shoe.

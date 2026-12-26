@@ -25,8 +25,9 @@ function drum(parent, { radius, width, circle, sides, cap }) {
     bolts(end, round(8, circle, face), 0.22, C.brass, [0, 1, 0]);
     let seat = face;
     if (cap) {
-      // The rim of the cap's face holds the wires' brackets.
-      spun(end, [[1.5, face], [1.5, 1.8], [1.2, 1.8], [1.2, 1.7], [0, 1.7]], cap, sides);
+      // The wires' brackets stand at the rim of the cap's face, 1.5 m out, and
+      // between two of its corners it is a little nearer.
+      spun(end, [[1.503, face], [1.503, 1.8], [1.2, 1.8], [1.2, 1.7], [0, 1.7]], cap, sides);
       seat = 1.7;
     }
     spun(end, [[0.45, seat], [0.45, seat + 0.16], [0, seat + 0.16]], C.brass, 20);

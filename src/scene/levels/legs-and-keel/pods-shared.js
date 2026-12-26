@@ -67,7 +67,7 @@ export function trowelPod(g, facing) {
   spun(head, [[0.2, horn - 0.22], [0.12, horn], [0.12, horn + 0.14], [0, horn + 0.14]], C.brass, 12);
   spun(head, [[0, horn - 0.2], [0.19, horn - 0.2]], C.dark, 12);
   // The yoke that turns it, on the post.
-  box(head, 0.44, 0.2, 0.62, C.dark, 0, -0.32, 0);
+  box(head, 0.26, 0.16, 0.5, C.dark, 0, -0.3, 0);
 }
 
 /** Two trumpets back to back along the leg: what is said in both directions. */
@@ -106,18 +106,20 @@ export function seekPod(g) {
 /** Three discs with bars of five heights round them. The top is clear, where
  * the wires come down. */
 export function clickhouse(g) {
-  const s = 1.1, sides = 40, high = 0.85 * s;
+  const s = 1.1, sides = 36, high = 0.85 * s;
   // The brackets of the wires stand on the rim, 1.4852 m from the middle.
   const rim = 1.4852 / Math.cos(Math.PI / sides), wall = rim - 0.07;
   spun(g, [[1.68, PLATE - 0.03], [1.68, PLATE + 0.08], [0, PLATE + 0.08]], C.dark, 36);
   for (let k = 0; k < 3; k++) {
     const low = k ? (0.45 + 0.95 * k) * s - high / 2 : PLATE, top = (0.45 + 0.95 * k) * s + high / 2;
     const disc = [[wall, low], [wall, top - 0.16], [rim, top - 0.16], [rim, top], [k === 2 ? 0 : 1.2, top]];
+    // The wires are held in the highest, so that one is closed underneath.
+    if (k === 2) disc.unshift([0, low]);
     spun(g, disc, k % 2 ? C.bone : C.mustard, sides);
     if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, 24);
   }
   const top = 2.35 * s + high / 2;
-  spun(g, [[0.42, top], [0.42, top + 0.3], [0.3, top + 0.3], [0.3, top + 0.5], [0, top + 0.5]], C.dark, 16);
+  spun(g, [[0.4, top], [0.4, top + 0.3], [0.28, top + 0.3], [0.28, top + 0.5], [0, top + 0.5]], C.dark, 18);
   const heights = [1.5, 2.3, 1.1, 2.7, 1.9];
   for (let i = 0; i < 20; i++) {
     const bar = group(g), h = heights[i % 5];

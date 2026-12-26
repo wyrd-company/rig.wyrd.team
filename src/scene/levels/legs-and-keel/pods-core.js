@@ -59,27 +59,29 @@ export function pocketId(g) {
   spun(plate, [[0.52, -0.03], [0.52, 0.09], [0.4, 0.09], [0.4, 0.05], [0, 0.05]], C.dark, 24);
   disc(face, 0.13, 0.04, C.win, 0, y + 0.08, 0.06, 16, true);
   glow(face, 0.12, 0.3, C.win, 0, y - 0.09, 0.075);
-  const top = lid + 0.95 - 0.13, r = 0.5;
+  // The ingress wire goes out past one end of it.
+  const top = lid + 0.95 - 0.12, r = 0.4;
   const arch = Array.from({ length: 9 }, (_, i) => {
     const angle = Math.PI * i / 8;
     return [-r * Math.cos(angle), top - r + r * Math.sin(angle), 0];
   });
-  const shackle = group(g, 0.66, 0, 0);
+  const shackle = group(g, 0.74, 0, 0.2);
   shackle.rotation.y = Math.PI / 2;
-  bent(shackle, [[-r, lid - 0.05, 0], ...arch, [r, lid - 0.05, 0]], C.slate, 0.13, 8, 1);
-  for (const z of [-r, r]) box(shackle, 0.38, 0.16, 0.38, C.dark, z, lid + 0.05, 0);
+  bent(shackle, [[-r, lid - 0.05, 0], ...arch, [r, lid - 0.05, 0]], C.slate, 0.12, 8, 1);
+  for (const z of [-r, r]) box(shackle, 0.34, 0.16, 0.34, C.dark, z, lid + 0.05, 0);
 }
 
 /** Four roots from one collar, over the lid's corners and down to the plinth. */
 export function wyrwoodController(g) {
   const s = 0.9, lid = 1.95 * s + 0.125, top = 1.98;
   housing(g, s, C.leaf, { front: "-x", vents: ["-z"], panes: ["x", "z"] });
-  // The credentials wire ends on it.
-  cyl(g, 0.5, 0.5, top - lid + 0.06, 20, C.leaf, 0, (top + lid - 0.06) / 2, 0);
+  // The credentials wire comes in low over the lid and ends on the collar's top,
+  // so the collar slopes away from it.
+  spun(g, [[0, lid - 0.03], [0.5, lid - 0.03], [0.15, top], [0, top]], C.leaf, 20);
   for (let i = 0; i < 4; i++) {
     const root = group(g);
     root.rotation.y = (i + 0.5) * Math.PI / 2;
-    bent(root, [[0.38, 1.88, 0], [0.95, 1.99, 0], [1.5, 1.98, 0], [1.7, 1.72, 0], [1.6, 1.15, 0], [1.55, 0.6, 0], [1.35, 0.2, 0]], C.leaf2, 0.17);
+    bent(root, [[0.3, 1.8, 0], [0.8, 1.87, 0], [1.42, 1.98, 0], [1.7, 1.74, 0], [1.6, 1.15, 0], [1.55, 0.6, 0], [1.35, 0.2, 0]], C.leaf2, 0.17);
   }
 }
 
