@@ -49,7 +49,7 @@ test("the check fails over each weight", () => withCopy((copy) => {
   heavier("", /^rig\..*\.json$/, 900_000, /bytes of everything before the Rig can be used, over 1000000/);
 }));
 
-test("the steps' pictures count unless the built style is proved to hide them on every desk", () => withCopy((copy) => {
+test("the steps' pictures count unless the built style is one that is known to hide them on every desk", () => withCopy((copy) => {
   const path = join(copy, "_astro", readdirSync(join(copy, "_astro")).find((name) => name.endsWith(".css"))!), was = readFileSync(path, "utf8");
   const HIDE = "html:not(.rig-failed) .still-small{display:none}";
   // The rule this build has for it, if it has one, is not the one in question.
@@ -64,11 +64,23 @@ test("the steps' pictures count unless the built style is proved to hide them on
   const real = desk(HIDE);
   for (const [which, css] of Object.entries({
     "by the desk's rule": real,
-    "by the desk's rule, and a phone shows them": `${real}@media (max-width:700px){.still-small{display:block}}`,
-    "by the desk's rule, and others are of other things": `${real}.still picture{display:block}.panel>div{display:flow-root}.steps .step-link::after{display:block;content:"}"}`,
+    "by the desk's rule, and others are of other things": `${real}.still picture{display:block}.rig-site .panel>div{display:flow-root}.step-link::after{display:block;content:"}"}`,
   })) expect(used(css), `they are hidden ${which}`).toBeLessThan(600_000);
   for (const [which, css] of Object.entries({
     "not hidden at all": "",
+    "hidden by the rule with another beside it": desk(HIDE.replace("{", ",.x{")),
+    "hidden by the rule inside another query": `@media print{${real}}`,
+    "shown again on a phone alone, which is not worked out": `${real}@media (max-width:700px){.still-small{display:block}}`,
+    "shown again by a query that is no screen's": `${real}@media not screen and (max-width:700px){.still-small{display:block!important}}`,
+    "shown again in a square window, which is upright": `${real}@media (width=1024px) and (height=1024px) and (orientation:portrait){.still-small{display:block!important}}`,
+    "shown again step by step": `${real}${Array.from({ length: 10 }, (_, n) => `#step-${n + 2} > div > .still-small`).join()}{display:block!important}`,
+    "shown again by a name in escapes": `${real}.still-sm\\61 ll{display:block!important}`,
+    "shown again by a word in escapes": `${real}.still-small{d\\69splay:block!important}`,
+    "shown again after a comment in quotes": `${real}.x{content:"/*"}.still-small{display:block!important}.x{content:"*/"}`,
+    "shown again by a universal selector": `${real}.words *{display:block!important}`,
+    "shown again by where they stand": `${real}.x>:nth-child(3){display:block!important}`,
+    "shown again in a scope": `${real}@scope (.still-small){:scope{display:block!important}}`,
+    "shown again by a file that is not read": `@import "x.css";${real}`,
     "hidden in a wide window alone": `@media (scripting:enabled) and (min-width:1280px){${HIDE}}`,
     "hidden in an upright window alone": `@media (scripting:enabled) and (width>700px) and (orientation:portrait){${HIDE}}`,
     "hidden with script off alone": `@media (scripting:none){${HIDE}}`,
