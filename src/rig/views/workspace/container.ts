@@ -97,6 +97,10 @@ export function container(rig: Rig, playing: () => boolean) {
       else if (rows.nextElementSibling === list) list.after(rows);
     };
     arrange();
+    // The browser goes to an address's step, and knows nothing of what stays above it.
+    const head = () => button.offsetHeight + 8, opened = words.querySelector("[aria-current=step]");
+    if (opened && opened.getBoundingClientRect().top < button.getBoundingClientRect().top + head()
+      && opened.getBoundingClientRect().bottom > button.getBoundingClientRect().top) keepInSight(opened, head());
     // The navigator hears of the same press after this, and names the step.
     words.addEventListener("click", (event) => {
       const link = (event.target as Element).closest<HTMLAnchorElement>(".steps a[href]"), step = Number(link?.hash.match(/^#step-(\d+)$/)?.[1]);
@@ -110,7 +114,7 @@ export function container(rig: Rig, playing: () => boolean) {
       const step = words.querySelector("[aria-current=step]");
       if (!step || step === shown) return;
       shown = step;
-      keepInSight(step, button!.offsetHeight + 8);
+      keepInSight(step, head());
       say(step.querySelector("a")!.textContent!);
     }
     rig.on("picture", follow, left);
