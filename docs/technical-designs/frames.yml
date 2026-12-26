@@ -278,14 +278,16 @@ proposed-design:
     | Encoder | `sharp`, exact version, which carries its own AV1 encoder | `cwebp`, as for the phone |
     | Colour | Full: 4:4:4 | Half: 4:2:0, all WebP has |
     | Quality | Q55, down one point at a time to Q50 where a picture is over its limit | Q76, and never less |
-    | Limit | `the-scene`, `budgets` | 138 kB, the same |
+    | Limit | `the-scene`, `budgets` | 138 kB for every picture, step 11's too |
     | Over its limit | At Q50, the render fails | The render fails |
 
     **Why.** Finished detail filled the room a desk picture has. AVIF at Q55 is about a quarter smaller than the WebP it replaces and closer to the capture, most of all along the ink line. That comes from keeping full colour: at 4:2:0 its edges were no better than WebP's. At Q45 the faintest hairlines behind the bench began to fade, so the floor is Q50.
 
     **Why the WebP is smaller.** At full size a WebP fills the same room at its own floor and would pass the limit as the Rig is finished. At 1440 it stays well inside it, a little soft, and keeps the picture's proportions, so every marker lands where it does on the AVIF.
 
-    **One picture, one file.** The page gives both to the browser in one `picture` element, the AVIF as a source with its type, and the browser fetches the one it can show. The frames stage fetches by script, so it reads which of the two the page's own picture chose and asks for the same. It waits for nothing to do so. A page opened at a phone's width chose between no desk pictures; it finds out in the background, from one pixel of AVIF in the script, in case the window is widened.
+    **One picture, one file.** The page gives both to the browser in one `picture` element, the AVIF as a source with its type, and the browser fetches the one it can show. The frames stage chooses by script. It asks the browser once whether it shows AVIF, with one pixel of it held in the script, and loads its picture through an image element, which shares the download of the page's own.
+
+    **The page's own picture follows the window only until the script runs.** From then on the script says which set it shows. While a stage covers it, it keeps the picture it has, so a window that widens fetches the stage's new picture and no other.
 
     The index and `frames.lock.json` name the WebP as the picture's `fallback`.
 
