@@ -203,7 +203,7 @@ test("in a turn a wire's marks go with their fittings", async ({ page }) => {
     const angles = new Set<number>(), places = new Set<number>();
     rig.on("picture", () => { angles.add(rig.stage.angle); places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
     for (let i = 1; i <= 12; i++) {
-      rig.change({ type: "turn", yaw: i / 40 });
+      rig.change({ type: "turn", yaw: i / 150 });
       await new Promise((next) => requestAnimationFrame(next));
     }
     while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
