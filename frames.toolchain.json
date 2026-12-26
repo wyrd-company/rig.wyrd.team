@@ -36,6 +36,7 @@
     "quality": 55,
     "floor": 50,
     "effort": 4,
+    "threads": 1,
     "chromaSubsampling": "4:4:4"
   },
   "fallback": {

@@ -90,6 +90,10 @@ const scratch = await mkdtemp(join(tmpdir(), "rig-capture-"));
 const start = performance.now();
 let browser, server;
 
+// The encoder's bytes depend on how many threads it uses for a picture, and
+// sharp's own default for that differs from machine to machine.
+sharp.concurrency(config.avif.threads);
+
 // The phone's pictures are WebP. The desk's are AVIF, each with a smaller
 // WebP beside it for a browser that cannot show one.
 async function encode({ key, set, width, png }) {
@@ -103,8 +107,8 @@ async function encode({ key, set, width, png }) {
   )).stdout;
   if (set === "phone")
     return { id, extension: ".webp", ...await encodeFrame(id, { quality: Number(config.webp[flag]), floor: 70 }, webp) };
-  const { quality, floor, ...avif } = config.avif;
-  const frame = await encodeFrame(id, { quality, floor }, q => sharp(png).avif({ ...avif, quality: q }).toBuffer());
+  const { quality, floor, effort, chromaSubsampling } = config.avif;
+  const frame = await encodeFrame(id, { quality, floor }, q => sharp(png).avif({ quality: q, effort, chromaSubsampling }).toBuffer());
   const smaller = config.fallback, fallbackId = key + "." + set + "." + smaller.width;
   const fallback = await encodeFallback(fallbackId, () => webp(smaller.quality, "-resize", String(smaller.width), "0"));
   return { id, extension: ".avif", ...frame, fallback: { id: fallbackId, ...fallback } };
@@ -227,7 +231,7 @@ try {
   browser = null;
 
   // AVIF takes seconds a picture, so a few are encoded at once. What each
-  // encodes to does not depend on the others, or on how many run together.
+  // encodes to does not depend on the others: each has its own pinned threads.
   const encoded = new Map(), queue = [...captures];
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let capture; (capture = queue.shift()); ) encoded.set(capture, await encode(capture));
