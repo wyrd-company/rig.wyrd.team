@@ -3,7 +3,7 @@
 // "The pods". What stands on the housing is the service, and is in the pods' own
 // files.
 import { hatch, louvre } from "../../shapes.js";
-import { C, box, glow, group, prism } from "../cabins/cast.js";
+import { C, box, flat, glow, group, prism } from "../cabins/cast.js";
 
 /** The top of a bracket's plate, above the pod's origin. */
 export const PLATE = 0.105;
@@ -17,9 +17,24 @@ export function side(parent, way, half) {
   return g;
 }
 
+/** Without ink. On a phone a line is as wide as a hand's breadth of a pod, so
+ * what is small on one keeps its paint and its shading and has no line. */
+export function quiet(root) {
+  root.traverse(node => { if (node.isMesh) flat(node); });
+  return root;
+}
+
+// A door is a shade apart from the wall it is in, since it has no line.
+const doors = {
+  [C.bone]: C.bone2, [C.bone2]: C.bone, [C.slate]: C.dark, [C.mustard]: C.brass, [C.leaf]: C.leaf2, [C.teal]: C.tealD, [C.oxide]: C.oxideD,
+};
+/** A door on the front of a housing painted `paint`, and a vent. */
+export const door = (face, w, h, paint, x, y) => quiet(hatch(face, w, h, doors[paint], x, y, 0));
+export const vent = (face, w, h, x, y) => quiet(louvre(face, w, h, 3, C.dark, x, y, 0));
+
 /** A lit window in a dark frame. */
 export function pane(face, w, h, x, y) {
-  box(face, w + 0.14, h + 0.14, 0.08, C.dark, x, y, 0.01);
+  quiet(box(face, w + 0.12, h + 0.12, 0.08, C.dark, x, y, 0.01));
   glow(face, w, h, C.win, x, y, 0.06);
 }
 
@@ -32,11 +47,11 @@ export function housing(parent, s, paint, { front, vents = [], panes = [] }) {
   box(parent, 2 * half, top - foot, 2 * half, paint, 0, (top + foot) / 2, 0);
   box(parent, 2.5 * s, 0.25, 2.5 * s, C.dark, 0, 1.95 * s, 0);
   for (const way of [front, ...vents, ...panes]) {
-    const face = side(parent, way, half), door = way === front;
+    const face = side(parent, way, half);
     // The window is in the middle, where it has always been lit.
     pane(face, 0.9 * s, 0.45 * s, 0, 1.1 * s);
-    if (door) hatch(face, 0.48 * s, 1.2 * s, paint, 0.84 * s, 0.95 * s, 0);
-    if (!panes.includes(way)) louvre(face, 0.9 * s, 0.4 * s, 3, C.dark, 0, 0.54 * s, 0);
+    if (way === front) door(face, 0.48 * s, 1.2 * s, paint, 0.84 * s, 0.95 * s);
+    if (!panes.includes(way)) vent(face, 0.8 * s, 0.34 * s, 0, 0.54 * s);
   }
 }
 

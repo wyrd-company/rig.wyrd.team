@@ -71,7 +71,12 @@ function girder(thigh, s, paint, { paired, holes }) {
       bolts(thigh, Array.from({ length: 8 }, (_, i) => [x * 1.15 * s, y * 1.165 * s, 2.05 + 1.3 * i]), 0.11, C.dark, [x, 0, 0], { laid: true });
   }
   // Each runs through the web, so it is the rib of both sides.
-  for (const z of ribs) for (const apart of paired ? [-0.2, 0.2] : [0]) box(thigh, 2.2 * s, 1.98 * s, 0.2, C.bone, 0, 0, z + apart);
+  for (const z of ribs) {
+    box(thigh, 2.2 * s, 1.98 * s, paired ? 0.56 : 0.2, C.bone, 0, 0, z);
+    // A pair is one casting with a groove between them, since four lines of ink
+    // to a pair fill the bays from far off.
+    if (paired) flat(box(thigh, 2.24 * s, 1.9 * s, 0.14, C.dark, 0, 0, z));
+  }
 }
 
 /** A web with a round hole in each of the five middle bays, lined and rimmed. */

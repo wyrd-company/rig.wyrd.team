@@ -4,7 +4,7 @@ import { BoxGeometry, Group } from "three";
 import { bolts } from "../../shapes.js";
 import { C, add, box, cyl, disc, glow, group } from "../cabins/cast.js";
 import { bent, hipped, spun } from "./castings.js";
-import { housing, side } from "./housing.js";
+import { housing, quiet, side } from "./housing.js";
 
 /** A plain shadow, box by box: width, height, depth and the middle of each. */
 export const plain = boxes => () => {
@@ -25,6 +25,7 @@ export function swarmManager(g) {
     }
     box(small, 0.55, 0.5, 0.55, manager ? C.mustard : C.bone, 0, 0.22, 0);
     box(small, 0.63, 0.1, 0.63, C.dark, 0, 0.5, 0);
+    quiet(small);
     if (manager) for (const way of ["-x", "x", "-z"]) glow(side(small, way, 0.275), 0.34, 0.24, C.win, 0, 0.23, 0.015);
   }
 }
@@ -39,11 +40,11 @@ export function caddyGate(g) {
   glow(g, 1.4, 1.9, C.win, 0, 1.2, 0.05);
   glow(g, 1.4, 1.9, C.win, 0, 1.2, -0.05, Math.PI);
   for (const x of [-1, 1]) {
-    box(g, 0.62, 0.3, 0.72, C.dark, 1.06 * x, 0.23, 0);
-    box(g, 0.62, 0.2, 0.62, C.dark, 1.06 * x, 2.42, 0);
+    quiet(box(g, 0.62, 0.3, 0.72, C.dark, 1.06 * x, 0.23, 0));
+    quiet(box(g, 0.62, 0.2, 0.62, C.dark, 1.06 * x, 2.42, 0));
     // A leaf, slid back along the outside of its post.
-    box(g, 0.12, 1.75, 1.2, C.bone2, 1.33 * x, 1.32, 0.33);
-    box(g, 0.2, 0.16, 1.32, C.dark, 1.33 * x, 1.32, 0.33);
+    quiet(box(g, 0.12, 1.75, 1.2, C.bone2, 1.33 * x, 1.32, 0.33));
+    quiet(box(g, 0.2, 0.16, 1.32, C.dark, 1.33 * x, 1.32, 0.33));
   }
   hipped(g, [3.4, 1.2], [2.6, 0.45], 0.42, C.dark, 0, 3.08, 0);
   add(g, new BoxGeometry(0.34, 0.36, 0.34), C.win, 0, 3.66, 0, true);
@@ -106,5 +107,5 @@ export function actionsRunner(g) {
   spun(wheel, [[0.17, -0.3], [0.17, 0.16], [0, 0.16]], C.brass, 12);
   const stack = group(g, 0.68, lid, 0.68);
   spun(stack, [[0.26, -0.04], [0.26, 0.1], [0.15, 0.1], [0.15, 1.42], [0.3, 1.5], [0.2, 1.7], [0, 1.7]], C.dark, 12);
-  bolts(g, [[-0.4, lid, 0.3], [-0.4, lid, -0.3], [0.2, lid, -0.3]], 0.16, C.brass, [0, 1, 0]);
+  quiet(bolts(g, [[-0.4, lid, 0.3], [-0.4, lid, -0.3], [0.2, lid, -0.3]], 0.16, C.brass, [0, 1, 0]));
 }

@@ -2,17 +2,17 @@
 // legs stop sees them from +z.
 import { CircleGeometry, PlaneGeometry } from "three";
 import { beam } from "../../../proof/primitives.js";
-import { bolts, hatch, louvre } from "../../shapes.js";
+import { bolts } from "../../shapes.js";
 import { C, V, add, box, cyl, flat, glow, group, turned } from "../cabins/cast.js";
 import { round, spun, taper } from "./castings.js";
-import { PLATE, housing, pane, side } from "./housing.js";
+import { PLATE, door, housing, pane, quiet, side, vent } from "./housing.js";
 
 /** The lower housing that a pod's head stands on, which has a door and a vent. */
 function pedestal(g, w, top, paint) {
   box(g, w - 0.24, 0.3, w - 0.24, C.dark, 0, PLATE + 0.12, 0);
   box(g, w, top - 0.25, w, paint, 0, (top + 0.25) / 2, 0);
-  hatch(side(g, "x", w / 2), 0.62, 0.6 * top, paint, -0.3, 0.6 * top, 0);
-  louvre(side(g, "x", w / 2), 0.62, 0.3 * top, 3, C.dark, 0.46, 0.6 * top, 0);
+  door(side(g, "x", w / 2), 0.62, 0.6 * top, paint, -0.3, 0.6 * top);
+  vent(side(g, "x", w / 2), 0.62, 0.3 * top, 0.46, 0.6 * top);
 }
 
 /** A banded drum in a cradle, its axis along the leg. */
@@ -59,11 +59,11 @@ export function trowelPod(g, facing) {
   turned(head, bowl.toReversed(), C.pale, 0, 0, 0, sides);
   // The back is seen against the sky, so its curve is in five.
   turned(head, [[0, -0.3], [0.28, -0.275], [0.55, -0.205], [0.79, -0.1], [1.01, 0.04], [1.2, 0.2]], C.bone2, 0, 0, 0, sides);
-  spun(head, [[1.2, 0.2], [1.2, 0.3], [1.13, 0.3]], C.dark, sides);
+  spun(head, [[1.2, 0.2], [1.2, 0.3], [1.13, 0.3]], C.bone2, sides);
   const horn = 0.95;
   for (let i = 0; i < 3; i++) {
     const a = (i + 0.5) * 2 * Math.PI / 3;
-    beam(head, V(1.16 * Math.cos(a), 0.26, 1.16 * Math.sin(a)), V(0.1 * Math.cos(a), horn, 0.1 * Math.sin(a)), 0.07, 0.07, C.dark);
+    flat(beam(head, V(1.16 * Math.cos(a), 0.26, 1.16 * Math.sin(a)), V(0.1 * Math.cos(a), horn, 0.1 * Math.sin(a)), 0.07, 0.07, C.dark));
   }
   spun(head, [[0.14, horn - 0.22], [0.08, horn + 0.14], [0, horn + 0.14]], C.brass, 10);
   spun(head, [[0, horn - 0.2], [0.13, horn - 0.2]], C.dark, 10);
@@ -83,8 +83,9 @@ export function deckPod(g) {
     const horn = group(g, 0, y, 0);
     horn.rotation.x = end * Math.PI / 2;
     turned(horn, [[0.13, 0.18], [0.19, 0.72], [0.38, 1.12], [0.75, 1.36]], C.brass, 0, 0, 0, 31);
-    turned(horn, [[0.68, 1.42], [0.36, 1.18], [0, 0.95]], C.dark, 0, 0, 0, 31);
-    spun(horn, [[0.75, 1.36], [0.75, 1.44], [0.68, 1.44]], C.dark, 31);
+    turned(horn, [[0.68, 1.42], [0.36, 1.18], [0, 0.95]], C.brass, 0, 0, 0, 31);
+    spun(horn, [[0.75, 1.36], [0.75, 1.44], [0.68, 1.44]], C.bone, 31);
+    flat(spun(horn, [[0.2, 1.1], [0, 1.1]], C.dark, 15));
   }
 }
 
@@ -95,12 +96,15 @@ export function seekPod(g) {
   const y = 2.34, r = 0.8, lamp = group(g, 0, y, 0.3);
   lamp.rotation.x = Math.PI / 2;
   spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.slate, 32);
-  spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 32);
-  const lens = add(g, new CircleGeometry(0.73, 32), C.win, 0, y, 0.955, true);
+  // The rim is behind the lens and has no line, or from far off it puts the light out.
+  quiet(spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 32));
+  const lens = add(g, new CircleGeometry(0.73, 32), C.win, 0, y, 0.99, true);
   lens.userData.emissive = true;
-  for (const x of [-0.36, 0, 0.36]) box(g, 0.06, 2 * Math.sqrt(0.56 - x * x), 0.05, C.dark, x, y, 0.97);
-  for (const x of [-0.93, 0.93]) box(g, 0.14, 1.3, 0.34, C.slate, x, 1.86, 0.3);
-  box(g, 2, 0.16, 0.44, C.slate, 0, 1.26, 0.3);
+  for (const x of [-0.36, 0, 0.36]) quiet(box(g, 0.06, 2 * Math.sqrt(0.53 - x * x), 0.05, C.dark, x, y, 0.985));
+  // The arms are forward of the lamp's middle, clear of the line from the model
+  // exchanges view to where that wire ends on ClickHouse.
+  for (const x of [-0.93, 0.93]) box(g, 0.14, 1.3, 0.24, C.slate, x, 1.86, 0.48);
+  box(g, 2, 0.16, 0.5, C.slate, 0, 1.26, 0.35);
   box(g, 0.3, 0.22, 0.44, C.slate, 0, y + 0.85, 0.2);
 }
 
@@ -119,12 +123,13 @@ export function clickhouse(g) {
     if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, sides);
   }
   const top = 2.35 * s + high / 2;
-  spun(g, [[0.4, top], [0.4, top + 0.4], [0, top + 0.4]], C.dark, 20);
+  // No wider, or it hides where the wires end from the model exchanges view.
+  spun(g, [[0.2, top], [0.2, top + 0.5], [0, top + 0.5]], C.dark, 16);
   const heights = [1.5, 2.3, 1.1, 2.7, 1.9];
   for (let i = 0; i < 20; i++) {
     const bar = group(g), h = heights[i % 5];
     bar.rotation.y = (i + 0.5) * Math.PI / 10;
-    box(bar, 0.17, h - PLATE, 0.2, i % 2 ? C.brass : C.bone, 1.53, (h + PLATE) / 2, 0);
+    quiet(box(bar, 0.17, h - PLATE, 0.2, i % 2 ? C.brass : C.bone, 1.53, (h + PLATE) / 2, 0));
   }
 }
 
@@ -156,9 +161,9 @@ export function grafana(g) {
   for (const x of [-0.45, 0, 0.45]) spun(knobs, [[0.1, -0.12], [0.1, 0.1], [0, 0.1]], C.brass, 8, x, 0, 0).userData.flats = true;
   box(g, 0.9, 0.2, 0.36, C.slate, 0, 1.5 * s, 0);
   box(g, 2 * s, 1.5 * s, 0.12, C.dark, 0, y, 0);
-  for (const x of [-1, 1]) box(g, 0.12, 1.5 * s, 0.46, C.dark, x * (s - 0.05), y, 0);
-  for (const h of [-1, 1]) box(g, 2 * s, 0.12, 0.46, C.dark, 0, y + h * (0.75 * s - 0.05), 0);
-  box(g, 2 * s + 0.28, 0.14, 0.74, C.slate, 0, y + 0.75 * s + 0.06, 0);
+  for (const x of [-1, 1]) quiet(box(g, 0.1, 1.5 * s, 0.32, C.dark, x * (s - 0.05), y, 0));
+  for (const h of [-1, 1]) quiet(box(g, 2 * s, 0.1, 0.32, C.dark, 0, y + h * (0.75 * s - 0.05), 0));
+  quiet(box(g, 2 * s + 0.2, 0.12, 0.5, C.slate, 0, y + 0.75 * s + 0.05, 0));
   for (const face of [side(g, "z", 0), side(g, "-z", 0)]) {
     const mark = (w, h, paint, px, py, pz) => flat(add(face, new PlaneGeometry(w, h), paint, px, py, pz));
     glow(face, 1.7 * s, 1.2 * s, C.win, 0, y, 0.12);
