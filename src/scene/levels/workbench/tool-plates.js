@@ -8,6 +8,7 @@ const panes = [[[-20, -22], [20, -22], [17.5, -8], [-17.5, -8]], [[-16.8, -4], [
 // Raised pieces are laid on in this order. One that lies on another, or behind
 // the end of a cable, comes `out` further than the rest, in metres. One that
 // the hanger holds starts `from` it, and the hanger then goes down to `hang`.
+// `at` is the point a tool is called out at, where the usual one is in a gap.
 // `flats` marks an outline whose corners are meant, though it goes round. `sides`
 // is for a disc that is under 12 pixels in radius wherever it is painted.
 export const toolPlates = {
@@ -54,6 +55,7 @@ export const toolPlates = {
   },
   "kanban-md": {
     paint: "mustard",
+    at: [0, -14],
     outline: [[-32, -23], [-32, 24], [31, 24], [31, -23]],
     holes: [
       { box: [-19, 2, 12, 32] },
@@ -155,6 +157,7 @@ export const toolPlates = {
   },
   opencode: {
     paint: "slate",
+    at: [0, 0],
     outline: [[-36, -26], [-36, 26], [-10, 26], [-10, 16], [-25, 16], [-25, -16], [-10, -16], [-10, -21], [10, -21], [10, -16], [25, -16], [25, 16], [10, 16], [10, 26], [36, 26], [36, -26]],
     // The hanger runs down to the square, and holds it.
     hang: 0,
@@ -337,6 +340,7 @@ export const toolPlates = {
   },
   jq: {
     paint: "bone",
+    at: [-5.5, 10],
     outline: [[12, 33], [0, 33], [-10, 26], [-10, 8], [-20, 0], [-10, -8], [-10, -26], [0, -33], [12, -33], [12, -24], [4, -24], [0, -20], [0, -4], [-6, 0], [0, 4], [0, 20], [4, 24], [12, 24]],
     raised: [
       { paint: "iron", box: [7, 9, 18, 3] },
@@ -367,6 +371,7 @@ export const toolPlates = {
   },
   ripgrep: {
     paint: "oxide",
+    at: [10, -14],
     outline: [[16.6, -0.2], [18, 6.8], [17.2, 14], [14.4, 20.6], [9.8, 26.1], [3.7, 29.9], [-3.2, 31.8], [-10.4, 31.6], [-17.2, 29.2], [-23, 25], [-27.2, 19.2], [-29.6, 12.4], [-29.8, 5.2], [-27.9, -1.7], [-24.1, -7.8], [-18.6, -12.4], [-12, -15.2], [-4.8, -16], [2.2, -14.6], [0, -18], [24, -36], [32, -28], [16, -6]],
     holes: [{ disc: [-6, 8, 15] }],
     raised: [

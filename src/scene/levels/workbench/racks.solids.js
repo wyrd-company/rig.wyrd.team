@@ -17,7 +17,7 @@ export default function racks({ step }) {
   );
   for (const name of ["homebrew", "npm", "uv"])
     cases.push({ id: "B10 " + name, kind: "apart", gap: 0.04, a: { body: "hoist-" + name }, b: rail });
-  for (const name of ["evidence-publishing", "shell-data-infra", "workspace-commands"])
+  for (const name of ["shell-data-infra", "workspace-commands"])
     cases.push({ id: "B12 " + name, kind: "apart", gap: 0.15, a: { body: "rack-" + name }, b: rail });
   return cases;
 }

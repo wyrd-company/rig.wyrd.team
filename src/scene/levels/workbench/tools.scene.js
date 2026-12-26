@@ -100,6 +100,8 @@ const tool = {
 export default function install({ defineBody, defineDefault, definePlacement }) {
   definePlacement("tool", toolSeat);
   defineDefault("tool", tool);
+  for (const [slug, { at }] of Object.entries(toolPlates))
+    if (at) defineBody(slug, { ...tool, anchor: V(at[0] / 100, at[1] / 100, -0.06) });
   defineBody("awscli", { ...tool, fittings: { ...tool.fittings, in: V(0, 0.22, 0.32), out: V(0, 0.22, 0.32) } });
 
   // The five extensions hang from the five brass contacts on gh.
