@@ -103,7 +103,8 @@ for (const [after, says] of [["the Rig has failed", CANNOT_DRAW], ["the Rig wait
     const held = new Promise<void>((done) => { release = done; });
     await page.route(/\/_astro\/coming\.[^/]+\.js$/, async (route) => { await held; await route.continue(); });
     if (says) await page.route(/\/_astro\/the-rig\.[^/]+\.js$/, (route) => route.abort());
-    await page.goto(LEVEL);
+    // Firefox has not loaded a page while an import is still to come.
+    await page.goto(LEVEL, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => scrollTo(0, 300));
     await expect(page.locator(says ? "html.rig-failed" : "the-rig[data-drawn]")).toBeAttached();
     release();
