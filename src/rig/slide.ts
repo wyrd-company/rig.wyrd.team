@@ -45,17 +45,14 @@ export function keptIn(data: RigData, routes: Routes, place: Place): Kept | null
   const [shot, [part]] = (place.at === "part" && shotOf(data, routes, place)?.desk) || ["", []];
   if (!part || data.parts[part]?.kind === "rack") return null;
   if (named(data.parts[part])) return { part, round: [] };
-  const frame = document.querySelector("[data-frame]")!.getBoundingClientRect(), sizes = getComputedStyle(document.body);
-  const size = (name: string) => parseFloat(sizes.getPropertyValue(name)) || 0, side = size("--view-side");
-  const band = (selector: string, right: number) => {
-    const el = document.querySelector(selector);
-    if (!el?.getClientRects().length) return [];
-    const { top, bottom } = el.getBoundingClientRect();
-    return [{ left: side, top: top - frame.top, right: side + right, bottom: bottom - frame.top }];
-  };
+  // Where rig.css puts them, and not where they are now: the status line moves the
+  // altimeter down for as long as it says something, and the picture stays.
+  const sizes = getComputedStyle(document.body), size = (name: string) => parseFloat(sizes.getPropertyValue(name)) || 0;
+  const left = size("--view-side"), end = size("--view-end"), foot = document.querySelector("[data-frame]")!.clientHeight - end;
+  const low = innerHeight < 640, marks = end + size("--control") + (low ? 12 : 20);
   return { part, round: [
     // A rack's view puts the altimeter away.
-    ...(shot.startsWith("rack") ? [] : band(".altimeter", innerHeight < 640 ? WIDE.low : WIDE.altimeter)),
-    ...band(".legend", WIDE.legend(size("--columns"))),
+    ...(shot.startsWith("rack") ? [] : [{ left, right: left + (low ? WIDE.low : WIDE.altimeter), top: marks, bottom: marks + 5 * (low ? 24 : 32) }]),
+    { left, right: left + WIDE.legend(size("--columns")), top: foot - 24 * size("--rows"), bottom: foot },
   ] };
 }

@@ -85,7 +85,10 @@ export function clear(root: HTMLElement, area: Fitted | null, turns: boolean) {
   // The tour puts the row there once the names are laid out.
   const row = [...document.querySelectorAll<HTMLElement>(".foot .picture-button")].filter(there);
   const width = row.reduce((sum, el) => sum + el.offsetWidth + 8, turns && !row.some((el) => el.id === "rig-reset") ? RESET : 0);
-  if (area && width) boxes.push(new DOMRect((area.left + area.right - width) / 2, area.bottom - 60, width, 44));
+  if (area && width) {
+    const { paddingLeft, bottom } = getComputedStyle(document.querySelector(".foot")!);
+    boxes.push(new DOMRect((area.left + parseFloat(paddingLeft) + area.right - width) / 2, area.bottom - parseFloat(bottom) - 44, width, 44));
+  }
   return boxes;
 }
 
