@@ -328,6 +328,11 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   @media (width >= 1280px) {
     .rig-site { --view-side: 40px; --view-end: 24px; --name: 36px; --title: 120px; }
   }
+  /* A low window has room for the title and all of the altimeter's links so. */
+  @media (height < 640px) { .rig-site { --view-end: 16px; --title: 72px; } }
+  /* What a plate at the right covers of what stands round the picture. */
+  .rig-site { --beside: 0px; }
+  .rig-site:is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) { --beside: var(--plate); }
   .rig-site:has(.words[data-type="wire"]) { --view-ink: var(--bp-on); --view-muted: var(--bp-muted); --view-paper: var(--bp-surface); }
 
   /* --- The picture --- */
@@ -400,8 +405,8 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   .rig-site .modes [aria-current="true"] { font-weight: 700; box-shadow: inset 0 -4px 0 var(--mode, var(--accent)); }
   .rig-site:has(.words[data-type="wire"]) .modes { --mode: var(--bp-on); }
 
-  .rig-site .altimeter { display: flex; flex-direction: column-reverse; top: calc(var(--plate-top) + 8px); left: var(--view-side); border-left: 1.5px solid var(--view-ink); }
-  .rig-site .altimeter a { display: flex; align-items: center; gap: 8px; height: 32px; color: var(--view-muted); font: 400 14px/1.2 var(--mono); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap; }
+  .rig-site .altimeter { display: flex; flex-direction: column-reverse; top: calc(var(--plate-top) + 8px + var(--said, 0px)); left: var(--view-side); border-left: 1.5px solid var(--view-ink); }
+  .rig-site .altimeter a { display: flex; align-items: center; gap: 8px; height: var(--mark, 32px); color: var(--view-muted); font: 400 14px/1.2 var(--mono); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap; }
   .rig-site .altimeter a::before { content: ""; width: 8px; height: 1.5px; background: var(--view-ink); }
   .rig-site .altimeter [aria-current="true"] { color: var(--view-ink); font-weight: 700; }
   .rig-site .altimeter [aria-current="true"]::before { width: 22px; height: 4px; }
@@ -434,6 +439,14 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
     .rig-site[data-stop="merge"] { --words: 420px; --columns: 3; --rows: 2; }
     .rig-site[data-stop="ground"] { --words: 440px; --columns: 3; --rows: 2; }
   }
+  /* Beside a plate in a narrow window the low block is as narrow as the column. */
+  @media (width < 940px) {
+    .rig-site:is([data-stop="cabins"], [data-stop="frame"]):is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) {
+      --words: calc(100vw - var(--plate) - 2 * var(--view-side)); --columns: 2; --rows: 3;
+    }
+    .rig-site[data-stop="cabins"]:has(.stop-plate:not([hidden])) .names { display: block; }
+    .rig-site[data-stop="cabins"]:has(.stop-plate:not([hidden])) .open-plate { margin-top: 6px; }
+  }
   .rig-site .names { left: var(--view-side); bottom: calc(var(--view-end) + 24px * var(--rows) + 4px); width: var(--words); pointer-events: none; }
   .rig-site .names a { pointer-events: auto; }
   .rig-site .names h1 { margin: 0; font: 800 var(--name)/0.92 var(--display); letter-spacing: -0.025em; }
@@ -463,8 +476,7 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   @media (width < 1024px) or (height < 700px) { .rig-site .names .sentence-short { display: none; } }
   @media (height < 640px) {
     .rig-site .altitude { display: none; }
-    .rig-site .altimeter { top: var(--plate-top); }
-    .rig-site .altimeter a { height: 24px; }
+    .rig-site .altimeter { top: var(--plate-top); --mark: 24px; }
   }
 
   /* --- The plate: a part's, a wire's route, the manifest, and a stop's own
@@ -484,17 +496,29 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
     .step-number { border-color: var(--bp-on); }
   }
   .rig-site .panel[hidden] { display: none; }
-  /* The room of the control that closes it, which script makes. */
-  .rig-site .read:has(> .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { padding-top: 56px; }
-  .rig-site .panel-close { display: block; float: none; margin: 0 0 12px auto; }
-  .rig-site .read > .words h1:not(.names > h1) { font-size: 1.8rem; }
+  /* The control that closes it stands on the kicker's line, and over the
+     manifest's name, which has none. Script makes it, and its room is there before. */
+  .rig-site .panel-close { position: absolute; top: 0; right: var(--view-side); float: none; padding: 0 12px; white-space: nowrap; }
+  .rig-site .words:is([data-type="part"], [data-type="wire"]) :is(.plate, header) > .kicker { display: flex; align-items: center; min-height: 44px; padding-right: 150px; margin-bottom: 12px; }
+  .rig-site .words[data-type="manifest"] h1 { margin: 56px 0 12px; }
+  .rig-site .stop-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .rig-site .stop-plate-head .panel-close { position: static; }
+  /* The plate's type. Only the design's own weights are there: a browser does not
+     thicken one that is not. */
+  .rig-site { font-synthesis: none; }
+  .rig-site :is(.panel, .read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) h1, .rig-site .words h2:not(.label) {
+    font: 800 28px/1.1 var(--display); letter-spacing: -0.01em; hyphens: auto; overflow-wrap: break-word;
+  }
+  .rig-site .words :is(.kicker, .label, dt) { font: 400 14px/1.4 var(--mono); letter-spacing: 0.04em; }
+  .rig-site .words :is(.caption, .survey) { font-size: 15px; }
+  .rig-site .words :is(.callout-list a, .step-number) { font-size: 14px; }
+  .rig-site .words :is(.step-link, th) { font-weight: 500; }
+  .rig-site :is(.panel-close, .play-steps, .words strong) { font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em; }
   .rig-site .panel > div { display: flow-root; }
   /* The words of the stop behind it are put away. */
   html.rig-panel .rig-site .read { display: none; }
   .stop-plate[hidden] { position: absolute; }
   .stop-plate:focus { outline: none; }
-  .stop-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .stop-plate-head .panel-close { margin: 0; }
   .callouts [data-under] { visibility: hidden; }
 
   /* The Rig beside the container's list shows the step that is chosen, so the
@@ -507,5 +531,16 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   .rig-site .foot { bottom: var(--view-end); flex-wrap: wrap; padding-left: calc(var(--view-side) + var(--words)); }
   /* The status line, between the wordmark and the modes. */
   .rig-site .rig-status { inset: var(--view-end) auto auto calc(var(--view-side) + 164px); max-width: calc(100% - 2 * var(--view-side) - 164px - 290px); padding: 8px 12px; font: 500 15px/1.4 var(--body); }
-  @media (width < 1024px) { .rig-site .rig-status { inset: calc(var(--view-end) + var(--control) + 8px) var(--view-side) auto; max-width: none; } }
+  /* Narrower, it stands under the wordmark, on the picture and not on a plate, and
+     the altimeter goes down by its height, which script measures. */
+  @media (width < 1024px) {
+    .rig-site .rig-status { inset: var(--plate-top) auto auto var(--view-side); max-width: calc(100% - var(--beside) - 2 * var(--view-side)); }
+    .rig-site:has(.rig-status:not(:empty)) .altimeter { --said: calc(var(--status, 62px) + 4px); --mark: 24px; }
+  }
+  /* There is no room for that in a low one: it stands beside the altimeter. */
+  @media (width < 1024px) and (height < 700px) {
+    .rig-site .rig-status { left: calc(var(--view-side) + 176px); max-width: calc(100% - var(--beside) - 2 * var(--view-side) - 176px); }
+    .rig-site:has(.rig-status:not(:empty)) .altimeter { --said: 0px; }
+    .rig-site:has(.rig-status:not(:empty)) .altitude { display: none; }
+  }
 }

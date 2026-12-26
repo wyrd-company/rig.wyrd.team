@@ -7,7 +7,6 @@
 // Closed, the plate is hidden "until found": the browser's search looks in it,
 // and opens it where the browser can.
 
-import type { Entry } from "../climb.ts";
 import type { Rig } from "../view.ts";
 
 /** As in host.ts and rig.css: where neither holds, the page is the desk's. */
@@ -29,12 +28,9 @@ function move(el: Element, parent: Element, next: Node | null = null) {
 
 type Plate = { el: HTMLElement; trigger: HTMLElement; undo(): void };
 
-export function stopPlate(rig: Rig, entry: Entry) {
+export function stopPlate(rig: Rig) {
   /** The plate made of the words that are shown, or null where they have none. */
   let plate: Plate | null = null;
-  /** The control the visitor had last, to open the plate again where it is in it. */
-  let last = document.activeElement;
-  document.addEventListener("focusin", ({ target }) => { last = target as Element; }, true);
   const isOpen = () => !!plate && !plate.el.hidden;
 
   function show(open: boolean) {
@@ -93,11 +89,10 @@ export function stopPlate(rig: Rig, entry: Entry) {
     };
   }
 
-  /** The words or the window have changed. A plate holds the control the keyboard
-   * is on, or that the entry in the history gives it back to, only while it is
-   * open, and so it opens for one. */
+  /** The words or the window have changed. The plate is closed, and opens where
+   * the keyboard's focus is to be in it: focus.ts says so. */
   function arrange() {
-    const { words } = rig, desk = !NOT_DESK.matches, on = document.activeElement as HTMLElement | null;
+    const { words } = rig, desk = !NOT_DESK.matches;
     // By keyboard the words on the picture come before the names of its parts.
     const frame = document.querySelector("[data-frame]")!, read = document.querySelector("[data-read]")!, legend = document.querySelector(".legend")!;
     if (desk !== (read.nextElementSibling === legend && legend.nextElementSibling === frame)) {
@@ -108,17 +103,16 @@ export function stopPlate(rig: Rig, entry: Entry) {
       plate.undo();
       plate = null;
     }
-    if (desk && words && !plate) fold(words);
-    entry.focus = null;
-    // Another browser takes the focus off what is moved.
-    if (on && on !== document.activeElement && on.getClientRects().length) on.focus({ preventScroll: true });
-  }
-  function fold(words: HTMLElement) {
-    const held = [entry.focus, (history.state as { focus?: string } | null)?.focus, last?.id];
+    if (!desk || !words || plate) return;
     plate = gather(words);
-    // A phone's list of more parts is in the words, and is not for the desk.
-    show(held.some((id) => !!id && !!plate?.el.querySelector(`#${CSS.escape(id)}:not(.phone-more *)`)));
+    show(false);
   }
+  document.addEventListener("rig:wanted", (event) => {
+    const { detail: name } = event as CustomEvent<string>;
+    if (!plate || !name || isOpen()) return;
+    // A phone's list of more parts is in the words, and is not for the desk.
+    if (name === plate.el.id || plate.el.querySelector(`#${CSS.escape(name)}:not(.phone-more *)`)) show(true);
+  });
 
   /** Hides the names of parts that the open plate stands over. */
   function cover() {
@@ -134,7 +128,11 @@ export function stopPlate(rig: Rig, entry: Entry) {
 
   rig.on("change", arrange);
   rig.on("stage", arrange);
-  if (rig.stage) arrange();
+  if (rig.stage) {
+    arrange();
+    // The focus goes with what was moved.
+    rig.reveal(document.querySelector<HTMLElement>(".legend")!, true);
+  }
   document.addEventListener("click", (event) => {
     const target = event.target as Element;
     if (!plain(event) || NOT_DESK.matches) return;
