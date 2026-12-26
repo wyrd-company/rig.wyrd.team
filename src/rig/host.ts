@@ -130,13 +130,15 @@ export class StageHost {
         said = true;
       };
       try {
-        if (!this.desk) waits();
-        const { deskStart } = await import("./desk-start.ts");
-        // The window can be a phone's by now, which is not to start any of it.
-        if (signal.aborted) return;
-        this.desk ??= deskStart(this.stages, this.container, savesData(), {
-          box: () => this.box(), drew: () => this.onPicture(), lost: () => void this.evaluate("lost", true),
-        });
+        if (!this.desk) {
+          waits();
+          const { deskStart } = await import("./desk-start.ts");
+          // The window can be a phone's by now, which is not to start any of it.
+          if (signal.aborted) return;
+          this.desk = deskStart(this.stages, this.container, savesData(), {
+            box: () => this.box(), drew: () => this.onPicture(), lost: () => void this.evaluate("lost", true),
+          });
+        }
         // A stop's words are under its picture. The others are in a plate.
         started = await this.desk(why, !this.created, this.state().place.at === "climb", waits, signal);
       } catch (error) {
