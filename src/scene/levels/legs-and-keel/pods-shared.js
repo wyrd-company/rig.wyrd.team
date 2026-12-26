@@ -1,0 +1,169 @@
+// The seven services on leg 02. Its camera looks down on them from +x, and the
+// legs stop sees them from +z.
+import { CircleGeometry, PlaneGeometry } from "three";
+import { beam } from "../../../proof/primitives.js";
+import { bolts, hatch, louvre } from "../../shapes.js";
+import { C, V, add, box, cyl, flat, glow, group, turned } from "../cabins/cast.js";
+import { round, spun, taper } from "./castings.js";
+import { PLATE, housing, pane, side } from "./housing.js";
+
+/** The lower housing that a pod's head stands on, which has a door and a vent. */
+function pedestal(g, w, top, paint) {
+  box(g, w - 0.24, 0.3, w - 0.24, C.dark, 0, PLATE + 0.12, 0);
+  box(g, w, top - 0.25, w, paint, 0, (top + 0.25) / 2, 0);
+  hatch(side(g, "x", w / 2), 0.62, 0.6 * top, paint, -0.3, 0.6 * top, 0);
+  louvre(side(g, "x", w / 2), 0.62, 0.3 * top, 3, C.dark, 0.46, 0.6 * top, 0);
+}
+
+/** A banded drum in a cradle, its axis along the leg. */
+export function nats(g) {
+  const y = 1.3, r = 1.2, sides = 32;
+  const drum = group(g, 0, y, 0);
+  drum.rotation.x = Math.PI / 2;
+  // The dished ends reach where the flat ones did.
+  const dish = [[0, 1.6], [0.45, 1.57], [0.85, 1.48], [r, 1.3]];
+  spun(drum, [[r, -1.3], [r, 1.3]], C.oxide, sides);
+  for (const end of [-1, 1]) {
+    const cap = turned(drum, dish.toReversed(), C.oxideD, 0, 0, 0, sides);
+    if (end < 0) cap.rotation.x = Math.PI;
+    for (const x of [-0.85, 0.85]) box(g, 0.42, 0.36, 0.34, C.dark, x, PLATE + 0.15, end * 0.5);
+  }
+  for (const z of [-1.1, 0, 1.1]) {
+    spun(drum, [[r - 0.01, z - 0.15], [1.3, z - 0.15], [1.3, z + 0.15], [r - 0.01, z + 0.15]], C.dark, sides);
+    // The band's two ends meet in a lug.
+    box(g, 0.42, 0.24, 0.26, C.brass, 0, y + 1.38, z);
+    bolts(g, [[0.21, y + 1.42, z]], 0.13, C.dark, [1, 0, 0], { laid: true });
+  }
+  // The manhole is in the end away from the hip.
+  const hole = group(g, 0, y, 1.55);
+  hole.rotation.x = Math.PI / 2;
+  spun(hole, [[0.5, -0.12], [0.5, 0.1], [0, 0.1]], C.dark, 24);
+  spun(hole, [[0.3, 0.07], [0.3, 0.16], [0, 0.16]], C.brass, 16);
+  bolts(hole, round(6, 0.4, 0.1), 0.1, C.brass, [0, 1, 0], { laid: true });
+  // Where the events wire leaves, at 2 o'clock between two bands.
+  const nozzle = group(g, 0.6, y + 0.8, -0.4);
+  nozzle.rotation.z = -Math.atan2(0.6, 0.8);
+  spun(nozzle, [[0.16, 0.1], [0.16, 0.42], [0.25, 0.42], [0.25, 0.52], [0, 0.52]], C.brass, 12);
+}
+
+/** A dish with its feed horn, turned out from the leg. */
+export function trowelPod(g, facing) {
+  pedestal(g, 1.9, 1.3, C.bone);
+  pane(side(g, "z", 0.95), 0.8, 0.35, 0, 0.7);
+  spun(g, [[0.34, 1.27], [0.34, 1.42], [0, 1.42]], C.dark, 16);
+  // The events wire ends on the post.
+  cyl(g, 0.12, 0.12, 1.6, 8, C.dark, 0, 2, 0);
+  const head = group(g, 0, 2.9, 0), sides = 34;
+  head.rotation.z = -0.9 * facing;
+  const bowl = [[0, -0.2], [0.35, -0.16], [0.68, -0.05], [0.96, 0.11], [1.16, 0.27]];
+  turned(head, bowl.toReversed(), C.pale, 0, 0, 0, sides);
+  turned(head, bowl.map(([r, h]) => [r, h - 0.1]), C.bone2, 0, 0, 0, sides);
+  spun(head, [[1.13, 0.16], [1.21, 0.18], [1.21, 0.3], [1.13, 0.3]], C.dark, sides);
+  const horn = 0.95;
+  for (let i = 0; i < 3; i++) {
+    const a = (i + 0.5) * 2 * Math.PI / 3;
+    beam(head, V(1.16 * Math.cos(a), 0.26, 1.16 * Math.sin(a)), V(0.1 * Math.cos(a), horn, 0.1 * Math.sin(a)), 0.07, 0.07, C.dark);
+  }
+  spun(head, [[0.2, horn - 0.22], [0.12, horn], [0.12, horn + 0.14], [0, horn + 0.14]], C.brass, 12);
+  spun(head, [[0, horn - 0.2], [0.19, horn - 0.2]], C.dark, 12);
+  // The yoke that turns it, on the post.
+  box(head, 0.44, 0.2, 0.62, C.dark, 0, -0.32, 0);
+}
+
+/** Two trumpets back to back along the leg: what is said in both directions. */
+export function deckPod(g) {
+  pedestal(g, 1.71, 1.17, C.slate);
+  pane(side(g, "z", 0.855), 0.72, 0.315, 0, 0.63);
+  spun(g, [[0.3, 1.14], [0.3, 1.3], [0, 1.3]], C.dark, 16);
+  const y = 2.45;
+  cyl(g, 0.12, 0.12, y - 1.2, 10, C.dark, 0, (y + 1.2) / 2, 0);
+  box(g, 0.46, 0.46, 0.42, C.slate, 0, y, 0);
+  for (const end of [-1, 1]) {
+    const horn = group(g, 0, y, 0);
+    horn.rotation.x = end * Math.PI / 2;
+    turned(horn, [[0.13, 0.18], [0.19, 0.72], [0.38, 1.12], [0.73, 1.36]], C.brass, 0, 0, 0, 28);
+    turned(horn, [[0.7, 1.42], [0.36, 1.18], [0, 0.95]], C.dark, 0, 0, 0, 28);
+    spun(horn, [[0.72, 1.34], [0.78, 1.36], [0.78, 1.44], [0.68, 1.44]], C.dark, 28);
+  }
+}
+
+/** A searchlight in a yoke, on a turntable. Its lens is where it was lit. */
+export function seekPod(g) {
+  pedestal(g, 1.62, 1.08, C.bone2);
+  spun(g, [[0.66, 1.05], [0.66, 1.2], [0, 1.2]], C.dark, 16);
+  const y = 2.34, r = 0.8, lamp = group(g, 0, y, 0.3);
+  lamp.rotation.x = Math.PI / 2;
+  spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.dark, 36);
+  spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 36);
+  const lens = add(g, new CircleGeometry(0.73, 36), C.win, 0, y, 0.955, true);
+  lens.userData.emissive = true;
+  for (const x of [-0.36, 0, 0.36]) box(g, 0.06, 2 * Math.sqrt(0.56 - x * x), 0.05, C.dark, x, y, 0.97);
+  for (const x of [-0.93, 0.93]) box(g, 0.14, 1.3, 0.34, C.slate, x, 1.86, 0.3);
+  box(g, 2, 0.16, 0.44, C.slate, 0, 1.26, 0.3);
+  box(g, 0.3, 0.22, 0.44, C.slate, 0, y + 0.85, 0.2);
+}
+
+/** Three discs with bars of five heights round them. The top is clear, where
+ * the wires come down. */
+export function clickhouse(g) {
+  const s = 1.1, sides = 40, high = 0.85 * s;
+  // The brackets of the wires stand on the rim, 1.4852 m from the middle.
+  const rim = 1.4852 / Math.cos(Math.PI / sides), wall = rim - 0.07;
+  spun(g, [[1.68, PLATE - 0.03], [1.68, PLATE + 0.08], [0, PLATE + 0.08]], C.dark, 36);
+  for (let k = 0; k < 3; k++) {
+    const low = k ? (0.45 + 0.95 * k) * s - high / 2 : PLATE, top = (0.45 + 0.95 * k) * s + high / 2;
+    const disc = [[wall, low], [wall, top - 0.16], [rim, top - 0.16], [rim, top], [k === 2 ? 0 : 1.2, top]];
+    spun(g, disc, k % 2 ? C.bone : C.mustard, sides);
+    if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, 24);
+  }
+  const top = 2.35 * s + high / 2;
+  spun(g, [[0.42, top], [0.42, top + 0.3], [0.3, top + 0.3], [0.3, top + 0.5], [0, top + 0.5]], C.dark, 16);
+  const heights = [1.5, 2.3, 1.1, 2.7, 1.9];
+  for (let i = 0; i < 20; i++) {
+    const bar = group(g), h = heights[i % 5];
+    bar.rotation.y = (i + 0.5) * Math.PI / 10;
+    box(bar, 0.17, h - PLATE, 0.2, i % 2 ? C.brass : C.bone, 1.53, (h + PLATE) / 2, 0);
+  }
+}
+
+/** Three funnels, for what comes in. The fourth corner and the middle are the
+ * telemetry wire's. */
+export function otelGateway(g) {
+  const s = 0.85, lid = 1.95 * s + 0.125, sides = 18;
+  housing(g, s, C.teal, { front: "x", vents: ["z"] });
+  for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6]]) {
+    const funnel = group(g, x, lid, z);
+    spun(funnel, [[0.13, -0.03], [0.13, 0.26], [0.42, 0.68]], C.bone2, sides);
+    spun(funnel, [[0.4, 0.62], [0.46, 0.64], [0.46, 0.75], [0, 0.34]], C.dark, sides);
+  }
+}
+
+/** A chart on a screen, on a desk that slopes. */
+export function grafana(g) {
+  const s = 0.8, y = 2.3 * s;
+  box(g, 1.5, 0.2, 1.1, C.slate, 0, PLATE + 0.07, 0);
+  const desk = group(g);
+  desk.rotation.x = -Math.PI / 2;
+  // Its far side is upright and the near one leans, for the hands.
+  taper(desk, { z: 0.24, w: 2.2 * s, h: 1.6 * s }, { z: 1.5 * s, w: 2.2 * s, h: 0.8 * s, y: -0.1 * s }, C.dark);
+  const lean = Math.atan2(0.5 * s, 1.5 * s - 0.24);
+  const knobs = group(g, 0, 0.72, -0.44);
+  knobs.rotation.set(-(Math.PI / 2 - lean), 0, 0);
+  for (const x of [-0.45, 0, 0.45]) spun(knobs, [[0.1, -0.12], [0.1, 0.1], [0, 0.1]], C.brass, 8, x, 0, 0).userData.flats = true;
+  box(g, 0.9, 0.2, 0.36, C.slate, 0, 1.5 * s, 0);
+  box(g, 2 * s, 1.5 * s, 0.12, C.dark, 0, y, 0);
+  for (const x of [-1, 1]) box(g, 0.12, 1.5 * s, 0.46, C.dark, x * (s - 0.05), y, 0);
+  for (const h of [-1, 1]) box(g, 2 * s, 0.12, 0.46, C.dark, 0, y + h * (0.75 * s - 0.05), 0);
+  box(g, 2 * s + 0.28, 0.14, 0.74, C.slate, 0, y + 0.75 * s + 0.06, 0);
+  for (const face of [side(g, "z", 0), side(g, "-z", 0)]) {
+    const mark = (w, h, paint, px, py, pz) => flat(add(face, new PlaneGeometry(w, h), paint, px, py, pz));
+    glow(face, 1.7 * s, 1.2 * s, C.win, 0, y, 0.12);
+    [0.16, 0.26, 0.2, 0.36, 0.3].forEach((h, i) => mark(0.13, h, C.teal, (i - 2) * 0.24, y - 0.4 + h / 2, 0.13));
+    const line = [[-0.56, -0.08], [-0.28, 0.1], [0, 0.02], [0.28, 0.32], [0.56, 0.22]];
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1], [bx, by] = line[i], long = Math.hypot(bx - ax, by - ay);
+      const run = mark(long + 0.04, 0.07, C.oxide, (ax + bx) / 2, y + (ay + by) / 2, 0.14);
+      run.rotation.z = Math.atan2(by - ay, bx - ax);
+    }
+  }
+}

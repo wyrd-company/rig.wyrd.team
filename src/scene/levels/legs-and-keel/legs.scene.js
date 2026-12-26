@@ -1,6 +1,5 @@
 import { Group, Matrix4, Vector3 } from "three";
-import { buildLeg, legDefs, poseLeg } from "../../../proof/leg.js";
-import { finishWorkerLeg } from "../../../proof/finish.js";
+import { legDefs, poseLeg } from "../../../proof/leg.js";
 import { defaultBodies } from "../../defaults.js";
 import { mountAt } from "../../fittings.js";
 import { buildFoot, footShadow } from "./foot.js";
@@ -8,8 +7,8 @@ import { buildHostLeg } from "./leg.js";
 
 // The role that stands on each foot joint, and the way its toes point.
 const standing = new WeakMap();
-// The other four are still the proof's.
-const finished = new Set(["postgres"]);
+// How far the Rig goes in one stride, toward its prow.
+const STRIDE = 9;
 
 // The five standing sockets follow the proof clockwise around the hull.
 // A longer inventory shares that ellipse evenly.
@@ -34,13 +33,11 @@ function legBody(role) {
       frame.add(rig);
       const def = { ...role, th: bearing(index, siblings.length) };
       const step = index % legDefs.length;
-      const leg = finished.has(role.id) ? buildHostLeg(def, step, rig) : buildLeg(def, step, rig, rig);
+      const leg = buildHostLeg(def, step, rig);
       // The feet are a part of their own, on this joint.
-      leg.foot.clear();
       standing.set(leg.foot, def);
       rig.position.copy(leg.hipLocal).negate();
       poseLeg(leg, leg.hipLocal);
-      if (role.id === "worker") finishWorkerLeg(leg);
 
       joint("foot", leg.foot);
       joint("thigh", leg.thigh);

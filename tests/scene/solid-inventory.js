@@ -78,10 +78,13 @@ export function solidInventory(model) {
     add("K8 " + leg, "meets");
     for (const side of ["-x", "+x"]) add(`K9 ${leg} ${side}`, "meets");
     add("K10 " + leg, "apart", { gap: 0.04 });
+    add("K11 " + leg, "apart", { gap: 0.1 });
+    // What each leg hangs from, and what it stands in.
+    for (const id of ["K12", "K13", "K14"]) add(id + " " + leg, "meets");
   }
-  add("K11 postgres", "apart", { gap: 0.1 });
-  // What leg 03 hangs from, and what it stands in.
-  for (const id of ["K12", "K13", "K14"]) add(id, "meets");
+  // Pods and signs that stand near what is beside them.
+  add("K15", "apart", { gap: 0.1 });
+  for (const id of ["K16", "K17"]) add(id, "apart", { gap: 0.2 });
 
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];

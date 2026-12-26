@@ -431,10 +431,13 @@ proposed-design:
     | K8 | The host agent stands on the foot | Meets | The underside of the host agent's cabinet against the ring of the foot under it, on each of the five legs | Rest | A guard | Legs sample |
     | K9 | The host agent's shelf is carried by the foot | Meets | Each of the two brackets under the shelf against the foot's base, on each of the five legs | Rest | A guard | Legs sample |
     | K10 | The host agent and the ankle | Apart | The host agent against the gaiter round the ankle, on each of the five legs, with a gap of 0.04 m | Rest | A guard | Legs sample |
-    | K11 | The host agent and the shin | Apart | The host agent on leg 03 against the leg, with a gap of 0.1 m | Rest | A guard | Legs sample |
-    | K12 | The leg hangs from the hull | Meets | The flange of leg 03's hip bracket against the hull's underside | Rest | A guard | Legs sample |
+    | K11 | The host agent and the shin | Apart | The host agent on each of the five legs against the leg, with a gap of 0.1 m | Rest. Through a stride, in the level's own walk test | A guard | Legs sample |
+    | K12 | The leg hangs from the hull | Meets | The flange of each leg's hip bracket against the hull's underside | Rest | A guard | Legs sample |
     | K13 | The bracket holds the hip | Meets | The other end of the same bracket against the hip's drum | Rest | A guard | Legs sample |
-    | K14 | The shin stands in the foot | Meets | The iron neck at the end of leg 03's shin against the gaiter of the foot under it | Rest | A guard | Legs sample |
+    | K14 | The shin stands in the foot | Meets | The iron neck at the end of each leg's shin against the gaiter of the foot under it | Rest | A guard | Legs sample |
+    | K15 | A trumpet beside a screen | Apart | The Deck pod against the Grafana pod, with a gap of 0.1 m | Rest | A guard | The rest of the legs and keel |
+    | K16 | A searchlight beside the trays | Apart | The Seek pod against the Arcane agent on leg 02, with a gap of 0.2 m | Rest | A guard | The rest of the legs and keel |
+    | K17 | The owners' board and the vault under it | Apart | The owner marks against the OpenBao vault, with a gap of 0.2 m | Rest | A guard | The rest of the legs and keel |
     | C1 | A rack stands on nothing | Bears on | Each of the six racks on the frame's sill, and the frame's sill on the container's floor | The frame from step 3 and each rack from its own step, through rest | A guard: built, and held at every pose | The container |
     | C2 | A root's plug hangs in the air | Meets | Each Wyrwood root's plug against its socket on the strip | Steps 10 and 11, and rest | A guard: built, and held at every pose | The container |
     | C3 | A lead passes through the closed side | Apart | Everything inside, which is the frame, the racks, their units and leads, against the side and the shell, with a gap of 0.02 m. A case's declaration leaves out the frame's sill on the floor | Step 1 and rest | A guard: built, and held at every pose | The container |

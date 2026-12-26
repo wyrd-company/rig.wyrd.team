@@ -1,70 +1,47 @@
-import { Group, Vector3 } from "three";
-import { C, box } from "../../../proof/primitives.js";
-import { buildPodHousing, mountPod } from "../../../proof/leg.js";
-import { buildSocketProxy, finishPod } from "../../../proof/finish.js";
+import { Vector3 } from "three";
 import { defaultBodies } from "../../defaults.js";
 import { location, mountAt } from "../../fittings.js";
-import { hostAgent } from "./foot.js";
+import { agentReach, hostAgent } from "./foot.js";
+import { saddleBracket, sideBracket } from "./housing.js";
+import { actionsRunner, caddyGate, plain, pocketId, swarmManager, wyrwoodController } from "./pods-core.js";
+import { clickhouse, deckPod, grafana, nats, otelGateway, seekPod, trowelPod } from "./pods-shared.js";
+import { arcaneAgent, arcaneScale, dockerAgentProject, menageriePod, socketProxy } from "./pods-work.js";
 import { tank } from "./tank.js";
 
-const worker = "leg-02-worker";
+const worker = "leg-02-worker", slim = "leg-05-workstation";
+// How far a girder's top is from its middle, and how much slimmer leg 05 is.
+const GIRDER = 1.35, SLIM = 0.78;
 const v = (x, y, z) => new Vector3(x, y, z);
-const podStyles = {
-  "swarm-manager": ["box", C.slate, 1, 0.95],
-  "caddy-gate": ["gate", C.oxide, 1, 2.8],
-  "pocket-id": ["box", C.mustard, 0.85, 0.95],
-  "wyrwood-controller": ["box", C.leaf, 0.9, 0.95],
-  "actions-runner": ["box", C.bone2, 0.85, 0.95],
-  "menagerie-pod": ["box", C.oxide, 0.8, 0.95],
-  "docker-agent-project": ["box", C.slate, 0.8, 0.95],
-  nats: ["drum", C.oxide, 1, 1.3],
-  "trowel-pod": ["dish", C.bone, 1, 2.9],
-  "deck-pod": ["dish", C.slate, 0.9, 2.9],
-  "seek-pod": ["lamp", C.bone2, 0.9, 2.6],
-  clickhouse: ["tank", C.mustard, 1.1, 1.4],
-  "otel-gateway": ["box", C.teal, 0.85, 0.95],
-  grafana: ["screen", C.dark, 0.8, 2.3],
-  "arcane-agent": ["box", C.tealD, 0.72, 0.95],
+
+// Each service's builder, its scale, how high its anchor is before that scale,
+// and its shadow, which has its outline.
+const cube = (s, ...more) => plain([[2.4 * s, 2 * s, 2.4 * s, 0, s, 0], ...more]);
+const services = {
+  "swarm-manager": [swarmManager, 1, 0.95, cube(1, [2, 0.6, 2.2, 0, 2.3, 0])],
+  "caddy-gate": [caddyGate, 1, 2.8, plain([[0.7, 2.6, 1.2, -1.1, 1.3, 0.2], [0.7, 2.6, 1.2, 1.1, 1.3, 0.2], [3.2, 1, 1, 0, 3, 0]])],
+  "pocket-id": [pocketId, 0.85, 0.95, cube(0.85, [0.26, 0.9, 0.26, 0.66, 2.1, -0.5], [0.26, 0.9, 0.26, 0.66, 2.1, 0.5], [0.26, 0.26, 1.2, 0.66, 2.6, 0])],
+  "wyrwood-controller": [wyrwoodController, 0.9, 0.95, cube(1)],
+  "actions-runner": [actionsRunner, 0.85, 0.95, cube(0.85, [0.2, 1.4, 1.4, -1.22, 0.97, 0.12], [0.34, 1.7, 0.34, 0.68, 2.5, 0.68])],
+  nats: [nats, 1, 1.3, plain([[2.4, 1.6, 3.2, 0, 1.3, 0], [1.5, 2.4, 3.2, 0, 1.3, 0]])],
+  "trowel-pod": [trowelPod, 1, 2.9, plain([[1.9, 1.3, 1.9, 0, 0.65, 0], [0.24, 1.6, 0.24, 0, 2, 0], [1.5, 1.5, 2.2, 0, 2.9, 0]])],
+  "deck-pod": [deckPod, 0.9, 2.9, plain([[1.7, 1.2, 1.7, 0, 0.6, 0], [0.24, 1.6, 0.24, 0, 1.8, 0], [0.5, 0.5, 2.6, 0, 2.45, 0], [1.4, 1.4, 0.3, 0, 2.45, 1.3], [1.4, 1.4, 0.3, 0, 2.45, -1.3]])],
+  "seek-pod": [seekPod, 0.9, 2.6, plain([[1.62, 1.2, 1.62, 0, 0.6, 0], [2, 0.3, 0.4, 0, 1.3, 0.3], [1.5, 1.5, 1.3, 0, 2.34, 0.3]])],
+  clickhouse: [clickhouse, 1.1, 1.4, plain([[2.2, 3, 2.9, 0, 1.5, 0], [2.9, 3, 2.2, 0, 1.5, 0], [0.8, 0.5, 0.8, 0, 3.3, 0]])],
+  "otel-gateway": [otelGateway, 0.85, 0.95, cube(0.85, [0.7, 0.8, 0.7, -0.6, 2.1, -0.6], [0.7, 0.8, 0.7, 0.6, 2.1, -0.6], [0.7, 0.8, 0.7, 0.6, 2.1, 0.6])],
+  grafana: [grafana, 0.8, 2.3, plain([[1.76, 1.2, 1.1, 0, 0.6, 0], [1.8, 1.3, 0.6, 0, 1.84, 0]])],
+  "arcane-agent": [arcaneAgent, 0.72, 0.95, cube(0.75)],
+  "menagerie-pod": [menageriePod, 0.8, 0.95, cube(0.8, [0.2, 1.4, 0.2, -0.5, 2.3, -0.3])],
+  "docker-agent-project": [dockerAgentProject, 0.8, 0.95, cube(0.8)],
 };
 
-function arcaneHousingScale(side) {
-  const [, , railScale] = podStyles["arcane-agent"];
-  return side === 0 ? 0.75 : railScale;
-}
-
-function servicePod([style, color, scale, height]) {
+function servicePod([build, scale, height, shadow], slug) {
   return {
-    anchor: v(0, height * scale, style === "lamp" ? 0.3 : 0),
+    anchor: v(0, height * scale, slug === "seek-pod" ? 0.3 : 0),
     fittings: { in: v(0, 2.2 * scale, 0), out: v(0, 2.2 * scale, 0.15) },
-    build({ frame, part }) {
-      const side = Math.sign(frame.position.x);
-      const g = new Group();
-      const isAgent = part.slug === "arcane-agent";
-      buildPodHousing(
-        g,
-        style,
-        isAgent && side === 0 ? C.bone2 : color,
-        isAgent ? arcaneHousingScale(side) : scale,
-        side,
-      );
-      if (part.on === worker && side !== 0)
-        finishPod(g, part.name, side, part.slug === "otel-gateway");
-      return [g];
+    build({ frame }) {
+      build(frame, Math.sign(frame.position.x));
     },
-    shadow() {
-      const g = new Group();
-      box(
-        g,
-        2.3 * scale,
-        2 * height * scale,
-        2.3 * scale,
-        color,
-        0,
-        height * scale,
-        0,
-      );
-      return [g];
-    },
+    shadow,
   };
 }
 
@@ -124,23 +101,19 @@ function podBay(part, siblings, carrier) {
 function alongThigh({ frame, part, carrier, siblings }) {
   const { u, side, sharesBracket } = podBay(part, siblings.filter(peer => peer.slug !== "wyrwood-agent"), carrier.part.slug);
   mountAt(frame, carrier, "thigh", part.slug);
-  const start = location(carrier, "thigh"),
-    end = location(carrier, "knee");
-  mountPod(
-    frame,
-    start,
-    end,
-    u,
-    side,
-    carrier.part.slug === worker,
-    // The tank stands on a cradle of its own.
-    !sharesBracket && part.slug !== "postgresql",
-  );
+  const hip = location(carrier, "thigh"), knee = location(carrier, "knee");
+  // The pod stands level on a thigh that slopes. On leg 02 the inner row is raised.
+  const slope = Math.atan2(knee.y - hip.y, Math.hypot(knee.x - hip.x, knee.z - hip.z));
+  const raised = carrier.part.slug === worker && side < 0, rise = raised ? 1.25 : 0;
+  frame.position.set(side * 1.75, 1.3 + rise + (side ? 0 : 0.1), u * hip.distanceTo(knee));
+  frame.rotation.x = slope;
   if (sharesBracket) {
     frame.translateX(0.6);
-    // Seat the proxy on the lid: lid centre + half lid + half proxy.
-    frame.translateY(1.95 * arcaneHousingScale(side) + 0.125 + 0.215);
-  }
+    // On the lid: its middle, half of it and half of the proxy.
+    frame.translateY(1.95 * arcaneScale(side) + 0.125 + 0.215);
+  } else if (side) sideBracket(frame, side, rise);
+  // The tank stands on a cradle of its own.
+  else if (part.slug !== "postgresql") saddleBracket(frame, slope, 1.4 - GIRDER * (carrier.part.slug === slim ? SLIM : 1), 1.7);
 }
 
 export default function install({
@@ -155,13 +128,15 @@ export default function install({
   // The ankle shelf follows the foot through its stride, independently of the thigh rails.
   placePart("wyrwood-agent", ({ frame, carrier, part }) => {
     mountAt(frame, carrier, "foot", part.slug);
-    frame.position.set(0, 1.5, -2);
+    // Its shelf reaches as far in as this leg's foot needs.
+    frame.userData.leg = carrier.part.slug;
+    frame.position.set(0, 1.5, -agentReach(carrier.part.slug));
   });
   defineBody("wyrwood-agent", hostAgent);
   defineBody("postgresql", tank);
   definePlacement("pod", alongThigh);
-  for (const [slug, style] of Object.entries(podStyles)) {
-    const body = servicePod(style);
+  for (const [slug, service] of Object.entries(services)) {
+    const body = servicePod(service, slug);
     // Seat the outlet inside the drum wall between its circumferential bands.
     if (slug === "nats") body.fittings.out = v(0.6, 2.1, -0.4);
     if (slug === "clickhouse") body.fittings.in = v(0.375, 3.0505, -0.375);
@@ -171,7 +146,7 @@ export default function install({
     anchor: v(0, 0.03, 0.27),
     fittings: { in: v(-0.29, 0, 0), out: v(0.29, 0, 0) },
     build({ frame }) {
-      buildSocketProxy(frame);
+      socketProxy(frame);
     },
   });
 }

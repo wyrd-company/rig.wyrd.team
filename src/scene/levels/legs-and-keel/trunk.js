@@ -1,5 +1,8 @@
-import { CatmullRomCurve3, Group, Mesh, TubeGeometry } from "three";
-import { C, M, V, add, beam, box, cyl } from "../../../proof/primitives.js";
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Group, Matrix4, Mesh } from "three";
+import { C, M, V, add, beam, box } from "../../../proof/primitives.js";
+import { bolts } from "../../shapes.js";
+import { group } from "../cabins/cast.js";
+import { round, spun } from "./castings.js";
 
 // Follow the hull from the prow round the worker side. Each hip gets
 // a low seat and one on either shoulder of the bend. Keep each wire pin
@@ -59,14 +62,65 @@ export function buildLedges(frame) {
   }
 }
 
+/** The pipe, round `loop`. A corner of its section is turned to where the model
+ * exchanges wire's bracket stands on it. */
+function pipe(lengths, radius, sides) {
+  const { normals, binormals } = loop.computeFrenetFrames(lengths, true), turn = 7.4956 * Math.PI / 180;
+  const position = [], normal = [], index = [], out = V(0, 0, 0);
+  for (let i = 0; i <= lengths; i++) {
+    const at = loop.getPointAt(i / lengths), k = i % lengths;
+    for (let j = 0; j <= sides; j++) {
+      const angle = turn + j * 2 * Math.PI / sides;
+      out.set(0, 0, 0).addScaledVector(normals[k], -Math.cos(angle)).addScaledVector(binormals[k], Math.sin(angle));
+      normal.push(...out.toArray());
+      position.push(...out.multiplyScalar(radius).add(at).toArray());
+      if (!i || !j) continue;
+      const b = i * (sides + 1) + j, a = b - sides - 1;
+      index.push(a - 1, b - 1, a, b - 1, b, a);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute(normal, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** Turn `g` so that its y runs along the pipe, and its x level, at a place on
+ * the route counted in points. */
+function along(g, place) {
+  const way = loop.getTangent(place / route.length), level = V(-way.z, 0, way.x).normalize();
+  g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(level, way, level.clone().cross(way)));
+  return g;
+}
+
+// Where the lengths of pipe are bolted together, between each two legs and away
+// from where a wire is held.
+const joints = [0, 7.55, 13, 19, 25];
+
 export function buildLoop(frame, joint) {
-  joint("trunk", add(frame, new Mesh(new TubeGeometry(loop, 240, 0.48, 12, true), M(C.slate))));
+  const trunk = add(frame, new Mesh(pipe(240, 0.48, 16), M(C.slate)));
+  joint("trunk", trunk);
+  for (const place of joints) {
+    const at = loop.getPoint(place / route.length), flange = along(group(trunk, ...at.toArray()), place);
+    for (const end of [-1, 1]) {
+      const ring = group(flange);
+      if (end < 0) ring.rotation.x = Math.PI;
+      spun(ring, [[0.46, 0.02], [0.68, 0.02], [0.68, 0.15], [0.46, 0.15]], C.dark, 18);
+      bolts(ring, round(6, 0.58, 0.15), 0.11, C.brass, [0, 1, 0], { laid: true });
+    }
+  }
   route.forEach(([x, y, z, seat], index) => {
     if (!seat) return;
     const saddle = add(frame, new Group(), x, y, z);
     joint("saddle-" + seat, saddle);
-    const strap = cyl(saddle, 0.64, 0.64, 0.42, 12, seat.includes("-") ? C.dark : C.oxide);
-    strap.quaternion.setFromUnitVectors(V(0, 1, 0), loop.getTangent(index / route.length));
+    const strap = along(group(saddle), index);
+    spun(strap, [[0.46, -0.21], [0.64, -0.21], [0.64, 0.21], [0.46, 0.21]], seat.includes("-") ? C.dark : C.oxide, 18);
+    // The strap's two halves are bolted together at each side of the pipe.
+    for (const side of [-1, 1]) {
+      box(strap, 0.2, 0.3, 0.26, C.dark, side * 0.7, 0, 0);
+      bolts(strap, [[side * 0.72, 0, 0.13]], 0.13, C.brass, [0, 0, 1]);
+    }
     const yaw = Math.atan2(x, z);
     box(saddle, 0.32, 0.55, 0.36, C.dark, 0, -0.7, 0).rotation.y = yaw;
     box(saddle, 0.62, 0.18, 0.62, C.oxide, 0, -drop + 0.09, 0).rotation.y = yaw;
