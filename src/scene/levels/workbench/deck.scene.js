@@ -30,14 +30,27 @@ function lay(parent, strips, paint) {
     new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0.01, z))), paint));
 }
 
+function plate(parent, lip, depth, top, paint) {
+  const shape = new Shape(perimeter(lip).map(([x, z]) => new Vector2(x, z)));
+  const skin = new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  return add(parent, skin.rotateX(Math.PI / 2), paint, 0, top, 0);
+}
+
+/** The six sides of the rail, each in a group that runs along its +z from one corner
+ * to the next, with the deck on its -x side. */
+function railSides(parent) {
+  const corners = perimeter(0).map(([x, z]) => V(x, 0, z));
+  return corners.map((a, i) => {
+    const b = corners[(i + 1) % corners.length], length = a.distanceTo(b), run = group(parent, ...a.toArray());
+    run.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    const count = Math.round(length / 2.4);
+    return { run, length, posts: Array.from({ length: count }, (_, j) => j * length / count) };
+  });
+}
+
 function deck({ frame, joint }) {
-  function plate(lip, depth, top, paint) {
-    const shape = new Shape(perimeter(lip).map(([x, z]) => new Vector2(x, z)));
-    const skin = new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
-    return add(frame, skin.rotateX(Math.PI / 2), paint, 0, top, 0);
-  }
-  joint("deck", plate(0, 0.5, 0, C.bone));
-  plate(0.2, 0.3, -0.45, C.oxide);
+  joint("deck", plate(frame, 0, 0.5, 0, C.bone));
+  plate(frame, 0.2, 0.3, -0.45, C.oxide);
   lay(frame, seams, C.dark);
   for (const [x, z] of hatches) {
     lay(frame, [-0.5, 0.5].flatMap(d => [[x, z + d, 1.05, 0.05], [x + d, z, 0.05, 0.95]]), C.dark);
@@ -48,14 +61,8 @@ function deck({ frame, joint }) {
 
   const rail = group(frame);
   joint("rail", rail);
-  const corners = perimeter(0).map(([x, z]) => V(x, 0, z));
-  for (const [i, a] of corners.entries()) {
-    const b = corners[(i + 1) % corners.length], length = a.distanceTo(b), run = group(rail, ...a.toArray());
-    // Along +z from this corner to the next. The deck is on the -x side.
-    run.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
-    const posts = Math.round(length / 2.4);
-    for (let j = 0; j < posts; j++) {
-      const z = j * length / posts;
+  for (const { run, length, posts } of railSides(rail)) {
+    for (const z of posts) {
       box(run, 0.1, 0.865, 0.1, C.dark, 0, 0.5075, z);
       // The foot clasps the deck's edge, and the cap holds the bar.
       box(run, 0.14, 0.18, 0.14, C.dark, 0, -0.01, z);
@@ -66,12 +73,23 @@ function deck({ frame, joint }) {
   }
 }
 
+/** The same outline, with plain bars for the rail and nothing laid on the deck. */
+function deckShadow({ frame }) {
+  plate(frame, 0, 0.5, 0, C.bone);
+  plate(frame, 0.2, 0.3, -0.45, C.oxide);
+  for (const { run, length, posts } of railSides(frame)) {
+    for (const z of posts) box(run, 0.12, 1.1, 0.12, C.dark, 0, 0.5, z);
+    box(run, 0.08, 0.08, length, C.dark, 0, 1, length / 2);
+    box(run, 0.03, 0.17, length - 0.1, C.dark, -0.035, 0.055, length / 2);
+  }
+}
+
 export default function install({ include, defineBody, placePart }) {
   include(p => p.level === "03");
   defineBody("bench-deck", {
     anchor: V(-3, -0.22, 7.5),
     fittings: { in: V(-4, -0.5, 0), out: V(-4, 0, 0), mount: V(), collector: V(0, 0, 4), "mast-foot": V(2.2, 0, 0) },
-    build: deck,
+    build: deck, shadow: deckShadow,
   });
   placePart("bench-deck", ctx => seat(ctx, "mount", 0, 12.6, 0));
 }
