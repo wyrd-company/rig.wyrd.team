@@ -5,13 +5,14 @@
 // Run pnpm build and commit the lock.
 
 import { build } from "astro";
-import { checkPictureLimits, encodeFrame } from "./encode-frame.mjs";
+import { checkPictureLimits, encodeFallback, encodeFrame, LIMITS } from "./encode-frame.mjs";
 import { frameInputs } from "./frame-lock.mjs";
 import puppeteer from "puppeteer-core";
-import { execFileSync } from "node:child_process";
+import sharp from "sharp";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import {
   readFile,
   readdir,
@@ -63,10 +64,6 @@ const refit = refits(definitions, partsList);
 // slice the site still owns the table of close views.
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
 const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
-const limits = { desk: 138_000, phone: 150_000, phoneSet: 3_500_000 };
-// The pages that show the open container, everything in it lit, hold their own weight to 10 kB. docs/technical-designs/the-scene.yml has the reasons.
-const allowed = { "container-step-11.desk.1920": 140_000 };
-
 function* shots(set) {
   const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
   const allClose = new Set(Object.values(CLOSE_VIEWS).flatMap(Object.values));
@@ -82,6 +79,7 @@ function* shots(set) {
 }
 
 const config = JSON.parse(await readFile("frames.toolchain.json"));
+const run = promisify(execFile);
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const chrome =
   process.env.CHROME ||
@@ -91,6 +89,31 @@ const evidence = options.evidence;
 const scratch = await mkdtemp(join(tmpdir(), "rig-capture-"));
 const start = performance.now();
 let browser, server;
+
+// The encoder's bytes depend on how many threads it uses for a picture, and
+// sharp's own default for that differs from machine to machine.
+sharp.concurrency(config.avif.threads);
+
+// The phone's pictures are WebP. The desk's are AVIF, each with a smaller
+// WebP beside it for a browser that cannot show one.
+async function encode({ key, set, width, png }) {
+  const id = key + "." + set + "." + width;
+  const source = join(scratch, id + ".png");
+  await writeFile(source, png);
+  const flag = config.webp.indexOf("-q") + 1;
+  const webp = async (quality, ...flags) => (await run(
+    "cwebp", [...config.webp.with(flag, String(quality)), ...flags, "-o", "-", "--", source],
+    { encoding: "buffer", maxBuffer: 16e6 },
+  )).stdout;
+  if (set === "phone")
+    return { id, extension: ".webp", ...await encodeFrame(id, { quality: Number(config.webp[flag]), floor: 70 }, webp) };
+  const { quality, floor, effort, chromaSubsampling } = config.avif;
+  const frame = await encodeFrame(id, { quality, floor }, q => sharp(png).avif({ quality: q, effort, chromaSubsampling }).toBuffer());
+  const smaller = config.fallback, fallbackId = key + "." + set + "." + smaller.width;
+  const fallback = await encodeFallback(fallbackId, () => webp(smaller.quality, "-resize", String(smaller.width), "0"));
+  return { id, extension: ".avif", ...frame, fallback: { id: fallbackId, ...fallback } };
+}
+
 try {
   for (const [file, digest] of Object.entries(config.fonts))
     if (hash(await readFile("public/proof/fonts/" + file)) !== digest)
@@ -103,6 +126,10 @@ try {
     version("cwebp", ["-version"]) !== config.cwebp
   )
     throw Error("Encoder version changed");
+  // sharp carries its own AV1 encoder, pinned with it by pnpm-lock.yaml.
+  for (const [name, expected] of Object.entries(config.sharp))
+    if (sharp.versions[name] !== expected)
+      throw Error("Encoder version changed: " + name + " " + sharp.versions[name]);
   for (const [file, expected] of Object.entries(config.libraries)) {
     const path = execFileSync("brew", ["--prefix", file], {
       encoding: "utf8",
@@ -189,61 +216,78 @@ try {
     await writeFile(join(out, name), bytes);
     hashes[name] = hash(bytes);
   }
+  const captures = [];
   for (const [set, height] of [["phone", 1688], ["desk", 1200]]) {
     const width = WIDTH[set];
     for (const { key, pose } of shots(set)) {
       const { pixels, parts, focal } = await page.evaluate(
         (...args) => window.capture(...args), pose, width, height,
       );
-      const png = Buffer.from(pixels, "base64");
-      const id = key + "." + set + "." + width;
-      const source = join(scratch, "frame.png");
-      await writeFile(source, png);
-      const { webp, quality, initialQuality, initialBytes, overage } = encodeFrame(
-        id, allowed[id] ?? limits[set], config.webp,
-        flags => execFileSync(
-          "cwebp", [...flags, "-o", "-", "--", source],
-          { maxBuffer: 16e6, stdio: ["pipe", "pipe", "ignore"] },
-        ),
-      );
-      const file = id + "." + hash(webp).slice(0, 12) + ".webp";
-      const record = {
-        key,
-        set,
-        width,
-        height,
-        file,
-        bytes: webp.length,
-        focal: refit[set]?.[key]?.focal ?? focal,
-        drawnWires,
-        parts,
-      };
-      // Records without a quality override use the pinned toolchain default.
-      if (quality !== initialQuality) {
-        record.quality = quality;
-        console.error(`${id}: Q${initialQuality} (${initialBytes} bytes) → Q${quality} (${webp.length} bytes)`);
-      }
-      const json = JSON.stringify(record) + "\n",
-        metadata = id + "." + hash(json).slice(0, 12) + ".json";
-      await save(file, webp);
-      await save(metadata, json);
-      entries[id] = { file, record: metadata };
-      files.push({ key, set, picture: file, record: metadata, bytes: webp.length });
-      sizes.push({
-        key,
-        set,
-        width,
-        picture: webp.length,
-        quality,
-        record: Buffer.byteLength(json),
-      });
-      console.error(id, webp.length);
-      if (overage) overBudget.push(overage);
+      captures.push({ key, set, width, height, parts, focal, png: Buffer.from(pixels, "base64") });
     }
+  }
+  const captured = performance.now();
+  await browser.close();
+  browser = null;
+
+  // AVIF takes seconds a picture, so a few are encoded at once. What each
+  // encodes to does not depend on the others: each has its own pinned threads.
+  const encoded = new Map(), queue = [...captures];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let capture; (capture = queue.shift()); ) encoded.set(capture, await encode(capture));
+  }));
+  const encodeSeconds = +((performance.now() - captured) / 1000).toFixed(2);
+
+  for (const capture of captures) {
+    const { key, set, width, height, parts, focal } = capture;
+    const { id, extension, picture, quality, initialQuality, initialBytes, overage, fallback } = encoded.get(capture);
+    const file = id + "." + hash(picture).slice(0, 12) + extension;
+    const record = {
+      key,
+      set,
+      width,
+      height,
+      file,
+      bytes: picture.length,
+      focal: refit[set]?.[key]?.focal ?? focal,
+      drawnWires,
+      parts,
+    };
+    // Records without a quality override use the pinned toolchain default.
+    if (quality !== initialQuality) {
+      record.quality = quality;
+      console.error(`${id}: Q${initialQuality} (${initialBytes} bytes) → Q${quality} (${picture.length} bytes)`);
+    }
+    const json = JSON.stringify(record) + "\n",
+      metadata = id + "." + hash(json).slice(0, 12) + ".json";
+    await save(file, picture);
+    await save(metadata, json);
+    const entry = { file, record: metadata };
+    if (fallback) {
+      entry.fallback = fallback.id + "." + hash(fallback.picture).slice(0, 12) + ".webp";
+      await save(entry.fallback, fallback.picture);
+      if (fallback.overage) overBudget.push(fallback.overage);
+    }
+    entries[id] = entry;
+    files.push({
+      key, set, picture: file, record: metadata, bytes: picture.length,
+      ...(fallback && { fallback: entry.fallback, fallbackBytes: fallback.picture.length }),
+    });
+    sizes.push({
+      key,
+      set,
+      width,
+      picture: picture.length,
+      quality,
+      record: Buffer.byteLength(json),
+      ...(fallback && { fallback: fallback.picture.length }),
+    });
+    console.error(id, picture.length, ...(fallback ? ["fallback", fallback.picture.length] : []));
+    if (overage) overBudget.push(overage);
   }
   if (!sizes.length) throw Error("No registered shots");
   const phoneBytes = sizes.filter(s => s.set === "phone").reduce((sum, s) => sum + s.picture, 0);
-  if (phoneBytes > limits.phoneSet) overBudget.push(`phone set: ${phoneBytes} > ${limits.phoneSet} bytes`);
+  if (phoneBytes > LIMITS.phoneSet) overBudget.push(`phone set: ${phoneBytes} > ${LIMITS.phoneSet} bytes`);
   console.log(`Phone pictures total ${phoneBytes} bytes`);
   // Publish the index only after all of its hash-named files exist.
   const index = JSON.stringify(entries) + "\n";
@@ -258,6 +302,7 @@ try {
       JSON.stringify(
         {
           seconds: +((performance.now() - start) / 1000).toFixed(2),
+          encodeSeconds,
           product,
           revision,
           sizes,

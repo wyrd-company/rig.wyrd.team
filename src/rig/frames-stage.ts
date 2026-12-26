@@ -19,9 +19,11 @@ import type { Place, Routes } from "./routes.ts";
 import type { Stage, State, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
+import { pictureFile } from "./picture-format.ts";
+import type { FrameFiles } from "./picture-format.ts";
 
 export type FramesData = {
-  frames: { base: string; files: Record<FrameSet, Record<string, [string, string]>> };
+  frames: { base: string; files: Record<FrameSet, Record<string, FrameFiles>> };
   /** For each address and step: in each set, [shot, marks, filled step index]. */
   shots: Record<string, Record<FrameSet, [string, string[], number | null]>>;
 };
@@ -151,28 +153,25 @@ export class FramesStage implements Stage {
     if (!files) return Promise.reject(new Error(`no frame ${key}`));
     const base = this.data.frames.base;
     const task = (async () => {
-      const [record, blob] = await Promise.all([
-        fetch(base + files[1], { signal }).then((r) => {
-          if (!r.ok) throw new Error(`record ${r.status}`);
-          return r.json() as Promise<FrameRecord>;
-        }),
-        fetch(base + files[0], { signal }).then((r) => {
-          if (!r.ok) throw new Error(`picture ${r.status}`);
-          return r.blob();
-        }),
-      ]);
       const img = new Image();
       img.alt = "";
       img.className = "frame-picture";
       img.dataset.shot = key;
-      const url = URL.createObjectURL(blob);
-      try {
-        img.src = url;
-        await img.decode();
-      } finally {
-        // The decoded picture stays drawable after its URL is revoked.
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-      }
+      // An image element shares the download of the page's own picture, which
+      // a fetch does not in every browser.
+      signal?.addEventListener("abort", () => { if (!img.complete) img.removeAttribute("src"); }, { once: true });
+      const picture = pictureFile(this.set, files).then((file) => {
+        signal?.throwIfAborted();
+        img.src = base + file;
+        return img.decode();
+      });
+      const [record] = await Promise.all([
+        fetch(base + files[1], { signal }).then((r) => {
+          if (!r.ok) throw new Error(`record ${r.status}`);
+          return r.json() as Promise<FrameRecord>;
+        }),
+        picture,
+      ]);
       const loaded = { key, img, record };
       this.keep(loaded);
       return loaded;
