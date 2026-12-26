@@ -6,12 +6,27 @@
 
 import { LANDINGS, LEVELS } from "../../routes.ts";
 import type { Rig } from "../view.ts";
-import { plain, stopPlate } from "./stop-plate.ts";
+import { NOT_DESK, plain, stopPlate } from "./stop-plate.ts";
 
 const STOPS: readonly string[] = ["ground", ...LEVELS, ...LANDINGS];
 const LEVEL_OF: Record<string, string> = { "01": LEVELS[0], "02": LEVELS[1], "03": LEVELS[2], "04": LEVELS[3] };
 
-export function furniture(rig: Rig) {
+/** Takes the furniture over once there is a stage, and not from under a visitor
+ * who has gone down to the words below the picture: when they are at the top of
+ * the page again. `until` ends what the page did without it. */
+export function furnished(rig: Rig, visitor: { readonly gone: boolean }, until: AbortController) {
+  const { signal } = until;
+  function begin() {
+    if (!rig.stage || NOT_DESK.matches || (visitor.gone && scrollY > 0)) return;
+    until.abort();
+    furniture(rig);
+  }
+  rig.on("stage", begin, signal);
+  window.addEventListener("scroll", begin, { passive: true, signal });
+  begin();
+}
+
+function furniture(rig: Rig) {
   const { body } = document, { data, routes } = rig;
   const all = (name: string) => [...document.querySelectorAll<HTMLAnchorElement>(`nav > [data-${name}]`)];
   const modes = all("mode"), levels = all("level"), wires = all("wire");
@@ -41,20 +56,21 @@ export function furniture(rig: Rig) {
   const plate = stopPlate(rig);
   rig.on("change", follow);
   follow();
-  // Once there is a stage the rest of a stop's words are in its plate, and the page
-  // is as high as the window. Until then a visitor can be reading them below.
-  const staged = () => { if (rig.stage) body.dataset.round = ""; };
-  rig.on("stage", staged);
-  staged();
-  // In a narrow window the altimeter moves down by the height of the status line.
+  // From here on the rest of a stop's words are in its plate, and the page is as
+  // high as the window.
+  body.dataset.round = "";
+  // In a narrow window the altimeter moves down by the height of the status line,
+  // and what is on the picture keeps clear of the altimeter.
   const status = document.querySelector<HTMLElement>(".rig-status")!;
-  new ResizeObserver(() => body.style.setProperty("--status", `${status.offsetHeight}px`)).observe(status);
+  new ResizeObserver(() => {
+    body.style.setProperty("--status", `${status.offsetHeight}px`);
+    rig.layout();
+  }).observe(status);
   // Climb does what closing does. A link to the place that is shown leads
   // nowhere, and makes no entry in the history: it brings the authored view back.
   document.addEventListener("click", (event) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>(".modes a, .altimeter a");
-    // Until the Rig is there every link is the browser's.
-    if (!link || !plain(event) || !("round" in body.dataset)) return;
+    if (!link || !plain(event)) return;
     const { place } = rig.state;
     if (link === climb && place.at !== "climb") rig.navigator.close();
     else if (link.pathname === location.pathname && place.at !== "wire") {

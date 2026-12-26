@@ -33,6 +33,14 @@ const focused = () => {
  * no control. A key, as on the link that skips to the words, shows it there. */
 const isPressed = (el: HTMLElement) => el.matches("main, h1") && !el.matches(":focus-visible");
 
+/** Scrolls the plate that a control is in to it. The page stays where it is. */
+function inPlate(el: HTMLElement | null) {
+  const plate = el?.closest(".panel, .stop-plate");
+  if (!el || !plate || plate === el) return;
+  const at = el.getBoundingClientRect(), top = plate.getBoundingClientRect().top + plate.clientTop, bottom = top + plate.clientHeight;
+  if (at.top < top || at.bottom > bottom) plate.scrollTop += (at.top + at.bottom - top - bottom) / 2;
+}
+
 export class Focus {
   /** The control that has the focus, for as long as the visitor leaves it there. */
   private on: Control | null = null;
@@ -110,10 +118,11 @@ export class Focus {
   private settle() {
     const kept = this.waiting ?? this.on;
     if (!kept) return;
-    if (!drawn(kept)) document.dispatchEvent(new CustomEvent("rig:wanted", { detail: kept.name }));
+    const away = !drawn(kept);
+    if (away) document.dispatchEvent(new CustomEvent("rig:wanted", { detail: kept.name }));
     const control = drawn(kept);
     // It has it still, or again. A change can take it off by moving it in the page.
-    if (control && this.give(control)) {
+    if (control && this.give(control, away)) {
       this.on = { ...kept, el: control };
       this.waiting = null;
       return;
@@ -125,17 +134,13 @@ export class Focus {
     this.on = null;
   }
 
-  private give(el: HTMLElement | null) {
+  /** `away` where a plate was opened for it: it can have the focus already, and be
+   * out of sight there. */
+  private give(el: HTMLElement | null, away = false) {
     this.given = el;
-    if (el !== document.activeElement) {
-      el?.focus({ preventScroll: !this.scroll });
-      // The page stays where it is, and a plate shows the control that is in it.
-      const plate = !this.scroll && el?.closest(".panel, .stop-plate"), at = el?.getBoundingClientRect();
-      if (plate && at && plate !== el) {
-        const top = plate.getBoundingClientRect().top + plate.clientTop, bottom = top + plate.clientHeight;
-        if (at.top < top || at.bottom > bottom) plate.scrollTop += (at.top + at.bottom - top - bottom) / 2;
-      }
-    }
+    const moves = el !== document.activeElement;
+    if (moves) el?.focus({ preventScroll: !this.scroll });
+    if (moves ? !this.scroll : away) inPlate(el);
     this.scroll = false;
     return !!el && el === document.activeElement;
   }

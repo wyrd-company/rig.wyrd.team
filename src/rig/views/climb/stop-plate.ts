@@ -10,7 +10,7 @@
 import type { Rig } from "../view.ts";
 
 /** As in host.ts and rig.css: where neither holds, the page is the desk's. */
-const NOT_DESK = matchMedia("(max-width: 700px), (orientation: landscape) and (max-height: 500px)");
+export const NOT_DESK = matchMedia("(max-width: 700px), (orientation: landscape) and (max-height: 500px)");
 /** What has a use of its own for Escape. */
 const KEYED = "input, textarea, select, [contenteditable], dialog[open]";
 
@@ -128,11 +128,9 @@ export function stopPlate(rig: Rig) {
 
   rig.on("change", arrange);
   rig.on("stage", arrange);
-  if (rig.stage) {
-    arrange();
-    // The focus goes with what was moved.
-    rig.reveal(document.querySelector<HTMLElement>(".legend")!, true);
-  }
+  arrange();
+  // The focus goes with what was moved.
+  rig.reveal(document.querySelector<HTMLElement>(".legend")!, true);
   document.addEventListener("click", (event) => {
     const target = event.target as Element;
     if (!plain(event) || NOT_DESK.matches) return;
