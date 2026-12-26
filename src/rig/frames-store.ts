@@ -8,7 +8,8 @@ import { join } from "node:path";
 import type { FrameRecord, FrameSet } from "./frame-fit.ts";
 import { WIDTH, shotKeys } from "./shots.ts";
 
-export type FrameFile = { file: string; record: string };
+/** `fallback` is the WebP beside a desk picture. */
+export type FrameFile = { file: string; record: string; fallback?: string };
 export type Frames = {
   dir: string;
   /** For each set, each shot key's picture and record file names. */
@@ -32,7 +33,7 @@ export function loadFrames(dir = process.env.RIG_FRAMES ?? join(process.cwd(), "
     for (const key of shotKeys(set)) {
       const item = index[`${key}.${set}.${WIDTH[set]}`];
       if (!item?.record) continue;
-      frames.files[set][key] = { file: item.file, record: item.record };
+      frames.files[set][key] = { file: item.file, record: item.record, fallback: item.fallback };
       frames.records[set][key] = JSON.parse(readFileSync(join(dir, item.record), "utf8"));
     }
   cache.set(dir, frames);

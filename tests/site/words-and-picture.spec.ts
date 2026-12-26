@@ -7,7 +7,7 @@
 // to the heading, and to a tag over the picture only once it has settled.
 // Runs at phone size (the phone set) and desk size (the desk set).
 import { test, expect, type Page } from "@playwright/test";
-import { FAILED, focused, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage } from "./helpers.ts";
+import { FAILED, focused, pictureOf, ready, recordOf, setOf, settledOn, shotOf, shown, stage, holdPicture } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/";
 const PART = "/parts/new-cabin/";
@@ -309,10 +309,7 @@ test("a step of the cabin changes the picture: veiled, then the step's own", asy
   await ready(page);
   await settledOn(page, await shotOf(page, PART));
   const step2 = await shotOf(page, `${PART}#step-2`);
-  await page.route(pictureOf(step2, setOf(page)), async (route) => {
-    await new Promise((r) => setTimeout(r, 800));
-    await route.continue();
-  });
+  await holdPicture(page, step2, 800);
   await page.locator("#part-new-cabin-s-2").click();
   await expect(page).toHaveURL(/#step-2$/);
   expect(await stage(page)).toMatchObject({ settled: false, shot: null, wanted: step2 });
@@ -329,10 +326,7 @@ test("Back to a tag: focus goes to the heading, then to the tag once the picture
   await shown(page, PART);
   await page.reload();
   await ready(page);
-  await page.route(pictureOf(levelShot, setOf(page)), async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
-    await route.continue();
-  });
+  await holdPicture(page, levelShot, 1500);
   await page.goBack();
   await shown(page, LEVEL);
   expect(await stage(page)).toMatchObject({ settled: false, wanted: levelShot });
@@ -351,10 +345,7 @@ test("Back to a tag: a visitor who moves focus meanwhile keeps it", async ({ pag
   await shown(page, PART);
   await page.reload();
   await ready(page);
-  await page.route(pictureOf(levelShot, setOf(page)), async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
-    await route.continue();
-  });
+  await holdPicture(page, levelShot, 1500);
   await page.goBack();
   await shown(page, LEVEL);
   await page.locator("#level-cabins-n-up").focus();
@@ -370,7 +361,7 @@ test("every request ends settled: ten selections in a row, some slow, some faili
   const set = setOf(page);
   // Every third picture fails, every other is slow.
   let n = 0;
-  await page.route(/\/frames\/.+\.webp$/, async (route) => {
+  await page.route(/\/frames\/.+\.(?:avif|webp)$/, async (route) => {
     n += 1;
     if (n % 3 === 0) return route.abort();
     if (n % 2 === 0) await new Promise((r) => setTimeout(r, 400));

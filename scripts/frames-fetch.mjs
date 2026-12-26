@@ -30,18 +30,18 @@ if (!existsSync(lockPath))
 
 const lock = JSON.parse(readFileSync(lockPath, "utf8"));
 const missing = [];
-for (const { picture, record } of lock.files ?? []) {
-  for (const name of [picture, record]) {
+for (const { picture, record, fallback } of lock.files ?? []) {
+  for (const name of [picture, record, fallback].filter(Boolean)) {
     const path = join(root, "public/frames", name);
     if (!existsSync(path)) {
       missing.push(name);
       continue;
     }
-    const want = /\.([0-9a-f]{12})\.(webp|json)$/.exec(name)?.[1];
+    const want = /\.([0-9a-f]{12})\.(avif|webp|json)$/.exec(name)?.[1];
     const got = createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
     if (want && want !== got) fail(`${name} does not match the hash in its name (${got})`);
   }
 }
 if (missing.length)
   fail(`${missing.length} accepted frames are not in public/frames (${missing.slice(0, 3).join(", ")}…), and the frame store they are fetched from is not set up yet.`);
-console.log(`frames:fetch: ${(lock.files ?? []).length * 2} accepted files present and matching their names`);
+console.log(`frames:fetch: ${(lock.files ?? []).reduce((n, f) => n + (f.fallback ? 3 : 2), 0)} accepted files present and matching their names`);
