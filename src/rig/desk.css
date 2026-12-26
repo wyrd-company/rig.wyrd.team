@@ -1,0 +1,24 @@
+/* The desk's style of what script makes, taken out of rig.css as made.css is. It
+   comes with desk-start.ts, without which a desk has none of it, and a phone is
+   not sent it. The limits are rig.css's. */
+@media (scripting: enabled) and (min-width: 700.02px) and (not ((orientation: landscape) and (max-height: 500px))) {
+  .rig-site[data-round] .page { padding: 0; }
+  .rig-site[data-round] :is(.frame, .bar, .altimeter, .legend, .names) { position: fixed; }
+  .rig-site :is(.panel, .stop-plate:not([hidden])) { position: fixed; }
+  .rig-site .panel[hidden] { display: none; }
+  /* The control that closes it stands on the kicker's line, and over the
+     manifest's name, which has none. Script makes it, and its room is there before. */
+  .rig-site .panel-close { position: absolute; top: 0; right: var(--view-side); float: none; padding: 0 12px; white-space: nowrap; }
+  .rig-site .stop-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .rig-site .stop-plate-head .panel-close { position: static; }
+  .rig-site .panel > div { display: flow-root; }
+  /* The words of the stop behind it are put away. */
+  html.rig-panel .rig-site .read { display: none; }
+  .stop-plate[hidden] { position: absolute; }
+  .stop-plate:focus { outline: none; }
+  .callouts [data-under] { visibility: hidden; }
+
+  /* --- Over the picture --- */
+  /* A view's controls stand in the middle of what the words leave of the foot. */
+  .rig-site .foot { bottom: var(--view-end); flex-wrap: wrap; padding-left: calc(var(--view-side) + var(--words)); }
+}

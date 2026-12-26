@@ -5,6 +5,11 @@
 
 import type { Choice, Running, Stages, Why } from "./host.ts";
 import type { Box } from "./stage.ts";
+import desk from "./desk.css?inline";
+
+const style = new CSSStyleSheet();
+style.replaceSync(desk);
+document.adoptedStyleSheets.push(style);
 
 /** Whether the browser gives a WebGL 2 context, asked before the scene is fetched. */
 function draws() {

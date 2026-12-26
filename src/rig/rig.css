@@ -287,7 +287,6 @@ the-rig { display: contents; }
   html:has(.rig-site .words[data-type="wire"]) { background: var(--bp-surface); }
   /* Under the picture, until the Rig is there, are the rest of a stop's words. */
   .rig-site .page { display: block; padding: 100vh 0 0; }
-  .rig-site[data-round] .page { padding: 0; }
   .rig-site .read { padding: 0 var(--view-side); }
   .rig-site .page > .read > .words > .survey { padding-bottom: 64px; }
   .rig-site .frame, html.rig-staged .rig-site .frame {
@@ -310,7 +309,6 @@ the-rig { display: contents; }
 
   /* --- What stands round it --- */
   .rig-site :is(.bar, .altimeter, .legend, .names) { position: absolute; z-index: 10; }
-  .rig-site[data-round] :is(.frame, .bar, .altimeter, .legend, .names) { position: fixed; }
   .rig-site :is(.wordmark, .altimeter a, .legend a, .names h1, .names .stack-name, .sentence-short) {
     --r: 3px; --d: calc(var(--r) * 0.7); --c: var(--view-paper);
     color: var(--view-ink);
@@ -414,21 +412,14 @@ the-rig { display: contents; }
     /* The paper's edge. A border here would be cut at a slant by the one above. */
     box-shadow: -1.5px 0 0 var(--ink);
   }
-  .rig-site :is(.panel, .stop-plate:not([hidden])) { position: fixed; }
   .rig-site :is(.panel[data-type="wire"], .read:has(> .words[data-type="wire"])) { background: var(--bp-surface); color: var(--bp-on); border-color: var(--bp-surface); box-shadow: -1.5px 0 0 var(--bp-on); }
   .rig-site .read > .words[data-type="wire"] {
     a { color: var(--bp-on); }
     .kicker, .survey { color: var(--bp-muted); }
     .step-number { border-color: var(--bp-on); }
   }
-  .rig-site .panel[hidden] { display: none; }
-  /* The control that closes it stands on the kicker's line, and over the
-     manifest's name, which has none. Script makes it, and its room is there before. */
-  .rig-site .panel-close { position: absolute; top: 0; right: var(--view-side); float: none; padding: 0 12px; white-space: nowrap; }
   .rig-site .words:is([data-type="part"], [data-type="wire"]) :is(.plate, header) > .kicker { display: flex; align-items: center; min-height: 44px; padding-right: 150px; margin-bottom: 12px; }
   .rig-site .words[data-type="manifest"] h1 { margin: 56px 0 12px; }
-  .rig-site .stop-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .rig-site .stop-plate-head .panel-close { position: static; }
   /* The plate's type. Only the design's own weights are there: a browser does not
      thicken one that is not. */
   .rig-site { font-synthesis: none; }
@@ -440,21 +431,11 @@ the-rig { display: contents; }
   .rig-site .words :is(.callout-list a, .step-number) { font-size: 14px; }
   .rig-site .words :is(.step-link, th) { font-weight: 500; }
   .rig-site :is(.panel-close, .play-steps, .words strong) { font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em; }
-  .rig-site .panel > div { display: flow-root; }
-  /* The words of the stop behind it are put away. */
-  html.rig-panel .rig-site .read { display: none; }
-  .stop-plate[hidden] { position: absolute; }
-  .stop-plate:focus { outline: none; }
-  .callouts [data-under] { visibility: hidden; }
 
   /* The Rig beside the container's list shows the step that is chosen, so the
      list has no small pictures, and the browser asks for none. It has them where
      the Rig's script or data never comes: load.ts says so on the page. */
   html:not(.rig-failed) .still-small { display: none; }
-
-  /* --- Over the picture --- */
-  /* A view's controls stand in the middle of what the words leave of the foot. */
-  .rig-site .foot { bottom: var(--view-end); flex-wrap: wrap; padding-left: calc(var(--view-side) + var(--words)); }
   /* The status line, between the wordmark and the modes. */
   .rig-site .rig-status { inset: var(--view-end) auto auto calc(var(--view-side) + 164px); max-width: calc(100% - 2 * var(--view-side) - 164px - 290px); padding: 8px 12px; font: 500 15px/1.4 var(--body); overflow-wrap: anywhere; }
   /* Narrower, it stands under the wordmark, on the picture and not on a plate, and
