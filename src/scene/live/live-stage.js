@@ -55,9 +55,20 @@ export function createLiveStage(canvas, parts, {
   // Since one step's picture began to fade over another's.
   let crossSeconds = FADE;
   let drawn = null, drawnFocus;
+  // The clear area that the picture set off from, until it has arrived.
+  let left = null, size;
 
+  // A page that opens a panel beside the picture gives it less room, or more, as
+  // the picture sets off. It moves over along the flight, and does not jump.
+  function room() {
+    if (!left) return box;
+    const { share } = flights, clear = { ...box.clear };
+    for (const edge in clear) clear[edge] = left[edge] + (clear[edge] - left[edge]) * share;
+    return { ...box, clear };
+  }
+  const movesOver = () => !!left && Object.keys(left).some(edge => left[edge] !== box.clear[edge]);
   const framed = () => container.beside && set === "desk"
-    ? besideList(box, covers(!!stepOf(goal)), container.beside) : box;
+    ? besideList(box, covers(!!stepOf(goal)), container.beside) : room();
   // Keep the picture that is showing, to fade it over the one drawn next.
   function keep() {
     if (!drawn || !fade) return;
@@ -106,6 +117,7 @@ export function createLiveStage(canvas, parts, {
       if (!closing) keep();
       geometryTo.from(closing ?? rest);
     } else if (emptied(view) || emptied(goal)) keep();
+    left = room().clear;
     // Reduced motion has ended the last flight, if there was one.
     if (!reduced) flights.leave(set, view, pace(), turn.drawn);
     container.setOff();
@@ -153,7 +165,9 @@ export function createLiveStage(canvas, parts, {
     turn.advance();
     const step = stepOf(goal);
     // The picture makes room for the list on the same flight that opens it.
-    if (covers && container.makeRoom(step, flights.share)) drawing.frame(framed());
+    const roomMade = covers && container.makeRoom(step, flights.share);
+    if (roomMade || movesOver()) drawing.frame(framed());
+    if (!flights.flying) left = null;
     const straightening = turn.returning && container.player.mode === "playing";
     if (step) {
       const at = container.advance(seconds, straightening);
@@ -193,6 +207,7 @@ export function createLiveStage(canvas, parts, {
   }
 
   function resize(value) {
+    const resized = !box || box.width !== value.width || box.height !== value.height;
     box = value;
     const next = setFor(box);
     if (set !== next) {
@@ -205,9 +220,11 @@ export function createLiveStage(canvas, parts, {
       flights.camera = goal;
     }
     pulse.resized();
+    // The next picture is of another place. The last one stays where it is.
+    if (!resized && movesOver()) return size;
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.
-    return drawing.resize(framed(), bufferCap, !pulse.launched);
+    return (size = drawing.resize(framed(), bufferCap, !pulse.launched));
   }
 
   // It plays from where its camera stands, and not from where a visitor turned

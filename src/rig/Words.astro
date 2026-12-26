@@ -86,6 +86,12 @@ if (type === "manifest") add(addressOf({ ground: true }), site.controls.return_t
 const title = type === "manifest" ? site.manifest.title
   : type === "ground" ? site.arrive.title
   : part?.name ?? place?.rig_name ?? wire?.title ?? slug;
+// A stop's own heading. On the desk it stands on the picture, with the short
+// sentence and the control that opens the rest of these words: see rig.css and
+// views/climb/. A page to read shows neither of those two.
+const heading = type === "ground" ? title : place?.rig_name;
+const kicker = type === "ground" ? site.arrive.kicker
+  : place?.number ? `Level ${place.number} · ${place.altitude}` : `Landing · ${place?.altitude}`;
 
 // The manifest: every part, grouped by level, as links.
 const levelGroups = type === "manifest"
@@ -102,13 +108,6 @@ const levelGroups = type === "manifest"
   data-title={title}
   aria-labelledby={headingId}
 >
-  {type === "ground" && (
-    <header>
-      <p class="kicker">{site.arrive.kicker}</p>
-      <h1 id={headingId} tabindex="-1">{site.arrive.title}</h1>
-      <p class="sentence">{site.arrive.sentence}</p>
-    </header>
-  )}
   {type === "manifest" && (
     <header>
       <h1 id={headingId} tabindex="-1">{site.manifest.title}</h1>
@@ -123,11 +122,17 @@ const levelGroups = type === "manifest"
       </ul>
     </section>
   ))}
-  {place && type !== "ground" && (
+  {place && (
     <header>
-      <p class="kicker">{place.number ? `Level ${place.number} · ${place.altitude}` : `Landing · ${place.altitude}`}</p>
-      <h1 id={headingId} tabindex="-1">{place.rig_name}{place.stack_name && <span class="stack-name"> · {place.stack_name}</span>}</h1>
-      <p class="sentence">{place.sentence}</p>
+      <p class="kicker" id={`${scope}-words`}>{kicker}</p>
+      <div class="names" data-keep-clear>
+        <h1 id={headingId} tabindex="-1">{heading}{place.stack_name && <span class="stack-name"><span class="stack-dot"> · </span>{place.stack_name}</span>}</h1>
+        {rig.routes.base === "" && (<>
+          <p class="sentence-short">{place.sentence_short}</p>
+          <a class="open-plate" id={`${scope}-open-plate`} href={`#${scope}-words`}>{site.controls.open_plate.label}</a>
+        </>)}
+      </div>
+      <p class="sentence">{type === "ground" ? site.arrive.sentence : place.sentence}</p>
       {place.who_acts && (
         <dl class="rows">
           <dt>Who acts</dt><dd>{place.who_acts}</dd>

@@ -5,7 +5,9 @@
 // "Focus through a change". Nothing else in the Rig remembers where focus was.
 //
 // What takes a control away, brings it back or moves it does so in `through`, and
-// needs to say nothing of focus. The navigator says where a visitor has gone.
+// needs to say nothing of focus. The navigator says where a visitor has gone. What
+// can bring out a control that is put away, as a plate that is closed can, hears
+// `rig:wanted` on the document, with the control's name.
 
 /** What the visitor has the focus on. Another stage or layout can draw it again,
  * so it is known by its name, and by its element where it has none. */
@@ -17,7 +19,8 @@ function nameOf(el: HTMLElement) {
   const step = el.closest(".marks") && el.getAttribute("href");
   return step ? `marker-${step.slice(1)}` : el.id.replace(/^still-tag-/, "callout-");
 }
-const isThere = (el: HTMLElement | null) => !!el?.getClientRects().length && getComputedStyle(el).visibility === "visible";
+/** What is hidden until it is found has its boxes, and takes no focus. */
+const isThere = (el: HTMLElement | null) => !!el?.getClientRects().length && !el.closest("[hidden]") && getComputedStyle(el).visibility === "visible";
 /** The control as it is drawn now, or null where it is not. */
 const drawn = ({ name, el }: Control) =>
   [document.getElementById(name), document.getElementById(name.replace(/^callout-/, "still-tag-")), el].find(isThere) ?? null;
@@ -29,6 +32,14 @@ const focused = () => {
 /** The page's main part and its heading take the focus from a press on what is
  * no control. A key, as on the link that skips to the words, shows it there. */
 const isPressed = (el: HTMLElement) => el.matches("main, h1") && !el.matches(":focus-visible");
+
+/** Scrolls the plate that a control is in to it. The page stays where it is. */
+function inPlate(el: HTMLElement | null) {
+  const plate = el?.closest(".panel, .stop-plate");
+  if (!el || !plate || plate === el) return;
+  const at = el.getBoundingClientRect(), top = plate.getBoundingClientRect().top + plate.clientTop, bottom = top + plate.clientHeight;
+  if (at.top < top || at.bottom > bottom) plate.scrollTop += (at.top + at.bottom - top - bottom) / 2;
+}
 
 export class Focus {
   /** The control that has the focus, for as long as the visitor leaves it there. */
@@ -105,10 +116,13 @@ export class Focus {
   }
 
   private settle() {
-    const kept = this.waiting ?? this.on, control = kept && drawn(kept);
+    const kept = this.waiting ?? this.on;
     if (!kept) return;
+    const away = !drawn(kept);
+    if (away) document.dispatchEvent(new CustomEvent("rig:wanted", { detail: kept.name }));
+    const control = drawn(kept);
     // It has it still, or again. A change can take it off by moving it in the page.
-    if (control && this.give(control)) {
+    if (control && this.give(control, away)) {
       this.on = { ...kept, el: control };
       this.waiting = null;
       return;
@@ -120,9 +134,13 @@ export class Focus {
     this.on = null;
   }
 
-  private give(el: HTMLElement | null) {
+  /** `away` where a plate was opened for it: it can have the focus already, and be
+   * out of sight there. */
+  private give(el: HTMLElement | null, away = false) {
     this.given = el;
-    if (el !== document.activeElement) el?.focus({ preventScroll: !this.scroll });
+    const moves = el !== document.activeElement;
+    if (moves) el?.focus({ preventScroll: !this.scroll });
+    if (moves ? !this.scroll : away) inPlate(el);
     this.scroll = false;
     return !!el && el === document.activeElement;
   }
