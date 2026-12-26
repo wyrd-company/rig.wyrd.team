@@ -529,11 +529,14 @@ export class Tour {
     if (!frames || !entry) return;
     const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
     const source = this.frame.querySelector<HTMLSourceElement>("picture source");
-    const desk = frames.base + frames.files.desk[entry.desk[0]][0];
+    const avif = this.frame.querySelector<HTMLSourceElement>('picture source[type="image/avif"]');
+    const [picture, , fallback] = frames.files.desk[entry.desk[0]];
+    const desk = frames.base + (fallback ?? picture);
     const phone = frames.base + frames.files.phone[entry.phone[0]][0];
     if (img && !img.src.endsWith(desk)) {
       img.src = desk;
       if (source) source.srcset = phone;
+      if (avif) avif.srcset = frames.base + picture;
     }
     if (this.stillOverlays && img) {
       const still = img.closest("[data-still]")!;

@@ -33,6 +33,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { rigAddresses } from "../src/rig/shots.ts";
 import { site } from "../src/rig/routes.ts";
+import { LIMITS as PICTURES, pictureLimit } from "./encode-frame.mjs";
 import { addressesIn, bare, isOutside, isUnder, mayLink, readLinks, sourceOf, unlistedName } from "../src/rig/links.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,17 +46,18 @@ const sources = readLinks(linksFile);
 const deploy = args.includes("--deploy");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
 
-/** Byte limits. A phone picture and the phone set are frames.yml's; a
+/** Byte limits. The pictures' are the renderer's own; a
  * page's is this check's own, since no design gives one: a further view is
  * 160 kB for a picture (at most 150 kB), its record and its page, so a page
  * compressed is held to 10 kB. */
-const LIMITS = { page: 10_000, phonePicture: 150_000, phoneSet: 3_500_000 };
+const LIMITS = { page: 10_000, ...PICTURES };
 
 const ALLOWED = [
   /^(.+\/)?index\.html$/,
   /^404\.html$/,
   /^_astro\/[^/]+\.[A-Za-z0-9_-]{8}\.(js|css|woff2)$/,
   /^frames\/[^/]+\.(phone|desk)\.\d+\.[0-9a-f]{12}\.(webp|json)$/,
+  /^frames\/[^/]+\.desk\.\d+\.[0-9a-f]{12}\.avif$/,
   /^rig\.[0-9a-f]{10}\.json$/,
   /^sitemap\.xml$/,
   /^_headers$/,
@@ -149,6 +151,11 @@ for (const [f, text] of html) {
       || new RegExp(`<article[^>]*\\sdata-address="${here.replace(/[/.]/g, "\\$&")}"[^>]*\\sdata-words`).test(text);
     if (!words) fail(`${here} has no words element for its address`);
     if (!/<img[^>]*\sdata-frame-img/.test(text)) fail(`${here} has no frame`);
+    // Every picture is one element: the AVIF as a typed source a browser may
+    // pass over, and a WebP it falls to. A browser fetches one of them.
+    const pictures = text.match(/<picture>.*?<\/picture>/gs) ?? [];
+    if (!pictures.length || !pictures.every((p) => /<source type="image\/avif" srcset="[^"]+\.desk\.[^"]+\.avif"/.test(p) && /<img[^>]*\ssrc="[^"]+\.desk\.[^"]+\.webp"/.test(p)))
+      fail(`${here} has a picture without its AVIF or its WebP`);
     const data = /<the-rig[^>]*\sdata-rig="\/(rig\.[0-9a-f]+\.json)"/.exec(text)?.[1];
     if (!data || !fileSet.has(data)) fail(`${here} has no data attribute naming a built data file`);
   }
@@ -200,12 +207,15 @@ for (const f of files.filter((f) => TEXT.test(f))) {
 
 for (const [key, n] of strays) fail(n === 1 ? key : `${key} (${n} addresses)`);
 
-// The frames: a phone picture and the phone set.
+// The frames: every picture against its own limit, and the phone set. On the
+// desk that is the AVIF and the WebP a browser without AVIF is given instead.
 let phoneSet = 0;
-for (const f of files.filter((f) => /^frames\/.+\.phone\.\d+\..+\.webp$/.test(f))) {
+for (const f of files) {
+  const [, id, set] = /^frames\/([^/.]+\.(phone|desk)\.\d+)\..+\.(?:avif|webp)$/.exec(f) ?? [];
+  if (!id) continue;
   const size = statSync(join(dist, f)).size;
-  phoneSet += size;
-  if (size > LIMITS.phonePicture) fail(`${f} is ${size} bytes, over ${LIMITS.phonePicture}`);
+  if (set === "phone") phoneSet += size;
+  if (size > pictureLimit(id)) fail(`${f} is ${size} bytes, over ${pictureLimit(id)}`);
 }
 if (phoneSet > LIMITS.phoneSet) fail(`the phone set is ${phoneSet} bytes, over ${LIMITS.phoneSet}`);
 

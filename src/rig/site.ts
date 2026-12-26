@@ -40,6 +40,8 @@ export type Marker = {
 export type Still = {
   set: FrameSet;
   src: string;
+  /** The WebP beside a desk picture. */
+  fallback?: string;
   width: number;
   height: number;
   shot: string;
@@ -87,6 +89,7 @@ export function stillFor(rig: Rig, address: string, set: FrameSet): Still {
   return {
     set,
     src: FRAMES + frames.files[set][r.shot].file,
+    fallback: frames.files[set][r.shot].fallback && FRAMES + frames.files[set][r.shot].fallback,
     width: record.width,
     height: record.height,
     shot: r.shot,
@@ -116,7 +119,7 @@ export function framesData(rig: Rig) {
     shots[address] = entry;
   }
   const files = Object.fromEntries(
-    SETS.map((set) => [set, Object.fromEntries([...used[set]].map((k) => [k, [frames.files[set][k].file, frames.files[set][k].record]]))]),
+    SETS.map((set) => [set, Object.fromEntries([...used[set]].map((k) => [k, [frames.files[set][k].file, frames.files[set][k].record, frames.files[set][k].fallback].filter(Boolean)]))]),
   );
   return { frames: { base: FRAMES, files }, shots };
 }

@@ -19,9 +19,11 @@ import type { Place, Routes } from "./routes.ts";
 import type { Stage, State, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
+import { pictureFile } from "./picture-format.ts";
+import type { FrameFiles } from "./picture-format.ts";
 
 export type FramesData = {
-  frames: { base: string; files: Record<FrameSet, Record<string, [string, string]>> };
+  frames: { base: string; files: Record<FrameSet, Record<string, FrameFiles>> };
   /** For each address and step: in each set, [shot, marks, filled step index]. */
   shots: Record<string, Record<FrameSet, [string, string[], number | null]>>;
 };
@@ -156,7 +158,7 @@ export class FramesStage implements Stage {
           if (!r.ok) throw new Error(`record ${r.status}`);
           return r.json() as Promise<FrameRecord>;
         }),
-        fetch(base + files[0], { signal }).then((r) => {
+        fetch(base + pictureFile(this.set, files), { signal }).then((r) => {
           if (!r.ok) throw new Error(`picture ${r.status}`);
           return r.blob();
         }),

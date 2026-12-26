@@ -370,7 +370,7 @@ test("every request ends settled: ten selections in a row, some slow, some faili
   const set = setOf(page);
   // Every third picture fails, every other is slow.
   let n = 0;
-  await page.route(/\/frames\/.+\.webp$/, async (route) => {
+  await page.route(/\/frames\/.+\.(?:avif|webp)$/, async (route) => {
     n += 1;
     if (n % 3 === 0) return route.abort();
     if (n % 2 === 0) await new Promise((r) => setTimeout(r, 400));

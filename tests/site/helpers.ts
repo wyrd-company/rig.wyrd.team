@@ -37,7 +37,7 @@ export const shotOf = (page: Page, address: string) =>
   }, address);
 
 /** The picture file of a shot in a set, as a pattern for page.route. */
-export const pictureOf = (shot: string, set: string) => new RegExp(`/frames/${shot}\\.${set}\\.\\d+\\.[0-9a-f]{12}\\.webp$`);
+export const pictureOf = (shot: string, set: string) => new RegExp(`/frames/${shot}\\.${set}\\.\\d+\\.[0-9a-f]{12}\\.(?:avif|webp)$`);
 export const recordOf = (shot: string, set: string) => new RegExp(`/frames/${shot}\\.${set}\\.\\d+\\.[0-9a-f]{12}\\.json$`);
 
 /** Waits until the address is `path` and its words are on screen. */
