@@ -458,7 +458,7 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
   @media (width < 1024px) or (height < 700px) { .rig-site .names .sentence-short { display: none; } }
   @media (height < 640px) {
     .rig-site .altitude { display: none; }
-    .rig-site .altimeter { top: var(--plate-top); --mark: 24px; }
+    .rig-site .altimeter { top: calc(var(--plate-top) + var(--said, 0px)); --mark: 24px; }
   }
 
   /* --- The plate: a part's, a wire's route, the manifest, and a stop's own
@@ -531,6 +531,8 @@ html.rig-staged .frame-still > .still { visibility: hidden; }
     .rig-site:is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) {
       .rig-status { left: var(--view-side); max-width: calc(100% - var(--beside) - 2 * var(--view-side)); }
       &:has(.rig-status:not(:empty)) .altimeter { --said: calc(var(--status, 62px) + 4px); flex-flow: column-reverse wrap; column-gap: 12px; height: 72px; }
+      /* The title gives way for as long as the line is there. */
+      &[data-stop="ground"]:has(.rig-status:not(:empty)) { --title: 36px; --hint: 0px; .names h1 { width: auto; } }
     }
   }
 }
