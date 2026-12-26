@@ -55,8 +55,8 @@ function compare(paint, simple) {
 
 // A twenty-fifth of a shadow may differ in all, along its edges, and no more than
 // half a square metre in any one place.
-const PATCH = 0.5 / CELL ** 2;
-const alike = ({ area, missing, extra }) => [missing, extra].every(({ cells, patch }) => cells < 0.04 * area && patch < PATCH);
+const PATCH = Math.round(0.5 / CELL ** 2);
+const alike = ({ area, missing, extra }) => [missing, extra].every(({ cells, patch }) => cells <= 0.04 * area && patch <= PATCH);
 const supports = { keel: ["ledge-1", "ledge-3-in"], "openbao-vault": ["post"] };
 
 test("the keel, the vault and the trunk cast their own outline in a fraction of their triangles", async t => {

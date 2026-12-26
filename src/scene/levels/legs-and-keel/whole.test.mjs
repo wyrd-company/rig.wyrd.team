@@ -20,8 +20,9 @@ test("no piece of a pod, a foot or the vault stands off the rest of it", async t
   for (const owner of [...model.instances.values()].flat()) {
     const { part } = owner;
     if (part.level !== "01" || !(part.kind === "pod" || ["feet", "openbao-vault", "owner-marks"].includes(part.slug))) continue;
-    // A pane of light is not a thing that is held: a window, or what fills the gate.
-    const light = ({ node }) => node.material.isMeshBasicMaterial && node.geometry.type === "PlaneGeometry";
+    // The light that fills the gate's opening is not a thing that is held. Any other
+    // pane of light lies on what it lights.
+    const light = ({ node }) => part.slug === "caddy-gate" && node.material.isMeshBasicMaterial && node.geometry.type === "PlaneGeometry";
     const left = new Set(items.filter(item => item.owner === owner && !light(item))), groups = [];
     while (left.size) {
       const group = [left.values().next().value];
