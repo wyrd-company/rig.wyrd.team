@@ -44,11 +44,15 @@ const watchPicture = (page: Page) => page.addInitScript(() => {
   }).observe({ type: "element", buffered: true });
 });
 
-test("before the picture paints, and before the Rig can be used, the desk's page transfers what the build's check says", async ({ page, browserName }) => {
+// Nobody can use the Rig before all of it is there. A square window counts as an
+// upright one to a style, and the container's page has the pictures that one hides.
+for (const [width, height, addresses] of [[1024, 700, PAGES], [1024, 1024, ["/parts/new-cabin/"]]] as const)
+test(`before the picture paints, and before the Rig can be used, the desk's page transfers what the build's check says, at ${width} by ${height}`, async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "bytes are counted from the Chrome DevTools Protocol");
   const weights = weigh(siteDist);
+  await page.setViewportSize({ width, height });
   await watchPicture(page);
-  for (const address of PAGES) {
+  for (const address of addresses) {
     const came = await transferred(page);
     await page.goto(address);
     await ready(page);
@@ -75,25 +79,28 @@ test("before the picture paints, and before the Rig can be used, the desk's page
 });
 
 for (const [which, viewport] of Object.entries({ upright: { width: 390, height: 844 }, "on its side": { width: 844, height: 390 } }))
-  test(`a phone ${which} asks for the files that the build's check counts, and no other`, async ({ page }) => {
+  test(`a phone ${which} asks for the files that the build's check counts, each once, and no other`, async ({ page }) => {
     const weights = weigh(siteDist);
     await page.setViewportSize(viewport);
     for (const address of PAGES) {
-      const came: Record<string, number> = {};
-      const hear = (response: Response) => { came[new URL(response.url()).pathname.replace(/^\/$/, "/index.html").replace(/\/$/, "/index.html").slice(1)] = Number(response.headers()["content-length"]); };
+      const { picture, desk, phoneFiles } = weights[address], shot = picture.split(".")[0];
+      // On its side it is given the desk's picture, and has no stage, which is what
+      // asks for a record.
+      const counted = which === "upright" ? phoneFiles : {
+        ...Object.fromEntries(Object.entries(phoneFiles).filter(([path]) => !path.startsWith("frames/"))), [`frames/${picture}`]: desk.picture,
+      };
+      const came: [path: string, bytes: number][] = [];
+      const hear = (response: Response) => { came.push([new URL(response.url()).pathname.replace(/\/$/, "/index.html").slice(1), Number(response.headers()["content-length"])]); };
       page.on("response", hear);
       await page.goto(address);
       await ready(page);
       await expect.poll(async () => (await stage(page))?.settled ?? true).toBe(true);
       page.off("response", hear);
-      const { phoneFiles } = weights[address];
-      const [file] = Object.keys(phoneFiles);
-      // On its side it has no stage, and so asks for no record of its picture. The
-      // list's own pictures and the next stop's come as they are needed.
-      const own = Object.keys(came).filter((path) => path in phoneFiles || !/^(frames\/|favicon)/.test(path));
-      const counted = Object.keys(phoneFiles).filter((path) => which === "upright" || !/^frames\/.*\.json$|\.phone\./.test(path));
-      expect(own.filter((path) => which === "upright" || !/\.phone\./.test(path)).sort(), address).toEqual(counted.sort());
-      for (const path of counted) expect(came[path], `${address}: ${path}`).toBe(phoneFiles[path]);
-      expect(file in came).toBe(true);
+      // Allowed beside them: the browser's icon, and the files of other pictures,
+      // the list's own and the next stop's, which come as they are needed. Either
+      // set's file of the picture that the page opens on is one of the page's.
+      const own = came.filter(([path]) => !path.startsWith("favicon") && !(path.startsWith("frames/") && path.slice(7).split(".")[0] !== shot));
+      const sorted = (files: [string, number][]) => files.map(([path, bytes]) => `${path} ${bytes}`).sort();
+      expect(sorted(own), address).toEqual(sorted(Object.entries(counted)));
     }
   });
