@@ -96,7 +96,7 @@ function onBark(height, toward) {
 // rows it runs. Each is painted along one line of the bark's own corners. Two are
 // on the side the cabins stop sees, and two on the side the tree's own view does.
 const STROKES = [[0, 5, 4, 3], [3, 5, 14, 3], [0, 5, 18, 3], [3, 5, 31, 3]];
-const PALER = colors["sky-night-haze"];
+const PALER = colors["rig-wood-light"];
 function strokes(parent, rows) {
   const corners = [], faces = [];
   for (const [ridge, column, first, count] of STROKES) {

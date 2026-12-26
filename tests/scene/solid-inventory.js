@@ -134,5 +134,32 @@ export function solidInventory(model) {
   for (const deck of ["overlay", "bench"]) add("C22 " + deck, "bears");
   add("C23", "apart", { gap: 0.1 });
   for (const casting of ["sill", "head"]) add("C24 " + casting, "meets");
+  for (const n of [1, 2]) {
+    add("C25 seat-" + n, "bears");
+    add("C26 jib seat-" + n, "meets");
+    add(`C26 saddle-${n} chords`, "meets");
+  }
+  for (const side of ["left", "right"]) {
+    add("C27 winch-" + side, "bears");
+    add("C28 " + side, "apart", { gap: 0.05 });
+  }
+  for (let n = 1; n <= 15; n++) add("C29 foot-" + n, "bears");
+  for (const n of [1, 2]) add("C30 stair-" + n, "apart", { gap: 0.1 });
+  for (const beside of ["cabins", "bench-deck"]) add("C31 " + beside, "apart", { gap: 0.05 });
+  for (const n of [1, 2]) add("C32 shelf-" + n, "meets");
+  for (const n of [1, 4, 5, 6, 7, 8, 10, 12, 13]) for (const casting of ["sill", "head"]) add(`C33 cabin-${n} ${casting}`, "meets");
+  for (const side of ["left", "right"]) {
+    add(`C34 flange-${side} journal-${side}`, "meets");
+    add(`C34 journal-${side} winch-${side}`, "meets");
+  }
+  add("C34 rope-end saddle-1", "meets");
+  for (const bearer of [1, 2]) for (const slab of [1, 2, 3]) add(`C35 slab-${slab} bearer-${bearer}`, "meets");
+  for (const bearer of [1, 2]) for (const strap of [1, 2]) add(`C35 bearer-${bearer} strap-${strap}`, "meets");
+  for (const strap of [1, 2]) for (const chord of ["left", "right"]) add(`C35 back-arm-${chord} strap-${strap}`, "meets");
+  for (const beside of ["cabins", "rack"]) add("C36 " + beside, "apart");
+  add("C37 shelf-1 plinth", "apart", { gap: 0.1 });
+  for (const pair of ["plates cabins", "feet cabins"]) add("C37 " + pair, "apart", { gap: 0.2 });
+  for (const pair of ["plates keel", "feet keel", "stair-1 keel"]) add("C37 " + pair, "apart", { gap: 0.05 });
+  for (const pair of ["fittings deck-horn", "fittings workspace-overlay", "ladder keel", "chords registry-line"]) add("C38 " + pair, "apart", { gap: 0.05 });
   return inventory;
 }
