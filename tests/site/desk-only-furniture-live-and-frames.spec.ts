@@ -464,6 +464,7 @@ for (const how of ["refused", "late"] as const) {
 
 for (const close of ["Escape", "Close plate"]) {
   test(`with the furniture's file refused, ${close} leaves the container after a step of it is chosen`, async ({ page }) => {
+    if (!isLive()) test.setTimeout(90_000);
     await cuts(page);
     await page.route(FURNITURE, (route) => route.abort());
     await page.goto("/parts/new-cabin/");
@@ -474,8 +475,10 @@ for (const close of ["Escape", "Close plate"]) {
     expect(await page.evaluate(() => [history.state.inside, history.state.steps])).toEqual([false, 1]);
     if (close === "Escape") await page.keyboard.press("Escape");
     else await page.locator("#rig-close").click();
-    await expect(page).toHaveURL(new RegExp(`${CABINS}$`));
+    // The page there is loaded in full, once the picture on its way is drawn.
+    await expect(page).toHaveURL(new RegExp(`${CABINS}$`), { timeout: 60_000 });
     await expect(page.locator(`article[data-words][data-address="${CABINS}"]`)).toBeVisible();
+    expect(await page.locator("[data-stop]").getAttribute("data-stop")).toBe("cabins");
   });
 }
 
