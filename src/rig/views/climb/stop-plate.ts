@@ -26,7 +26,16 @@ function move(el: Element, parent: Element, next: Node | null = null) {
   else parent.insertBefore(el, next);
 }
 
-type Plate = { el: HTMLElement; trigger: HTMLElement; undo(): void };
+/** Makes a change that puts words elsewhere, and leaves selected what was. The
+ * change is told where that begins and ends. */
+function keepSelected(change: (ends: Node[]) => void) {
+  const selected = getSelection()!, { anchorNode: from, anchorOffset, focusNode: to, focusOffset, isCollapsed } = selected;
+  if (isCollapsed || !from || !to) return change([]);
+  change([from, to]);
+  if (selected.isCollapsed && from.isConnected && to.isConnected) selected.setBaseAndExtent(from, anchorOffset, to, focusOffset);
+}
+
+type Plate = { el: HTMLElement; trigger: HTMLAnchorElement; undo(): void };
 
 export function stopPlate(rig: Rig) {
   /** The plate made of the words that are shown, or null where they have none. */
@@ -53,7 +62,7 @@ export function stopPlate(rig: Rig) {
 
   /** Takes the words, but for the names, into a plate. */
   function gather(words: HTMLElement): Plate | null {
-    const trigger = words.querySelector<HTMLElement>(".open-plate"), names = trigger?.parentElement;
+    const trigger = words.querySelector<HTMLAnchorElement>(".open-plate"), names = trigger?.parentElement;
     if (!trigger || !names) return null;
     const header = names.parentElement!, kicker = header.querySelector(".kicker")!;
     const rest = [...header.children, ...words.children].filter((el) => el !== names && el !== header);
@@ -89,9 +98,10 @@ export function stopPlate(rig: Rig) {
     };
   }
 
-  /** The words or the window have changed. The plate is closed, and opens where
-   * the keyboard's focus is to be in it: focus.ts says so. */
-  function arrange() {
+  /** The words or the window have changed. The plate is closed, but where it has
+   * what the visitor has selected, and opens where the keyboard's focus is to be in
+   * it: focus.ts says so. */
+  const arrange = () => keepSelected((selected) => {
     const { words } = rig, desk = !NOT_DESK.matches;
     // By keyboard the words on the picture come before the names of its parts.
     const frame = document.querySelector("[data-frame]")!, read = document.querySelector("[data-read]")!, legend = document.querySelector(".legend")!;
@@ -105,8 +115,8 @@ export function stopPlate(rig: Rig) {
     }
     if (!desk || !words || plate) return;
     plate = gather(words);
-    show(false);
-  }
+    show(selected.some((end) => !!plate?.el.contains(end)));
+  });
   document.addEventListener("rig:wanted", (event) => {
     const { detail: name } = event as CustomEvent<string>;
     if (!plate || !name || isOpen()) return;
@@ -129,6 +139,8 @@ export function stopPlate(rig: Rig) {
   rig.on("change", arrange);
   rig.on("stage", arrange);
   arrange();
+  // A visitor who followed its control before this came has it open.
+  if (plate && location.hash === (plate as Plate).trigger.hash) show(true);
   // The focus goes with what was moved.
   rig.reveal(document.querySelector<HTMLElement>(".legend")!, true);
   document.addEventListener("click", (event) => {
