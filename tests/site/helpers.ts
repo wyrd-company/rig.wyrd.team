@@ -38,6 +38,16 @@ export const shotOf = (page: Page, address: string) =>
 
 /** The picture file of a shot in a set, as a pattern for page.route. */
 export const pictureOf = (shot: string, set: string) => new RegExp(`/frames/${shot}\\.${set}\\.\\d+\\.[0-9a-f]{12}\\.(?:avif|webp)$`);
+/** Makes the stage wait for a shot's picture, whether the browser asks for it
+ * or holds it already. */
+export const holdPicture = (page: Page, shot: string, ms: number) =>
+  page.evaluate(({ shot, ms }) => {
+    const { decode } = HTMLImageElement.prototype;
+    HTMLImageElement.prototype.decode = async function () {
+      if (this.src.includes(`/frames/${shot}.`)) await new Promise((r) => setTimeout(r, ms));
+      return decode.call(this);
+    };
+  }, { shot, ms });
 export const recordOf = (shot: string, set: string) => new RegExp(`/frames/${shot}\\.${set}\\.\\d+\\.[0-9a-f]{12}\\.json$`);
 
 /** Waits until the address is `path` and its words are on screen. */
