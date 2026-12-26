@@ -51,14 +51,15 @@ for (const set of ["phone", "desk"]) {
       failures.push(`frames: no accepted ${set} frame for ${key}`);
       continue;
     }
-    for (const name of [item.file, item.record]) {
+    if (set === "desk" && !item.fallback) failures.push(`frames: the desk frame for ${key} has no WebP for a browser that cannot show it`);
+    for (const name of [item.file, item.record, item.fallback].filter(Boolean)) {
       const path = join(framesDir, name);
       if (!existsSync(path)) {
         failures.push(`frames: ${name} is named and missing`);
         continue;
       }
       files += 1;
-      const want = /\.([0-9a-f]{12})\.(webp|json)$/.exec(name)?.[1];
+      const want = /\.([0-9a-f]{12})\.(avif|webp|json)$/.exec(name)?.[1];
       const got = createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
       if (want && want !== got) failures.push(`frames: ${name} does not match its hash (${got})`);
     }
@@ -112,7 +113,7 @@ const used = new Set();
 for (const [set, out] of Object.entries(report.sets))
   for (const r of Object.values(out.shots)) {
     const f = frames.files[set][r.shot];
-    if (f) used.add(f.file).add(f.record);
+    if (f) for (const name of [f.file, f.record, f.fallback].filter(Boolean)) used.add(name);
   }
 report.used = [...used].sort();
 
