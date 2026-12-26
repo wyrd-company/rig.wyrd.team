@@ -124,7 +124,17 @@ rules:
           - and: the part's marker, or the middle of a part in its own view, is left of it
           - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level, or the ground for one of the five lights
           - but: in a rack's view the altimeter is put away, as `docs/features/a-leg-or-a-rack.yml` says
+          - and: beside the container it is one row in a wide window and put away in a wider one, as `docs/features/the-workspace-opens.yml` says
           - and: the stop's names and sentence are put away while the plate is open
+      a-part-at-the-side-of-its-view:
+        description: Most parts have no view of their own, and stand away from the middle of the view they are shown in.
+        steps:
+          - given: such a part, in a window where the plate leaves less than the picture's width
+          - when: it is opened
+          - then: the picture is moved over until the part's marker is 48 pixels or more inside what the plate leaves, and no further
+          - and: the marker is not an edge marker, but for a light on the horizon that is outside the picture itself
+          - and: the camera and the size of the picture are as they are for any other part in that view
+          - but: the picture is not moved for a rack's own page, whose tags are all to be whole, as `docs/features/a-leg-or-a-rack.yml` says, and the rack's marker may be an edge marker there
       a-narrow-window:
         steps:
           - given: a window between 701 and 1023 pixels wide

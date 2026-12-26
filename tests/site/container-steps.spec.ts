@@ -3,26 +3,14 @@
 // docs/features/the-workspace-opens.yml and docs/technical-designs/frames.yml,
 // `the-containers-step-pictures`, say.
 import { expect, type Page } from "@playwright/test";
-import { ready, setOf, settledOn, stage, test } from "./helpers.ts";
+import { test } from "./counted.ts";
+import { ready, setOf, settledOn, stage } from "./helpers.ts";
 
 const PART = "/parts/new-cabin/";
 const steps = Array.from({ length: 12 }, (_, i) => `container-step-${i + 1}`);
+/** Has the page's clock stand still from now on, but for what `runFor` lets by. */
+const stopClock = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 const play = (page: Page) => page.locator("[data-play-steps]");
-
-/** The step pictures that arrive over the network, and everything else's bytes. */
-function pictures(page: Page) {
-  const seen: string[] = [], bytes = { rest: 0 };
-  page.on("requestfinished", async (request) => {
-    const shot = /\/frames\/(container-step-\d+)\.[^/]*\.webp$/.exec(request.url())?.[1];
-    const response = await request.response();
-    if (!response || response.fromServiceWorker()) return;
-    const { responseBodySize, responseHeadersSize } = await request.sizes().catch(() => ({ responseBodySize: 0, responseHeadersSize: 0 }));
-    if (responseBodySize <= 0) return; // answered from the browser's own cache
-    if (shot) seen.push(shot);
-    if (!shot || shot === "container-step-12") bytes.rest += responseBodySize + responseHeadersSize;
-  });
-  return { seen, bytes };
-}
 
 test("the twelve steps stand under five headings, and the chosen one is marked", async ({ page }) => {
   await page.goto(`${PART}#step-6`);
@@ -41,6 +29,7 @@ test("one press plays the twelve stills in order, adds no history, and ends at t
   await page.goto(PART);
   await ready(page);
   await settledOn(page, "container-step-12");
+  await stopClock(page);
   await expect(play(page)).toHaveText("Play the steps");
   const before = (await stage(page))!.log.length, entries = await page.evaluate(() => history.length);
   await play(page).click();
@@ -60,6 +49,7 @@ test("any press pauses the stills, the address names the step, and they carry on
   await page.goto(PART);
   await ready(page);
   await settledOn(page, "container-step-12");
+  await stopClock(page);
   await play(page).click();
   await settledOn(page, "container-step-1");
   await page.clock.runFor(2600);
@@ -78,22 +68,44 @@ test("any press pauses the stills, the address names the step, and they carry on
   await expect(play(page)).toHaveText("Carry on");
 });
 
-test("the page opens on the running container and fetches no step ahead; a play fetches each once", async ({ page }) => {
+test("the page opens on the running container and fetches no step ahead; a play fetches each once", async ({ page, counted }) => {
   await page.clock.install();
-  const { seen, bytes } = pictures(page);
-  await page.goto(PART);
+  await page.goto(counted.url + PART);
   await ready(page);
   await settledOn(page, "container-step-12");
+  await stopClock(page);
   await page.waitForLoadState("networkidle");
-  expect(seen.filter((shot) => shot === "container-step-12")).toHaveLength(1);
-  if (setOf(page) === "phone") expect(bytes.rest).toBeLessThan(160_000);
+  expect(counted.pictures(setOf(page)).filter((shot) => shot === "container-step-12")).toHaveLength(1);
   await play(page).click();
   for (const shot of steps) {
     await settledOn(page, shot);
     await page.clock.runFor(2600);
   }
   await page.waitForLoadState("networkidle");
-  expect([...seen].sort()).toEqual([...steps].sort());
+  // The list in the words brings the pictures that are in the window with it.
+  expect(counted.pictures(setOf(page)).sort()).toEqual([...steps].sort());
+});
+
+test("the container's page on a phone is within a further view's limit", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium" || setOf(page) !== "phone", "bytes are counted from the Chrome DevTools Protocol, and the limit is a phone's");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  // The pictures of the list's steps come as they are needed. The one that the page
+  // opens on counts in either set, and is asked for once, even if not to the end.
+  const asked = new Map<string, string>(), came: [path: string, bytes: number][] = [];
+  cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { asked.set(requestId, new URL(request.url).pathname); });
+  cdp.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
+    const path = asked.get(requestId)!;
+    if (!/\/frames\/container-step-(?!12\.)\d+\..*\.webp$/.test(path)) came.push([path, encodedDataLength]);
+  });
+  await page.goto(PART);
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  await page.waitForLoadState("networkidle");
+  const bytes = came.reduce((sum, [, bytes]) => sum + bytes, 0), files = came.map(([path, bytes]) => `${bytes} ${path}`).join("\n");
+  expect([...asked.values()].filter((path) => /\/container-step-12\..*\.webp$/.test(path)), files).toHaveLength(1);
+  expect(bytes, files).toBeGreaterThan(60_000);
+  expect(bytes, files).toBeLessThan(160_000);
 });
 
 test("a picked step fades over the one before it, and nothing plays for reduced motion", async ({ page }) => {

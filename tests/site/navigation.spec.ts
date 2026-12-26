@@ -4,7 +4,7 @@
 // the words and the picture always agree. The navigation spike's own suite,
 // tests/navigation.spec.ts, has the rows that need no stage.
 import { expect, type Page } from "@playwright/test";
-import { focused, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { focused, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", WIRE = "/wires/events/", PART = "/parts/cabin/";
 
@@ -40,12 +40,6 @@ async function open(page: Page, address: string) {
   await ready(page);
   await settledOn(page, await shotOf(page, address));
 }
-
-/** Pages that are slow to come. */
-const slow = (page: Page, ms: number) => page.route("**/parts/**", async (route) => {
-  if (route.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, ms));
-  await route.continue();
-});
 
 for (const via of ["pointer", "keyboard"] as const) {
   test(`choose a part from a level, then Close (${via})`, async ({ page }) => {
@@ -91,10 +85,9 @@ test("a stop opens at the top of its page, with the Rig in the window, and the f
     expect(picture.y).toBeGreaterThanOrEqual(0);
     expect(picture.y + Math.min(picture.height, height * 0.8)).toBeLessThanOrEqual(height);
   };
-  // A link in the words, from where the visitor has scrolled to it.
+  // A link in the words, which are in the stop's plate.
   await open(page, LEVEL);
-  await page.locator("#level-cabins-n-up").scrollIntoViewIfNeeded();
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await atTop("/levels/workbench/", "level-workbench-heading");
   // A plate that was opened at its own address, closed in both ways.
@@ -112,6 +105,7 @@ test("a level, a part, a wire and a step, then Back and Forward through all of t
   await open(page, "/");
   const been: Awaited<ReturnType<typeof visit>>[] = [];
   for (const [selector, next] of [["#ground-ground-n-cabins", LEVEL], ["#callout-cabin", PART], ["#part-cabin-n-events", WIRE], ["#wire-events-s-3", `${WIRE}#step-3`]] as const) {
+    await openWords(page);
     await page.locator(selector).focus();
     await page.waitForTimeout(200);
     been.push(await visit(page));
@@ -133,6 +127,7 @@ test("a level, a part, a wire and a step, then Back and Forward through all of t
 
 test("Back while the way there is still under way: the picture turns back with the address", async ({ page }) => {
   await open(page, LEVEL);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await shown(page, "/levels/workbench/");
   await page.goBack({ waitUntil: "commit" });
@@ -164,7 +159,7 @@ test("a reload on a part keeps it, and Back then returns to the entry before", a
 for (const via of ["pointer", "keyboard"] as const) {
   test(`three choices made faster than their pages arrive: only the last is shown (${via})`, async ({ page }) => {
     await open(page, LEVEL);
-    await slow(page, 700);
+    const pages = await holdFetches(page, "**/parts/**");
     const length = await entries(page), asked = (await counts(page)).requests;
     // What the picture sets off for, from here on.
     await page.evaluate(() => {
@@ -173,9 +168,10 @@ for (const via of ["pointer", "keyboard"] as const) {
       rig.on("change", () => places.push(rig.routes.addressFromPlace(rig.state.place)));
     });
     for (const part of ["menagerie-crane", "wyrwood", "identity-keys"]) await activate(page, `#callout-${part}`, via);
+    await expect.poll(pages.asked).toBe(3);
+    await pages.release();
     await shown(page, "/parts/identity-keys/");
     await settledOn(page, await shotOf(page, "/parts/identity-keys/"));
-    await page.waitForTimeout(900);
     expect(await visit(page)).toMatchObject({ address: "/parts/identity-keys/", place: "/parts/identity-keys/", heading: "Identity keypad" });
     expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toEqual(["/parts/identity-keys/"]);
     expect(await entries(page)).toBe(length + 1);
@@ -185,11 +181,12 @@ for (const via of ["pointer", "keyboard"] as const) {
 
 test("a step chosen while a page is still arriving wins", async ({ page }) => {
   await open(page, WIRE);
-  await slow(page, 700);
+  const pages = await holdFetches(page, "**/parts/**");
   await page.locator("#wire-events-p-3").click();
+  await expect.poll(pages.asked).toBe(1);
   await page.locator("#wire-events-s-3").click();
   await expect(page.locator("#marker-step-3.filled")).toHaveCount(1);
-  await page.waitForTimeout(1000);
+  await pages.release();
   expect(await visit(page)).toMatchObject({ address: `${WIRE}#step-3`, place: `${WIRE}#step-3`, step: "step-3" });
 });
 
@@ -227,6 +224,7 @@ const phoneShot = (page: Page, address: string) => page.evaluate((address) =>
 
 test("a window made low is the page to read, with the picture of the place that was chosen", async ({ page }) => {
   await open(page, LEVEL);
+  await openWords(page);
   await page.locator("#level-cabins-n-up").click();
   await shown(page, "/levels/workbench/");
   const { width, height } = page.viewportSize()!;

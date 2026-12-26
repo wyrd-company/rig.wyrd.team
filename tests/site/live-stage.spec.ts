@@ -5,11 +5,12 @@
 import { expect, type Page } from "@playwright/test";
 import { fit, fixFrom, type FrameRecord } from "../../src/rig/frame-fit.ts";
 import { readSceneParts } from "../../src/scene/parts.node.js";
-import { ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { hold, LIVE, loseContext, open, rig } from "./live.ts";
 
 const LEGS = "/levels/legs-and-keel/", LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
+const FROM_PICTURES = "The Rig is now shown from pictures; every level, wire and plate still works.";
 const STEP = Math.PI / 36;
 
 const yaws = (page: Page) => rig(page, ({ state, stage }) => ({ state: state.yaw, stage: stage.yaw, seen: stage.angle }));
@@ -66,7 +67,7 @@ test("each of the desk's views is live, with its names where the page's own pict
   // A cut to each is a picture or two, and a flight is many.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, LEVEL);
-  const { shots, frames, places } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places }));
+  const { shots, frames, places, parts } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places, parts: data.parts }));
   const one = new Map(Object.entries(shots).filter(([address]) => !address.includes("#")).map(([address, { desk }]) => [desk[0], address]));
   expect(one.size).toBeGreaterThan(25);
   for (const [shot, address] of one) {
@@ -79,15 +80,25 @@ test("each of the desk's views is live, with its names where the page's own pict
     const { box, fixes, standing } = await rig(page, ({ host, stage }, names) => ({
       box: host.box(),
       fixes: names.map((name) => stage.where(name)),
-      standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
+      standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]:not([hidden])')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
     }), names);
     const placed = fit(record, box);
-    const want = names.map((name) => fixFrom(record.parts[name], placed));
+    let want = names.map((name) => fixFrom(record.parts[name], placed));
+    // A part's picture is moved over for its marker, and the whole of it as one.
+    // slide.desk-only-callouts.spec.ts has where to.
+    const first = names.indexOf(marks[0]);
+    if (address.startsWith("/parts/") && first >= 0) {
+      placed.x += fixes[first]!.x - want[first].x;
+      placed.y += fixes[first]!.y - want[first].y;
+      want = names.map((name) => fixFrom(record.parts[name], placed));
+    }
     for (const [i, name] of names.entries()) {
       // The build holds each to be seen, or outside the picture. How many pixels
       // of a thin part a window of this size has is not what is asked here.
       expect(want[i].seen, `${address}: ${name}`).not.toBe("covered");
       expect.soft(fixes[i]?.seen === "off", `${address}: ${name}`).toBe(want[i].seen === "off");
+      // Of a pod that stands on several legs, another can be the one outside.
+      if (want[i].seen === "off" && parts[name]?.also_on) continue;
       expect.soft(Math.hypot(fixes[i]!.x - want[i].x, fixes[i]!.y - want[i].y), `${address}: ${name}`).toBeLessThan(2);
     }
     expect.soft(standing.sort(), address).toEqual([
@@ -120,7 +131,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   const authored = await tags(page);
   expect(Object.keys(authored)).toHaveLength(7);
   for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(2 * STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(2 * STEP, 5);
   expect(await yaws(page)).toEqual({ state: 2 * STEP, stage: 2 * STEP, seen: 2 * STEP });
   const turned = await tags(page);
   expect(turned).not.toEqual(authored);
@@ -141,7 +152,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
   expect(used).toEqual([false, false, false]);
   expect((await yaws(page)).state).toBe(2 * STEP);
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await expect.poll(() => tags(page)).toEqual(authored);
   await expect(page).toHaveURL(new RegExp(`${LEGS}$`));
 });
@@ -149,7 +160,7 @@ test("the side arrows turn the view with its names, and Escape brings it back", 
 test("a layout keeps the turn, and a visitor's wish for reduced motion", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(-STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(-STEP, 5);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 60, height });
@@ -172,9 +183,9 @@ test("a layout keeps the turn, and a visitor's wish for reduced motion", async (
 test("choosing the place that is shown brings a turned view back, and another leaves the turn behind", async ({ page }) => {
   await open(page, LEGS);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEGS);
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await page.keyboard.press("ArrowRight");
   await rig(page, ({ navigator }, address) => void navigator.go(address), LEVEL);
   await settledOn(page, "cabins");
@@ -186,6 +197,8 @@ test.describe("with a touch screen", () => {
   test("a finger that sets off up scrolls the page, and one that sets off sideways turns the view, until it is lifted", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "the finger is moved through the Chrome DevTools Protocol");
     await open(page, LEGS);
+    // A stop's page is one window high until the climb makes it ten.
+    await page.addStyleTag({ content: "body { min-height: 300vh }" });
     const cdp = await page.context().newCDPSession(page);
     /** A finger on a clear spot of the picture, moved along these lengths. */
     async function swipe(...lengths: [number, number][]) {
@@ -423,7 +436,7 @@ test("a context lost while the sequence plays: the step it was in is shown from 
     return step;
   });
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   const now = Number((await page.locator("li[aria-current=step]").getAttribute("id"))!.slice(5));
   expect(now).toBeGreaterThanOrEqual(step);
   await settledOn(page, `container-step-${now}`);
@@ -448,7 +461,7 @@ test("a context lost with a plate open: the frames take over at the same place, 
   await loseContext(page);
   await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
   await settledOn(page, await shotOf(page, "/parts/cabin/"));
-  await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+  await expect(page.locator(".rig-status")).toHaveText(FROM_PICTURES);
   await expect(page.locator(".stage canvas")).toHaveCount(0);
   await expect(page.locator("#part-cabin-n-events")).toBeFocused();
   // It is not tried again until the page is loaded anew.
@@ -464,13 +477,17 @@ for (const moved of [false, true]) {
   test(`a context lost with the focus on a name: ${moved ? "a visitor who moves on meanwhile stays there" : "the name has it again on its picture"}`, async ({ page }) => {
     await open(page, LEVEL);
     await page.locator("#callout-cabin").focus();
-    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.webp$/);
+    // The page has the picture. Its record is what the names wait for.
+    const picture = await hold(page, /\/frames\/cabins\.desk\..*\.json$/);
     await loseContext(page);
     await expect.poll(async () => (await stage(page))?.kind).toBe("frames");
     await expect.poll(picture.asked).toBe(1);
     // Never nowhere: the words' heading has it while there is no picture.
     await expect(page.locator("#level-cabins-heading")).toBeFocused();
-    if (moved) await page.locator("#level-cabins-n-up").focus();
+    if (moved) {
+      await openWords(page);
+      await page.locator("#level-cabins-n-up").focus();
+    }
     picture.release();
     await settledOn(page, "cabins");
     await expect(page.locator(moved ? "#level-cabins-n-up" : "#callout-cabin")).toBeFocused();
@@ -534,6 +551,26 @@ test("a window narrowed while the live Rig is fetched: the phone's page is ready
   expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
 });
 
+test("a window made a phone's while what starts a desk's Rig is fetched: the live Rig is not asked for, or spoken of", async ({ page }) => {
+  const start = await hold(page, /\/_astro\/desk-start\.[^/]+\.js$/), live = await hold(page, LIVE);
+  await page.goto(LEVEL);
+  await expect.poll(start.asked).toBe(1);
+  await expect(page.locator(".rig-status")).not.toHaveText("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(page.locator(".rig-status")).toHaveText("");
+  start.release();
+  await page.evaluate((script) => import(script), start.address());
+  await page.waitForTimeout(1000);
+  expect(live.asked()).toBe(0);
+  expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
+  // The desk it can become again has it.
+  live.release();
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect.poll(async () => (await stage(page))?.kind, { timeout: 90_000 }).toBe("live");
+});
+
 test("a file of the scene that cannot be fetched leaves the frames, and the page says so", async ({ page }) => {
   await page.route(LIVE, (route) => route.abort());
   await page.goto(LEVEL);
@@ -561,14 +598,15 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   });
   const heard = () => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard);
   const canvas = page.locator(".stage canvas").first(), reset = page.locator("#reset");
-  // At the foot of the picture and in the middle of it.
-  const [picture, button] = [(await canvas.boundingBox())!, (await reset.boundingBox())!];
-  expect(Math.abs(button.x + button.width / 2 - picture.x - picture.width / 2)).toBeLessThan(2);
+  // At the foot of the picture, and clear of the words that stand there.
+  const [picture, button, words] = [(await canvas.boundingBox())!, (await reset.boundingBox())!, (await page.locator(".names").boundingBox())!];
+  expect(button.x).toBeGreaterThan(words.x + words.width);
+  expect(button.x + button.width).toBeLessThan(picture.x + picture.width);
   expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
   await page.keyboard.press("ArrowRight");
-  await expect.poll(async () => (await yaws(page)).seen).toBeCloseTo(STEP, 5);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await reset.click();
-  await expect.poll(async () => (await yaws(page)).seen).toBe(0);
+  await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
   await rig(page, ({ stage }) => stage.onpress!("cabin"));
   expect(await heard()).toContain("cabin");
   // The desk opens what is pressed.
@@ -608,8 +646,10 @@ test("the page's words keep their own letters while the plates are engraved with
   await page.addInitScript(countFaces);
   await open(page, LEVEL);
   expect(await page.evaluate(() => (window as unknown as { faces: string[] }).faces)).toEqual(["Syne", "Martian Mono"]);
-  expect(fonts.map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort()).toEqual(["martian-mono-latin-700-normal", "syne-latin-800-normal"]);
-  expect(await page.evaluate(() => document.fonts.size)).toBe(0);
+  // The page has the design's four, two of which the plates are engraved with.
+  expect([...new Set(fonts)].map((path) => path.replace(/^\/_astro\/(.*)\.[^.]+\.woff2$/, "$1")).sort())
+    .toEqual(["instrument-sans-latin-500-normal", "martian-mono-latin-400-normal", "martian-mono-latin-700-normal", "syne-latin-800-normal"]);
+  expect(await page.evaluate(() => document.fonts.size)).toBe(4);
 });
 
 test("a scene that cannot be built leaves the page its letters", async ({ page }) => {
@@ -626,5 +666,5 @@ test("a scene that cannot be built leaves the page its letters", async ({ page }
   await ready(page);
   await settledOn(page, "cabins");
   expect(await stage(page)).toMatchObject({ kind: "frames", set: "desk", created: 1 });
-  expect(await page.evaluate(() => [document.fonts.size, document.querySelectorAll(".stage canvas").length])).toEqual([0, 0]);
+  expect(await page.evaluate(() => [document.fonts.size, document.querySelectorAll(".stage canvas").length])).toEqual([4, 0]);
 });

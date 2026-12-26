@@ -54,9 +54,11 @@ export const cuts = async (page: Page) => { if (isLive()) await page.emulateMedi
 /** What the live stage takes, drawn in software. */
 const patient = (ms: number) => (isLive() ? Math.max(ms, 90_000) : ms);
 
-/** Waits for the Rig's element to upgrade. */
+/** Waits for the Rig's element to upgrade, and on the desk for what keeps the
+ * view's surroundings up to date. */
 export async function ready(page: Page) {
   await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: patient(15_000) });
+  if (await page.locator(".altimeter").filter({ visible: true }).count()) await page.locator("body[data-round]").waitFor({ state: "attached" });
 }
 
 /** The stage's state, and how many there have been: whether the visitor has
@@ -104,6 +106,13 @@ export async function shown(page: Page, path: string) {
   }, path), { timeout: patient(10_000) }).toBe(true);
 }
 
+/** Opens the plate that the rest of a stop's words are in on the desk, before
+ * one of its links is used. On a phone they are in the page. */
+export async function openWords(page: Page) {
+  const control = page.locator('.open-plate[aria-expanded="false"]:visible');
+  if (await control.count()) await control.click();
+}
+
 export const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || null);
 export const setOf = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 700 ? "phone" : "desk");
 
@@ -116,3 +125,19 @@ export const phoneOverflow = {
   "/levels/cabins/": ["Identity keypad"],
   "/levels/rigging/": ["Instruction pennants", "Kaizen locker"],
 };
+
+/** Holds what the page's script fetches of these addresses, so that a visitor can
+ * choose again before a page has come. `release` lets them all come, and gives the
+ * page time to do something with one that it has no more use for. */
+export async function holdFetches(page: Page, addresses: string) {
+  let go = () => {}, asked = 0;
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route(addresses, async (route) => {
+    if (route.request().resourceType() === "fetch") {
+      asked++;
+      await held;
+    }
+    await route.continue().catch(() => {});
+  });
+  return { asked: () => asked, release: async () => { go(); await page.waitForTimeout(500); } };
+}

@@ -308,6 +308,22 @@ rules:
           - and: each step is its number, its title and its line, with no picture of its own, since the Rig beside the list shows the step that is chosen
           - and: the control stays in sight at the head of the plate while the steps are scrolled
           - and: the whole container is seen in what the plate leaves of the window, closed and running
+          - and: the picture stands low enough in that room for the lifting bar to be 8 pixels under the altimeter, or under where it would start if it is put away, but no lower than keeps the container's loose end 8 pixels above the legend
+      the-altimeter-gives-the-container-its-room:
+        description: The picture is as wide as the room, so in a wide, low window the container is as high as the room or higher. Many ordinary windows are, such as 1440 by 760 and 1920 by 950. The legend is two rows there already, and a smaller picture would leave a strip at each side of it, so the altimeter gives way. It keeps its links for as long as they fit in one row.
+        steps:
+          - given: the container opened on the desk, live or from frames, or its own page before the Rig is there
+          - when: the window is wider for its height than 7 to 4
+          - then: the altimeter's five links stand in one row where its top was, the ground at the left and the rest in the order of the climb, without their altitudes
+          - and: the current one is marked as it is in the column, and the order of the keyboard's focus is the same
+          - but: in a window narrower than 1024 pixels, or wider for its height than 32 to 15, the row does not fit or leaves too little, so the altimeter is put away, as in a rack's view, and comes back when the container is left
+          - and: which of the three it is follows from the window alone, so nothing changes as the Rig comes or as the steps play
+      wider-than-that:
+        description: In a very wide window, such as 2560 by 950, the container is higher than the room with nothing in it.
+        steps:
+          - given: the container open in a window where even that is not enough
+          - when: its picture is shown
+          - then: its head goes behind what stands at the top of the window first, and it is never cut more at its head than at its foot
       the-list-without-the-rig:
         description: What the list is where nothing beside it can show a step, and on a phone, which keeps what it has.
         steps:

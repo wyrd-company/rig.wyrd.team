@@ -282,13 +282,13 @@ Three faces, each with one job.
 - **Instrument Sans, weight 500,** for every sentence: blurbs, plate text, panel steps and reading pages.
 - **Martian Mono** for names and measures: part names in callouts, the altimeter, the wire legend, altitudes, file paths and commands. Part names are set in capitals with open tracking; paths and commands keep their case.
 
-`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
+`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. The title takes its `-sm` size, 72px, in a window lower than 640px as well. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
 
 Lettering painted on the Rig itself (leg numbers, host roles, workspace names, the stencil, WYRD on the keel) uses Syne for numerals and the wordmark and Martian Mono for names, in ink on bone or bone on a painted panel.
 
 ## Layout
 
-The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
+The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. In one lower than 640px it is 16px from the top and the foot at any width. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
 
 - **Top left:** the wordmark. **Top right:** the three modes, Climb, Wires and Manifest.
 - **Left edge:** the altimeter.
@@ -371,7 +371,7 @@ The site reads like an engineer's field manual for a real machine. `design/copy/
 ## Components
 
 - **Callout:** a part's name in `label-name`, with at most one line in `body-sm` beneath, on a paper tag with a 1.5px ink border, joined to its part by a 1.5px ink leader ending in a 4px dot. At the five landings and the mast on a phone, 1.5px of paper runs along each side of the leader and rings the dot so the line can be followed among the ropes. In the wire view it uses the blueprint pair.
-- **Plate:** a paper panel 430px wide: a kicker in `label-meta`, the part's name in `headline-panel`, one sentence in `body-md` that pairs the part's body on the Rig with what it does, then labelled rows separated by hairlines, and a close control. The rows are What it is, the plain statement with no Rig words; Carried by; Wired to; and Source, each repository the part is defined in, linked at its short revision, and the foundation note. A last line gives the survey date.
+- **Plate:** a paper panel 430px wide: a kicker in `label-meta`, the part's name in `headline-read`, where a word too long for the plate is broken with a hyphen, one sentence in `body-md` that pairs the part's body on the Rig with what it does, then labelled rows separated by hairlines, and a close control on the kicker's line. The rows' labels are in `label-meta` as well. The rows are What it is, the plain statement with no Rig words; Carried by; Wired to; and Source, each repository the part is defined in, linked at its short revision, and the foundation note. A last line gives the survey date.
 - **Route panel:** a plate in the blueprint pair holding a wire's question, one sentence, and its numbered steps. A step is a button.
 - **Altimeter:** a vertical ink rule with a tick, a name and an altitude for the ground and each level. The current level's tick is longer and heavier and its name is set in full ink; the others are muted.
 - **Wire control:** a swatch in the wire's colour and the wire's name in `label-name`. The chosen wire's swatch lengthens and its name goes to full weight; the others dim.
@@ -384,7 +384,7 @@ The site reads like an engineer's field manual for a real machine. `design/copy/
   - **Markers keep apart.** No two markers touch: there is at least 8px between any two, and where two things are closer than that in the picture the later one's marker stands aside, joined to its place by a 1.5px leader ending in a 4px dot, as a callout is.
   - **When a name moves.** Names are placed when the picture is shown, when the chosen step changes, when the window changes size and when the sheet comes to rest. While the sheet is being moved a name keeps the place it has for as long as that place still fits, and takes the next place that fits only when it stops fitting, so a name does not change sides back and forth under a thumb.
 - **Tool tag:** a tool's name beneath it on its rack, in Martian Mono. In the rack's own view it is an HTML label set at the tool, on a paper tag with no leader, and all of a rack's tags show at once. From farther off it is lettering painted on the Rig.
-- **Button:** ink on paper or paper on ink, square, 44px high.
+- **Button:** ink on paper or paper on ink, square, 44px high, its words in `label-name`. `Open plate` is 36px high where it stands on the picture, because the room beside the lowest names has no more.
 
 Every control has a visible focus ring: a 2px ink outline offset by 2px on paper, and a 2px `blueprint.on-surface` outline in the wire view.
 

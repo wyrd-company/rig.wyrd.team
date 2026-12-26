@@ -3,8 +3,8 @@
 // through a change". The first test walks one visitor through every change. The
 // rest are changes that come on top of one another, in an order the test makes.
 import { expect, type Page } from "@playwright/test";
-import { focused, pictureOf, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
-import { hold, LIVE, loseContext, open, rig } from "./live.ts";
+import { focused, openWords, pictureOf, ready, recordOf, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { hold, LIVE, loseContext, open, rig, uncovered } from "./live.ts";
 
 const LEVEL = "/levels/cabins/", CABIN = "/parts/cabin/", CONTAINER = "/parts/new-cabin/", WIRE = "/wires/events/";
 const PLAY = "part-new-cabin-play";
@@ -19,6 +19,7 @@ const chosen = (page: Page, address: string) => rig(page, ({ navigator }, addres
 async function restaged(page: Page, created: number, kind: "live" | "frames") {
   await expect.poll(async () => { const now = await stage(page); return now && [now.kind, now.created > created]; }, { timeout: 90_000 }).toEqual([kind, true]);
   await arrived(page);
+  await uncovered(page);
 }
 
 /** A control that only the live stage has, as a view of its own would add it. */
@@ -75,6 +76,7 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     await made?.(page);
     const words = await heading(page), named: Record<string, string> = { h: words, c: control };
     const isName = /^(callout|marker)-/.test(control);
+    if (control === "level-cabins-n-up") await openWords(page);
     await page.locator(`#${control}`).focus();
     // As far from the picture as the page goes: what comes back does not scroll it.
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -129,6 +131,8 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     if (!made) {
       await through("the page loaded again", async () => {
         await page.reload();
+        // At a stop the Rig waits for a visitor who is down in the words.
+        await page.evaluate(() => scrollTo(0, 0));
         await ready(page);
         await arrived(page);
       }, gives.restored);
@@ -194,7 +198,9 @@ test("Play has the focus again as soon as it is there, and does not wait for the
   // Low, there is no stage and nothing to play.
   await page.setViewportSize({ width, height: 400 });
   await expect(words).toBeFocused();
-  const picture = await hold(page, pictureOf("container-step-12", "desk"));
+  // Nothing starts before the page's own picture is there. What the stage has to
+  // wait for is the picture's record.
+  const picture = await hold(page, recordOf("container-step-12", "desk"));
   await page.reload({ waitUntil: "commit" });
   await ready(page);
   await expect(words).toBeFocused();
@@ -227,6 +233,48 @@ for (const moved of [false, true]) {
   });
 }
 
+/** The step, as the sequence, the state, the address and the list have it. */
+const stepped = (page: Page) => rig(page, ({ stage: { container }, state: { place } }) => ({
+  sequence: container.step, state: "step" in place ? place.step : null, address: location.hash, listed: document.querySelector("li[aria-current=step]")?.id ?? null,
+}));
+const allAt = (step: number) => ({ sequence: step, state: step, address: `#step-${step}`, listed: `step-${step}` });
+
+test("reduced motion asked for after Play and before its first picture: the step is the one that plays", async ({ page }) => {
+  await open(page, `${CONTAINER}#step-6`);
+  // Both in one task, so that no picture can come between.
+  const between = await rig(page, (rig) => {
+    document.querySelector<HTMLElement>("[data-play-steps]")!.click();
+    const { mode, step } = rig.stage.container, { view } = rig.stage;
+    rig.change({ type: "reduced-motion", reduced: true });
+    return { mode, step, view };
+  });
+  expect(between).toEqual({ mode: "playing", step: 1, view: "container-step-6" });
+  await expect.poll(() => stepped(page)).toEqual(allAt(1));
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+});
+
+test("reduced motion asked for after a pause on the way to the container: the step is the one that was paused", async ({ page }) => {
+  await open(page, LEVEL);
+  await page.locator("#callout-new-cabin").click();
+  await shown(page, CONTAINER);
+  await expect.poll(() => rig(page, ({ stage }) => stage.flying), { timeout: 60_000 }).toBe(true);
+  const flying = await rig(page, (rig) => {
+    const play = document.querySelector<HTMLElement>("[data-play-steps]")!;
+    play.click();
+    play.click();
+    const { mode, step } = rig.stage.container, { flying } = rig.stage;
+    rig.change({ type: "reduced-motion", reduced: true });
+    return { mode, step, flying };
+  });
+  expect(flying).toEqual({ mode: "paused", step: 1, flying: true });
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+  await rig(page, (rig) => rig.change({ type: "reduced-motion", reduced: false }));
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+});
+
 test("a press on an empty part of the page, while a name's picture is on its way, does not keep the focus from it", async ({ page }) => {
   await open(page, LEVEL);
   await page.locator("#callout-cabin").focus();
@@ -248,7 +296,7 @@ test("a press on the picture leaves a control that is there for good, whatever t
   await open(page, CONTAINER);
   const play = page.locator(`#${PLAY}`), main = page.locator("main"), { width, height } = page.viewportSize()!;
   await play.focus();
-  await page.locator(".stage canvas").first().click({ position: { x: 40, y: 40 }, force: true });
+  await page.locator(".stage canvas").first().click({ position: { x: 300, y: 40 }, force: true });
   await expect(main).toBeFocused();
   expect.soft(await held(page)).toBe(null);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
@@ -286,8 +334,10 @@ for (const { on, at, control, away, back } of [
     const script = await hold(page, /\/_astro\/the-rig\.[^/]+\.js$/);
     await page.reload();
     await expect.poll(script.asked).toBe(1);
+    // The page is back where it was, which can be past the picture.
+    await page.evaluate(() => scrollTo(0, 0));
     const { x, y } = (await page.locator("[data-frame]").boundingBox())!;
-    await page.mouse.click(x + 40, y + 40);
+    await page.mouse.click(x + 300, y + 40);
     await expect(page.locator("main")).toBeFocused();
     script.release();
     await ready(page);
@@ -299,29 +349,30 @@ for (const { on, at, control, away, back } of [
 
 test("a visitor who moves on while the page is loaded again stays there, and the entry holds where they are", async ({ page }) => {
   await open(page, "/levels/workbench/");
-  await chosen(page, LEVEL);
-  await shown(page, LEVEL);
+  await chosen(page, CABIN);
+  await shown(page, CABIN);
   await arrived(page);
   // The page never scrolls here, for that would write the entry as well.
-  const crane = page.locator("#level-cabins-c-menagerie-crane");
+  // Its words are in a plate. At a stop the Rig waits for a visitor in the words.
+  const events = page.locator("#part-cabin-n-events");
   const still = (link: HTMLElement) => link.focus({ preventScroll: true });
-  await page.locator("#level-cabins-c-new-cabin").evaluate(still);
+  await page.locator("#part-cabin-n-telemetry").evaluate(still);
   const live = await hold(page, LIVE);
   await page.reload();
   await expect.poll(live.asked).toBe(1);
-  await crane.evaluate(still);
+  await events.evaluate(still);
   live.release();
   await ready(page);
   await arrived(page);
-  await expect(crane).toBeFocused();
+  await expect(events).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  expect.soft(await held(page)).toBe("level-cabins-c-menagerie-crane");
+  expect.soft(await held(page)).toBe("part-cabin-n-events");
   await page.goBack();
   await shown(page, "/levels/workbench/");
   await page.goForward();
-  await shown(page, LEVEL);
+  await shown(page, CABIN);
   await arrived(page);
-  await expect(crane).toBeFocused();
+  await expect(events).toBeFocused();
 });
 
 test("Back to a page whose words are still to come: its entry keeps its own control", async ({ page }) => {

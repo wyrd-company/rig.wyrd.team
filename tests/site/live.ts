@@ -1,14 +1,19 @@
 // Shared steps for the specs that need a browser that can draw the live Rig.
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
 import type { LiveStage } from "../../src/scene/live/contracts.ts";
 import { ready, settledOn, shotOf } from "./helpers.ts";
 
-/** Opens an address and waits until the visitor is there. */
+/** Waits until the page's own picture has given way to the live Rig. */
+export const uncovered = (page: Page) =>
+  expect(page.locator("[data-frame] > .still img[data-frame-img]")).toBeHidden({ timeout: 90_000 });
+/** Opens an address and waits until the visitor is there, and the Rig is all that
+ * is seen. */
 export async function open(page: Page, address: string) {
   await page.goto(address);
   await ready(page);
   await settledOn(page, await shotOf(page, address));
+  await uncovered(page);
 }
 /** Reads something of the page's Rig, or does something to it. */
 export const rig = <Result, Given>(page: Page, look: (rig: TheRig & { stage: LiveStage }, given: Given) => Result, given?: Given) =>
