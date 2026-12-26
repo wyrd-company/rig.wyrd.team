@@ -188,8 +188,8 @@ test("a step chosen while a page is still arriving wins", async ({ page }) => {
   await open(page, WIRE);
   await slow(page, 700);
   // A step offers its part once it is lit. The list under the steps has them all.
-  await page.locator("#wire-events-n-nats-trunk").click();
-  await page.locator("#wire-events-s-3").click();
+  // Both in one task: a pulse on its way scrolls the list under the pointer.
+  await page.evaluate(() => { for (const id of ["wire-events-n-nats-trunk", "wire-events-s-3"]) document.getElementById(id)!.click(); });
   await expect(page.locator("#marker-step-3.filled")).toHaveCount(1);
   await page.waitForTimeout(1000);
   expect(await visit(page)).toMatchObject({ address: `${WIRE}#step-3`, place: `${WIRE}#step-3`, step: "step-3" });

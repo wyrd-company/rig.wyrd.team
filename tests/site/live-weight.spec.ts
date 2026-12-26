@@ -66,7 +66,7 @@ test("before the picture paints, and before the Rig can be used, the desk's page
     console.log(`${address}: ${words} B painted; ${used.script} B of script, ${used.fonts} B of fonts and ${used.bytes} B in all in use`);
     expect(used.fonts, address).toBeGreaterThan(0);
     expect(used.fonts, address).toBeLessThanOrEqual(desk.fonts + 5 * HEADERS);
-    expect(Math.abs(used.script - desk.script), address).toBeLessThanOrEqual(6 * HEADERS);
+    expect(Math.abs(used.script - desk.script), address).toBeLessThanOrEqual(used.all.filter(({ path }) => path.endsWith(".js")).length * HEADERS);
     expect(Math.abs(used.bytes - desk.usable), address).toBeLessThanOrEqual(24 * HEADERS);
     // The container's page is the heaviest by far where its steps' pictures come.
     // The style hides them, and a copy that is made of the words must not ask.
