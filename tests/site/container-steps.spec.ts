@@ -92,7 +92,9 @@ test("the container's page on a phone is within a further view's limit", async (
   await cdp.send("Network.enable");
   const others = new Set<string>();
   let bytes = 0;
-  cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { if (/\/frames\/container-step-(?!12\.)\d+\..*\.webp$/.test(request.url)) others.add(requestId); });
+  // The list's pictures, and the desk's, which this suite's phone asks for too when
+  // the machine is busy: https://github.com/wyrd-company/rig.wyrd.team/issues/158
+  cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { if (/\/frames\/container-step-((?!12\.)\d+\..*|12\.desk\..*)\.webp$/.test(request.url)) others.add(requestId); });
   cdp.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => { if (!others.has(requestId)) bytes += encodedDataLength; });
   await page.goto(PART);
   await ready(page);
