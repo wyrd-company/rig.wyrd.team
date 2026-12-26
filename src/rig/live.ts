@@ -8,7 +8,7 @@ import type { Running } from "./host.ts";
 import type { Box, State } from "./stage.ts";
 import type { TheRig } from "./the-rig.ts";
 import type { Place } from "./routes.ts";
-import { keptIn } from "./slide.ts";
+import { keptIn } from "./kept.ts";
 import type { PartsList } from "../scene/contracts.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
 import { keepOver, pagePicture } from "./frames-stage.ts";

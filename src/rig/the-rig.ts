@@ -13,7 +13,7 @@ import type { State, TourEvent } from "./state.ts";
 import { StageHost } from "./host.ts";
 import type { Stages } from "./host.ts";
 import { Tour } from "./tour.ts";
-import { keptIn } from "./slide.ts";
+import { keptIn } from "./kept.ts";
 import type { Events, Rig, RigData } from "./views/view.ts";
 import { Navigator } from "./navigator.ts";
 import { FramesStage } from "./frames-stage.ts";
