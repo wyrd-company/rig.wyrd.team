@@ -1,17 +1,9 @@
-import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
-import { box, C, M, V, figure, glow } from "../../../proof/primitives.js";
+import { figure, figureShadow } from "../../figures.js";
 import { cabin } from "./cabin.js";
+import { C, V, box, flat, group } from "./cast.js";
 
-// The bank reads against the blueprint through its floor sills and long girders.
-// The other surfaces keep their paint; the plate flag omits the extra ink contour.
-function outlineOnly(root, outlined = []) {
-  root.traverse(mesh => {
-    if (mesh.isMesh && !outlined.includes(mesh)) mesh.userData.plate = true;
-  });
-}
-
-// A single part in the list denotes the bank of running workspaces. Its bays,
-// corrugated skins, windows and balcony figures are those of the proof.
+// A single part in the list denotes the bank of running workspaces: thirteen of
+// one body, told apart by their paint.
 const bays = [
   [1, 2, 0, C.oxide], [1, 1, 0, C.bone], [1, 0, 0, C.teal], [0, 2, 0, C.slate],
   [0, 0, 0, C.mustard], [1, 2, 1, C.mustard], [1, 0, 1, C.bone2], [0, 2, 1, C.teal],
@@ -43,9 +35,6 @@ export const bankFittings = {
 
 /** Every workspace the crane and the tree serve: these, and the one on the hook. */
 export const workspaces = bays.length + 1;
-// The teal one on the lower floor is the first to be finished. The others are
-// built bare until they are.
-const FINISHED = [2];
 
 /** The bank's ribbed skin from above, x along it and z across. */
 function ribs() {
@@ -63,63 +52,46 @@ function ribs() {
   return points;
 }
 
-/** A cabin that is not finished yet. Its sill alone has an ink line. */
-function bare(frame, shape, paint) {
-  const car = new Mesh(shape, M(paint));
-  frame.add(car);
-  const sill = box(car, 7.2, 0.22, 3.8, C.dark, 0, 0.05, 0);
-  box(car, 7.2, 0.22, 3.8, C.dark, 0, 3.35, 0);
-  box(car, 0.15, 2.7, 3, C.dark, 3.53, 1.65, 0);
-  glow(car, 1, 1.9, C.win, 3.62, 1.25, -0.6, Math.PI / 2);
-  glow(car, 1.1, 0.8, C.win, 3.62, 2.1, 0.9, Math.PI / 2);
-  for (const sign of [-1, 1])
-    for (const x of [-2, 0.2, 2.2]) glow(car, 1.1, 0.7, C.win, x, 2.2, sign * 1.9, sign > 0 ? 0 : Math.PI);
-  outlineOnly(car, [sill]);
-  return { car, sill };
-}
-
-/** The balcony at a cabin's door, with whoever stands on it. */
-function balcony(car, corner, i) {
-  const g = new Group();
-  car.add(g);
+// Two of them have an agent at the door.
+const AT_THE_DOOR = new Map([[5, -0.7], [8, 0.5]]);
+/** The balcony at a cabin's door. Its thin bars are a line already. */
+function balcony(car, corner) {
   // At the tower keep the half in front of the door (negative local z).
   const width = corner ? 1.6 : 3.2, centre = corner ? -0.8 : 0;
-  box(g, 1.2, 0.12, width, C.dark, 4.2, 0.1, centre);
+  flat(box(car, 1.2, 0.12, width, C.dark, 4.2, 0.1, centre));
   for (const side of [-1, 1])
-    box(g, 0.08, 0.9, 0.08, C.dark, 4.75, 0.55, centre + side * (width / 2 - 0.1));
-  box(g, 0.08, 0.08, width - 0.1, C.dark, 4.75, 1, centre);
-  if (i === 5 || i === 8) figure(g, 4.25, 0.16, i === 5 ? -0.7 : 0.5, C.dark, i === 5 ? C.pale : C.teal);
-  return g;
+    flat(box(car, 0.08, 0.9, 0.08, C.dark, 4.75, 0.55, centre + side * (width / 2 - 0.1)));
+  flat(box(car, 0.08, 0.08, width - 0.1, C.dark, 4.75, 1, centre));
+}
+function stand(parent, { position, yaw }) {
+  const car = group(parent, ...position.toArray());
+  car.rotation.y = yaw;
+  return car;
 }
 
 export function cabins({ frame, joint }) {
-  const skin = ribs(), shape = new ExtrudeGeometry(new Shape(skin.map(([x, z]) => new Vector2(x, -z))), { depth: 3.3, bevelEnabled: false });
-  shape.rotateX(-Math.PI / 2);
-  for (const [i, { position, yaw, paint, corner }] of bays.entries()) {
-    const { car, sill } = FINISHED.includes(i) ? cabin(frame, skin, paint) : bare(frame, shape, paint);
-    car.position.copy(position);
-    car.rotation.y = yaw;
+  const skin = ribs();
+  for (const [i, bay] of bays.entries()) {
+    const { position, yaw, paint, corner } = bay, car = stand(frame, bay), sill = cabin(car, skin, paint);
+    car.name = "cabin-" + (i + 1);
     // The feet are let into the sill. Their centres follow the cross beams
     // in rack coordinates even where the cabin projects past a beam.
     const outer = yaw ? (corner ? -11.6 : -12.36) : 4.22;
     for (const [end, x] of [["outer", outer], ["aisle", yaw ? -5.64 : -2.22]]) {
       const along = (x - position.x) * (yaw ? -1 : 1);
-      const foot = box(sill, 0.1, 0.04, 0.6, C.dark, along, -0.09, 0);
-      outlineOnly(foot);
-      joint(`foot-${i + 1}-${end}`, foot);
+      joint(`foot-${i + 1}-${end}`, flat(box(sill, 0.1, 0.04, 0.6, C.dark, along, -0.09, 0)));
     }
-    outlineOnly(balcony(car, corner, i));
+    balcony(car, corner);
+    if (AT_THE_DOOR.has(i)) figure(car, "agent").position.set(4.25, 0.16, AT_THE_DOOR.get(i));
   }
 }
 
 /** The bank's outline in plain boxes, for its shadow. */
 export function bankShadow({ frame }) {
-  for (const [i, { position, yaw, corner }] of bays.entries()) {
-    const car = new Group();
-    frame.add(car);
-    car.position.copy(position);
-    car.rotation.y = yaw;
+  for (const [i, bay] of bays.entries()) {
+    const car = stand(frame, bay);
     box(car, 7.2, 3.52, 3.8, C.dark, 0, 1.7, 0);
-    balcony(car, corner, i);
+    balcony(car, bay.corner);
+    if (AT_THE_DOOR.has(i)) figureShadow(car, "agent").position.set(4.25, 0.16, AT_THE_DOOR.get(i));
   }
 }

@@ -25,9 +25,9 @@ function surround(w, h, band, proud) {
   }));
 }
 
-/** Builds the car and gives back its mesh and its sill, which the feet are let into. */
-export function cabin(parent, outline, paint) {
-  const car = add(parent, walls(outline, 3.3), paint);
+/** Builds a cabin and gives back its sill, which the feet are let into. */
+export function cabin(car, outline, paint) {
+  add(car, walls(outline, 3.3), paint);
   // The sill and the head frame leave a corner for a casting at each end of their rails.
   const [sill] = [["sill", SILL], ["head", HEAD]].map(([name, y]) => {
     for (const side of [-1, 1]) {
@@ -47,5 +47,5 @@ export function cabin(parent, outline, paint) {
   glow(car, 1, 1.9, C.win, 3.62, 1.25, -0.6, Math.PI / 2);
   glow(car, 1.1, 0.8, C.win, 3.62, 2.1, 0.9, Math.PI / 2);
   for (const z of [-1.3, 0.1]) box(car, 0.12, HEAD - SILL - BAND, 0.08, C.slate, 3.56, (SILL + HEAD) / 2, z);
-  return { car, sill };
+  return sill;
 }

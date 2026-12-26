@@ -467,6 +467,7 @@ proposed-design:
     | C30 | The stairs and the cabins | Apart | The stringers and the handrail of each of the rack's two stairs against all of `cabin`, with a gap of 0.1 m | Rest | A guard: built, and held at rest | Parts finished, 12 |
     | C31 | The rack's crossed rods | Apart | The rods on the rack's far side against all of `cabin`, and against all of `bench-deck`, with a gap of 0.05 m | Rest | A guard: built, and held at rest | Parts finished, 12 |
     | C32 | Two of the rack's posts stand past the deck's cut corners | Meets | The iron shelf under each of the two against the deck's outer face | Rest | A guard: built, and held at rest | Parts finished, 12 |
+    | C33 | The other cabins' corners in the rack's posts | Meets | Two corner castings of each of the other nine cabins in the rack's two outer rows, one at its sill and one at its head frame, against `cabin-rack`, as C24 | Rest | A guard: built, and held at rest | Parts finished, 12 |
     | W1 | The Credentials wire's turn by the crane | none | As `docs/features/a-traced-wire.yml`, "The Credentials wire goes round the crane by the crane" | Rest | By eye, by the design lead, from the Credentials wire's desk view and its phone view | 06 |
     | W2 | The wires look like lines drawn over the picture | none | As the other rules of `docs/features/a-traced-wire.yml` | Rest | By eye, by the design lead, from each of the six wires' desk view and phone view | 06 |
 
