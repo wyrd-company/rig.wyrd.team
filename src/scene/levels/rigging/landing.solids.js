@@ -1,6 +1,6 @@
 import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
-import { mastRadius } from "./structure.js";
+import { mastHead, mastRadius, mastTop } from "./structure.js";
 
 const ladder = { body: "mast", piece: "ladder" };
 const pole = { body: "mast", piece: "pole" };
@@ -138,6 +138,12 @@ function masthead(cases, instance) {
       },
     });
   }
+  // The lines on the crane's side, where they go from one yard to the other.
+  const belayed = own => lines(length => length.userData.belayed && (length.userData.line === own.line) === own.is);
+  for (const n of [4, 5, 8, 9, 10, 13]) {
+    const line = "roof-" + n;
+    cases.push({ id: "L27 " + line, kind: "apart", a: belayed({ line, is: true }), b: belayed({ line, is: false }), gap: 0.05 });
+  }
   const all = { body: "lantern-lines" };
   cases.push(
     { id: "L21", kind: "apart", a: all, b: { body: "deck-horn" }, gap: 0.03 },
@@ -145,18 +151,41 @@ function masthead(cases, instance) {
     { id: "L22 project", kind: "apart", a: all, b: { body: "project-overlays" }, gap: 0.03 },
   );
   const light = piece => ({ body: "skills-repository", piece }), pennants = piece => ({ body: "instruction-pennants", piece });
-  cases.push({
-    id: "L23", kind: "meets", a: pennants("arm"), b: light("foot"),
+  // An arm of the pennants' pole goes into the side of a round body, whose radius
+  // where it does is `radius`.
+  const held = (id, piece, b, radius) => cases.push({
+    id, kind: "meets", a: pennants(piece), b,
     joint() {
-      const { frame } = instance("skills-repository"), arm = instance("instruction-pennants").joints.get("arm");
-      const at = frame.worldToLocal(arm.getWorldPosition(new Vector3())), inward = new Vector3(-at.x, 0, -at.z).normalize();
-      // Where the arm goes into the foot's side.
-      at.set(0, at.y, 0).addScaledVector(inward, -0.38);
-      return { at: frame.localToWorld(at), direction: inward.transformDirection(frame.matrixWorld) };
+      const { frame } = instance("mast"), at = frame.worldToLocal(instance("instruction-pennants").joints.get(piece).getWorldPosition(new Vector3()));
+      const inward = new Vector3(-at.x, 0, -at.z).normalize(), side = at.clone().setX(0).setZ(0).addScaledVector(inward, 0.005 - radius(at.y));
+      return { at: frame.localToWorld(side), direction: inward.transformDirection(frame.matrixWorld) };
     },
   });
+  held("L23 light", "arm", light("foot"), () => 0.39);
+  held("L23 mast", "lower-arm", pole, y => mastRadius("landing-merge", y - instance("landing-merge").frame.position.y));
+  cases.push({
+    // Just inside the mast's edge, where its wall starts right under the light.
+    id: "L34 light", kind: "meets", a: light("foot"), b: pole,
+    joint() {
+      const { frame } = instance("mast");
+      return { at: frame.localToWorld(new Vector3(0, mastTop, mastHead + 0.0001)), direction: new Vector3(0, -1, 0).transformDirection(frame.matrixWorld) };
+    },
+  });
+  const deck = { body: "bench-deck", piece: "deck" };
+  cases.push(
+    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.05 },
+    { id: "L28 pennant-core", kind: "apart", a: all, b: { body: "pennant-core" }, gap: 0.1 },
+    { id: "L28 landing-merge", kind: "apart", a: all, b: { body: "landing-merge" }, gap: 0.03 },
+    { id: "L29", kind: "apart", a: { body: "plumb-line" }, b: { body: "bench-deck" }, gap: 0.05 },
+    { id: "L30", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "landing-frame" }, gap: 0.15 },
+    { id: "L32", kind: "apart", a: { body: "pennant-core" }, b: { body: "skills-repository" }, gap: 0.04 },
+    { id: "L33", kind: "apart", a: { body: "workspace-overlay" }, b: { body: "menagerie-crane" }, gap: 0.1 },
+    { id: "L34 locker", kind: "bears", a: { body: "kaizen-locker", piece: "plinth" }, b: deck },
+    { id: "L34 mast", kind: "bears", a: { body: "mast", piece: "step" }, b: deck },
+  );
   for (const piece of ["pole", "cap"]) cases.push({ id: "L24 " + piece, kind: "apart", a: light("gallery"), b: pennants(piece), gap: 0.03 });
   const flown = ["core", "harness", "workspace", "repository"].map(name => ({ body: "pennant-" + name }));
+  for (const { body } of flown) cases.push({ id: "L31 " + body, kind: "apart", a: { body }, b: { body: "mast" }, gap: 0.1 });
   for (const [i, body] of flown.slice(1).entries()) cases.push({ id: "L25 " + body.body, kind: "apart", a: flown[i], b: body, gap: 0.1 });
   cases.push({ id: "L26", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "mast", piece: "step" }, gap: 0.05 });
 }

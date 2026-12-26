@@ -22,7 +22,7 @@ test("the masthead light is 1.10 m tall and no wider than its sloped ring", () =
 });
 
 test("the locker and the chart table keep the places of the box and the slab", () => {
-  const box = bounds(frame => locker({ frame }));
+  const box = bounds(frame => locker({ frame, joint() {} }));
   near(box.min.y, 0);
   near(box.max.y, 1.7);
   near(box.min.x, -0.6);

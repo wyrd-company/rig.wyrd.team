@@ -1,7 +1,7 @@
 // The mast, its two yards and the ladder round it. They stand behind every
 // landing in line, close, so nothing here is more than it takes to stand up.
 // `design/briefs/finish-rigging.md`, "What piece 11 builds", has the sizes.
-import { CircleGeometry, CylinderGeometry } from "three";
+import { CircleGeometry, LatheGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { heights } from "../../../proof/finish.js";
 import { beam } from "../../../proof/primitives.js";
@@ -57,7 +57,8 @@ function stringer(ladder, r, steps) {
 
 export function mast({ frame, joint }) {
   // Both ends are inside what stands there: the foot, and the masthead light's.
-  joint("pole", add(frame, new CylinderGeometry(mastHead, mastFoot, mastTop, SIDES, 1, true), C.dark, 0, mastTop / 2, 0));
+  // The solids check closes the ends of a lathe, and not of an open cylinder.
+  joint("pole", add(frame, new LatheGeometry([[mastFoot, 0], [mastHead, mastTop]].map(p => new Vector2(...p)), SIDES), C.dark));
   for (let y = 4; y < mastTop; y += 4) {
     const [low, high] = [y - 0.1, y + 0.1], out = r => radiusAt(r) + 0.02;
     turn(frame, [[[radiusAt(low) - 0.035, low], [out(low), low]], [[out(low), low], [out(high), high]], [[out(high), high], [radiusAt(high) - 0.035, high]]], C.dark, SIDES);

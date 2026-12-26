@@ -17,10 +17,10 @@ test("the fixed lantern falls clear Wyrwood throughout level separation", async 
   const wood = paint.filter(item => item.owner === tree);
   // The sweep already checks the fitted drops and returns. The fixed lengths,
   // from the masthead over the yard and past the lanterns to the hem, rise as
-  // one: two to a line, one more for the three that the upper yard holds out,
+  // one: two to a line, one more for the six that the upper yard holds out,
   // and two more for each of the thirteen lanterns.
   const falls = paint.filter(item => item.node.parent === lines.frame && !item.isSpan && item.node.name !== "saddle");
-  assert.equal(falls.length, 55);
+  assert.equal(falls.length, 58);
   assert.ok(wood.length);
 
   // Both levels translate linearly. Keep the tree at rest and expand the

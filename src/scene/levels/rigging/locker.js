@@ -6,8 +6,8 @@ import { turn } from "../../figures.js";
 import { louvre } from "../../shapes.js";
 import { C, add, box, flat, group, prism } from "../cabins/cast.js";
 
-export function locker({ frame }) {
-  box(frame, 1.2, 0.14, 1, C.dark, 0, 0.07, 0);
+export function locker({ frame, joint }) {
+  joint("plinth", box(frame, 1.2, 0.14, 1, C.dark, 0, 0.07, 0));
   box(frame, 1.12, 1.42, 0.9, C.tealD, 0, 0.83, 0);
   // The lid slopes to the front.
   const lid = prism(frame, [[-0.5, 1.52], [0.5, 1.52], [0.5, 1.56], [-0.3, 1.70], [-0.5, 1.70]], 1.2, C.dark, 0.6, 0, 0);
