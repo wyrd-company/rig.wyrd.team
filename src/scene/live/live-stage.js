@@ -119,7 +119,8 @@ export function createLiveStage(canvas, parts, {
   function take(state) {
     if (state.reducedMotion !== reduced) {
       reduced = state.reducedMotion;
-      container.motion(reduced, stepOf(goal));
+      // The sequence has the step. The view can still be the one before it.
+      container.motion(reduced, stepOf(goal) && container.player.step);
       if (reduced) {
         flights.stop();
         turn.stand(turn.target);
