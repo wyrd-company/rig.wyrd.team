@@ -66,6 +66,9 @@ const paths = {
   "roof-12": [-29, 0.25], "roof-7": [-9, 0.42], "roof-3": [8.5, 0.24],
 };
 const outletRadius = 0.395, outletDepth = -0.505;
+// Its end is cut level here, 2 cm into the gallery from below. Cut square to the
+// rope, one side of it would come up through the gallery's floor.
+const cutDepth = -0.52;
 // Three of the lines on the crane's side would come down through the ladder, so
 // the upper yard holds them out beyond it. It holds the other three beyond those,
 // in the order they pass the long yard, so that none has to cross another.
@@ -100,12 +103,22 @@ function* lengths(fall) {
   yield { from, to: fall.hem };
 }
 
-/** A rope without the ends that are inside something. */
-function rope(frame, from, to, [start, end] = []) {
+/** A rope without the ends that are inside something. With `cut`, it starts level
+ * at that height. */
+function rope(frame, from, to, [start, end] = [], cut) {
   const mesh = beam(frame, from, to, 0.085, 0.085, C.rope);
   mesh.material = Bm(C.rope);
   const hidden = i => i >= 24 && i < 30 && end || i >= 30 && start;
   if (start || end) mesh.geometry.setIndex([...mesh.geometry.index.array].filter((_, i) => !hidden(i)));
+  if (cut !== undefined) {
+    const { position } = mesh.geometry.attributes, run = to.clone().sub(from).normalize();
+    mesh.updateMatrix();
+    for (let i = 0; i < position.count; i++) {
+      if (position.getZ(i) > 0) continue;
+      const { y } = new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrix);
+      position.setZ(i, position.getZ(i) + (cut - y) / run.y);
+    }
+  }
   return mesh;
 }
 /** The iron saddle that holds a line beside a yard: a bracket that tapers from
@@ -167,7 +180,7 @@ function lines() {
         joint(name + "-depart", frame, hem);
       }
       for (const { from, to, under, hidden, top, belayed } of lengths(fall)) {
-        const length = rope(frame, from, to, hidden);
+        const length = rope(frame, from, to, hidden, top ? cutDepth : undefined);
         length.name = under ? "under-" + under : name;
         length.userData.line = name;
         // The length that leaves the light, and the one that ends at the long yard,

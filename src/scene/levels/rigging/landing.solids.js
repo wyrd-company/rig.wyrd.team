@@ -1,6 +1,6 @@
 import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
-import { galleryFoot } from "./masthead.js";
+import { galleryFloor, galleryFoot } from "./masthead.js";
 import { mastHead, mastRadius, mastTop } from "./structure.js";
 
 const ladder = { body: "mast", piece: "ladder" };
@@ -147,6 +147,12 @@ function masthead(cases, instance) {
       },
     });
   }
+  // They end in it. Nothing but the light is in the light, from a centimetre under
+  // the gallery's floor to over its rail, which takes in the foot of the panes.
+  cases.push({
+    id: "L38", kind: "clear", body: "skills-repository", allow: [{ body: "skills-repository" }],
+    space: () => ({ kind: "cylinder", radius: 0.47, bottom: new Vector3(0, galleryFloor - 0.01, 0), height: 0.2 }),
+  });
   // The lines on the crane's side, where they go from one yard to the other.
   const belayed = own => lines(length => length.userData.belayed && (length.userData.line === own.line) === own.is);
   for (const n of [4, 5, 8, 9, 10, 13]) {
@@ -182,7 +188,7 @@ function masthead(cases, instance) {
   });
   const deck = { body: "bench-deck", piece: "deck" };
   cases.push(
-    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.03 },
+    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.05 },
     { id: "L28 pennant-core", kind: "apart", a: all, b: { body: "pennant-core" }, gap: 0.05 },
     { id: "L28 landing-merge", kind: "apart", a: all, b: { body: "landing-merge" }, gap: 0.03 },
     { id: "L29", kind: "apart", a: { body: "plumb-line" }, b: { body: "bench-deck" }, gap: 0.05 },

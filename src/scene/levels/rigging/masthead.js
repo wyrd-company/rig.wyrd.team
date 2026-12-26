@@ -10,8 +10,8 @@ import { deck, elevations, mastRadius } from "./structure.js";
 const SIDES = 28;
 /** The light's origin and its foot's underside, which is the mast's top. */
 export const lightHeight = 65, lightFoot = -0.36;
-/** The underside of its gallery, which the lantern lines come out of. */
-export const galleryFoot = -0.24;
+/** The underside of its gallery, which the lantern lines come out of, and its floor. */
+export const galleryFoot = -0.24, galleryFloor = -0.19;
 const footRadius = 0.39, gallery = 0.44, drum = 0.36;
 
 /** The masthead light. Its iron is laid on as paint, as the lanterns' is: from the
@@ -27,7 +27,7 @@ export function light({ frame, joint }) {
   joint("foot", foot);
   const rail = group(lamp);
   joint("gallery", rail);
-  flat(turn(rail, [[[footRadius - 0.09, galleryFoot], [gallery, galleryFoot]], [[gallery, galleryFoot], [gallery, -0.19]], [[gallery, -0.19], [drum - 0.01, -0.19]]], C.dark, SIDES));
+  flat(turn(rail, [[[footRadius - 0.09, galleryFoot], [gallery, galleryFoot]], [[gallery, galleryFoot], [gallery, galleryFloor]], [[gallery, galleryFloor], [drum - 0.01, galleryFloor]]], C.dark, SIDES));
   // The rail stands on the gallery's edge and no further out.
   const [low, high, inner] = [-0.06, -0.03, gallery - 0.03];
   flat(turn(rail, [[[inner, low], [gallery, low]], [[gallery, low], [gallery, high]], [[gallery, high], [inner, high]], [[inner, high], [inner, low]]], C.dark, SIDES));
