@@ -42,7 +42,12 @@ test("every bank line clears the assembled bench deck and thirteen cabin boxes u
     for (const child of node.children) visit(child, owner);
   }
   visit(model.world);
-  for (const carrier of ["cabin", "bench-deck"]) assert.ok(solids.some(({ slug }) => slug === carrier), carrier);
+  assert.ok(solids.some(({ slug }) => slug === "bench-deck"));
+  // Each cabin by its own name, so that none can drop out of the check.
+  for (let n = 1; n <= 13; n++) {
+    const cabin = bank.frame.getObjectByName("cabin-" + n);
+    assert.ok(cabin && solids.some(({ node }) => { for (let at = node; at; at = at.parent) if (at === cabin) return true; }), "cabin-" + n);
+  }
   const names = new Map([...lines.joints].map(([name, node]) => [node, name]));
   const failures = [];
   for (const apart of [0, 0.5, 1]) {
