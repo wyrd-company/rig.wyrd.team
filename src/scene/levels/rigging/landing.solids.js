@@ -1,5 +1,6 @@
 import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
+import { galleryFoot } from "./masthead.js";
 import { mastHead, mastRadius, mastTop } from "./structure.js";
 
 const ladder = { body: "mast", piece: "ladder" };
@@ -138,6 +139,19 @@ function masthead(cases, instance) {
       },
     });
   }
+  // Each line's top length comes out of the gallery. The place is on the side of
+  // the rope that faces down, where it passes the gallery's underside.
+  for (let n = 1; n <= 13; n++) {
+    const top = length => length.userData.top && length.userData.line === "roof-" + n;
+    cases.push({
+      id: "L35 roof-" + n, kind: "meets", a: lines(top), b: { body: "skills-repository", piece: "gallery" },
+      joint() {
+        const rope = line.children.find(top), { height, depth } = rope.geometry.parameters, under = instance("skills-repository").frame.localToWorld(new Vector3(0, galleryFoot, 0)).y;
+        const [a, b] = [-depth / 2, depth / 2].map(z => rope.localToWorld(new Vector3(0, -height / 2, z)));
+        return { at: a.lerp(b, (under - a.y) / (b.y - a.y)), direction: new Vector3(0, 1, 0) };
+      },
+    });
+  }
   // The lines on the crane's side, where they go from one yard to the other.
   const belayed = own => lines(length => length.userData.belayed && (length.userData.line === own.line) === own.is);
   for (const n of [4, 5, 8, 9, 10, 13]) {
@@ -173,8 +187,8 @@ function masthead(cases, instance) {
   });
   const deck = { body: "bench-deck", piece: "deck" };
   cases.push(
-    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.05 },
-    { id: "L28 pennant-core", kind: "apart", a: all, b: { body: "pennant-core" }, gap: 0.1 },
+    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.03 },
+    { id: "L28 pennant-core", kind: "apart", a: all, b: { body: "pennant-core" }, gap: 0.05 },
     { id: "L28 landing-merge", kind: "apart", a: all, b: { body: "landing-merge" }, gap: 0.03 },
     { id: "L29", kind: "apart", a: { body: "plumb-line" }, b: { body: "bench-deck" }, gap: 0.05 },
     { id: "L30", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "landing-frame" }, gap: 0.15 },
@@ -186,6 +200,23 @@ function masthead(cases, instance) {
   for (const piece of ["pole", "cap"]) cases.push({ id: "L24 " + piece, kind: "apart", a: light("gallery"), b: pennants(piece), gap: 0.03 });
   const flown = ["core", "harness", "workspace", "repository"].map(name => ({ body: "pennant-" + name }));
   for (const { body } of flown) cases.push({ id: "L31 " + body, kind: "apart", a: { body }, b: { body: "mast" }, gap: 0.1 });
+  // Each ring is round the pole and all but touches it. The place is near the
+  // ring's foot, where it comes closest.
+  for (const { body } of flown) for (const ring of ["upper-ring", "lower-ring"]) cases.push({
+    id: `L37 ${body} ${ring}`, kind: "meets", a: { body, piece: ring }, b: pennants("pole"),
+    joint() {
+      const node = instance(body).joints.get(ring);
+      return { at: node.localToWorld(new Vector3(-0.05, -0.0295, 0)), direction: new Vector3(1, 0, 0).transformDirection(node.matrixWorld) };
+    },
+  });
+  cases.push({
+    // The clamp is round the rail, and stands on the cap of the post under it.
+    id: "L36", kind: "meets", a: { body: "landing-review", piece: "post-7" }, b: { body: "plumb-line", piece: "clamp" },
+    joint() {
+      const post = instance("landing-review").joints.get("post-7");
+      return { at: post.localToWorld(new Vector3(0, 0.94, 0)), direction: new Vector3(0, 1, 0).transformDirection(post.matrixWorld) };
+    },
+  });
   for (const [i, body] of flown.slice(1).entries()) cases.push({ id: "L25 " + body.body, kind: "apart", a: flown[i], b: body, gap: 0.1 });
   cases.push({ id: "L26", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "mast", piece: "step" }, gap: 0.05 });
 }

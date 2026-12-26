@@ -10,6 +10,8 @@ import { deck, elevations, mastRadius } from "./structure.js";
 const SIDES = 28;
 /** The light's origin and its foot's underside, which is the mast's top. */
 export const lightHeight = 65, lightFoot = -0.36;
+/** The underside of its gallery, which the lantern lines come out of. */
+export const galleryFoot = -0.24;
 const footRadius = 0.39, gallery = 0.44, drum = 0.36;
 
 /** The masthead light. Its iron is laid on as paint, as the lanterns' is: from the
@@ -25,7 +27,7 @@ export function light({ frame, joint }) {
   joint("foot", foot);
   const rail = group(lamp);
   joint("gallery", rail);
-  flat(turn(rail, [[[footRadius - 0.01, -0.24], [gallery, -0.24]], [[gallery, -0.24], [gallery, -0.19]], [[gallery, -0.19], [drum - 0.01, -0.19]]], C.dark, SIDES));
+  flat(turn(rail, [[[footRadius - 0.09, galleryFoot], [gallery, galleryFoot]], [[gallery, galleryFoot], [gallery, -0.19]], [[gallery, -0.19], [drum - 0.01, -0.19]]], C.dark, SIDES));
   // The rail stands on the gallery's edge and no further out.
   const [low, high, inner] = [-0.06, -0.03, gallery - 0.03];
   flat(turn(rail, [[[inner, low], [gallery, low]], [[gallery, low], [gallery, high]], [[gallery, high], [inner, high]], [[inner, high], [inner, low]]], C.dark, SIDES));
@@ -96,7 +98,7 @@ const strip = (xs, low, high, side, out) => {
 /** The same strip on both sides, laid on the cloth as paint. */
 const laid = (frame, xs, low, high, paint) =>
   flat(add(frame, mergeGeometries([1, -1].map(side => strip(xs, low, high, side, thick / 2 + 0.006))), paint));
-export function pennant({ frame, siblings, part }) {
+export function pennant({ frame, siblings, part, joint }) {
   const [paint, count, mark] = cloths[siblings.indexOf(part) % cloths.length];
   // The body runs to the notch in even columns, and the two tails on from there.
   const body = run(hoist, notch, 10), tail = run(notch, fly, 3), whole = [...body, ...tail.slice(1)];
@@ -133,8 +135,11 @@ export function pennant({ frame, siblings, part }) {
   for (const [line, off] of [[upper, -0.055], [lower, 0.035]]) laid(frame, hem, x => line(x) + off, x => line(x) + off + 0.02, mark);
 
   // Two rings on the pole.
-  for (const y of [upper(hoist) - 0.09, lower(hoist) + 0.09])
-    turn(frame, [[[0.052, y - 0.03], [0.1, y]], [[0.1, y], [0.052, y + 0.03]]], C.dark, 10);
+  for (const [name, y] of [["upper-ring", upper(hoist) - 0.09], ["lower-ring", lower(hoist) + 0.09]]) {
+    const ring = turn(frame, [[[0.052, -0.03], [0.1, 0]], [[0.1, 0], [0.052, 0.03]]], C.dark, 10);
+    ring.position.y = y;
+    joint(name, ring);
+  }
 }
 export function pennantShadow({ frame }) {
   const at = (x, y) => V(x, y, wave(x)), rows = [[at(fly, lower(fly)), at(hoist, lower(hoist))], [at(notch, middle(notch)), at(hoist, middle(hoist))], [at(fly, upper(fly)), at(hoist, upper(hoist))]];

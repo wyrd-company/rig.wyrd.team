@@ -49,8 +49,8 @@ export function solidInventory(model) {
   for (const pennant of ["harness", "workspace", "repository"]) add("L25 pennant-" + pennant, "apart", { gap: 0.1 });
   add("L26", "apart", { gap: 0.05 });
   for (const roof of [4, 5, 8, 9, 10, 13]) add("L27 roof-" + roof, "apart", { gap: 0.05 });
-  add("L28 pole", "apart", { gap: 0.05 });
-  add("L28 pennant-core", "apart", { gap: 0.1 });
+  add("L28 pole", "apart", { gap: 0.03 });
+  add("L28 pennant-core", "apart", { gap: 0.05 });
   add("L28 landing-merge", "apart", { gap: 0.03 });
   add("L29", "apart", { gap: 0.05 });
   add("L30", "apart", { gap: 0.15 });
@@ -59,6 +59,10 @@ export function solidInventory(model) {
   add("L33", "apart", { gap: 0.1 });
   add("L34 light", "meets");
   for (const foot of ["locker", "mast"]) add("L34 " + foot, "bears");
+  for (let roof = 1; roof <= 13; roof++) add("L35 roof-" + roof, "meets");
+  add("L36", "meets");
+  for (const pennant of ["core", "harness", "workspace", "repository"])
+    for (const ring of ["upper-ring", "lower-ring"]) add(`L37 pennant-${pennant} ${ring}`, "meets");
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
     add("B1 " + rack, "apart", { gap: 0.3 });

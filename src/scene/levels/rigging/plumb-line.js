@@ -6,8 +6,8 @@ import { turn } from "../../figures.js";
 import { C, box, cyl } from "../cabins/cast.js";
 
 /** `drop` is from the rail to the middle of the bob, which is a metre tall. */
-export const plumbLine = drop => ({ frame }) => {
-  box(frame, 0.17, 0.17, 0.15, C.dark, -0.225, 0, 0);
+export const plumbLine = drop => ({ frame, joint }) => {
+  joint("clamp", box(frame, 0.17, 0.17, 0.15, C.dark, -0.225, 0, 0));
   // The arm carries the reel, which the line leaves on its outer side.
   box(frame, 0.17, 0.05, 0.03, C.dark, -0.07, 0, -0.065);
   const reel = cyl(frame, 0.075, 0.075, 0.1, 10, C.brass, -0.065, 0, 0);

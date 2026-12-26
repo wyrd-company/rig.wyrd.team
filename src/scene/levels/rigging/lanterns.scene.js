@@ -54,29 +54,28 @@ const baseFoot = 0.62;
 // Deck horn's lip.
 const leaning = { "roof-8": V(0, 0, -0.05), "roof-13": V(0, 0, 0.05), "roof-10": V(0.04, 0, -0.025) };
 
-// Each line comes out from under the masthead light's gallery on its own side of
-// the mast, and passes the long yard on that side, clear of both yards. An iron
-// saddle on the yard holds it there. How far round the light each comes out, in
-// degrees from straight out toward +z. Those before the mast at Merge's stop
-// keep close, so that the landing's bracket is in view beside them.
-const outlets = {
-  "roof-12": -36, "roof-7": -20, "roof-3": -4, "roof-2": 54, "roof-11": 59, "roof-1": 63.5, "roof-6": 68,
-  "roof-13": -16, "roof-8": -26, "roof-4": -36, "roof-9": -46, "roof-5": -56, "roof-10": -66,
+// Each line comes out from under the masthead light's gallery and passes the long
+// yard clear of both yards, where an iron saddle holds it. For each, how far round
+// the light it comes out, in degrees from +x toward +z, and how far off the yard's
+// middle it passes. No two touch, from the gallery down. They were spaced for the
+// room there is: 1.4 cm between the closest two, between the mast, the pole's arm,
+// a bracket of the skills wire, and Merge's bracket, which its stop has in view.
+const paths = {
+  "roof-2": [44.5, 0.23], "roof-11": [64, 0.26], "roof-1": [125, -0.215], "roof-6": [148, -0.32],
+  "roof-13": [-169.5, -0.24], "roof-8": [-152, -0.24], "roof-4": [-131, -0.24], "roof-9": [-110.5, -0.24], "roof-5": [-89.5, -0.24], "roof-10": [-67.5, -0.24],
+  "roof-12": [-29, 0.25], "roof-7": [-9, 0.42], "roof-3": [8.5, 0.24],
 };
-const outletRadius = 0.37, outletDepth = -0.52;
-// How far to its side of the yard a line passes. The one to the seventh roof
-// passes outside its neighbour, which crosses it further down.
-const clearOfYard = name => name === "roof-7" ? 0.42 : 0.24;
-// Three of the port lines would come down through the ladder, so the upper yard
-// holds them out beyond it. It holds the other three beyond those, in the order
-// they pass the long yard, so that none has to cross another.
-const spread = { "roof-13": -2.7, "roof-8": -2.98, "roof-4": -3.26, "roof-9": -3.54, "roof-5": -3.82, "roof-10": -4.15 };
+const outletRadius = 0.395, outletDepth = -0.505;
+// Three of the lines on the crane's side would come down through the ladder, so
+// the upper yard holds them out beyond it. It holds the other three beyond those,
+// in the order they pass the long yard, so that none has to cross another.
+const spread = { "roof-13": -2.7, "roof-8": -2.91, "roof-4": -3.23, "roof-9": -3.54, "roof-5": -3.84, "roof-10": -4.2 };
 
 /** Where a line is held on its way down to the first lantern, from the light. */
-function held({ name, side, yard }) {
-  const a = outlets[name] * Math.PI / 180, places = [V(side * outletRadius * Math.cos(a), outletDepth, outletRadius * Math.sin(a))];
-  if (name in spread) places.push(V(side * clearOfYard(name), upperYardHeight - head, spread[name]));
-  return [...places, V(side * clearOfYard(name), yard.y, yard.z)];
+function held({ name, yard }) {
+  const [round, x] = paths[name], a = round * Math.PI / 180, places = [V(outletRadius * Math.cos(a), outletDepth, outletRadius * Math.sin(a))];
+  if (name in spread) places.push(V(x, upperYardHeight - head, spread[name]));
+  return [...places, V(x, yard.y, yard.z)];
 }
 
 /** The fixed lengths of a line, from the masthead past the yard to its hem. It is
@@ -86,7 +85,7 @@ function held({ name, side, yard }) {
  * whole, since the drop to the roof starts in its end. */
 function* lengths(fall) {
   const places = held(fall);
-  for (let i = 1; i < places.length; i++) yield { from: places[i - 1], to: places[i], hidden: [true, true], belayed: i === places.length - 1 };
+  for (let i = 1; i < places.length; i++) yield { from: places[i - 1], to: places[i], hidden: [true, true], top: i === 1, belayed: i === places.length - 1 };
   let from = places.at(-1);
   const hung = Object.entries(stations).filter(([, [line]]) => falls[line] === fall).sort(([, [, a]], [, [, b]]) => b - a);
   for (const [skill, [, y]] of hung) {
@@ -111,8 +110,8 @@ function rope(frame, from, to, [start, end] = []) {
 }
 /** The iron saddle that holds a line beside a yard: a bracket that tapers from
  * the yard to beyond the line. */
-function saddle(frame, { side }, at) {
-  const inner = 0.04 - Math.abs(at.x);
+function saddle(frame, at) {
+  const side = Math.sign(at.x), inner = 0.04 - Math.abs(at.x);
   const outline = new Shape([[inner, -0.11], [0.18, 0], [inner, 0.11]].map(([x, z]) => new Vector2(side * x, z)));
   const iron = add(frame, new ExtrudeGeometry(outline, { depth: 0.14, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.07, 0), C.dark, at.x, at.y, at.z);
   iron.name = "saddle";
@@ -167,14 +166,15 @@ function lines() {
         joint(name + "-arrive", frame, hem);
         joint(name + "-depart", frame, hem);
       }
-      for (const { from, to, under, hidden, belayed } of lengths(fall)) {
+      for (const { from, to, under, hidden, top, belayed } of lengths(fall)) {
         const length = rope(frame, from, to, hidden);
         length.name = under ? "under-" + under : name;
         length.userData.line = name;
-        // The length that ends at the long yard, for the solids cases.
-        length.userData.belayed = belayed;
+        // The length that leaves the light, and the one that ends at the long yard,
+        // for the solids cases.
+        Object.assign(length.userData, { top, belayed });
       }
-      for (const at of held(fall).slice(1)) saddle(frame, fall, at);
+      for (const at of held(fall).slice(1)) saddle(frame, at);
     }
     for (const name of Object.keys(spans)) {
       const tail = box(frame, 0.085, 0.085, 1, C.rope, 0, 0, 0);
