@@ -8,7 +8,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.RIG_PORT ?? 4393);
 const all = process.env.RIG_ALL_BROWSERS === "1";
-const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+// A phone's screen is its own. With the desktop's 1920 pixels left in, Chromium
+// first chooses pictures for that width and asks for the desk's.
+const phone = { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const desk = { viewport: { width: 1280, height: 800 } };
 const browsers = [
   { name: "chromium", device: devices["Desktop Chrome"] },
@@ -39,7 +41,7 @@ export default defineConfig({
   },
   projects: browsers.flatMap(({ name, device }) => [
     // Firefox has no isMobile; it gets the phone's size and ratio.
-    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone) }, testIgnore: /(script-off|desk-only)/ },
+    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, screen: phone.screen, deviceScaleFactor: 2 } : phone) }, testIgnore: /(script-off|desk-only)/ },
     { name: `${name}-desk`, use: { ...device, ...desk }, testIgnore: /(script-off|phone-only|visit-cost|build|shots)/ },
     { name: `${name}-script-off`, use: { ...device, ...phone, ...(name === "firefox" ? { isMobile: undefined, hasTouch: undefined } : {}), javaScriptEnabled: false }, testMatch: /script-off\.spec\.ts$/ },
   ]),
