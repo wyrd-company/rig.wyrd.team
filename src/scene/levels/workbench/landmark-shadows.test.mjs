@@ -26,9 +26,10 @@ test("a machine on the deck and its plate on the rack each cast in their own foc
     for (const id of [machine, plate]) assert.equal(cast.filter(own => own === id).length, 1, `${slug} slot ${id}`);
     // Either is drawn wherever the other is, or a machine out of the picture would lose the shadow it throws into it.
     const [a, b] = [machine, plate].map(id => shadows.find(mesh => slot(mesh) === id).geometry);
-    const corner = new Vector3(), covers = ({ attributes: { position } }) => Array.from({ length: position.count }, (_, i) => corner.fromBufferAttribute(position, i))
-      .every(point => a.boundingSphere.distanceToPoint(point) < 1e-3);
-    assert.ok(a.boundingSphere.equals(b.boundingSphere) && covers(a) && covers(b), slug);
+    assert.ok(a.boundingSphere.equals(b.boundingSphere), slug);
+    const corner = new Vector3();
+    for (const { attributes: { position } } of [a, b]) for (let i = 0; i < position.count; i++)
+      assert.ok(a.boundingSphere.distanceToPoint(corner.fromBufferAttribute(position, i)) < 1e-3, `${slug} corner ${i}`);
     return [slug, { machine, plate }];
   }));
   /** How strongly a slot casts in a view, as the renderer sets it: whole in focus, half on what carries the subject, else a quarter. */
