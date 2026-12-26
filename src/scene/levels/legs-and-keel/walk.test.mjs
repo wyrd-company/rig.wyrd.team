@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Vector3 } from "three";
 import { certifyInterval } from "../../../../tests/scene/certify-interval.js";
-import { margin, meshHits, obstacles, prepared } from "../../../../tests/scene/clearance.js";
+import { margin, obstacles, prepared } from "../../../../tests/scene/clearance.js";
 import { withoutPixels } from "../../../../tests/scene/paintless.js";
 import { pathGeometry } from "../../../../tests/scene/path-geometry.js";
+import { wireProbe } from "../../../../tests/scene/wire-clearance.js";
 import { apart } from "../../../../tests/scene/solid-geometry.js";
 import { sceneDefinitions } from "../../discover.node.js";
 import { motionPaths, pathPose } from "../../motion-paths.js";
@@ -69,11 +70,11 @@ test("no limb moves faster than the clearance sweep allows it", async t => {
   assert.ok(most > 0.2, "the bound is far from what moves: " + most);
 });
 
-test("the sweep finds a cable that a planted foot brushes past", async t => {
-  // A cable stands one centimetre off the path of a corner of leg 02's middle
-  // toe. The corner passes it while planted, midway between two of the 64 stops
-  // that the sweep makes along the walk.
-  const { scene, legs, defs, callbacks } = await walking(t), { set, meshes } = pathGeometry(scene, defs, callbacks, motionPaths.walk);
+test("the sweep finds a cable that a planted foot brushes past, which it missed when it took the foot as still", async t => {
+  // A short length of cable stands 6 cm off the path of a corner of leg 02's
+  // middle toe. A cable is kept 8 cm clear, its own thickness with it. The corner
+  // passes while the foot is planted, midway between two of the sweep's stops.
+  const { scene, legs, defs, callbacks } = await walking(t), { set, meshes, cuts } = pathGeometry(scene, defs, callbacks, motionPaths.walk);
   const pass = 20.5 / 64, corner = new Vector3(0, 0, Infinity), p = new Vector3();
   const leg = legs.find(({ part }) => part.slug === "leg-02-worker");
   const [, toe] = meshes.filter(m => m.owner.part.slug === "feet" && m.owner.carrier === leg && m.node.geometry.parameters?.width === 2.2);
@@ -82,17 +83,27 @@ test("the sweep finds a cable that a planted foot brushes past", async t => {
   const position = toe.mesh.geometry.attributes.position;
   for (let i = 0; i < position.count; i++)
     if (p.fromBufferAttribute(position, i).applyMatrix4(toe.node.matrixWorld).z < corner.z) corner.copy(p);
-  const a = corner.clone().setZ(corner.z - 0.01), b = a.clone().setY(a.y + 1);
-  a.y -= 1;
-  const touches = value => { set(value); return meshHits([toe.update()], { position: a }, { position: b }, null).length > 0; };
-  // Taken as still, as it was, the foot is looked at on each stop and no more.
-  for (let i = 0; i <= 64; i++) assert.equal(touches(i / 64), false, "it already touches at " + i / 64);
-  assert.ok(toe.speed(pass) >= STRIDE);
-  const found = certifyInterval(20 / 64, 21 / 64, toe.speed(pass), (value, drift) => {
-    if (touches(value)) return "hit";
-    return toe.update().box.clone().expandByScalar(margin + drift).distanceToPoint(a.clone().setY(corner.y)) > 0 ? "clear" : "near";
-  });
-  assert.equal(found?.state, "hit");
+  const [a, b] = [-0.05, 0.05].map(rise => corner.clone().add(new Vector3(0, rise, -0.06)));
+  const cable = { from: {}, to: {}, start: { hosts: [] }, end: { hosts: [] } }, seats = [];
+  const probe = (value, drift) => { set(value); return wireProbe(cable, toe.update(), a, b, seats, seats, drift); };
+  // As clearance-sweep.mjs goes along the walk: what does not move is looked at on
+  // each stop, and what does is followed between them.
+  const stops = [...new Set([...cuts, ...Array.from({ length: 65 }, (_, i) => i / 64)])].sort((x, y) => x - y);
+  function sweep(speedAt) {
+    for (let k = 1; k < stops.length; k++) {
+      const [left, right] = [stops[k - 1], stops[k]], speed = speedAt((left + right) / 2);
+      if (speed) {
+        const found = certifyInterval(left, right, speed, probe);
+        if (found) return found;
+      } else if (probe(left, 0) === "hit") return { value: left, state: "hit" };
+    }
+  }
+  // Leg 02 is 0.4 of a stride on, and its foot is down for the first 0.78 of one.
+  const planted = value => (value + 0.4) % 1 < 0.78;
+  assert.equal(sweep(value => planted(value) ? 0 : toe.speed(value)), undefined, "taken as still, the foot is seen to touch");
+  const found = sweep(value => toe.speed(value));
+  assert.equal(found?.state, "hit", "the sweep misses the touch");
+  assert.ok(found.value > 20 / 64 && found.value < 21 / 64, "it touches at " + found.value);
 });
 
 test("the host agent keeps clear of its own shin through a stride", async t => {
@@ -118,7 +129,9 @@ test("the host agent keeps clear of its own shin through a stride", async t => {
   assert.deepEqual(touched(), ["leg-01-infra"]);
 });
 
-// What each leg passes on its way. The solids cases stand still.
+// What each leg passes on its way. The solids cases stand still. Bodies are looked
+// at in 32 moments, since each takes about a second, and a touch between two of
+// them is not seen. The sweep follows cables and lines the whole way, not bodies.
 test("nothing on a leg comes to touch what the hull carries as the Rig walks", async t => {
   const { model, legs, at } = await walking(t);
   // The hip and its bracket do not move, and the solids cases hold them.
