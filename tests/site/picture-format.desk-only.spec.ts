@@ -14,19 +14,22 @@ type Counted = {
   asked: string[];
   /** Holds each picture back this long. */
   delay: number;
+  /** Holds back only the first picture asked for, until this is done. */
+  first: Promise<void> | null;
   /** Serves the site as a browser that does not know AVIF would take it. */
   unknown: boolean;
 };
 
 const test = base.extend<{ server: Counted }>({
   server: async ({ baseURL }, use) => {
-    const counted: Counted = { url: "", asked: [], delay: 0, unknown: false };
+    const counted: Counted = { url: "", asked: [], delay: 0, first: null, unknown: false };
     const proxy: Server = createServer((from, to) => {
       const picture = /\/frames\/([^/.]+\.(?:desk|phone))\.\d+\.[0-9a-f]{12}\.(avif|webp)$/.exec(from.url!);
       if (picture) counted.asked.push(`${picture[1]}.${picture[2]}`);
       const rewrite = counted.unknown && /(\/|\.js)$/.test(from.url!);
       const headers = rewrite ? { ...from.headers, "accept-encoding": "identity" } : from.headers;
-      setTimeout(() => from.pipe(request(new URL(from.url!, baseURL), { method: from.method, headers }, (answer) => {
+      const held = picture && counted.asked.length === 1 ? counted.first : null;
+      const send = () => from.pipe(request(new URL(from.url!, baseURL), { method: from.method, headers }, (answer) => {
         if (!rewrite) {
           to.writeHead(answer.statusCode!, answer.headers);
           return answer.pipe(to);
@@ -39,7 +42,9 @@ const test = base.extend<{ server: Counted }>({
           to.writeHead(answer.statusCode!, rest);
           to.end(text);
         });
-      })), picture ? counted.delay : 0);
+      }));
+      if (held) void held.then(send);
+      else setTimeout(send, picture ? counted.delay : 0);
     });
     await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
     counted.url = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
@@ -164,6 +169,46 @@ for (const type of ["avif", "webp"] as const) for (const delay of [0, 350]) {
 }
 
 for (const type of ["avif", "webp"] as const) {
+  test.describe(`${type}, a phone's first picture still arriving`, () => {
+    let arrive = () => {};
+    test.beforeEach(({ server }) => {
+      server.unknown = type === "webp";
+      server.first = new Promise((done) => { arrive = done; });
+    });
+    const opened = async (page: Page, url: string) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(url + EVENTS, { waitUntil: "commit" });
+      await ready(page);
+    };
+
+    test("moved on and then widened, only the present place's desk picture is asked for", async ({ page, server }) => {
+      await opened(page, server.url);
+      await go(page, MODEL);
+      await settledOn(page, "wire-model-exchanges");
+      await page.setViewportSize(DESK);
+      await stageIs(page, "frames-desk");
+      await settledOn(page, "wire-model-exchanges");
+      arrive();
+      await quiet(page);
+      expect(server.asked).toEqual(["wire-events.phone.webp", "wire-model-exchanges.phone.webp", `wire-model-exchanges.desk.${type}`]);
+      // Without a stage again, the page's own picture shows the present place.
+      await page.setViewportSize(READING);
+      await stageIs(page, "reading");
+      await expect.poll(() => page.locator("[data-frame] img[data-frame-img]").evaluate((i: HTMLImageElement) => i.currentSrc)).toContain("wire-model-exchanges.desk.");
+      await pageLoaded(page);
+    });
+
+    test("widened where it is, one desk picture is asked for", async ({ page, server }) => {
+      await opened(page, server.url);
+      await page.setViewportSize(DESK);
+      await stageIs(page, "frames-desk");
+      await settledOn(page, "wire-events");
+      arrive();
+      await quiet(page);
+      expect(server.asked).toEqual(["wire-events.phone.webp", `wire-events.desk.${type}`]);
+    });
+  });
+
   test.describe(`${type}, script off`, () => {
     test.use({ javaScriptEnabled: false });
     test.beforeEach(({ server }) => { server.unknown = type === "webp"; });

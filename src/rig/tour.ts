@@ -78,6 +78,9 @@ export function placeSlug(place: Place): string | null {
 
 type Tag = (id: string, make: () => HTMLAnchorElement | HTMLSpanElement) => HTMLElement;
 
+/** A picture of nothing, that no server is asked for. */
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
 export class Tour {
   readonly read: HTMLElement;
   readonly frame: HTMLElement;
@@ -389,6 +392,7 @@ export class Tour {
     if (stage instanceof FramesStage) this.reportPicture(settled, failed);
     if (!stage) this.stillForPlace();
     else if (this.routes === spike) this.spikeStill();
+    else this.dropStill();
   }
 
   /** Keep labels clickable where several visible fittings share a few pixels.
@@ -521,18 +525,47 @@ export class Tour {
     this.onSettled();
   }
 
+  /** The page's own picture: its phone source, its AVIF source and its image. */
+  private still() {
+    const phone = this.frame.querySelector<HTMLSourceElement>("picture source[media]");
+    const avif = this.frame.querySelector<HTMLSourceElement>('picture source[type="image/avif"]');
+    const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
+    return { phone, avif, img };
+  }
+
   /** Takes the page's own picture off the window's width: from here on the
    * script says which set it shows. Under a stage it is covered, and a window
    * that widens must not make it fetch a picture nobody sees. A picture still
    * arriving is left to arrive, unless it is being changed anyway. */
   private holdStill(changed = false) {
-    const source = this.frame.querySelector<HTMLSourceElement>("picture source[media]");
-    const img = this.frame.querySelector<HTMLImageElement>("picture img[data-frame-img]");
-    if (!source || !img) return;
-    this.narrow ??= matchMedia(source.media);
+    const { phone, img } = this.still();
+    if (!phone || !img) return;
+    this.narrow ??= matchMedia(phone.media);
     if (!changed && !img.complete) return void img.addEventListener("load", () => this.holdStill(), { once: true });
     const media = this.narrow.matches ? "all" : "not all";
-    if (source.media !== media) source.media = media;
+    if (phone.media !== media) phone.media = media;
+  }
+
+  /** The present place's files for the page's own picture. */
+  private stillFiles() {
+    const frames = this.data.frames;
+    if (!frames || !this.place) return null;
+    const key = this.routes.addressFromPlace(this.place).slice(this.routes.base.length);
+    const entry = this.data.shots?.[key] ?? this.data.shots?.[key.split("#")[0]];
+    if (!entry) return null;
+    const [avif, , fallback] = frames.files.desk[entry.desk[0]];
+    return { phone: frames.base + frames.files.phone[entry.phone[0]][0], avif: frames.base + avif, desk: frames.base + (fallback ?? avif) };
+  }
+
+  /** Under a stage nobody sees the page's own picture. One still arriving for
+   * a place the visitor has left is given up, so that a window that widens
+   * finds no old picture there to choose. */
+  private dropStill() {
+    const { phone, avif, img } = this.still();
+    const files = this.stillFiles();
+    if (!img || img.complete || !files || img.src.endsWith(files.desk)) return;
+    img.src = BLANK;
+    for (const source of [phone, avif]) if (source) source.srcset = BLANK;
   }
 
   /** The reading layout has no stage: the page's own picture shows the
@@ -540,21 +573,14 @@ export class Tour {
   private stillForPlace() {
     if (!this.place) return;
     if (this.routes === spike) return this.spikeStill();
-    const frames = this.data.frames;
-    const key = this.routes.addressFromPlace(this.place).slice(this.routes.base.length);
-    const entry = this.data.shots?.[key] ?? this.data.shots?.[key.split("#")[0]];
-    if (!frames || !entry) return;
-    const img = this.frame.querySelector<HTMLImageElement>("img[data-frame-img]");
-    const source = this.frame.querySelector<HTMLSourceElement>("picture source");
-    const avif = this.frame.querySelector<HTMLSourceElement>('picture source[type="image/avif"]');
-    const [picture, , fallback] = frames.files.desk[entry.desk[0]];
-    const desk = frames.base + (fallback ?? picture);
-    const phone = frames.base + frames.files.phone[entry.phone[0]][0];
-    const changed = !!img && !img.src.endsWith(desk);
+    const files = this.stillFiles();
+    if (!files) return;
+    const { phone, avif, img } = this.still();
+    const changed = !!img && !img.src.endsWith(files.desk);
     if (changed) {
-      img.src = desk;
-      if (source) source.srcset = phone;
-      if (avif) avif.srcset = frames.base + picture;
+      img.src = files.desk;
+      if (phone) phone.srcset = files.phone;
+      if (avif) avif.srcset = files.avif;
     }
     this.holdStill(changed);
     if (this.stillOverlays && img) {
