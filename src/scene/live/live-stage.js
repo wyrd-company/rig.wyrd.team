@@ -249,10 +249,11 @@ export function createLiveStage(canvas, parts, {
     // The next picture is of another place. The last one stays where it is.
     if (!resized && movesOver()) return size;
     // A running pulse needs the new camera's pace. Redrawing the old pose would
-    // put the bead back on a possibly hidden stretch, so it is measured again.
+    // put the bead back on a possibly hidden stretch, so it is measured again. In
+    // another frame set it is the next tick's, which has that set's camera.
     const { running } = pulse;
     size = drawing.resize(framed(), bufferCap, !running);
-    if (running) drawing.drawPose(drawn, drawnFocus, pulse.place(drawn, 0, true));
+    if (running && drawn.set === set) drawing.drawPose(drawn, drawnFocus, pulse.place(drawn, 0, true));
     // The picture stands elsewhere, and the page asks where its names are at once.
     if (drawn) names.drew(drawn, framed());
     return size;

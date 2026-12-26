@@ -148,8 +148,9 @@ test("what is at work can be stood still, from the container's plate and from a 
   await pick(page, 11);
   await expect.poll(async () => (await look(page)).mode, SLOW).toBe("playing");
   await expect(page.locator("#rig-stand")).toBeHidden();
-  await holds(page, 11);
-  await expect(page.locator("#rig-stand")).toBeVisible();
+  await page.keyboard.press("a");
+  await expect(control(page)).toHaveText("Carry on");
+  await expect(page.locator("#rig-stand")).toBeHidden();
 });
 
 test("the six wires have their names at the open container, and none moves while the agents work", async ({ page }) => {
