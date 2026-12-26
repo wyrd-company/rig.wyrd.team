@@ -2,7 +2,7 @@
 // the part's marker is well inside what its plate leaves, and clear of what stands
 // round the picture where that can be. The camera stays where it is and nothing is
 // scaled, since the part is in the whole picture. Both stages place a picture by
-// this, and so does the page before either is there, in slide.css. What a place keeps
+// this, and so does the page before either is there, in slide-style.ts. What a place keeps
 // in sight is kept.ts's to say: the scene has this file, and knows nothing of a page.
 // docs/features/a-part-up-close.yml, "a-part-at-the-side-of-its-view".
 
