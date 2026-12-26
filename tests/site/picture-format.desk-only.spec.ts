@@ -29,7 +29,10 @@ const test = base.extend<{ server: Counted }>({
       const rewrite = counted.unknown && /(\/|\.js)$/.test(from.url!);
       const headers = rewrite ? { ...from.headers, "accept-encoding": "identity" } : from.headers;
       const held = picture && counted.asked.length === 1 ? counted.first : null;
-      const send = () => from.pipe(request(new URL(from.url!, baseURL), { method: from.method, headers }, (answer) => {
+      // Each request has a connection of its own. One that breaks, or that the
+      // page has given up, ends there and not in the test that runs next.
+      const send = () => to.destroyed || from.pipe(request(new URL(from.url!, baseURL), { method: from.method, headers, agent: false }, (answer) => {
+        answer.on("error", () => to.destroy());
         if (!rewrite) {
           to.writeHead(answer.statusCode!, answer.headers);
           return answer.pipe(to);
@@ -42,7 +45,7 @@ const test = base.extend<{ server: Counted }>({
           to.writeHead(answer.statusCode!, rest);
           to.end(text);
         });
-      }));
+      }).on("error", () => to.destroy()));
       if (held) void held.then(send);
       else setTimeout(send, picture ? counted.delay : 0);
     });
