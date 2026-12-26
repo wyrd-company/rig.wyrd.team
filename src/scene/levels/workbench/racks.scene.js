@@ -87,8 +87,10 @@ function cask(parent, paint) {
   turnedBands(parent, [
     [[0.18, -0.5], [0.208, -0.417], [0.224, -0.333], [0.23, -0.25], [0.224, -0.167], [0.208, -0.083], [0.18, 0]],
   ], 26, paint);
+  // A circle starts a quarter turn from a turned side, which is six and a half of
+  // these sides. Half a side more puts their corners together.
   for (const [y, turn] of [[-0.5, 1], [0, -1]])
-    add(parent, new CircleGeometry(0.18, 26), paint, 0, y, 0).rotation.x = turn * Math.PI / 2;
+    add(parent, new CircleGeometry(0.18, 26, Math.PI / 26), paint, 0, y, 0).rotation.x = turn * Math.PI / 2;
   for (const y of [-0.375, -0.125]) cyl(parent, 0.24, 0.24, 0.04, 26, C.dark, 0, y, 0);
 }
 
