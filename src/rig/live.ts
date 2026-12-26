@@ -6,8 +6,9 @@
 
 import type { Running } from "./host.ts";
 import type { Box, State } from "./stage.ts";
+import type { TheRig } from "./the-rig.ts";
 import type { Place } from "./routes.ts";
-import type { Kept } from "./slide.ts";
+import { keptIn } from "./slide.ts";
 import type { PartsList } from "../scene/contracts.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
 import { keepOver, pagePicture } from "./frames-stage.ts";
@@ -15,24 +16,9 @@ import { createScene, scene } from "../scene/index.js";
 import { createLiveStage } from "../scene/live/live-stage.js";
 import { frameLoop } from "../scene/live/frame-loop.js";
 import { sequence } from "./views/sequence.ts";
+import { shotOf } from "./views/view.ts";
 import syne from "./fonts/syne-latin-800-normal.woff2?url";
 import mono from "./fonts/martian-mono-latin-700-normal.woff2?url";
-
-type Options = {
-  parts: PartsList;
-  /** The view a place is shown in, as the build's table of shots has it. */
-  viewOf(place: Place): string;
-  /** What its picture is moved over for, as slide.ts has it. */
-  kept(place: Place): Kept | null;
-  state(): State;
-  box: Box;
-  /** Called after each picture. */
-  drew(): void;
-  /** Called when the browser has taken the context away. */
-  lost(): void;
-  /** Aborted where another stage runs by now. */
-  unwanted: AbortSignal;
-};
 
 /** How the page's picture fades: `focus-change` of DESIGN.md, and `control` for
  * a visitor who has asked for reduced motion. */
@@ -58,7 +44,12 @@ function built(faces: FontFace[], build: () => LiveStage) {
  * sight until `appear`. It opens on the view that the page's own picture is of,
  * and stands still until that has faded or the visitor does something. Rejects
  * where it cannot be drawn, and leaves nothing behind. */
-export async function liveStage(container: HTMLElement, { parts, viewOf, kept, state, box, drew, lost, unwanted }: Options): Promise<Running & { stage: LiveStage }> {
+export async function siteStage(rig: TheRig, container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Promise<Running & { stage: LiveStage }> {
+  unwanted.throwIfAborted();
+  const { data, routes } = rig, state = () => rig.state;
+  /** The view a place is shown in, as the build's table of shots has it. */
+  const viewOf = (place: Place) => shotOf(data, routes, rig.tour.pictured(place))!.desk[0];
+  const kept = (place: Place) => keptIn(data, routes, place);
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
   await Promise.all(lettering.map((face) => face.load()));
@@ -80,7 +71,7 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, kept, s
   let opening: Place | undefined, painted: string | undefined, opened = "";
   try {
     const stage = Object.assign(
-      built(lettering, () => createLiveStage(canvas, parts, {
+      built(lettering, () => createLiveStage(canvas, data.parts as PartsList, {
         createScene, scene, kept, inPage: true, viewOf: (place) => (place === opening ? painted! : viewOf(place)),
       })),
       { steps: sequence },
@@ -128,6 +119,8 @@ export async function liveStage(container: HTMLElement, { parts, viewOf, kept, s
         document.addEventListener(act, release, { capture: true, signal: acts.signal });
       frames.wake();
     }
+    stage.onturn = () => rig.change({ type: "turn", yaw: stage.yaw });
+    stage.onpress = (part) => rig.pressed(part);
     canvas.addEventListener("webglcontextlost", lost);
     const { dispose } = stage;
     stage.dispose = () => {

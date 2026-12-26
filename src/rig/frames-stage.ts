@@ -24,7 +24,6 @@ import type { Stage, State, Shown, Box, Fix } from "./stage.ts";
 import { fit, fixFrom } from "./frame-fit.ts";
 import { slideFor, type Kept } from "./slide.ts";
 import type { FrameRecord, FrameSet, Fitted } from "./frame-fit.ts";
-import { savesData } from "./host.ts";
 
 export type FramesData = {
   frames: { base: string; files: Record<FrameSet, Record<string, [string, string]>> };
@@ -38,6 +37,12 @@ const isStep = (key: string | undefined) => !!key?.startsWith("container-step-")
 
 /** How long a picture may take before the stage says it failed. */
 export const PICTURE_TIMEOUT_MS = 8000;
+
+/** Whether the visitor has asked for less to be sent. */
+export function savesData() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return !!connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches;
+}
 
 /** The page's own picture, where it has come. */
 export function pagePicture(container: HTMLElement) {

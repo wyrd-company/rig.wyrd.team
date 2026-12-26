@@ -11,9 +11,10 @@
 //
 // The container's page has a small picture beside each of its steps for whoever
 // has no Rig beside them. They are marked to load lazily, and a browser has them
-// all before the Rig can be used, so they count toward the 1 MB unless the style
-// hides them at every size of a desk's window (docs/technical-designs/frames.yml,
-// `the-containers-step-pictures`). desk-style.mjs reads that from the built style.
+// all before the Rig can be used, so they count toward the 1 MB unless the built
+// style is proved to hide them at every size of a desk's window, which is what
+// desk-style.mjs does (docs/technical-designs/frames.yml,
+// `the-containers-step-pictures`).
 //
 // It also holds a desk picture to its limit, 140 kB for step 11 of the
 // workspace container. It reports a phone's page too, which has no limit here:
@@ -30,14 +31,13 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
-import { hiddenOnDesk } from "./desk-style.mjs";
+import { elementOf, hiddenOnDesk } from "./desk-style.mjs";
 
 export const LIMITS = { words: 12_000, painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
 const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 120_000);
-/** Only a desk asks for these chunks, and for what only they name. */
-const LIVE = /^live\.[^/]+\.js$/, DESK = /^(reader|desk|furniture)\.[^/]+\.js$/;
-/** A phone's page is set in the letters it has. The style names fonts for a desk. */
-const FONT = /\.woff2$/;
+/** The one chunk that a phone asks for once the page is there. Every other that is
+ * imported as it is needed is a desk's, and so are the fonts that the style names. */
+const ELEMENT = /^the-rig\.[^/]+\.js$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
 
@@ -59,15 +59,27 @@ export function weigh(dist) {
   const named = new Map();
   /** The built scripts, styles and fonts that a text names. */
   const names = (text) => assets.filter((name) => text.includes(name));
+  const textOf = (name) => readFileSync(join(dist, "_astro", name), "utf8");
   /** Those files, and those they name in their turn. */
-  function reached(text, skip) {
+  function reached(text) {
     const found = new Set(), next = names(text);
     for (let name; (name = next.pop()); ) {
-      if (found.has(name) || skip.some((pattern) => pattern.test(name))) continue;
+      if (found.has(name) || SPIKE.test(name)) continue;
       found.add(name);
       if (!/\.(js|css)$/.test(name)) continue;
-      if (!named.has(name)) named.set(name, names(readFileSync(join(dist, "_astro", name), "utf8")));
+      if (!named.has(name)) named.set(name, names(textOf(name)));
       next.push(...named.get(name));
+    }
+    return [...found].map((name) => `_astro/${name}`);
+  }
+  /** The files of the page itself, what its scripts import before they run, and the
+   * Rig's element with the same: all that a phone asks for of these. */
+  function phones(text) {
+    const found = new Set(), next = [...names(text), ...assets.filter((name) => ELEMENT.test(name))];
+    for (let name; (name = next.pop()); ) {
+      if (found.has(name)) continue;
+      found.add(name);
+      if (name.endsWith(".js")) next.push(...[...textOf(name).matchAll(/(?:\bfrom|\bimport)\s*"\.\/([^"]+)"/g)].map(([, file]) => file));
     }
     return [...found].map((name) => `_astro/${name}`);
   }
@@ -76,8 +88,9 @@ export function weigh(dist) {
   const records = new Map(readdirSync(join(dist, "frames"))
     .filter((name) => /\.phone\.\d+\..+\.json$/.test(name)).map((name) => [name.split(".")[0], `frames/${name}`]));
 
-  /** All the style a page has. */
-  const styleOf = (text) => reached(text, []).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(dist, name), "utf8")).join("\n");
+  /** All the style a page has, in its files and in itself. */
+  const styleOf = (text) => [...reached(text).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(dist, name), "utf8")),
+    ...[...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css)].join("\n");
 
   const pages = {};
   for (const file of readdirSync(dist, { recursive: true }).filter((file) => basename(file) === "index.html")) {
@@ -90,19 +103,20 @@ export function weigh(dist) {
     const [, phone, desk] = still;
     const others = new Set([...text.matchAll(/<img[^>]*\sdata-frame-img[^>]*?\ssrc="\/([^"]+)"/g)].map(([, src]) => src));
     others.delete(desk);
-    const weights = (shown, more = [], skip = []) => {
-      const files = reached(text, [SPIKE, ...skip]);
+    const weights = (shown, more, files) => {
       const of = (type) => files.filter((name) => name.endsWith(type));
       const words = size(file) + sum(of(".css")), script = sum(of(".js")), fonts = sum(of(".woff2"));
       const painted = words + size(shown);
       return { words, picture: size(shown), painted, fonts, script, usable: painted + fonts + script + sum([data, ...more]) };
     };
-    const directory = dirname(file);
+    const directory = dirname(file), record = records.get(basename(phone).split(".")[0]);
     pages[directory === "." ? "/" : `/${directory}/`] = {
       picture: basename(desk),
-      desk: weights(desk, hiddenOnDesk(styleOf(text), "still-small") ? [] : others),
+      desk: weights(desk, others.size && hiddenOnDesk(styleOf(text), elementOf(text, "still-small"), "still-small") ? [] : others, reached(text)),
       // The frames stage asks for its picture's record too.
-      phone: weights(phone, [records.get(basename(phone).split(".")[0])], [LIVE, DESK, FONT]),
+      phone: weights(phone, [record], phones(text)),
+      /** Each file that a phone asks for, with its bytes. */
+      phoneFiles: Object.fromEntries([file, phone, record, data, ...phones(text)].map((path) => [path, size(path)])),
     };
   }
   return pages;
@@ -122,7 +136,7 @@ export function checkWeight(dist) {
     if (size > picture(name)) failures.push(`frames/${name} is ${size} bytes, over ${picture(name)}`);
   }
   if (!Object.keys(pages).length) failures.push("no Rig page was weighed");
-  if (!readdirSync(join(dist, "_astro")).some((name) => LIVE.test(name))) failures.push("the live Rig's script has another name than live.*.js, and a phone's weight was taken with it");
+  if (!readdirSync(join(dist, "_astro")).some((name) => ELEMENT.test(name))) failures.push("the Rig's element has another name than the-rig.*.js, and a phone's weight is without it");
   return { pages, most, failures };
 }
 const SAYS = { words: "page and style", painted: "page, style and picture", fonts: "fonts", script: "script", usable: "everything before the Rig can be used" };
