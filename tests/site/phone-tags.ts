@@ -51,7 +51,7 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 
 export const tagViewports = {
   phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
-  desk: [[701, 800], [1280, 800], [1440, 900]],
+  desk: [[701, 501], [701, 800], [1280, 800], [1440, 900]],
 } as const;
 
 export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {

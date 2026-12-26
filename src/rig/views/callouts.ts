@@ -130,6 +130,8 @@ export function inOrder(els: HTMLElement[]) {
 /** How far a name may stand from its place, in picture widths: a long one, and
  * one that has no shorter form or has taken it. */
 const REACH = { long: 0.05, short: 0.2 };
+/** Where a name with no spot of its own is looked for first, once it steps aside. */
+const ASIDE = [0, -0.04] as const;
 
 export class Callouts {
   /** Where each stood from its part at the view's own angle, in picture widths,
@@ -195,8 +197,13 @@ export class Callouts {
       if (a.title !== c.line) a.title = c.line;
       a.style.left = `${fix.x}px`;
       a.style.top = `${fix.y}px`;
-      const offset = offsets?.[c.part];
+      let offset = offsets?.[c.part];
       a.toggleAttribute("data-angled", !!offset);
+      if (area && !offset && !this.placeLabel(a, c.part, fix, occupied, turned) && !phone) {
+        // With no room right above it or below it, a name steps aside.
+        offset = ASIDE;
+        a.toggleAttribute("data-angled", true);
+      }
       if (area && offset) {
         const spot = (reach: number) => {
           const size = a.getBoundingClientRect();
@@ -227,7 +234,7 @@ export class Callouts {
           : outside && c.part === "rack-agents-search-comms" ? box.right - 8
           : clamp(fix.x, box.left, box.right);
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
-      } else if (area && !this.placeLabel(a, c.part, fix, occupied, turned)) this.layer.drop(a.id);
+      }
     }
     const names = this.at(stop).flatMap(({ part }) => this.layer.root.querySelector<HTMLElement>(`#callout-${part}`) ?? []);
     if (phone) inOrder(names);
@@ -240,7 +247,7 @@ export class Callouts {
 
   /** Keep labels clickable where several visible fittings share a few pixels.
    * The vertical leader still ends at the measured position on the part. False
-   * where a turn has taken it over another. */
+   * where there is no room, or a turn has taken it over another. */
   private placeLabel(label: HTMLElement, part: string, { x, y }: { x: number; y: number }, occupied: DOMRect[], turned: boolean) {
     const width = label.offsetWidth, height = label.offsetHeight;
     const left = Math.max(0, Math.min(this.layer.root.clientWidth - width, x - width / 2));
@@ -263,6 +270,6 @@ export class Callouts {
       }
       if (kept) return false;
     }
-    return true;
+    return false;
   }
 }
