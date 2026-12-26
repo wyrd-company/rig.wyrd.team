@@ -19,11 +19,16 @@ export const plain = (event: MouseEvent) =>
   !event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /** Puts an element elsewhere in the page. What has the focus in it keeps it, in a
- * browser that can move one without taking it out. */
+ * browser that can move one without taking it out. How far down it somebody has
+ * read is kept in every browser. */
 function move(el: Element, parent: Element, next: Node | null = null) {
   type Mover = { moveBefore?(el: Element, next: Node | null): void };
   if ("moveBefore" in parent && el.isConnected && parent.isConnected) (parent as Mover).moveBefore!(el, next);
-  else parent.insertBefore(el, next);
+  else {
+    const { scrollTop } = el;
+    parent.insertBefore(el, next);
+    el.scrollTop = scrollTop;
+  }
 }
 
 /** Makes a change that puts words elsewhere, and leaves selected what was. The
