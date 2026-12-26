@@ -326,6 +326,8 @@ rules:
           - given: a window on the desk that is less than 640 pixels high
           - when: a stop is shown
           - then: the sentence is in the plate already, and the altimeter's altitudes are left out as well
+          - and: what stands round the picture is 16 pixels from the top and the foot, at any width
+          - and: the title at the ground is set at 72 pixels, `display-hero-sm`, so that it is clear of the altimeter's `Ground` down to 501 pixels, under which the page is a phone's on its side
           - and: the names, the modes, the altimeter's links, the legend and the plate's control stay
   - rule: Choosing a place flies there, and the page goes with it
     description: >-
