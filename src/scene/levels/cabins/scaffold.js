@@ -78,13 +78,13 @@ export function scaffold({ frame }) {
     girder(4.15, 4.8, -INNER, INNER);
   }
   for (const [i, flight] of STAIRS.entries()) stair(frame, flight, "stair-" + (i + 1));
-  // A foot under each post, and on the two long sides a plate on each joint but
-  // the highest, which is inside the bench deck. The post beside the tower has neither.
   for (const [i, { points }] of shelves.entries()) {
     const shelf = prism(frame, points, DECK, C.dark, 0, DECK, 0);
     shelf.rotation.x = Math.PI / 2;
     shelf.name = "shelf-" + (i + 1);
   }
+  // A foot under each post, and on the two long sides a plate on each joint but
+  // the highest, which is inside the bench deck. The post beside the tower has neither.
   const feet = [], cornerFoot = [], plates = [], heads = [];
   for (const { x, z, tower } of posts) {
     if (tower) continue;

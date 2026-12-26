@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Box3, Group, Vector3 } from "three";
-import { obstacles } from "../../../../tests/scene/clearance.js";
+import { endpoint, obstacles, socketCasting } from "../../../../tests/scene/clearance.js";
+import { withoutPixels } from "../../../../tests/scene/paintless.js";
 import { meets } from "../../../../tests/scene/solid-geometry.js";
 import { assemble } from "../../assembly.js";
 import { sceneDefinitions } from "../../discover.node.js";
+import { rest } from "../../motion-paths.js";
 import { readSceneParts } from "../../parts.node.js";
 import { crane, craneShadow } from "./crane.js";
 import { hook } from "./landmarks.js";
@@ -88,4 +90,13 @@ test("the crane's shadow has its outline in few faces", () => {
   const [a, b] = [frame, shadow].map(root => new Box3().setFromObject(root, true));
   for (const end of ["min", "max"]) assert.ok(a[end].distanceTo(b[end]) < 1.2, end + " " + a[end].distanceTo(b[end]));
   assert.ok(corners(shadow).length < corners(frame).length / 3);
+});
+
+test("the registry line is held at both ends inside the jib's closed box", async t => {
+  withoutPixels(t);
+  const defs = await sceneDefinitions(), model = assemble(readSceneParts(), defs), box = model.instances.get("menagerie-crane")[0].frame.getObjectByName("jib");
+  model.pose(rest);
+  const meshes = obstacles(model);
+  for (const fitting of ["fairlead-in", "fairlead-out"])
+    assert.equal(socketCasting(meshes, endpoint(model, defs, { at: "menagerie-crane", fitting })), box, fitting);
 });

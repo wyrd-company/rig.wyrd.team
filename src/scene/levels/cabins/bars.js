@@ -1,12 +1,12 @@
 // Square bars and blocks in few faces, for frames, lattices and rope. Each is a
-// list of flat faces, four corners to a face, so that many can be one mesh. What
-// is inside something else is left out.
+// list of flat faces, so that many can be one mesh. What is inside something else
+// is left out.
 import { V, add } from "./cast.js";
 import { skin } from "./loft.js";
 
-/** Flat faces from corners taken four at a time. */
+/** Flat faces, each from its own corners. */
 export const quads = list => {
-  const corners = list.flatMap(([a, b, c, d]) => [a, b, c, a, c, d]);
+  const corners = list.flatMap(([a, b, c, d]) => d ? [a, b, c, a, c, d] : [a, b, c]);
   return skin(corners, corners.map((_, i) => i));
 };
 export const mesh = (parent, faces, paint) => add(parent, quads(faces), paint);

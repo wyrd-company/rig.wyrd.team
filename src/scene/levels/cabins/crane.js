@@ -109,10 +109,10 @@ const HOLES = { end: { at: V(BOX[0], 27.561, 0.1165), into: V(0.15, -0.006, -0.0
 /** The box beam, closed all round, with the two blind holes sunk in it. */
 function boxBeam(parent) {
   const [x0, x1] = BOX, half = 0.45, faces = block(BOX, [LOW, HIGH], [-half, half], "-x-y");
-  const corners = [], sink = (rect, { at, into }, [u, v]) => {
+  const sink = (rect, { at, into }, [u, v]) => {
     const rim = Array.from({ length: 8 }, (_, i) => at.clone().addScaledVector(u, 0.06 * Math.cos(i * Math.PI / 4)).addScaledVector(v, 0.06 * Math.sin(i * Math.PI / 4)));
     const flatten = p => new Vector2(p.dot(u), p.dot(v)), all = [...rect, ...rim];
-    for (const triangle of ShapeUtils.triangulateShape(rect.map(flatten), [rim.map(flatten)])) corners.push(...triangle.map(i => all[i]));
+    for (const triangle of ShapeUtils.triangulateShape(rect.map(flatten), [rim.map(flatten)])) faces.push(triangle.map(i => all[i]));
     const foot = rim.map(p => p.clone().add(into));
     for (const i of rim.keys()) faces.push([rim[i], rim[(i + 1) % 8], foot[(i + 1) % 8], foot[i]]);
     faces.push([foot[0], foot[1], foot[2], foot[3]], [foot[0], foot[3], foot[4], foot[7]], [foot[4], foot[5], foot[6], foot[7]]);
@@ -120,9 +120,7 @@ function boxBeam(parent) {
   // Each pair of axes turns the way that its face looks out.
   sink([V(x0, LOW, -half), V(x0, LOW, half), V(x0, HIGH, half), V(x0, HIGH, -half)], HOLES.end, [V(0, 0, 1), V(0, 1, 0)]);
   sink([V(x0, LOW, -half), V(x1, LOW, -half), V(x1, LOW, half), V(x0, LOW, half)], HOLES.under, [V(1, 0, 0), V(0, 0, 1)]);
-  const beam = mesh(parent, [...faces, ...Array.from({ length: corners.length / 3 }, (_, i) => [...corners.slice(3 * i, 3 * i + 3), corners[3 * i + 2]])], C.oxide);
-  beam.name = "jib";
-  return beam;
+  mesh(parent, faces, C.oxide).name = "jib";
 }
 
 function jib(g) {
