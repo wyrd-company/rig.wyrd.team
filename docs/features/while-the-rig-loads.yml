@@ -15,7 +15,7 @@ background:
     The desk, the frames stage and what stands round the picture are as `docs/features/the-climb.yml` says. Which stage runs where is in `docs/technical-designs/the-scene.yml`, `the-host`, and the limits on what is transferred in its `budgets`. The arrival of the Rig on its own legs at the front page is not here: it begins once this has ended, and `docs/features/the-ground-and-the-night.yml` has it.
 
 
-    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under the wordmark, on the picture and not on a plate, and the altimeter moves down by its height while it says something. Where such a window is also lower than 700 pixels there is no room above the altimeter. The line stands beside it then, left of any plate, and the altimeter leaves out its altitudes meanwhile. In one narrower than 940 pixels with a plate open there is no room beside it either. The line stands under the wordmark then, and the altimeter under the line in two columns, the ground and the lower levels in the first and each column read from its foot up. All five links stay, and the stop's name is not covered. It never covers a control, and the names of parts keep clear of it. It is empty when there is nothing to say.
+    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under the wordmark, on the picture and not on a plate, and the altimeter moves down by its height while it says something. Where such a window is also lower than 700 pixels there is no room above the altimeter. The line stands beside it then, left of any plate, and the altimeter leaves out its altitudes meanwhile. In one narrower than 940 pixels with a plate open there is no room beside it either. The line stands under the wordmark then, and the altimeter under the line in two columns, the ground and the lower levels in the first and each column read from its foot up. All five links stay, and the stop's name is not covered. At the ground the title gives way there for as long as the line says something: it is on one line at 36 pixels, the size of a stop's name, and the room kept under it is given up. Both come back when the line is empty or the plate is closed. With no plate open the title keeps its size. The line never covers a control, and the names of parts keep clear of it. It is empty when there is nothing to say.
   steps:
     - given: a page of the site, opened for the first time, on the desk, with script on
 rules:
@@ -239,11 +239,12 @@ rules:
           - and: of that the page and its style are 12 kB or less
           - and: the fonts are asked for so that they do not delay the picture, are 55 kB or less together, and count toward the next limit
       the-heaviest-picture-gives-way:
-        description: Step 11 of the container is the one picture that is allowed more than 120 kB. 45 addresses use it, and on those the page and its style have what the picture leaves of the 150. The picture is 139 kB with the first finished parts behind it, and those pages with their style are 8. Every other picture is 130 kB or less, which leaves room for the whole 12.
+        description: A picture is allowed what its page leaves of the 150. That is 138 kB, beside a page and a style of 12. Step 11 of the container is the one picture that is allowed more. 45 addresses use it, and on those the page and its style have what it leaves. With the cabins, the crane, the rack and the deck finished behind it, it would be 145 kB at the quality the others have.
         steps:
           - given: the picture of step 11 of the container, which is still to gain detail
           - when: it is drawn again
           - then: it is 140 kB or less, so that a page it is on has 10 for itself and its style
+          - and: every other desk picture is 138 kB or less
           - and: a picture that would be larger is encoded at a lower quality until it fits, down to the floor `budgets` gives
           - and: where the floor is not enough the drawing fails and says so, and the page's limit does not move
       before-the-rig-can-be-used:
