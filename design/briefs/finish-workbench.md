@@ -7,8 +7,8 @@ allowances:
   rack-evidence-publishing: 300
   rack-shell-data-infra: 300
   rack-workspace-commands: 300
-  hoist-homebrew: 800
-  hoist-npm: 800
+  hoist-homebrew: 1050
+  hoist-npm: 550
   hoist-uv: 800
   hoist-vendor-script: 800
   beholder: 6700
@@ -288,8 +288,8 @@ One body for the four, iron but for the load, and the drum and the rope that hol
 | Foot plate | 0.4 by 0.7 and 0.04 thick, from `z` -0.45 to 0.25, with four flat bolts 0.07 across |
 | Post | As now: 0.13 square, from (0, 0, 0) to (0, 1.6, 0.62) |
 | Stay | 0.07 square, from (0, 0.04, -0.35) to (0, 1.1, 0.43), behind the post |
-| Drum | Across the post's top, its middle at (0, 1.6, 0.62). 0.3 in radius and 0.46 long, 30 sides |
-| Flanges | One at each end of it, 0.36 in radius and 0.04 thick, 30 sides |
+| Drum | Across the post's top, its middle at (0, 1.6, 0.62). 0.3 in radius and 0.46 long, 30 sides, and 40 on Homebrew's |
+| Flanges | One at each end of it, 0.36 in radius and 0.04 thick, 30 sides, and 40 on Homebrew's. In the planning rack's view on the desk that one stands at the edge of the picture, 318 pixels in radius, where 32 sides are 1.5 pixels off a circle and 1 is allowed. Its extra triangles come from the npm hoist, which has the plainest load |
 | Crank | On the drum's `x` side: an arm 0.05 square and 0.28 long, straight up from the axis, and a handle on its end 0.03 in radius and 0.14 long, 8 sides |
 | Rope | 0.05 square, from the drum at `z` 0.92 down to the hook |
 | Hook | A flat hook 0.04 thick, 0.14 high and 0.12 wide, its seat at (0, 0.79, 0.92) |
@@ -298,7 +298,7 @@ One body for the four, iron but for the load, and the drum and the rope that hol
 
 | Hoist | Load | Paint |
 |---|---|---|
-| Homebrew | A cask: 0.18 in radius at the ends and 0.23 at the middle, 20 sides in four bands, with two iron hoops 0.04 wide | Mustard |
+| Homebrew | A cask: 0.18 in radius at the ends and 0.23 at the middle, 26 sides in four bands, with two iron hoops 0.04 wide | Mustard |
 | npm | A box, 0.46 by 0.5 by 0.46, with an iron strap 0.05 wide round it each way | Oxide |
 | uv | A canister, 0.23 in radius, 20 sides, with a domed end 0.08 high top and bottom and one iron band | Teal |
 | Vendor script | A tied sack: 0.08 in radius at the neck, 0.12 under its top, where an iron tie 0.03 high goes round it. Then 0.20 at 0.2 under it, 0.23 at 0.38 and 0.18 at the foot. 20 sides. The gathered top above the tie is 0.13 in radius | Bone |

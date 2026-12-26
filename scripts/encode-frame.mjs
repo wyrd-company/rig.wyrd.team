@@ -3,13 +3,13 @@ export function encodeFrame(id, limit, webpOptions, encode) {
   const options = [...webpOptions];
   const flag = options.indexOf("-q");
   const initialQuality = Number(options[flag + 1]);
-  if (flag < 0 || !Number.isInteger(initialQuality) || initialQuality < 74 || initialQuality > 100)
-    throw Error("Expected a configured WebP quality between 74 and 100");
+  if (flag < 0 || !Number.isInteger(initialQuality) || initialQuality < 70 || initialQuality > 100)
+    throw Error("Expected a configured WebP quality between 70 and 100");
 
   let quality = initialQuality;
   let webp = encode(options);
   const initialBytes = webp.length;
-  while (webp.length > limit && quality > 74) {
+  while (webp.length > limit && quality > 70) {
     quality -= 1;
     options[flag + 1] = String(quality);
     webp = encode(options);
