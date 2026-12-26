@@ -133,11 +133,97 @@ for (const late of ["the live stage", "the file that keeps the furniture"] as co
     await expect(words).toBeVisible();
     await page.evaluate(() => scrollTo(0, 0));
     await page.locator("body[data-round]").waitFor({ state: "attached" });
+    // They opened it, and it is open.
+    await expect(plate(page)).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(plate(page)).toBeHidden();
     await control(page).click();
     await expect(plate(page)).toBeFocused();
   });
 }
+
+test.describe("the furniture that comes late undoes nothing that the visitor did", () => {
+  /** Cabins with its stage, and the furniture's file still to come. */
+  async function begun(page: Page) {
+    await cuts(page);
+    await page.setViewportSize({ width: 1024, height: 640 });
+    const file = await hold(page, FURNITURE);
+    await page.goto(CABINS);
+    await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    await expect.poll(file.asked).toBe(1);
+    return file;
+  }
+  const taken = (page: Page) => page.locator("body[data-round]").waitFor({ state: "attached" });
+  const down = async (page: Page) => {
+    await control(page).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  };
+  const up = async (page: Page) => {
+    await page.mouse.move(300, 300);
+    await page.mouse.wheel(0, -3000);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  };
+  const select = (page: Page, selector: string) => page.evaluate((selector) => {
+    getSelection()!.selectAllChildren(document.querySelector(selector)!);
+    return getSelection()!.toString();
+  }, selector);
+  const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
+
+  test("a plate that was open stays open, with what is selected in it", async ({ page }) => {
+    const file = await begun(page);
+    await down(page);
+    const sentence = await select(page, "article .sentence");
+    expect(sentence.length).toBeGreaterThan(100);
+    file.release();
+    await page.waitForTimeout(500);
+    await up(page);
+    await taken(page);
+    await expect(plate(page)).toBeVisible();
+    await expect(control(page)).toHaveAttribute("aria-expanded", "true");
+    expect(await selected(page)).toBe(sentence);
+    await page.keyboard.press("Escape");
+    await expect(plate(page)).toBeHidden();
+  });
+
+  test("what is selected in the words is in the open plate, though its control was not used", async ({ page }) => {
+    const file = await begun(page);
+    await page.mouse.move(300, 300);
+    await page.mouse.wheel(0, 500);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    const caption = await select(page, "article .callout-list .caption");
+    file.release();
+    await page.waitForTimeout(500);
+    expect(await selected(page)).toBe(caption);
+    await up(page);
+    await taken(page);
+    expect(await selected(page)).toBe(caption);
+    await expect(plate(page)).toBeVisible();
+  });
+
+  for (const id of ["level-cabins-open-plate", "level-cabins-c-cabin", "legend-events", "callout-cabin"]) {
+    test(`the focus stays on ${id}, the open plate open, and the page where it is`, async ({ page }) => {
+      const file = await begun(page);
+      await down(page);
+      await up(page);
+      await page.locator(`#${id}`).evaluate((el) => el.focus({ preventScroll: true }));
+      const where = () => page.evaluate(() => [scrollY, ...["h1", ".legend", ".altimeter", "[data-frame]"].flatMap((one) => { const { x, y } = document.querySelector(one)!.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; })]);
+      const before = await where();
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        Object.assign(window, { seen });
+        document.addEventListener("focusin", ({ target }) => seen.push((target as Element).id));
+      });
+      file.release();
+      await taken(page);
+      await page.waitForTimeout(300);
+      expect(await focused(page)).toBe(id);
+      expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen), "nothing else had it on the way").toEqual([]);
+      expect(await where()).toEqual(before);
+      await expect(plate(page)).toBeVisible();
+    });
+  }
+});
 
 test("until there is a stage the links round the view are the browser's own", async ({ page }) => {
   test.skip(!isLive(), "the frames stage is there as soon as it is asked for");
