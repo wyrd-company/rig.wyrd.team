@@ -74,7 +74,8 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
       why = "refused";
     }
     if (first) {
-      // Nothing is waited for any more but the visitor.
+      // Nothing is waited for any more but the visitor. For coming.ts.
+      document.querySelector<HTMLElement>("the-rig")!.dataset.drawn = "";
       dispatchEvent(new Event("rig:drawn"));
       if (reads) await wordsLeft(signal);
     }
