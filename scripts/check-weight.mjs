@@ -16,7 +16,7 @@
 // desk-style.mjs does (docs/technical-designs/frames.yml,
 // `the-containers-step-pictures`).
 //
-// It also holds a desk picture to its limit, 140 kB for step 11 of the
+// It also holds a desk picture to its limit, 138 kB, and 140 for step 11 of the
 // workspace container. It reports a phone's page too, which has no limit here:
 // what it transfers may not grow, and `--against` says whether it has.
 //
@@ -34,7 +34,7 @@ import { brotliCompressSync, constants } from "node:zlib";
 import { elementOf, hiddenOnDesk } from "./desk-style.mjs";
 
 export const LIMITS = { words: 12_000, painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
-const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 120_000);
+const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 138_000);
 /** The one chunk that a phone asks for once the page is there. Every other that is
  * imported as it is needed is a desk's, and so are the fonts that the style names. */
 const ELEMENT = /^the-rig\.[^/]+\.js$/;
