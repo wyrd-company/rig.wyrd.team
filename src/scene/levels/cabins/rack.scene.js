@@ -1,7 +1,8 @@
 import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
 import { bankFittings, bankShadow, cabins, overlay, scaffold } from "./rack.js";
-import { berth, crane, hook, registryFairleads } from "./landmarks.js";
+import { crane, craneShadow } from "./crane.js";
+import { berth, hook, registryFairleads } from "./landmarks.js";
 import { slingLugs } from "./container.js";
 import { TOWER, TURN } from "./measures.js";
 import { pin, rope, seat, structure } from "./fittings.js";
@@ -35,7 +36,7 @@ export default function install({ include, defineBody, placePart }) {
     ...hookSeats, hook: hook.clone().add(V(0, -0.4, 0)),
     ...registryFairleads,
   });
-  defineBody("menagerie-crane", { ...derrick, spans: slings, fixedTo: "overlay-deck" });
+  defineBody("menagerie-crane", { ...derrick, shadow: craneShadow, spans: slings, fixedTo: "overlay-deck" });
   placePart("menagerie-crane", surveyed(...TOWER));
   include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
   for (const [slug, [build, anchor, placement, fittings, shadow]] of Object.entries(fixed)) {

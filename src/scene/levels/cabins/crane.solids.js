@@ -1,4 +1,7 @@
 import { Vector3 } from "three";
+import { craneSeats } from "./crane.js";
+
+const named = (body, name) => ({ body, piece: name, pick: ({ frame }) => [frame.getObjectByName(name)] });
 
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function crane({ step, instance }) {
@@ -27,5 +30,14 @@ export default function crane({ step, instance }) {
   cases.push({
     id: "C10", kind: "apart", a: { body, piece: "tower" }, b: { body: "overlay-deck", piece: "rail" },
   });
+  for (const n of [1, 2]) cases.push({ id: "C25 seat-" + n, kind: "bears", a: named(body, "seat-" + n), b: named(body, "roof") });
+  for (const [above, below, at] of craneSeats) cases.push({
+    id: `C26 ${above} ${below}`, kind: "meets", a: named(body, above), b: named(body, below),
+    joint: () => ({ at: instance(body).frame.localToWorld(at.clone()), direction: new Vector3(0, -1, 0) }),
+  });
+  for (const side of ["left", "right"]) {
+    cases.push({ id: "C27 winch-" + side, kind: "bears", a: named(body, "winch-" + side), b: named(body, "jib") });
+    cases.push({ id: "C28 " + side, kind: "apart", a: { body: "registry-line" }, b: named(body, "pendant-back-" + side), gap: 0.05 });
+  }
   return cases;
 }

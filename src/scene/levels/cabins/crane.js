@@ -1,0 +1,283 @@
+// The Menagerie crane, as design/briefs/finish-cabins.md has it. Its frame is the
+// tower's, with y up from the underside of the overlay deck. What stands on the
+// house is in the jib's own axes: x along it from the end of the back arm, y as in
+// the frame and z across it.
+import { ShapeUtils, Vector2 } from "three";
+import { bolts, hatch } from "../../shapes.js";
+import { about, bar, block, mesh } from "./bars.js";
+import { C, V, box, cyl, flat, glow, group, prism, turned } from "./cast.js";
+import { deckTop, hook, plinth } from "./landmarks.js";
+import { JIB, JIB_BACK, TURN } from "./measures.js";
+
+const JOINTS = Array.from({ length: 11 }, (_, i) => 1.5 + 2.2 * i);
+const SLEWS = 23.65, FLOOR = 24, WALL = 1.4, EAVES = 26.3, ROOF = 26.4;
+
+// --- The tower ------------------------------------------------------------------
+
+function tower({ frame, joint }) {
+  const g = group(frame), posts = [];
+  joint("tower", g);
+  for (const [side, x] of [["left", -0.8], ["right", 0.8]]) for (const [row, z] of [["outboard", -0.8], ["inboard", 0.8]]) {
+    joint(row + "-" + side, box(g, 0.3, FLOOR - deckTop, 0.3, C.oxide, x, (FLOOR + deckTop) / 2, z));
+    posts.push([x, z]);
+  }
+  // These narrow members already draw a line at the scale of the bank.
+  const braces = [], rings = [];
+  for (const y of JOINTS) for (const s of [-1, 1]) {
+    if (y < SLEWS - 1) braces.push(
+      ...bar([V(s * 0.8, y, s * 0.8), V(-s * 0.8, y + 2.2, s * 0.8)], 0.14),
+      ...bar([V(s * 0.8, y, -s * 0.8), V(s * 0.8, y + 2.2, s * 0.8)], 0.14));
+    rings.push(...bar([V(-0.8, y, s * 0.8), V(0.8, y, s * 0.8)], 0.12), ...bar([V(s * 0.8, y, -0.8), V(s * 0.8, y, 0.8)], 0.12));
+  }
+  flat(mesh(g, braces, C.oxide));
+  flat(mesh(g, rings, C.oxide));
+  // A plate on each post at each joint, on the faces away from the rack. Its edge
+  // is at the post's outer corner, and with its bolts it stands out by 3 cm. The
+  // post that has the credentials wire's bracket at 10.1 m has none beside it.
+  const plates = [], heads = { "-1": [], 1: [] };
+  for (const y of JOINTS.slice(0, -1)) for (const [x, z] of posts) {
+    if (x < 0 && z < 0 && Math.abs(y - 10.3) < 0.1) continue;
+    const way = Math.sign(z), inward = -Math.sign(x), edge = x - inward * 0.15, face = [z + way * 0.14, z + way * 0.17];
+    plates.push(...block([edge, edge + inward * 0.5].sort((a, b) => a - b), about(y, 0.48), face.sort((a, b) => a - b)));
+    for (const up of [-0.13, 0.13]) heads[way].push([x, y + up, z + way * 0.17]);
+  }
+  mesh(g, plates, C.oxideD);
+  for (const [way, points] of Object.entries(heads)) bolts(g, points, 0.1, C.dark, [0, 0, +way], { laid: true });
+  // A ladder up the inside of the face toward the tree.
+  const ladder = [-0.22, 0.22].flatMap(x => block(about(x, 0.05), [deckTop, FLOOR], about(0.52, 0.05), "-y+y"));
+  for (let y = 0.6; y < SLEWS; y += 0.6) ladder.push(...bar([V(-0.22, y, 0.52), V(0.22, y, 0.52)], 0.045));
+  flat(mesh(g, ladder, C.oxideD));
+}
+
+// --- The house --------------------------------------------------------------------
+
+/** A window's dark frame, open at the top, with a mullion. It faces +z. */
+const PANE = { wide: 2, high: 1, y: 25.4 };
+function surround(parent, x, z, turn) {
+  const w = PANE.wide / 2, h = PANE.high / 2, band = 0.1, m = 0.04;
+  const piece = prism(parent, [
+    [-w - band, -h - band], [w + band, -h - band], [w + band, h], [w, h], [w, -h], [m, -h], [m, h], [-m, h], [-m, -h], [-w, -h], [-w, h], [-w - band, h],
+  ], 0.1, C.dark, x * (WALL - 0.03), PANE.y, z * (WALL - 0.03));
+  piece.rotation.y = turn;
+}
+
+function house(frame) {
+  cyl(frame, 1.55, 1.55, FLOOR - SLEWS, 40, C.dark, 0, (FLOOR + SLEWS) / 2, 0);
+  // Each lies on the middle of one of the ring's sides.
+  for (let i = 0; i < 20; i++) {
+    const angle = (2 * i + 0.5) * Math.PI / 20, r = 1.55 * Math.cos(Math.PI / 40), way = [Math.sin(angle), 0, Math.cos(angle)];
+    bolts(frame, [[r * way[0], (FLOOR + SLEWS) / 2, r * way[2]]], 0.13, C.brass, way, { laid: true });
+  }
+  box(frame, 2 * WALL, EAVES - FLOOR, 2 * WALL, C.oxide, 0, (EAVES + FLOOR) / 2, 0);
+  box(frame, 2 * WALL + 0.16, ROOF - EAVES, 2 * WALL + 0.16, C.dark, 0, (ROOF + EAVES) / 2, 0).name = "roof";
+  glow(frame, PANE.wide, PANE.high, C.win, WALL + 0.02, PANE.y, 0, Math.PI / 2);
+  glow(frame, PANE.wide, PANE.high, C.win, 0, PANE.y, -WALL - 0.02, Math.PI);
+  surround(frame, 1, 0, Math.PI / 2);
+  surround(frame, 0, -1, Math.PI);
+  hatch(frame, 0.9, 1.85, C.oxideD, 0.2, 25.08, WALL);
+  // The walkway goes round the two sides that have no window and no wire.
+  const out = 2.1, deck = 24.1, rail = out - 0.05, end = WALL - 0.05;
+  prism(frame, [[-out, -WALL], [-WALL + 0.03, -WALL], [-WALL + 0.03, WALL - 0.03], [WALL, WALL - 0.03], [WALL, out], [-out, out]], 0.13, C.dark, 0, deck, 0)
+    .rotation.x = Math.PI / 2;
+  const posts = [-1.35, -0.31, 0.73, 1.77].flatMap(z => [[-rail, z], [-z, rail]]);
+  flat(mesh(frame, [
+    ...posts.flatMap(([x, z]) => block(about(x, 0.05), [deck, deck + 1], about(z, 0.05), "-y+y")),
+    ...[0.5, 1].flatMap(up => bar([[-WALL, -end], [-rail, -end], [-rail, rail], [end, rail], [end, WALL]].map(([x, z]) => V(x, deck + up, z)), 0.05)),
+  ], C.dark));
+}
+
+// --- The jib ----------------------------------------------------------------------
+
+const LOW = 26.75, HIGH = 27.65, CHORD = 0.2, ACROSS = 0.35, BOX = [1.9, 8.2], NARROWS = 20;
+const lower = LOW + CHORD / 2, upper = HIGH - CHORD / 2;
+const start = V(...JIB_BACK), run = V(...JIB).sub(start).setY(0), LONG = run.length();
+const TOWER_AT = -start.clone().setY(0).dot(run) / LONG;
+const HOOK_AT = hook.clone().sub(start).setY(0).dot(run) / LONG;
+const JIB_TURN = Math.atan2(-run.z, run.x);
+/** The jib's own axes, in the crane's. */
+function onJib(frame) {
+  const g = group(frame, start.x, 0, start.z);
+  g.rotation.y = JIB_TURN;
+  return g;
+}
+
+// The registry line runs inside the closed box, from a hole in its end face to
+// one in its underside. Each is where the line crosses the face and which way it
+// goes in from there: how far along, up and across for the hole's depth.
+const HOLES = { end: { at: V(BOX[0], 27.561, 0.1165), into: V(0.15, -0.006, -0.065) }, under: { at: V(7.877, LOW, -0.038), into: V(-0.036, 0.05, 0.019) } };
+/** The box beam, closed all round, with the two blind holes sunk in it. */
+function boxBeam(parent) {
+  const [x0, x1] = BOX, half = 0.45, faces = block(BOX, [LOW, HIGH], [-half, half], "-x-y");
+  const corners = [], sink = (rect, { at, into }, [u, v]) => {
+    const rim = Array.from({ length: 8 }, (_, i) => at.clone().addScaledVector(u, 0.06 * Math.cos(i * Math.PI / 4)).addScaledVector(v, 0.06 * Math.sin(i * Math.PI / 4)));
+    const flatten = p => new Vector2(p.dot(u), p.dot(v)), all = [...rect, ...rim];
+    for (const triangle of ShapeUtils.triangulateShape(rect.map(flatten), [rim.map(flatten)])) corners.push(...triangle.map(i => all[i]));
+    const foot = rim.map(p => p.clone().add(into));
+    for (const i of rim.keys()) faces.push([rim[i], rim[(i + 1) % 8], foot[(i + 1) % 8], foot[i]]);
+    faces.push([foot[0], foot[1], foot[2], foot[3]], [foot[0], foot[3], foot[4], foot[7]], [foot[4], foot[5], foot[6], foot[7]]);
+  };
+  // Each pair of axes turns the way that its face looks out.
+  sink([V(x0, LOW, -half), V(x0, LOW, half), V(x0, HIGH, half), V(x0, HIGH, -half)], HOLES.end, [V(0, 0, 1), V(0, 1, 0)]);
+  sink([V(x0, LOW, -half), V(x1, LOW, -half), V(x1, LOW, half), V(x0, LOW, half)], HOLES.under, [V(1, 0, 0), V(0, 0, 1)]);
+  const beam = mesh(parent, [...faces, ...Array.from({ length: corners.length / 3 }, (_, i) => [...corners.slice(3 * i, 3 * i + 3), corners[3 * i + 2]])], C.oxide);
+  beam.name = "jib";
+  return beam;
+}
+
+function jib(g) {
+  boxBeam(g);
+  const low = z => V(0, lower, z), at = (x, p) => p.clone().setX(x), top = V(0, upper, 0), feet = [low(-ACROSS), low(ACROSS)];
+  // Two chords below and one above, let into the box, and to a point at the tip.
+  const tip = LONG - 0.2, chords = [
+    ...[-1, 1].flatMap(s => bar([V(8.1, lower, s * ACROSS), V(NARROWS, lower, s * ACROSS), V(tip, lower, s * 0.05)], CHORD)),
+    ...bar([V(8.1, upper, 0), V(NARROWS, upper, 0), V(tip, lower + 0.05, 0)], CHORD),
+  ];
+  mesh(g, chords, C.oxide).name = "chords";
+  box(g, 0.32, 0.34, 0.34, C.oxide, LONG - 0.16, lower + 0.02, 0);
+  // A brace every 1.15 m on each side. The two falls go through the bay before
+  // the jib narrows, so it has none, and a frame at each end.
+  const braces = [], bays = 9, pitch = 1.15, last = BOX[1] + bays * pitch;
+  for (let i = 0; i < bays; i++) for (const [a, b] of [[feet[0], feet[1]], [feet[0], top], [feet[1], top]]) {
+    const ends = i % 2 ? [a, b] : [b, a];
+    braces.push(...bar([at(BOX[1] + i * pitch, ends[0]), at(BOX[1] + (i + 1) * pitch, ends[1])], 0.1));
+  }
+  for (const x of [last, NARROWS]) for (const [a, b] of [[feet[0], feet[1]], [feet[0], top], [feet[1], top]]) braces.push(...bar([at(x, a), at(x, b)], 0.1, 0.1, { up: V(1, 0, 0) }));
+  flat(mesh(g, braces, C.oxide));
+  // The back arm, with the pendants' cross piece at its end.
+  mesh(g, [-1, 1].flatMap(s => bar([V(0.1, lower, s * ACROSS), V(2, lower, s * ACROSS)], CHORD)), C.oxide);
+  box(g, CHORD, CHORD, 1.0, C.oxide, 0.1, lower, 0);
+}
+
+// What carries the jib, and what holds its two ends up.
+const PIN = V(TOWER_AT, 31.5, 0), SEATS = [-0.45, 0.45].map(x => TOWER_AT + x);
+function rigging(g) {
+  for (const [i, x] of SEATS.entries()) box(g, 0.24, LOW - ROOF, 1.7, C.dark, x, (LOW + ROOF) / 2, 0).name = "seat-" + (i + 1);
+  // The A-frame stands on the roof, a side to each side of the jib.
+  for (const z of [-0.65, 0.65]) {
+    const foot = x => V(TOWER_AT + x, ROOF, z), head = PIN.clone().setZ(z), tie = 0.45;
+    mesh(g, [-0.9, 0.9].flatMap(x => bar([foot(x), head], 0.2)), C.oxide);
+    flat(mesh(g, bar([foot(-0.9).lerp(head, tie), foot(0.9).lerp(head, tie)], 0.12), C.oxide));
+    for (const x of [-0.9, 0.9]) box(g, 0.36, 0.06, 0.3, C.dark, TOWER_AT + x, ROOF + 0.03, z);
+    box(g, 0.34, 0.36, 0.26, C.oxide, PIN.x, PIN.y, z);
+  }
+  const pin = cyl(g, 0.12, 0.12, 1.72, 10, C.brass, PIN.x, PIN.y, 0);
+  pin.rotation.x = Math.PI / 2;
+  // Each pendant is three links joined by plates.
+  for (const [name, x] of [["back", 0.1], ["front", NARROWS]]) for (const z of [-ACROSS, ACROSS]) {
+    const a = PIN.clone().setZ(z), b = V(x, lower, z), way = b.clone().sub(a).normalize();
+    const faces = bar([a, b], 0.1);
+    for (const t of [1 / 3, 2 / 3]) {
+      const middle = a.clone().lerp(b, t);
+      faces.push(...bar([middle.clone().addScaledVector(way, -0.22), middle.clone().addScaledVector(way, 0.22)], 0.16, 0.2, { start: true, end: true }));
+    }
+    flat(mesh(g, faces, C.dark)).name = `pendant-${name}-${z > 0 ? "right" : "left"}`;
+  }
+}
+
+// --- The winch, the rope and the hook block -----------------------------------------
+
+const DRUM = V(3.8, 28.3, 0), WOUND = 0.45, SIDES = 24;
+function winch(g) {
+  const w = group(g, DRUM.x, DRUM.y, 0);
+  // Turned about the drum's own axis, and laid across the jib.
+  const spin = (profile, paint, sides = SIDES) => { const m = turned(w, profile, paint, 0, 0, 0, sides); m.rotation.x = Math.PI / 2; return m; };
+  const wraps = 5, half = 0.31, wound = [];
+  for (let i = 0; i <= 2 * wraps; i++) wound.push([WOUND - (i % 2 ? 0 : 0.045), half - i * half / wraps]);
+  spin(wound.reverse(), C.rope);
+  for (const s of [-1, 1]) {
+    const flange = [[0.4, s * half], [0.6, s * half], [0.6, s * (half + 0.06)], [0, s * (half + 0.06)]];
+    const pieces = flange.slice(1).map((p, i) => s > 0 ? [flange[i], p].map(q => [...q]) : [p, flange[i]].map(q => [...q]));
+    for (const piece of pieces) spin(piece.reverse(), C.dark);
+    // The bearing stands on the box, and the hub's end is in it.
+    const stand = prism(w, [[-0.34, HIGH - DRUM.y], [0.34, HIGH - DRUM.y], [0.15, 0.16], [-0.15, 0.16]], 0.05, C.oxide, 0, 0, s > 0 ? half + 0.085 : -half - 0.135);
+    stand.name = "winch-" + (s > 0 ? "right" : "left");
+    spin([[0.09, s * (half + 0.2)], [0.09, s * (half + 0.1)]].sort((a, b) => a[1] - b[1]), C.brass, 10);
+  }
+  box(g, 0.5, 0.58, 0.62, C.dark, 2.87, HIGH + 0.29, 0).name = "motor";
+}
+
+const SHEAVE = V(HOOK_AT - 0.35, 27.95, 0.2), WHEEL = V(HOOK_AT, hook.y + 0.08, 0);
+const slope = x => 28.75 + (SHEAVE.y + 0.35 - 28.75) * (x - DRUM.x) / (SHEAVE.x - DRUM.x);
+const ROLLERS = [9.35, 12.8, 16.25], SADDLES = [-0.5, 0.52].map(x => SHEAVE.x + x), EIGHTH = Math.PI / 8;
+/** Where one piece bears on another and does not lie wholly on it, for the solids'
+ * declarations: the two, and the point where they meet in the crane's frame. */
+export const craneSeats = [
+  ...SEATS.map((x, i) => ["jib", "seat-" + (i + 1), V(x, LOW, 0)]), ...SADDLES.map((x, i) => ["saddle-" + (i + 1), "chords", V(x, HIGH, 0)]),
+].map(([above, below, at]) => [above, below, at.applyAxisAngle(V(0, 1, 0), JIB_TURN).add(V(start.x, 0, start.z))]);
+function ropeway(g) {
+  // From the drum's top over the rollers, over the first sheave, down and round
+  // the hook block's wheel, up over the second and made fast behind it.
+  const over = z => [0, 1, 2, 3, 4].map(i => V(SHEAVE.x + 0.35 * Math.sin(i * EIGHTH), SHEAVE.y + 0.35 * Math.cos(i * EIGHTH), z));
+  const under = Array.from({ length: 9 }, (_, i) => V(HOOK_AT, WHEEL.y - 0.2 * Math.sin(i * EIGHTH), 0.2 * Math.cos(i * EIGHTH)));
+  const path = [V(DRUM.x, 28.75, 0), V(ROLLERS[2], slope(ROLLERS[2]), 0), ...over(0.2), ...under, ...over(-0.2).reverse(), V(SHEAVE.x - 0.5, 27.82, -0.2)];
+  // Square in section, which is meant: it is 2 pixels across.
+  const rope = mesh(g, bar(path, 0.05), C.rope);
+  rope.name = "rope";
+  rope.userData.flats = true;
+  for (const x of ROLLERS) {
+    const y = slope(x) - 0.125, roller = cyl(g, 0.1, 0.1, 0.3, 8, C.dark, x, y, 0);
+    roller.rotation.x = Math.PI / 2;
+    mesh(g, [-1, 1].flatMap(s => bar([V(x, HIGH, s * 0.07), V(x, y + 0.06, s * 0.17)], 0.05, 0.12, { up: V(1, 0, 0), end: true })), C.oxide);
+  }
+  // Two wheels between two cheeks, on two bars across the upper chord.
+  for (const [i, x] of SADDLES.entries()) box(g, 0.1, 0.12, 0.74, C.dark, x, HIGH + 0.06, 0).name = "saddle-" + (i + 1);
+  for (const s of [-1, 1]) {
+    const wheel = cyl(g, 0.345, 0.345, 0.09, 20, C.dark, SHEAVE.x, SHEAVE.y, s * 0.2);
+    wheel.rotation.x = Math.PI / 2;
+    prism(g, [[-0.58, 0], [0.6, 0], [0.6, 0.12], [0.14, 0.46], [-0.14, 0.46], [-0.58, 0.12]], 0.05, C.oxide, SHEAVE.x, HIGH, s > 0 ? 0.3 : -0.35);
+  }
+  const axle = cyl(g, 0.08, 0.08, 0.8, 8, C.brass, SHEAVE.x, SHEAVE.y, 0);
+  axle.rotation.x = Math.PI / 2;
+}
+
+function hookBlock(g, frame) {
+  for (const x of [-0.13, 0.08]) {
+    const cheek = prism(g, [[-0.26, -0.36], [0.26, -0.36], [0.33, 0.06], [0.2, 0.42], [-0.2, 0.42], [-0.33, 0.06]], 0.05, C.mustard, HOOK_AT + x, hook.y, 0);
+    cheek.rotation.y = Math.PI / 2;
+  }
+  for (const [r, long, sides, paint] of [[0.175, 0.1, 12, C.dark], [0.09, 0.36, 10, C.brass]]) {
+    const wheel = cyl(g, r, r, long, sides, paint, WHEEL.x, WHEEL.y, 0);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  // The slings hang from its underside, so it is turned as the container is.
+  const plate = box(frame, 0.62, 0.08, 0.54, C.dark, hook.x, hook.y - 0.36, hook.z);
+  plate.rotation.y = TURN;
+}
+
+function counterweights(g) {
+  mesh(g, [0, 1, 2].flatMap(i => block([0.2 + i * 0.675, 0.85 + i * 0.675], [25.1, 26.6], [-1.1, 1.1])), C.dark);
+  // Two straps round them, hung under the back arm.
+  for (const x of [0.525, 1.875]) {
+    mesh(g, bar([V(x, 26.675, -1.17), V(x, 25.03, -1.17), V(x, 25.03, 1.17), V(x, 26.675, 1.17), V(x, 26.675, -1.17)], 0.14, 0.14, { up: V(1, 0, 0) }), C.oxide);
+  }
+}
+
+export function crane(ctx) {
+  plinth(ctx);
+  tower(ctx);
+  house(ctx.frame);
+  const g = onJib(ctx.frame);
+  jib(g);
+  rigging(g);
+  winch(g);
+  ropeway(g);
+  hookBlock(g, ctx.frame);
+  counterweights(g);
+}
+
+/** The same outline in few faces, for its shadow. */
+export function craneShadow({ frame }) {
+  for (const x of [-0.8, 0.8]) for (const z of [-0.8, 0.8]) box(frame, 0.3, FLOOR - deckTop, 0.3, C.oxide, x, (FLOOR + deckTop) / 2, z);
+  mesh(frame, JOINTS.slice(0, -1).flatMap(y => [-1, 1].flatMap(s => [
+    ...bar([V(s * 0.8, y, s * 0.8), V(-s * 0.8, y + 2.2, s * 0.8)], 0.14), ...bar([V(s * 0.8, y, -s * 0.8), V(s * 0.8, y + 2.2, s * 0.8)], 0.14),
+  ])), C.oxide);
+  box(frame, 3, ROOF - SLEWS, 3, C.oxide, 0, (ROOF + SLEWS) / 2, 0);
+  const g = onJib(frame);
+  box(g, LONG, HIGH - LOW, 0.8, C.oxide, LONG / 2, (LOW + HIGH) / 2, 0);
+  box(g, 2, 1.5, 2.2, C.dark, 1.2, 25.85, 0);
+  box(g, 1.7, 1.2, 0.9, C.dark, 3.5, 28.2, 0);
+  mesh(g, [-0.65, 0.65].flatMap(z => [-0.9, 0.9].flatMap(x => bar([V(TOWER_AT + x, ROOF, z), PIN.clone().setZ(z)], 0.2))), C.oxide);
+  mesh(g, [0.1, NARROWS].flatMap(x => bar([PIN, V(x, lower, 0)], 0.1, 0.3)), C.dark);
+  box(g, 0.05, SHEAVE.y - WHEEL.y, 0.45, C.dark, HOOK_AT, (SHEAVE.y + WHEEL.y) / 2, 0);
+  box(g, 0.3, 0.8, 0.6, C.mustard, HOOK_AT, hook.y, 0);
+}

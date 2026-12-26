@@ -1,18 +1,12 @@
 // A finished cabin on the rack, as design/briefs/finish-cabins.md has it. Its
 // own axes are the car's: x along it to the door end, y up from its sill and z
 // across it.
+import { quads } from "./bars.js";
 import { C, V, add, box, glow } from "./cast.js";
-import { skin } from "./loft.js";
 
 const LONG = 7.2, DEEP = 3.8, BAND = 0.22, CAST = 0.3;
 const SILL = 0.05, HEAD = 3.35;   // the middles of the sill and the head frame
 const PROUD = 1.915;              // a window frame's face, 5 cm out from the ribs
-
-/** Flat faces from corners taken four at a time. */
-const quads = list => {
-  const corners = list.flatMap(([a, b, c, d]) => [a, b, c, a, c, d]);
-  return skin(corners, corners.map((_, i) => i));
-};
 
 /** The ribbed sides, from the outline that the bank's other skins are cut to.
  * The sill and the head frame cover its two ends, so it has none. */

@@ -127,5 +127,14 @@ export function solidInventory(model) {
   for (const deck of ["overlay", "bench"]) add("C22 " + deck, "bears");
   add("C23", "apart", { gap: 0.1 });
   for (const casting of ["sill", "head"]) add("C24 " + casting, "meets");
+  for (const n of [1, 2]) {
+    add("C25 seat-" + n, "bears");
+    add("C26 jib seat-" + n, "meets");
+    add(`C26 saddle-${n} chords`, "meets");
+  }
+  for (const side of ["left", "right"]) {
+    add("C27 winch-" + side, "bears");
+    add("C28 " + side, "apart", { gap: 0.05 });
+  }
   return inventory;
 }
