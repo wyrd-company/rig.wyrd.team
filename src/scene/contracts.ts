@@ -59,6 +59,7 @@ export type Body = {
   // Each key names a unit-length Z segment registered with joint(name, mesh).
   spans?: Record<string, [from: FittingRef, to: FittingRef]>;
   build(ctx: BuildContext): Object3D[] | void;
+  /** A stand-in stays fixed to the body's frame, so a piece that casts for a joint (`userData.casts`) does not follow it if it moves. */
   shadow?(ctx: BuildContext): Object3D[] | void;
 };
 export type Instance = {

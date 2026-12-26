@@ -261,7 +261,7 @@ proposed-design:
     type Body = {
       build(ctx: BuildContext): Object3D[] | void;    // geometry, meshes or groups, in the part's own frame
       fixedTo?: string;                               // the body this one is fixed to, where that is not the part it is `on`
-      shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass
+      shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass. It stays fixed to the body's frame, so a piece that casts for a joint (`userData.casts`) does not follow it if it moves
       anchor: Vector3 | string;                       // where its callout points
       fittings: Record<string, Vector3 | string | FittingRef>;     // where a cable or another part attaches
       spans?: Record<string, [from: FittingRef, to: FittingRef]>;  // a segment drawn between two fittings
@@ -444,6 +444,9 @@ proposed-design:
     | B10 | The other hoists stand over the same rail | Apart | Each of the other three hoists, with its load, against the bench deck's rail, with a gap of 0.04 m | Rest | A guard: built, and held | The rest of the racks |
     | B11 | A hoist stands beside a rack's foot | Apart | The foot plate of the Homebrew hoist against the planning rack's left foot plate, with a gap of 0.2 m | Rest | A guard: built, and held | The rest of the racks |
     | B12 | A rack stands at the deck's edge | Apart | The shell rack and the workspace commands' rack, each against the bench deck's rail, with a gap of 0.15 m | Rest | A guard: built, and held | The rest of the racks |
+    | B13 | The Deck horn's bell ran into the crane's tower | Apart | The horn, without its plate, against `menagerie-crane.tower`, with a gap of 0.15 m. While the levels part for the manifest the bell passes through the crane, and is clear again when they stop | Rest | A guard: built, and held | The deck and its landmarks |
+    | B14 | The deck's two hatches can be lifted out and walked over | Clear | A space 1 m square and 2 m high over each hatch, which nothing but the deck itself enters | Rest | A guard: built, and held | The deck and its landmarks |
+    | B15 | The davits reach over the rail, and the horn stands beside it | Apart | The boats and the Deck horn, each against the bench deck's rail, with a gap of 0.04 m for the boats and 0.15 m for the horn | Rest | A guard: built, and held | The deck and its landmarks |
     | K1 | The vault's supports do not reach its ring | Bears on | Each of the four supports' feet on the ring | Rest | Waiting | 05a |
     | K2 | The same supports, at the hull | Meets | Each support's upper end against the keel's hull | Rest | As the check finds it | 05a |
     | K3 | The same supports and the sphere | Apart | Each support against the vault's sphere | Rest | Guards: each clears it by 0.3 m today | 05a |
