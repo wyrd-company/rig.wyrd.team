@@ -46,7 +46,8 @@ function built(faces: FontFace[], build: () => LiveStage) {
  * where it cannot be drawn, and leaves nothing behind. */
 export async function siteStage(rig: TheRig, container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Promise<Running & { stage: LiveStage }> {
   unwanted.throwIfAborted();
-  const { data, routes } = rig, state = () => rig.state;
+  const { data, routes } = rig;
+  function state() { return rig.state; }
   /** The view a place is shown in, as the build's table of shots has it. */
   const viewOf = (place: Place) => shotOf(data, routes, rig.tour.pictured(place))!.desk[0];
   const kept = (place: Place) => keptIn(data, routes, place);
