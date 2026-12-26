@@ -80,9 +80,12 @@ const feet = {
   "gh-stack": [[4.3, -9], [1.4, -9], [1.4, -13], [-1.4, -13], [-1.4, -17], [-4.3, -17]],
   "gh-vault-agent-app-token": [[4.3, -17], [1.5, -17], [1.5, -11], [-1.5, -11], [-1.5, -17], [-4.3, -17]],
 };
-function extension({ frame, part }) {
-  // Its shank runs up into the contact it hangs from.
-  const shank = -25 - 100 * frame.position.y;
+// Each hangs a little lower than the one before it.
+const drop = index => -0.06 - 0.011 * index;
+function extension({ frame, part, siblings }) {
+  // Its shank runs up into the contact it hangs from, 3 cm over the fitting.
+  // A shadow is built away from its place, so this is worked out and not read.
+  const shank = 3 - 100 * drop(siblings.indexOf(part));
   prism(frame, [[-4.3, 1], [-1.5, 1], [-1.5, shank], [1.5, shank], [1.5, 1], [4.3, 1], ...feet[part.slug]]
     .map(([x, y]) => [x / 100, y / 100]), 0.1, C.brass, 0, 0, -0.05);
 }
@@ -108,5 +111,5 @@ export default function install({ defineBody, defineDefault, definePlacement }) 
   defineDefault("extension", {
     build: extension, shadow: extension, anchor: V(0, -0.09, 0), fittings: { mount: V(0, -0.17, 0) },
   });
-  definePlacement("extension", ctx => seat(ctx, "mount", (ctx.index - (ctx.count - 1) / 2) * 0.1, -0.06 - 0.011 * ctx.index, 0));
+  definePlacement("extension", ctx => seat(ctx, "mount", (ctx.index - (ctx.count - 1) / 2) * 0.1, drop(ctx.index), 0));
 }
