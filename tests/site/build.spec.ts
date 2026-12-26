@@ -5,7 +5,9 @@
 // spike. Node only; runs once, in the phone project.
 import { test, expect } from "@playwright/test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { siteDist as dist } from "./helpers.ts";
 
@@ -39,6 +41,27 @@ test("check-dist refuses a dist that holds the spike, a broken anchor or a dirty
   expect(run.stderr).toContain("dist holds 1 files under /spike/, the spike's: spike/index.html");
   expect(run.stderr).toContain("has no id no-such-id");
   expect(run.stderr).toMatch(/is not from a clean checkout/);
+  rmSync(copy, { recursive: true, force: true });
+});
+
+test("check-dist holds a page, its style and its desk picture to 150 kB together", () => {
+  const copy = join(root, "node_modules/.rigsite/dist-heavy");
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(dist, copy, { recursive: true });
+  const html = readFileSync(join(copy, "levels/workbench/index.html"), "utf8");
+  const picture = join(copy, /<source type="image\/avif" srcset="([^"]+)"/.exec(html)![1]);
+  const style = join(copy, /<link rel="stylesheet" href="([^"]+)"/.exec(html)![1]);
+  // A heavier style leaves the picture less than its own limit.
+  writeFileSync(style, `${readFileSync(style, "utf8")}/*${randomBytes(6000).toString("hex")}*/`);
+  const room = 150_000 - gzipSync(html).length - gzipSync(readFileSync(style)).length;
+  expect(room).toBeLessThan(138_000);
+  const check = () => spawnSync("node", [join(root, "scripts/check-dist.mjs"), copy], { encoding: "utf8" });
+  truncateSync(picture, room);
+  expect(check().stderr).toBe("");
+  truncateSync(picture, room + 1);
+  const over = check();
+  expect(over.status).toBe(1);
+  expect(over.stderr).toBe("/levels/workbench/ is 150001 bytes with its style and its desk picture, over 150000\n");
   rmSync(copy, { recursive: true, force: true });
 });
 

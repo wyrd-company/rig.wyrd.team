@@ -51,6 +51,10 @@ const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : nul
  * 160 kB for a picture (at most 150 kB), its record and its page, so a page
  * compressed is held to 10 kB. */
 const LIMITS = { page: 10_000, ...PICTURES };
+/** A page, its style and its desk picture together, as the-scene.yml's
+ * `budgets` has it. The picture is the AVIF, which nearly every browser takes;
+ * the WebP beside it is smaller, and has its own limit. */
+const FIRST_PAINT = 150_000;
 
 const ALLOWED = [
   /^(.+\/)?index\.html$/,
@@ -107,7 +111,7 @@ for (const f of [...files.filter((f) => f.endsWith(".html"))]) {
   html.set(f, text);
   ids.set(f, new Set([...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
 }
-let links = 0, anchors = 0, outside = 0, shownOut = 0;
+let links = 0, anchors = 0, outside = 0, shownOut = 0, heaviest = 0;
 const outsideFailures = new Map();
 const target = (path) => {
   if (path.endsWith("/")) return pageOf(path);
@@ -161,6 +165,15 @@ for (const [f, text] of html) {
   }
   const size = gzipSync(text).length;
   if (size > LIMITS.page) fail(`${here} is ${size} bytes compressed, over ${LIMITS.page}`);
+  if (rig.includes(here)) {
+    const styles = [...text.matchAll(/<link[^>]*\srel="stylesheet"[^>]*>/g)].map((m) => /\shref="\/([^"]+)"/.exec(m[0])?.[1]);
+    const picture = /<source type="image\/avif" srcset="\/([^"]+)"/.exec(text)?.[1];
+    if ([...styles, picture].every((f) => fileSet.has(f))) {
+      const first = size + styles.reduce((n, f) => n + gzipSync(readFileSync(join(dist, f))).length, 0) + statSync(join(dist, picture)).size;
+      if (first > FIRST_PAINT) fail(`${here} is ${first} bytes with its style and its desk picture, over ${FIRST_PAINT}`);
+      heaviest = Math.max(heaviest, first);
+    }
+  }
 }
 
 for (const [key, n] of outsideFailures) fail(n === 1 ? key : `${key} (${n} links)`);
@@ -246,7 +259,7 @@ const report = {
   failures,
 };
 if (jsonOut) writeFileSync(resolve(jsonOut), JSON.stringify(report, null, 2) + "\n");
-console.log(`check-dist: ${files.length} files, ${pages.length} pages, ${(bytes / 1e6).toFixed(2)} MB; ${links} links and ${anchors} anchors checked; ${shownOut} links out shown, ${sources.filter((s) => s.public).length} of ${sources.length} sources public, ${held} non-public addresses held; phone set ${phoneSet} bytes; build ${build}`);
+console.log(`check-dist: ${files.length} files, ${pages.length} pages, ${(bytes / 1e6).toFixed(2)} MB; ${links} links and ${anchors} anchors checked; ${shownOut} links out shown, ${sources.filter((s) => s.public).length} of ${sources.length} sources public, ${held} non-public addresses held; phone set ${phoneSet} bytes; heaviest desk page with its style and picture ${heaviest} bytes; build ${build}`);
 if (failures.length) {
   console.error(failures.slice(0, 60).join("\n"));
   if (failures.length > 60) console.error(`… and ${failures.length - 60} more`);
