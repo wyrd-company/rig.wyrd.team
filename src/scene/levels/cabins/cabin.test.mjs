@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Box3, Group, Vector3 } from "three";
 import { corners } from "./cabin.solids.js";
+import { crane } from "./crane.js";
 import { bankShadow, cabins } from "./rack.js";
 import { scaffold } from "./scaffold.js";
 
@@ -33,6 +34,28 @@ test("each cabin is in the rack's posts by 5 cm at most, and in nothing else of 
   assert.deepEqual([...held.keys()].sort(), corners.map(([n]) => "cabin-" + n).sort());
   for (const [n, corner] of corners) for (const name of ["sill", "head"])
     assert.ok(held.get("cabin-" + n).has(`casting-${name}-${corner}`), `cabin ${n} is not held by its ${name}, ${corner}`);
+});
+
+test("no line of ink runs beside a lit pane, on a cabin or on the crane's cab", () => {
+  for (const body of [cabins, crane]) {
+    const root = build(body), panes = [], inked = [], point = new Vector3();
+    root.traverse(node => {
+      if (!node.isMesh) return;
+      const { type, parameters } = node.geometry;
+      if (node.material.isMeshBasicMaterial && type === "PlaneGeometry") panes.push({ node, w: parameters.width / 2, h: parameters.height / 2 });
+      else if (!node.userData.plate && !node.material.isMeshBasicMaterial) inked.push(node);
+    });
+    // The side windows and the cab's have a frame. The doors stand on their own.
+    const framed = panes.filter(({ w, h }) => Math.abs(w - 0.55) < 1e-6 && Math.abs(h - 0.35) < 1e-6 || w === 1);
+    assert.ok(framed.length, body.name + " has framed windows");
+    for (const { node, w, h } of framed) for (const mesh of inked) {
+      const at = mesh.geometry.attributes.position;
+      for (let i = 0; i < at.count; i++) {
+        node.worldToLocal(point.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld));
+        assert.ok(Math.abs(point.x) > w + 0.01 || Math.abs(point.y) > h + 0.01 || Math.abs(point.z) > 0.1, body.name + ": ink on a window's edge");
+      }
+    }
+  }
 });
 
 test("the bank's shadow has its outline in few faces", () => {

@@ -55,14 +55,18 @@ function tower({ frame, joint }) {
 
 // --- The house --------------------------------------------------------------------
 
-/** A window's dark frame, open at the top, with a mullion. It faces +z. */
+/** A window's dark frame, open at the top, with a mullion. It faces +z. As on a
+ * cabin, only its outer edge has a line: one beside the panes would lie on the light. */
 const PANE = { wide: 2, high: 1, y: 25.4 };
 function surround(parent, x, z, turn) {
-  const w = PANE.wide / 2, h = PANE.high / 2, band = 0.1, m = 0.04;
-  const piece = prism(parent, [
-    [-w - band, -h - band], [w + band, -h - band], [w + band, h], [w, h], [w, -h], [m, -h], [m, h], [-m, h], [-m, -h], [-w, -h], [-w, h], [-w - band, h],
-  ], 0.1, C.dark, x * (WALL - 0.03), PANE.y, z * (WALL - 0.03));
-  piece.rotation.y = turn;
+  const g = group(parent, x * (WALL - 0.03), PANE.y, z * (WALL - 0.03)), w = PANE.wide / 2, h = PANE.high / 2, band = 0.1, deep = [0, 0.1];
+  g.rotation.y = turn;
+  const out = w + band, foot = -h - band;
+  flat(mesh(g, [
+    ...block([-out, -w], [foot, h], deep, "-x-y-z"), ...block([w, out], [foot, h], deep, "+x-y-z"),
+    ...block([-w, w], [foot, -h], deep, "-x+x-y-z"), ...block(about(0, 0.08), [-h, h], deep, "-y-z"),
+  ], C.dark));
+  mesh(g, block([-out, out], [foot, h], deep, "+y-z+z"), C.dark);
 }
 
 function house(frame) {
