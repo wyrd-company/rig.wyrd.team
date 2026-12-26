@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sheet, turn } from "../../figures.js";
 import { bolts } from "../../shapes.js";
 import { C, V, add, box, cyl, flat, group, prism } from "../cabins/cast.js";
+import { chartTable } from "./chart-table.js";
 import { mastRadius } from "./structure.js";
 
 const radius = 1.75;
@@ -122,13 +123,6 @@ function board(frame) {
   box(stand, 0.42, 0.13, 0.10, C.brass, 0, 1.355, 0.01);
   return stand;
 }
-function table(frame) {
-  const stand = group(frame, -0.35, 0, 0.91);
-  box(stand, 0.15, 0.66, 0.15, C.dark, 0, 0.33, 0);
-  box(stand, 1.1, 0.15, 0.65, C.bone, 0, 0.67, 0);
-  return stand;
-}
-
 export const landing = {
   anchor: V(0.85, 0, -0.75),
   fittings: { mount: V(0.58, 0, 0.12) },
@@ -145,6 +139,6 @@ export const landing = {
     rail(ctx);
     bracket(ctx);
     if (part.slug === "landing-own") joint("board", board(frame));
-    if (part.slug === "landing-frame") joint("table", table(frame));
+    if (part.slug === "landing-frame") joint("table", chartTable(frame));
   },
 };
