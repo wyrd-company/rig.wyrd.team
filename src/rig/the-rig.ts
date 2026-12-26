@@ -90,6 +90,9 @@ export class TheRig extends HTMLElement implements Rig {
     // Links are the browser's until there is a stage to show a place on.
     await host.start();
     starting.abort();
+    // A desk's window can have been made a phone's since the page said that the Rig
+    // was coming.
+    tour.say("");
     this.navigator.start();
     this.dataset.ready = "";
   }

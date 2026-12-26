@@ -23,7 +23,7 @@ async function open(page: Page, address: string) {
 /** The page as it is painted, with none of its script. */
 async function painted(page: Page, address: string) {
   // Still to come, and not failed: a page whose Rig has failed is another one.
-  await page.route(/\/(the-rig|coming|desk-start)\.[^/]+\.js$/, () => {});
+  await page.route(/\/(the-rig|desk-start)\.[^/]+\.js$/, () => {});
   await page.goto(address);
   await page.evaluate(() => document.fonts.ready);
 }

@@ -543,6 +543,26 @@ test("a window narrowed while the live Rig is fetched: the phone's page is ready
   expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
 });
 
+test("a window made a phone's while what starts a desk's Rig is fetched: the live Rig is not asked for, or spoken of", async ({ page }) => {
+  const start = await hold(page, /\/_astro\/desk-start\.[^/]+\.js$/), live = await hold(page, LIVE);
+  await page.goto(LEVEL);
+  await expect.poll(start.asked).toBe(1);
+  await expect(page.locator(".rig-status")).not.toHaveText("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(page.locator(".rig-status")).toHaveText("");
+  start.release();
+  await page.evaluate((script) => import(script), start.address());
+  await page.waitForTimeout(1000);
+  expect(live.asked()).toBe(0);
+  expect(await stage(page)).toMatchObject({ kind: "frames", set: "phone", created: 1 });
+  // The desk it can become again has it.
+  live.release();
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect.poll(async () => (await stage(page))?.kind, { timeout: 90_000 }).toBe("live");
+});
+
 test("a file of the scene that cannot be fetched leaves the frames, and the page says so", async ({ page }) => {
   await page.route(LIVE, (route) => route.abort());
   await page.goto(LEVEL);

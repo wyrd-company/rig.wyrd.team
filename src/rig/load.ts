@@ -1,7 +1,10 @@
 // The page's own script. The Rig's element is a chunk of its own, asked for once
 // the page's picture is painted and the browser is idle, so it never delays the
 // picture or the words. What else is fetched, and when, is the element's: see
-// live.ts. A desk is told that the Rig is coming by coming.ts.
+// desk-start.ts and live.ts.
+
+/** How long after the page's picture the Rig may take before the page says so. */
+const QUICK_MS = 1000;
 
 export function loadRig() {
   // After a reload the browser leaves the scrolling to the navigator, which runs
@@ -18,10 +21,13 @@ export function loadRig() {
     if (picture.complete) return done(0);
     for (const end of ["load", "error"]) picture.addEventListener(end, done, { once: true });
   }).then(() => picture.decode().catch(() => {})).then(() => requestAnimationFrame(() => setTimeout(() => {
-    const painted = performance.now();
-    // A phone is not to have the live Rig, and is told nothing of it.
-    if (!matchMedia("(max-width: 700px), (max-height: 500px)").matches)
-      import("./coming.ts").then(({ coming }) => coming(painted), () => {});
+    // A desk is told that the Rig is coming where it takes a while, whatever of it
+    // is late. A phone is not to have the live Rig, and is told nothing of it.
+    if (!matchMedia("(max-width: 700px), (max-height: 500px)").matches) setTimeout(() => {
+      const { dataset } = document.querySelector<HTMLElement>("the-rig")!;
+      // Where it has failed the page has said so.
+      if (!("ready" in dataset || "drawn" in dataset)) document.querySelector(".rig-status")!.textContent ||= dataset.drawing!;
+    }, QUICK_MS);
     // What the page says where this fails is in Page.astro.
     const load = () => import("./the-rig.ts").catch(() => dispatchEvent(new Event("rig:failed")));
     if ("requestIdleCallback" in window) requestIdleCallback(load, { timeout: 1500 });

@@ -79,8 +79,10 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
       why = "refused";
     }
     if (first) {
-      // Nothing is waited for any more but the visitor. For coming.ts.
+      // Nothing is waited for any more but the visitor. The page has said that the
+      // Rig is coming, where it took a while: see load.ts.
       document.querySelector<HTMLElement>("the-rig")!.dataset.drawn = "";
+      document.querySelector(".rig-status")!.textContent = "";
       dispatchEvent(new Event("rig:drawn"));
       if (reads) await wordsLeft(signal);
     }
