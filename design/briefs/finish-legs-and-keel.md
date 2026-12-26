@@ -95,7 +95,7 @@ The same function builds all five, with the role's paint and its device. Piece 0
 
 **Every shin is wide at the knee.** The proof's leg meant it so and has its wide end at the ankle. The plate, the gaiter and the host agent's cabinet below are all sized for a narrow ankle. Piece 03 turns leg 03's shin and piece 09 the other four's, the same way. Until then leg 03 tapers down and the others up, and on those four the ankle covers the new foot's gaiter and runs into the cabinet, as it does into the pod today.
 
-Lengths, angles, joints and the way it walks stay as they are: 14.5 m from hip to knee and 27 m from knee to ankle. Leg 05 is the same leg at 0.78 across. Edges are sharp throughout.
+Lengths, angles and joints stay as they are: 14.5 m from hip to knee and 27 m from knee to ankle. So does the way it walks, but for one thing. **Every foot lifts 2.4 m in its step, where it lifted 4.2.** At 4.2 m leg 03's knee goes into the container on the crane's hook, and at 3.0 it still does. At 2.4 it stays 0.2 m clear, and no leg comes within 0.1 m of anything else through the stride, the hull and the deck apart, which each leg is that close to while it stands. It is the same on all five legs: leg 03 is one of the two nearest the camera at the ground stop, the feet lift one after another, and one that rose to little more than half the height of the rest would read as a limp. The tallest stone on the plain is 1.1 m, so a foot still goes over it. Leg 05 is the same leg at 0.78 across. Edges are sharp throughout.
 
 **Bare today:** the girder's side is one flat face of 14.5 by 2.7 m, with one stripe. The knee is a flat disc on a flat disc. The hip stub is a box that ends in the air in the leg's own view. The shin is four flat faces.
 
@@ -166,7 +166,7 @@ Heights are above the bracket, in metres, after each pod's own scale.
 
 **PostgreSQL**, on leg 03, in 44 sides. It should look as if it holds more than anything else on the Rig, and never moves.
 
-**The tank stands level and the girder slopes at 24.9 degrees**, so at today's height its uphill edge is 0.7 m inside the beam. The solid girder hid that. An open one does not. It cannot simply be raised either. The container on the crane's hook hangs over it, 1.6 m clear while the Rig stands. When the Rig walks, leg 03's swing lifts the tank toward it, and today's tank goes into it by 7 cm for a moment. So **the discs are shallower and the tank gets lower**: its top disc's upper face comes down from 4.16 m to 4.02, and the top of the whole from 4.90 to 4.30. That leaves about 7 cm in the swing. It stands on a cradle that takes up the slope. This is an exception to what a body keeps.
+**The tank stands level and the girder slopes at 24.9 degrees**, so at today's height its uphill edge is 0.7 m inside the beam. The solid girder hid that. An open one does not. It cannot simply be raised either. The container on the crane's hook hangs over it, 1.6 m clear while the Rig stands. When the Rig walks, leg 03's swing lifts the tank toward it, and today's tank goes into it by 7 cm for a moment. So **the discs are shallower and the tank gets lower**: its top disc's upper face comes down from 4.16 m to 4.02, and the top of the whole from 4.90 to 4.30. That left about 7 cm in the swing when a foot lifted 4.2 m, and leaves 0.2 m or more at 2.4. It stands on a cradle that takes up the slope. This is an exception to what a body keeps.
 
 Heights are above the pod's own origin, as today.
 
