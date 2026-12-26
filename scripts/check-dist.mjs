@@ -14,6 +14,7 @@
 // - a Rig page lacks its words element for its own address, its frame, or
 //   its data attribute naming a built data file;
 // - a page, a phone picture or the phone set is over its byte limit;
+// - a page is over one of the weights of the desk (check-weight.mjs);
 // - with --deploy, the build came from a tree with uncommitted changes;
 // - a page links to an address outside the site that is not under a source
 //   `src/content/rig/links.yml` marks public, or any file holds an address
@@ -33,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { rigAddresses } from "../src/rig/shots.ts";
 import { site } from "../src/rig/routes.ts";
+import { checkWeight } from "./check-weight.mjs";
 import { addressesIn, bare, isOutside, isUnder, mayLink, readLinks, sourceOf, unlistedName } from "../src/rig/links.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -209,6 +211,10 @@ for (const f of files.filter((f) => /^frames\/.+\.phone\.\d+\..+\.webp$/.test(f)
 }
 if (phoneSet > LIMITS.phoneSet) fail(`the phone set is ${phoneSet} bytes, over ${LIMITS.phoneSet}`);
 
+// The desk's weights.
+const weight = checkWeight(dist);
+failures.push(...weight.failures);
+
 // The build's identity.
 const build = /<meta name="rig-build" content="([^"]+)"/.exec(html.get("index.html") ?? "")?.[1] ?? "";
 // A deployment's build names its commit and nothing else: not `unversioned`,
@@ -233,10 +239,12 @@ const report = {
   phoneSet,
   linksOut: { sourcesPublic: sources.filter((s) => s.public).map((s) => s.slug), shown: shownOut, addressesHeldOfNonPublic: held },
   largestPages: pageSizes.slice(0, 5),
+  weight: weight.most,
   failures,
 };
 if (jsonOut) writeFileSync(resolve(jsonOut), JSON.stringify(report, null, 2) + "\n");
 console.log(`check-dist: ${files.length} files, ${pages.length} pages, ${(bytes / 1e6).toFixed(2)} MB; ${links} links and ${anchors} anchors checked; ${shownOut} links out shown, ${sources.filter((s) => s.public).length} of ${sources.length} sources public, ${held} non-public addresses held; phone set ${phoneSet} bytes; build ${build}`);
+console.log(`check-weight: ${Object.entries(weight.most).map(([what, { bytes }]) => `${what} ${bytes}`).join(", ")} bytes at most`);
 if (failures.length) {
   console.error(failures.slice(0, 60).join("\n"));
   if (failures.length > 60) console.error(`… and ${failures.length - 60} more`);

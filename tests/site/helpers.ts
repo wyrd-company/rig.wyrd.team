@@ -125,3 +125,19 @@ export const phoneOverflow = {
   "/levels/cabins/": ["Identity keypad"],
   "/levels/rigging/": ["Instruction pennants", "Kaizen locker"],
 };
+
+/** Holds what the page's script fetches of these addresses, so that a visitor can
+ * choose again before a page has come. `release` lets them all come, and gives the
+ * page time to do something with one that it has no more use for. */
+export async function holdFetches(page: Page, addresses: string) {
+  let go = () => {}, asked = 0;
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route(addresses, async (route) => {
+    if (route.request().resourceType() === "fetch") {
+      asked++;
+      await held;
+    }
+    await route.continue().catch(() => {});
+  });
+  return { asked: () => asked, release: async () => { go(); await page.waitForTimeout(500); } };
+}

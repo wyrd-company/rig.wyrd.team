@@ -30,8 +30,9 @@ type Props = {
   frameAlt: string;
   dataHref: string;
   cannotDraw: string;
+  drawing?: string;
 };
-const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw } = Astro.props;
+const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannotDraw, drawing } = Astro.props;
 const routes = routesFor(Astro.url.pathname);
 // The spike's stages are stand-ins.
 const host = stills ? "site" : "spike";
@@ -123,7 +124,19 @@ const view = stills ? await round() : null;
         </nav>
       )}
     </main>
-    <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw}></the-rig>
+    <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw} data-drawing={drawing}></the-rig>
+    <p class="rig-status" role="status"></p>
+    {/* No Rig will come: a script of it cannot be had, this page's own included,
+        or its data. So this is in the page itself. The style gives the container's
+        steps the pictures that the Rig stood for. */}
+    <script is:inline>{
+const failed = () => {
+document.documentElement.classList.add("rig-failed");
+document.querySelector(".rig-status").textContent = document.querySelector("the-rig").dataset.cannotDraw;
+};
+addEventListener("rig:failed", failed);
+addEventListener("error", (e) => e.target.localName == "script" && failed(), true);
+}</script>
     <script>
       import { loadRig } from "./load.ts";
       loadRig();

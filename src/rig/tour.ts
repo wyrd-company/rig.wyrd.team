@@ -70,7 +70,7 @@ export class Tour {
   private angle = 0;
   onMore: (open: boolean) => void = () => {};
   private stillOverlays: Element[] | null = null;
-  /** What the status line says about the stage, kept until the next load. */
+  /** What the status line says about the stage, until the visitor goes on. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
   private pictureFailed = false;
@@ -102,9 +102,7 @@ export class Tour {
     this.panel.append(close, this.panelBody);
     document.addEventListener("keydown", this.onKey);
 
-    this.status = document.createElement("p");
-    this.status.className = "rig-status";
-    this.status.setAttribute("role", "status");
+    this.status = document.querySelector(".rig-status")!;
     document.body.append(this.panel, this.status);
     this.views = {
       ground: ground(rig), climb: climb(rig), plate: plate(rig),
@@ -171,6 +169,8 @@ export class Tour {
   private put(place: Place, article: Element, stillOverlays: Element[] | null) {
     this.stillOverlays = stillOverlays;
     this.more.leave();
+    // What it says of the stage is said once, at the place where it changed.
+    if (this.view) this.stageNote = "";
     const view = (this.view = this.viewOf(place));
     if (!view.close) {
       this.read.replaceChildren(article);
@@ -179,13 +179,16 @@ export class Tour {
       this.panel.dataset.type = (article as HTMLElement).dataset.type ?? "part";
       this.panel.querySelector<HTMLButtonElement>("#rig-close")!.textContent = this.data.controls[view.close];
       this.panel.setAttribute("aria-labelledby", article.getAttribute("aria-labelledby") ?? "");
+      // The page's own words, as the Rig starts, stay where a reader has them.
+      const read = article.isConnected ? article.getBoundingClientRect().top : null;
       this.panelBody.replaceChildren(article);
-      this.panel.scrollTop = 0;
       this.panel.hidden = false;
       document.documentElement.classList.add("rig-panel");
+      this.panel.scrollTop = 0;
+      if (read !== null) this.panel.scrollTop = article.getBoundingClientRect().top - read;
     }
     this.more.take(article);
-    this.light(place);
+    this.lightStep(stepIn(place));
     this.pictureFailed = false;
     this.say("");
   }
@@ -197,7 +200,7 @@ export class Tour {
     this.place = place;
     this.view = this.viewOf(place);
     this.enter();
-    this.light(place);
+    this.lightStep(stepIn(place));
     this.layout();
   }
 
@@ -217,11 +220,16 @@ export class Tour {
     document.documentElement.classList.remove("rig-panel");
   }
 
-  /** Lights the step the place names, and no other. */
+  /** The visitor goes to a step of the place that is shown, or back to it. */
   light(place: Place) {
+    if (this.place && stepIn(place) !== stepIn(this.place)) {
+      this.stageNote = "";
+      if (!this.pictureFailed) this.say("");
+    }
     this.lightStep(stepIn(place));
   }
 
+  /** Lights a step, and no other. */
   lightStep(step: number | null) {
     const words = this.current();
     for (const li of words?.querySelectorAll("ol.steps > li") ?? []) li.removeAttribute("aria-current");
@@ -344,8 +352,8 @@ export class Tour {
   staged(choice: Choice, why: Why) {
     document.documentElement.classList.toggle("rig-staged", !!this.rig.stage);
     document.documentElement.dataset.layout = choice === "reading" ? "reading" : "rig";
-    if (why === "refused" || why === "lost") {
-      this.stageNote = this.data.states.cannot_draw;
+    if (why === "refused" || why === "lost" || why === "saving") {
+      this.stageNote = this.data.states[why === "refused" ? "cannot_draw" : "from_pictures"];
       this.say("");
     }
     this.layout();
@@ -356,7 +364,10 @@ export class Tour {
   say(text: string, link?: { href: string; text: string }) {
     const sheet = this.more.open;
     const status = sheet?.querySelector<HTMLElement>('[role="status"]') ?? this.status;
-    status.replaceChildren(text || this.stageNote);
+    const words = text || this.stageNote;
+    // What is written again is told again.
+    if (!link && status.textContent === words) return;
+    status.replaceChildren(words);
     if (link) {
       const a = document.createElement("a");
       a.href = link.href;
