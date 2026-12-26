@@ -282,13 +282,13 @@ Three faces, each with one job.
 - **Instrument Sans, weight 500,** for every sentence: blurbs, plate text, panel steps and reading pages.
 - **Martian Mono** for names and measures: part names in callouts, the altimeter, the wire legend, altitudes, file paths and commands. Part names are set in capitals with open tracking; paths and commands keep their case.
 
-`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
+`display-hero` is the arrival title and `display-level` is the name of a level or a landing. On a desktop the Rig fills the window and the words stand on the picture, in the room it leaves, so each has a set size and is not fluid: 120px and 36px, and in a window narrower than 1280px 96px and 28px. The title takes its `-sm` size, 72px, in a window lower than 640px as well. On a phone they take their `-sm` sizes. `docs/features/the-climb.yml` has how the words are laid out. Body text is never smaller than `body-sm`, and names never smaller than `label-name`. Reading pages set `body-md` at the `measure` width.
 
 Lettering painted on the Rig itself (leg numbers, host roles, workspace names, the stencil, WYRD on the keel) uses Syne for numerals and the wordmark and Martian Mono for names, in ink on bone or bone on a painted panel.
 
 ## Layout
 
-The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
+The Rig is designed for a desktop viewport, which it fills edge to edge in every view. Page furniture sits on a 4px spacing scale. Round the view on a desktop it stands `margin-view`, 40px, from the sides and 24px from the top and the foot, and in a window narrower than 1280px 24px and 16px. In one lower than 640px it is 16px from the top and the foot at any width. That is what the pictures leave: at Prove the words have 328px beside the lifeboats. A reading page on a desktop has a `margin` of 56px, and a phone has 16px everywhere.
 
 - **Top left:** the wordmark. **Top right:** the three modes, Climb, Wires and Manifest.
 - **Left edge:** the altimeter.
