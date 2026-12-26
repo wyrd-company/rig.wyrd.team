@@ -136,5 +136,9 @@ export function solidInventory(model) {
     add("C27 winch-" + side, "bears");
     add("C28 " + side, "apart", { gap: 0.05 });
   }
+  add("C29", "bears");
+  for (const n of [1, 2]) add("C30 stair-" + n, "apart", { gap: 0.1 });
+  for (const beside of ["cabins", "bench-deck"]) add("C31 " + beside, "apart", { gap: 0.05 });
+  for (const n of [1, 2]) add("C32 shelf-" + n, "meets");
   return inventory;
 }

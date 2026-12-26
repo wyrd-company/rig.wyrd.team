@@ -14,7 +14,7 @@ test("C19 holds both feet flush with each sill and rejects a sill sunk 5 cm", as
 
   const model = assemble(readSceneParts(), await sceneDefinitions());
   const { joints } = model.instances.get("cabin")[0];
-  const inventory = solidInventory(model).filter(row => /^C1[3-9]\b/.test(row.id));
+  const inventory = solidInventory(model).filter(row => /^C(1[3-9]|29|3[0-2])\b/.test(row.id));
   const check = () => checkSolids(model, [rack], inventory, [12]);
   const seated = check();
   assert.deepEqual(seated.failures, []);

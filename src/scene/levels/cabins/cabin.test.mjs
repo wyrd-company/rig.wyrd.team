@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Box3, Group, Vector3 } from "three";
-import { bankShadow, cabins, scaffold } from "./rack.js";
+import { bankShadow, cabins } from "./rack.js";
+import { scaffold } from "./scaffold.js";
 
 const build = body => {
   const frame = new Group();
@@ -19,7 +20,7 @@ test("the finished cabin is in the rack's post by 5 cm at one corner, and in not
   const casting = build(cabins).getObjectByName("casting-sill-door-left"), into = new Set();
   // The car stands square in the rack, so the bounds of its boxes are the pieces
   // themselves. The skin is no box, and is flat and 5 cm clear beside the post.
-  for (const a of boxes(casting.parent).filter(({ node }) => node.geometry.type === "BoxGeometry")) for (const b of boxes(build(scaffold))) {
+  for (const a of boxes(casting.parent).filter(({ node }) => node.geometry.type === "BoxGeometry")) for (const b of boxes(build(scaffold)).filter(({ node }) => node.geometry.type === "BoxGeometry")) {
     const size = a.box.clone().intersect(b.box).getSize(new Vector3());
     if (Math.min(size.x, size.y, size.z) < 1e-6) continue;
     const post = b.box.getCenter(new Vector3());

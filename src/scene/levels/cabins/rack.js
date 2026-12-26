@@ -1,6 +1,5 @@
 import { ExtrudeGeometry, Group, Mesh, Shape, Vector2 } from "three";
-import { box, beam, C, M, V, figure, glow } from "../../../proof/primitives.js";
-import { outline } from "../../../proof/fittings.js";
+import { box, C, M, V, figure, glow } from "../../../proof/primitives.js";
 import { cabin } from "./cabin.js";
 
 // The bank reads against the blueprint through its floor sills and long girders.
@@ -9,61 +8,6 @@ function outlineOnly(root, outlined = []) {
   root.traverse(mesh => {
     if (mesh.isMesh && !outlined.includes(mesh)) mesh.userData.plate = true;
   });
-}
-
-// The keel owns the hull through 22 m. The overlay is the walking surface above it.
-export function overlay({ frame, joint }) {
-  const skin = new ExtrudeGeometry(new Shape(outline.map(([x, z]) => new Vector2(x, z))), {
-    depth: 0.12, bevelEnabled: false,
-  });
-  skin.rotateX(Math.PI / 2);
-  const deck = new Mesh(skin, M(C.bone));
-  deck.position.y = 0.12;
-  const rail = new Group();
-  frame.add(deck, rail);
-  joint("deck", deck);
-  joint("rail", rail);
-  for (const [i, [x, z]] of outline.entries()) {
-    const [nx, nz] = outline[(i + 1) % outline.length];
-    const a = V(x, 0, z), b = V(nx, 0, nz);
-    const posts = Math.max(2, Math.round(a.distanceTo(b) / 2.2));
-    for (let j = 0; j < posts; j++) {
-      const p = a.clone().lerp(b, j / posts);
-      box(rail, 0.12, 1.1, 0.12, C.dark, p.x, 0.55, p.z);
-    }
-    for (const y of [0.6, 1.1]) beam(rail, a.setY(y), b.setY(y), 0.1, 0.1, C.dark);
-  }
-  outlineOnly(frame);
-}
-
-export function scaffold({ frame }) {
-  const girders = [];
-  for (const x of [-12.7, -5.3, -2.7, 4.7])
-    for (const z of [-6.4, -2.2, 2.2, 6.4]) {
-      const corner = x === -12.7 && z === -6.4;
-      box(frame, 0.3, 12.48, 0.3, C.dark, corner ? -11.6 : x, 6.36, z);
-    }
-
-  // Heights to the tops of the beams, measured from the overlay deck's origin.
-  for (const top of [0.44, 4.34, 8.24, 12.06]) {
-    function girder(left, right, front, back) {
-      return box(frame, right - left, 0.22, back - front, C.dark, (left + right) / 2, top - 0.11, (front + back) / 2);
-    }
-    girders.push(girder(-11.75, 4.9, -6.51, -6.29), girder(-12.9, 4.9, 6.29, 6.51));
-    // Turn the end beam back to the next post, clear of the tower.
-    girder(-11.75, -11.4, -6.4, -2.2);
-    girder(-12.7, -11.6, -2.31, -2.09);
-    girder(-12.8, -12.3, -2.2, 6.4);
-    // The trunk needs more room beside the two lower tiers.
-    girder(-5.75, top < 8 ? -5.44 : -5.2, -6.4, 6.4);
-    girder(-2.8, -2.15, -6.4, 6.4);
-    girder(4.15, 4.8, -6.4, 6.4);
-  }
-  for (let i = 0; i < 12; i++) {
-    box(frame, 1.6, 0.14, 0.5, C.dark, -3.7, 0.6 + i * 0.33, -5.75 + i * 0.42);
-    box(frame, 1.6, 0.14, 0.5, C.dark, -4, 4.5 + i * 0.33, 5.65 - i * 0.42);
-  }
-  outlineOnly(frame, girders);
 }
 
 // A single part in the list denotes the bank of running workspaces. Its bays,
