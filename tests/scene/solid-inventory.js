@@ -89,6 +89,9 @@ export function solidInventory(model) {
   // Pods and signs that stand near what is beside them.
   add("K15", "apart", { gap: 0.1 });
   for (const id of ["K16", "K17"]) add(id, "apart", { gap: 0.2 });
+  // What a pod stands on, and what holds a lamp.
+  for (const leg of ["worker", "menagerie"]) add("K18 " + leg, "meets");
+  for (const side of ["-x", "+x"]) add("K19 " + side, "meets");
 
   // The workspace container. Its poses are its steps, and rest is the twelfth.
   const racks = ["t3-code", "group-automation", "group-setup", "group-toolchain", "group-projects", "group-repos"];

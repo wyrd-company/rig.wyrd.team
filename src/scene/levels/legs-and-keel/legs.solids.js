@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 import { agentReach, brackets, GAITER } from "./foot.js";
+import { PLATE } from "./housing.js";
 
 const legs = ["infra", "worker", "postgres", "menagerie", "workstation"];
 /** A piece by the name its mesh or group carries. */
@@ -63,5 +64,15 @@ export default function legsAndFeet({ step, instance }) {
   // The pods whose heads reach past their own brackets, and what stands beside them.
   for (const [n, a, b, gap] of [[15, "deck-pod", "grafana", 0.1], [16, "seek-pod", "arcane-agent", 0.2], [17, "owner-marks", "openbao-vault", 0.2]])
     cases.push({ id: "K" + n, kind: "apart", a: { body: a }, b: { body: b, on: b === "arcane-agent" ? "leg-02-worker" : undefined }, gap });
+  // The Arcane agent stands on its bracket, on both legs that have one.
+  for (const [name, on] of [["worker", "leg-02-worker"], ["menagerie", "leg-04-menagerie"]]) cases.push({
+    id: "K18 " + name, kind: "meets", a: named("arcane-agent", "core", on), b: named("arcane-agent", "plate", on),
+    joint: seat(instance("arcane-agent", on), [0, PLATE, 0], [0, -1, 0]),
+  });
+  // The searchlight's drum is held between the two arms of its yoke.
+  for (const [side, x] of [["-x", -1], ["+x", 1]]) cases.push({
+    id: "K19 " + side, kind: "meets", a: named("seek-pod", "arm " + side), b: named("seek-pod", "drum"),
+    joint: seat(instance("seek-pod"), [0.8 * x, 2.34, 0.48], [-x, 0, 0]),
+  });
   return cases;
 }

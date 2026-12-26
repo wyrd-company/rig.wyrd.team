@@ -5,10 +5,11 @@ import { C, box, group } from "../cabins/cast.js";
 import { spun, taper } from "./castings.js";
 import { PLATE, housing, pane, side } from "./housing.js";
 
-/** Three trays, one on another, each its own project. */
-function trays(g, half, foot, top, paint) {
-  const pitch = (top - foot) / 3, high = pitch - 0.09;
-  box(g, 2 * half - 0.2, top - foot + 0.1, 2 * half - 0.2, C.dark, 0, (top + foot) / 2, 0);
+/** Three trays, one on another, each its own project. They are on a core that
+ * stands on `seat`, let in by 2 cm. */
+function trays(g, half, seat, foot, top, paint) {
+  const pitch = (top - foot) / 3, high = pitch - 0.09, low = seat - 0.02, head = top + 0.05;
+  box(g, 2 * half - 0.2, head - low, 2 * half - 0.2, C.dark, 0, (head + low) / 2, 0).name = "core";
   for (let i = 0; i < 3; i++) box(g, 2 * half, high, 2 * half, paint, 0, foot + pitch * i + high / 2, 0);
 }
 
@@ -20,7 +21,7 @@ export const arcaneScale = side => side ? 0.72 : 0.75;
  * the socket proxy stands. */
 export function arcaneAgent(g, onRail) {
   const s = arcaneScale(onRail), half = 1.15 * s;
-  trays(g, half, PLATE + 0.1, 1.95 * s - 0.05, onRail ? C.tealD : C.bone2);
+  trays(g, half, PLATE, PLATE + 0.1, 1.95 * s - 0.05, onRail ? C.tealD : C.bone2);
   box(g, 2.5 * s, 0.25, 2.5 * s, C.dark, 0, 1.95 * s, 0);
   for (const way of ["-x", "z", "-z"]) pane(side(g, way, half), 0.9 * s, 0.45 * s, 0, 1.1 * s);
   // The front has the wheel, so its window stands to one side of it.
@@ -63,7 +64,7 @@ export function dockerAgentProject(g) {
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(g, 0.14, lid, 0.14, C.slate, x * (half - 0.07), lid / 2, z * (half - 0.07));
   box(g, 2 * half + 0.16, 0.25, 2 * half + 0.16, C.dark, 0, lid, 0);
   const floor = PLATE + 0.18, agent = group(g, -0.12, 0, 0.32);
-  trays(agent, 0.5, floor + 0.04, 1.2, C.tealD);
+  trays(agent, 0.5, floor, floor + 0.04, 1.2, C.tealD);
   box(agent, 1.08, 0.12, 1.08, C.dark, 0, 1.24, 0);
   for (const way of ["-x", "x", "-z", "z"]) pane(side(agent, way, 0.5), 0.5, 0.36, 0, 0.88);
   const proxy = group(g, 0.1, floor + 0.3, -0.55);

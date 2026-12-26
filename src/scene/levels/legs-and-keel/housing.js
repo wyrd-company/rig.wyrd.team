@@ -58,7 +58,7 @@ export function housing(parent, s, paint, { front, vents = [], panes = [] }) {
 /** What carries a pod at the side of a girder: a plate, on two gussets that run
  * in to the girder's web. `rise` is how far the pod stands above the others. */
 export function sideBracket(frame, side, rise) {
-  box(frame, 2.7, 0.25, 2.9, C.dark, 0, -0.02, 0);
+  box(frame, 2.7, 0.25, 2.9, C.dark, 0, -0.02, 0).name = "plate";
   // The web is a metre in from the pod's middle. A raised pod stands on the rail.
   const web = rise ? 0.62 : 1.02, low = rise ? 0.75 : 1.3;
   const gussets = group(frame);
@@ -71,7 +71,7 @@ export function sideBracket(frame, side, rise) {
  * plate is short, so that its uphill edge stays in the flange. */
 export function saddleBracket(frame, slope, drop, depth) {
   const thick = 0.17, under = PLATE - thick;
-  box(frame, 3, thick, depth, C.dark, 0, PLATE - thick / 2, 0);
+  box(frame, 3, thick, depth, C.dark, 0, PLATE - thick / 2, 0).name = "plate";
   const reach = depth / 2 - 0.08, girder = z => (z * Math.sin(slope) - drop) / Math.cos(slope);
   // The wedge ends where the girder comes up to the plate.
   const up = Math.min(reach, (drop + (under - 0.05) * Math.cos(slope)) / Math.sin(slope));

@@ -100,16 +100,20 @@ export function seekPod(g) {
   spun(g, [[0.62, 1.05], [0.62, 1.2], [0, 1.2]], C.dark, 24);
   const y = 2.34, r = 0.8, lamp = group(g, 0, y, 0.3);
   lamp.rotation.x = Math.PI / 2;
-  spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.slate, 32);
+  spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.slate, 32).name = "drum";
   // The rim is behind the lens and has no line, or from far off it puts the light out.
   quiet(spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 32));
   const lens = add(g, new CircleGeometry(0.73, 32), C.win, 0, y, 0.99, true);
   lens.userData.emissive = true;
   for (const x of [-0.36, 0, 0.36]) quiet(box(g, 0.06, 2 * Math.sqrt(0.53 - x * x), 0.05, C.dark, x, y, 0.985));
-  // The arms are forward of the lamp's middle, clear of the line from the model
-  // exchanges view to where that wire ends on ClickHouse.
-  for (const x of [-0.93, 0.93]) box(g, 0.14, 1.3, 0.24, C.slate, x, 1.86, 0.48);
-  box(g, 2, 0.16, 0.5, C.slate, 0, 1.26, 0.35);
+  // The arms grip the drum at its two sides, each with the head of its pivot. They
+  // are forward of the lamp's middle, clear of the line from the model exchanges
+  // view to where that wire ends on ClickHouse.
+  for (const side of [-1, 1]) {
+    box(g, 0.16, 1.3, 0.24, C.slate, side * 0.86, 1.86, 0.48).name = side < 0 ? "arm -x" : "arm +x";
+    bolts(g, [[side * 0.94, y, 0.48]], 0.17, C.brass, [side, 0, 0], { laid: true });
+  }
+  box(g, 1.88, 0.16, 0.5, C.slate, 0, 1.26, 0.35);
   box(g, 0.3, 0.22, 0.44, C.slate, 0, y + 0.85, 0.2);
 }
 

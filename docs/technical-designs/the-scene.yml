@@ -441,6 +441,8 @@ proposed-design:
     | K15 | A trumpet beside a screen | Apart | The Deck pod against the Grafana pod, with a gap of 0.1 m | Rest | A guard | The rest of the legs and keel |
     | K16 | A searchlight beside the trays | Apart | The Seek pod against the Arcane agent on leg 02, with a gap of 0.2 m | Rest | A guard | The rest of the legs and keel |
     | K17 | The owners' board and the vault under it | Apart | The owner marks against the OpenBao vault, with a gap of 0.2 m | Rest | A guard | The rest of the legs and keel |
+    | K18 | The Arcane agent stands on its bracket | Meets | The core of the Arcane agent's trays against the plate of the bracket under it, on legs 02 and 04 | Rest | A guard | The rest of the legs and keel |
+    | K19 | A yoke holds its lamp | Meets | Each of the two arms of the Seek pod's yoke against the drum between them | Rest | A guard | The rest of the legs and keel |
     | C1 | A rack stands on nothing | Bears on | Each of the six racks on the frame's sill, and the frame's sill on the container's floor | The frame from step 3 and each rack from its own step, through rest | A guard: built, and held at every pose | The container |
     | C2 | A root's plug hangs in the air | Meets | Each Wyrwood root's plug against its socket on the strip | Steps 10 and 11, and rest | A guard: built, and held at every pose | The container |
     | C3 | A lead passes through the closed side | Apart | Everything inside, which is the frame, the racks, their units and leads, against the side and the shell, with a gap of 0.02 m. A case's declaration leaves out the frame's sill on the floor | Step 1 and rest | A guard: built, and held at every pose | The container |
