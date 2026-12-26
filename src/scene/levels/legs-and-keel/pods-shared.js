@@ -75,17 +75,19 @@ export function trowelPod(g, facing) {
 export function deckPod(g) {
   pedestal(g, 1.71, 1.17, C.slate);
   pane(side(g, "z", 0.855), 0.72, 0.315, 0, 0.63);
-  spun(g, [[0.3, 1.14], [0.3, 1.3], [0, 1.3]], C.dark, 18);
-  const y = 2.45;
-  cyl(g, 0.12, 0.12, y - 1.2, 10, C.dark, 0, (y + 1.2) / 2, 0);
-  box(g, 0.46, 0.46, 0.42, C.slate, 0, y, 0);
+  // They stand toward the knee, and their mouths are close in, so that on a phone
+  // they are clear of where ClickHouse is marked.
+  const y = 2.45, x = -0.1, z = 0.42;
+  spun(g, [[0.3, 1.14], [0.3, 1.3], [0, 1.3]], C.dark, 18, x, 0, z);
+  cyl(g, 0.12, 0.12, y - 1.2, 10, C.dark, x, (y + 1.2) / 2, z);
+  box(g, 0.46, 0.46, 0.95, C.slate, x, y, 0.17);
   for (const end of [-1, 1]) {
-    const horn = group(g, 0, y, 0);
+    const horn = group(g, x, y, z);
     horn.rotation.x = end * Math.PI / 2;
-    turned(horn, [[0.13, 0.18], [0.19, 0.72], [0.38, 1.12], [0.75, 1.36]], C.brass, 0, 0, 0, 31);
-    turned(horn, [[0.68, 1.42], [0.36, 1.18], [0, 0.95]], C.brass, 0, 0, 0, 31);
-    spun(horn, [[0.75, 1.36], [0.75, 1.44], [0.68, 1.44]], C.bone, 31);
-    flat(spun(horn, [[0.2, 1.1], [0, 1.1]], C.dark, 15));
+    turned(horn, [[0.13, 0.18], [0.19, 0.52], [0.38, 0.76], [0.75, 0.93]], C.brass, 0, 0, 0, 31);
+    turned(horn, [[0.68, 0.99], [0.36, 0.82], [0, 0.6]], C.brass, 0, 0, 0, 31);
+    spun(horn, [[0.75, 0.93], [0.75, 1.01], [0.68, 1.01]], C.bone, 31);
+    flat(spun(horn, [[0.2, 0.73], [0, 0.73]], C.dark, 15));
   }
 }
 

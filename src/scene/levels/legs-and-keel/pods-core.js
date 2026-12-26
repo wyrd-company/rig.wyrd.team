@@ -80,15 +80,16 @@ export function wyrwoodController(g) {
   // The credentials wire comes in low over the lid and ends on the collar's top,
   // so the collar slopes away from it.
   spun(g, [[0, lid - 0.03], [0.5, lid - 0.03], [0.15, top], [0, top]], C.leaf, 20);
-  // Each runs out over the lid, turns down round its corner and grips the plinth.
+  // Each runs out over the lid, turns down through its corner and grips the
+  // plinth. Further out, one would cover Pocket ID in leg 01's own view.
   const lean = 0.17, turn = Array.from({ length: 7 }, (_, i) => {
     const angle = Math.PI / 2 + lean - i / 6 * (Math.PI / 2 + lean + 0.09);
-    return [1.36 + 0.34 * Math.cos(angle), 1.63 + 0.34 * Math.sin(angle), 0];
+    return [1.24 + 0.3 * Math.cos(angle), 1.65 + 0.3 * Math.sin(angle), 0];
   });
   for (let i = 0; i < 4; i++) {
     const root = group(g);
     root.rotation.y = (i + 0.5) * Math.PI / 2;
-    bent(root, [[0.3, 1.8, 0], ...turn, [1.62, 0.6, 0], [1.4, 0.18, 0]], C.leaf2, 0.17);
+    bent(root, [[0.3, 1.8, 0], ...turn, [1.49, 0.6, 0], [1.34, 0.18, 0]], C.leaf2, 0.15);
   }
 }
 
