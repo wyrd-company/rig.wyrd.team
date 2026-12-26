@@ -15,7 +15,7 @@ background:
     The desk, the frames stage and what stands round the picture are as `docs/features/the-climb.yml` says. Which stage runs where is in `docs/technical-designs/the-scene.yml`, `the-host`, and the limits on what is transferred in its `budgets`. The arrival of the Rig on its own legs at the front page is not here: it begins once this has ended, and `docs/features/the-ground-and-the-night.yml` has it.
 
 
-    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under the wordmark, on the picture and not on a plate, and the altimeter moves down by its height while it says something. It never covers a control, and the names of parts keep clear of it. It is empty when there is nothing to say.
+    The status line is one line of words on paper. On the desk it stands at the top, between the wordmark and the three modes, where nothing else does. In a window narrower than 1024 pixels it stands under the wordmark, on the picture and not on a plate, and the altimeter moves down by its height while it says something. Where such a window is also lower than 700 pixels there is no room above the altimeter. The line stands beside it then, left of any plate, and the altimeter leaves out its altitudes meanwhile. It never covers a control, and the names of parts keep clear of it. It is empty when there is nothing to say.
   steps:
     - given: a page of the site, opened for the first time, on the desk, with script on
 rules:
