@@ -1,0 +1,29 @@
+/* What the desk's picture has: a rack's names, the current name, and the two
+   controls at the foot. A phone does not fetch this. */
+.tool-tag {
+  position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: auto;
+  display: grid; place-items: center; padding: 3px; white-space: nowrap;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink);
+  font: 700 14px/1.15 var(--mono); letter-spacing: -0.015em; text-decoration: none;
+}
+.tool-tag[hidden], .callout[hidden] { display: none; }
+.tool-tag[aria-current], .callout[aria-current] { background: var(--ink); color: var(--paper); }
+.tool-tag:hover, .tool-tag:focus-visible { z-index: 2; }
+
+/* A rack takes all the width that its plate leaves. */
+html.rig-rack .altimeter { display: none; }
+
+.picture-button {
+  min-height: 44px; padding: 0 12px; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink);
+  font: 700 14px/1.2 var(--mono); letter-spacing: 0.07em; text-transform: uppercase;
+}
+.picture-button[hidden], .picture-more[hidden] { display: none; }
+.picture-more { position: relative; }
+.picture-more ul {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50%;
+  max-height: 50vh; overflow-y: auto; margin: 0; padding: 4px 12px; list-style: none;
+  background: var(--paper); border: 1.5px solid var(--ink); white-space: nowrap;
+}
+.picture-more a { display: flex; align-items: center; min-height: 32px; }
+.picture-more a[aria-current] { font-weight: 700; text-decoration: none; }

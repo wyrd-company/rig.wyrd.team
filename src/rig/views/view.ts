@@ -9,6 +9,8 @@ import type { Navigator } from "../navigator.ts";
 import type { Place, Routes } from "../routes.ts";
 import type { Stage } from "../stage.ts";
 import type { State, TourEvent } from "../state.ts";
+import type { Fitted } from "../frame-fit.ts";
+import type { Layer } from "./layer.ts";
 import type { Pin } from "./markers.ts";
 
 export type RigData = {
@@ -84,8 +86,15 @@ export type View = {
   whole?: boolean;
   /** The stop whose callouts it shows, as the data file's places name it. */
   stop?(place: Place): string | null;
-  /** What it marks, where that is not what the build gave the address. */
-  marks?(): string[];
+  /** The place whose picture it shows, where that is not the place's own: a part
+   * that stands in several places is chosen in the view of one of them. */
+  pictured?(place: Place): Place;
+  /** Lays out names of its own on the picture, once the visitor has arrived. What
+   * is not tagged in `layer` here is taken away. */
+  names?(layer: Layer, area: Fitted): void;
+  /** What it marks, where that is not what the build gave the address. Asked
+   * after `names`. */
+  marks?(): string[] | undefined;
   /** Its words are on the page: it can add controls to them and to the foot.
    * `left` is aborted as they go, and what it added must go with it. */
   enter?(words: HTMLElement, left: AbortSignal): void;

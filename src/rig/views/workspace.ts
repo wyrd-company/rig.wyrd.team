@@ -1,12 +1,14 @@
 // The workspace: the new cabin's plate, with the container's steps in it and
 // the one control that plays them. Each step has a picture of its own, so none
 // is marked. A stage that plays the sequence itself is asked to, by sequence.ts;
-// over any other, step-player.ts shows one step's picture after another.
+// over any other, step-player.ts shows one step's picture after another. What
+// the desk has besides is in workspace/container.ts.
 
 import type { Place } from "../routes.ts";
 import { CABIN } from "../shots.ts";
 import { StepPlayer } from "../step-player.ts";
 import type { MakeView } from "./view.ts";
+import { onDesk } from "./wide.ts";
 
 /** The place that records the step a play has stopped in. */
 export type Stopped = Extract<Place, { at: "part" }> & { step: number };
@@ -37,7 +39,7 @@ export const workspace: MakeView = (rig) => {
     show: (step) => { asked = step; rig.change({ type: "go", place: at(step) }); asked = 0; },
     fetch: (step) => rig.stage?.prefetch?.(at(step)),
     stopped: name,
-    label: (key) => { label = key; changed(); },
+    label: (key) => { label = key; changed(); desk.part?.changed(); },
   });
   const overStills: Player = {
     // Reduced motion has a still for each step, and nothing plays. The navigation
@@ -52,11 +54,17 @@ export const workspace: MakeView = (rig) => {
     },
   };
   rig.on("arrive", () => stills.settled());
+  const desk = onDesk(rig, async () => (await import("./workspace/container.ts")).container(rig, () => {
+    const { container } = rig.stage ?? {};
+    return container ? container.mode === "playing" : stills.playing;
+  }));
 
   return {
     close: "close_plate",
     pin: null,
     whole: true,
+    names: (layer, area) => desk.part?.names(layer, area),
+    press: () => !!desk.part?.press(),
     enter(words, left) {
       const button = words.querySelector<HTMLButtonElement>("[data-play-steps]");
       if (!button) return;
@@ -99,6 +107,7 @@ export const workspace: MakeView = (rig) => {
         changed = () => {};
       });
       take();
+      desk.enter(words, left);
     },
   };
 };

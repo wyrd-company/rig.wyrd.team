@@ -4,6 +4,7 @@
 //
 //   node tests/scene/live-motion.mjs --out before.json
 //   node tests/scene/live-motion.mjs --out after.json --against before.json
+//   node tests/scene/live-motion.mjs --site --against before.json
 //
 // It reads each pose, box and buffer cap on its way into src/scene/stage.js,
 // which draws whatever it is given, so two runs that agree drew the same
@@ -15,6 +16,12 @@
 //             two runs draw at the same moments, so only the figures compare,
 //             each to within the slowest frame of the two runs. Only this, or
 //             an eye on the page, says that a move is right.
+//   --site    does the same at the site's own addresses, through its links and
+//             controls. The stage is given the inspection page's box, without
+//             the page's plates, and what the page does beside the picture is
+//             not measured. A run at the site and one at the inspection page
+//             compare their figures. A phone's width has no live stage there, so
+//             it has no resize.
 //   --only    some of flights, turn, container, pulse and resize, with commas
 //             between
 //   --origin  a development server that is running, in place of one of its own
@@ -27,9 +34,9 @@ import { dev } from "astro";
 
 const { values: options } = parseArgs({ options: {
   live: { type: "boolean", default: false }, only: { type: "string", default: "flights,turn,container,pulse,resize" },
-  origin: { type: "string" }, out: { type: "string" }, against: { type: "string" },
+  site: { type: "boolean", default: false }, origin: { type: "string" }, out: { type: "string" }, against: { type: "string" },
 } });
-const { live } = options, FRAME = 1000 / 60;
+const { live, site } = options, FRAME = 1000 / 60;
 // A software renderer in real time needs the smaller one. Both are a desk's.
 const SIZE = live ? { width: 720, height: 450 } : { width: 960, height: 600 };
 
@@ -146,6 +153,61 @@ async function openPage() {
     },
     play: () => page.evaluate(() => { reseed(); document.querySelector("[data-play]").click(); }),
     pick: step => page.evaluate(step => { reseed(); document.querySelector(`a[href='#step-${step}']`).click(); }, step),
+  };
+}
+
+// The same visitor on the site's pages.
+async function openSite() {
+  const page = await browser.newPage({ viewport: SIZE }), errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.addInitScript(watch, { live });
+  await page.route(url => url.pathname === "/src/scene/stage.js" && !url.searchParams.has("read"),
+    route => route.fulfill({ contentType: "text/javascript", body: reader }));
+  await page.goto(origin + "/");
+  // The page's picture fades in real time, and the Rig is let go after it.
+  const come = () => {
+    if (!window.advance?.(1000 / 60, 5) && !window.rigMotion.pending) window.idle = (window.idle ?? 0) + 1;
+    const rig = document.querySelector("the-rig[data-ready]"), picture = document.querySelector("[data-frame] > .still img[data-frame-img]");
+    return !!rig && rig.host.picture.arrived && getComputedStyle(picture).visibility === "hidden" && window.idle > 20;
+  };
+  await page.waitForFunction(come, null, { timeout: 120_000, polling: 20 });
+  await page.evaluate(({ width, height }) => {
+    // A drag is counted in widths of the canvas, and the page keeps a scroll bar's.
+    document.documentElement.style.cssText = "overflow: hidden; scrollbar-gutter: auto";
+    const { host } = document.querySelector("the-rig");
+    host.box = () => ({ width, height, clear: { top: 0, right: 0, bottom: 0, left: 0 } });
+    host.resize();
+  }, SIZE);
+  return {
+    page, errors,
+    go: view => page.evaluate(async view => {
+      const rig = document.querySelector("the-rig"), { shots } = rig.data;
+      const address = Object.keys(shots).filter(at => shots[at].desk[0] === view)
+        .sort((a, b) => b.includes("new-cabin") - a.includes("new-cabin"))[0];
+      if (!address) throw Error("no address shows " + view);
+      await rig.navigator.go(address);
+    }, view),
+    key: async key => {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press(key);
+    },
+    drag: async share => {
+      const to = 0.025;
+      // It takes hold of the picture where nothing stands over it.
+      const y = await page.evaluate(x => {
+        for (let y = 60; y < innerHeight; y += 10) if (document.elementFromPoint(x, y)?.matches(".stage canvas")) return y;
+        throw Error("nowhere to take hold of the Rig at " + x);
+      }, SIZE.width * (to + share));
+      await page.mouse.move(SIZE.width * (to + share), y);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) {
+        await page.mouse.move(SIZE.width * (to + share * (1 - i / 10)), y);
+        await run(FRAME / 1000);
+      }
+      await page.mouse.up();
+    },
+    play: () => page.evaluate(() => { reseed(); document.querySelector("[data-play-steps]").click(); }),
+    pick: step => page.evaluate(step => { reseed(); document.querySelector(`.steps a[href$='#step-${step}']`).click(); }, step),
   };
 }
 
@@ -305,7 +367,8 @@ parts.resize = async () => {
   }, shown);
 };
 for (const part of options.only.split(",")) {
-  ({ page, errors, ...visitor } = await openPage());
+  if (site && part === "resize") continue;
+  ({ page, errors, ...visitor } = await (site ? openSite() : openPage()));
   await run();
   await parts[part]();
   await page.close();
@@ -313,7 +376,7 @@ for (const part of options.only.split(",")) {
 await browser.close();
 await server?.stop();
 
-if (options.out) writeFileSync(options.out, JSON.stringify({ live, trace }));
+if (options.out) writeFileSync(options.out, JSON.stringify({ live, site, trace }));
 if (options.against) {
   const before = JSON.parse(readFileSync(options.against, "utf8"));
   assert.equal(before.live, live, "both runs step the clock, or neither does");
@@ -330,9 +393,27 @@ if (options.against) {
     assert.ok(Math.abs(a - b) < 1e-9, `${path} was ${a} and is ${b}`);
   }
   for (const name of Object.keys(trace)) {
-    if (!live) { compare(before.trace[name], trace[name], name); continue; }
+    if (!live && site === !!before.site) { compare(before.trace[name], trace[name], name); continue; }
     const [was, is] = [before.trace[name], trace[name]].map(run => figuresOf(run, readers[name]));
     const slowest = Math.max(was.slowestFrame, is.slowestFrame) / 1000;
+    if (!live) {
+      // How often each page draws once nothing moves is its own, and only one has
+      // a list over its canvas. Their clocks start at other moments, so what is
+      // timed can fall on the picture beside it.
+      for (const key of Object.keys(was)) {
+        if (["draws", "slowestFrame", "besideTheList"].includes(key)) continue;
+        const [a, b] = [was[key], is[key]].map(value => JSON.stringify(value));
+        assert.equal(b.replace(/[\d.]+/g, ""), a.replace(/[\d.]+/g, ""), `${name}: ${key} was ${a} and is ${b}`);
+        const numbers = b.match(/[\d.]+/g) ?? [];
+        for (const [i, number] of (a.match(/[\d.]+/g) ?? []).entries()) {
+          const apart = Math.abs(number - numbers[i]);
+          values++;
+          greatest = Math.max(greatest, apart);
+          assert.ok(apart <= Math.max(FRAME / 1000 + 1e-3, number / 1000), `${name}: ${key} was ${a} and is ${b}`);
+        }
+      }
+      continue;
+    }
     for (const key of ["seconds", "halfway"]) if (key in is) {
       const apart = Math.abs(was[key] - is[key]);
       values++;
@@ -340,5 +421,5 @@ if (options.against) {
       assert.ok(apart <= slowest, `${name}: ${key} was ${was[key]} and is ${is[key]}, with frames of up to ${slowest} s`);
     }
   }
-  console.log(live ? `${values} times agree, to ${greatest.toFixed(3)} s and to within a frame` : `${values} values agree in ${Object.values(trace).reduce((sum, { draws }) => sum + draws.length, 0)} pictures. The greatest difference is ${greatest}`);
+  console.log(live ? `${values} times agree, to ${greatest.toFixed(3)} s and to within a frame` : site !== !!before.site ? `${values} figures agree, each to within a frame or a thousandth. The greatest difference is ${greatest.toFixed(3)}` : `${values} values agree in ${Object.values(trace).reduce((sum, { draws }) => sum + draws.length, 0)} pictures. The greatest difference is ${greatest}`);
 }

@@ -25,7 +25,9 @@ test("the seven desk labels clear the racks as their names change at 1024 px", a
   const short = [...Object.keys(faces), "Boat", "Beholder"];
   for (const width of [701, 768, 800, 1023, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await expect(tags).toHaveText(width < 1024 ? short : full);
+    // From 1024 up a rack has its full name, or the short one where that would
+    // cover something.
+    await expect(tags).toHaveText(width < 1024 ? short : full.map((name, i) => new RegExp(`^(${name}|${short[i]})$`)));
     // Give ResizeObserver a turn even when the text did not change.
     await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     const frame = (await page.locator(".callouts").boundingBox())!;

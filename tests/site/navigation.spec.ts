@@ -182,7 +182,8 @@ for (const via of ["pointer", "keyboard"] as const) {
 test("a step chosen while a page is still arriving wins", async ({ page }) => {
   await open(page, WIRE);
   const pages = await holdFetches(page, "**/parts/**");
-  await page.locator("#wire-events-p-3").click();
+  // A step offers its part once it is lit. The list under the steps has them all.
+  await page.locator("#wire-events-n-nats-trunk").click();
   await expect.poll(pages.asked).toBe(1);
   await page.locator("#wire-events-s-3").click();
   await expect(page.locator("#marker-step-3.filled")).toHaveCount(1);

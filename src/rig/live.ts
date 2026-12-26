@@ -48,7 +48,7 @@ export async function siteStage(rig: TheRig, container: HTMLElement, box: Box, d
   const { data, routes } = rig;
   function state() { return rig.state; }
   /** The view a place is shown in, as the build's table of shots has it. */
-  const viewOf = (place: Place) => shotOf(data, routes, place)!.desk[0];
+  const viewOf = (place: Place) => shotOf(data, routes, rig.tour.pictured(place))!.desk[0];
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
   await Promise.all(lettering.map((face) => face.load()));

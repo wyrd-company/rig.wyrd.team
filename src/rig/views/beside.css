@@ -1,0 +1,40 @@
+/* What the desk's wires and its workspace have beside the Rig and over it. A phone
+   does not fetch this. */
+.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (width > 700px) and (not ((orientation: landscape) and (height <= 500px))) {
+  /* A wire: the way from step to step, at the head of the steps. */
+  .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  .step-through button {
+    min-height: 44px; padding: 0 12px; cursor: pointer; background: transparent; color: inherit;
+    border: 1.5px solid currentColor; font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em;
+  }
+  .step-through [aria-disabled="true"] { color: var(--bp-muted); border-style: dashed; cursor: default; }
+  /* A step offers its part while it is lit. The room is kept, so that no step
+     moves as the pulse passes. */
+  .panel[data-type="wire"] .steps > li:not([aria-current="step"], :has(> .step-part:focus)) > .step-part { visibility: hidden; }
+
+  /* The container: the control stays in sight at the head of the plate, on paper
+     as wide as the steps that go by under it. */
+  .panel .step-list .play-steps {
+    position: sticky; top: 0; z-index: 1;
+    box-shadow: 0 0 0 8px var(--paper), 100px 0 0 8px var(--paper), 200px 0 0 8px var(--paper), 300px 0 0 8px var(--paper), 400px 0 0 8px var(--paper);
+  }
+  .panel .step-list .steps > li { scroll-margin-top: 68px; }
+
+  /* What stands the agents still has no room beside the legend in a narrow
+     window, and stands above it. */
+  #rig-stand { white-space: nowrap; }
+  @media (width < 1280px) {
+    .rig-site .foot:has(> #rig-stand:not([hidden])) { bottom: calc(var(--view-end) + 24px * var(--rows) + 8px); padding-left: var(--view-side); }
+  }
+}
+@media (width <= 700px), (orientation: landscape) and (height <= 500px) { .step-through { display: none; } }
+
+/* The wires that meet the open container, and what is missing on one. */
+.wire-name { display: inline-flex; align-items: center; gap: 6px; }
+.wire-name::before { content: ""; width: 16px; height: 5px; border-radius: 9999px; background: var(--wire); outline: 1px solid var(--ink); }
+/* A leader can be seen on the dark roof and over the racks. */
+.picture-leader[id^="leader-name-wire-"] { box-shadow: 0 0 0 1px var(--paper); }
+.gap-name { background: var(--bp-surface); color: var(--bp-on); border: 1.5px dashed var(--bp-on); }
+.picture-leader[id="leader-name-gap"] { background: var(--bp-on); }

@@ -100,8 +100,10 @@ export class TheRig extends HTMLElement implements Rig {
   /** The site's two stages, each showing a place as the build's table has it. */
   private stages(): Stages {
     const { data, routes } = this;
+    const pictured = (place: Place) => this.tour.pictured(place);
+    const pictures = { ...routes, addressFromPlace: (place: Place) => routes.addressFromPlace(pictured(place)) };
     return {
-      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, routes, data.states.drawing),
+      frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, pictures, data.states.drawing),
       live: async (...given) => (await import("./live.ts")).siteStage(this, ...given),
     };
   }

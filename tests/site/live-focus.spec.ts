@@ -296,7 +296,14 @@ test("a press on the picture leaves a control that is there for good, whatever t
   await open(page, CONTAINER);
   const play = page.locator(`#${PLAY}`), main = page.locator("main"), { width, height } = page.viewportSize()!;
   await play.focus();
-  await page.locator(".stage canvas").first().click({ position: { x: 300, y: 40 }, force: true });
+  // Where no part is, for one would open.
+  const spot = await rig(page, ({ stage }) => {
+    const { left, top, width, height } = document.querySelector(".stage")!.getBoundingClientRect();
+    for (let y = height - 20; y > 0; y -= 10) for (let x = 20; x < width; x += 10)
+      if (!stage.partAt(x, y) && !stage.partAt(x - 8, y) && !stage.partAt(x + 8, y) && document.elementFromPoint(x + left, y + top)?.matches(".stage canvas")) return { x: x + left, y: y + top };
+    throw Error("a part is everywhere");
+  });
+  await page.mouse.click(spot.x, spot.y);
   await expect(main).toBeFocused();
   expect.soft(await held(page)).toBe(null);
   await rig(page, (rig) => { rig.layout(); rig.host.resize(); });
