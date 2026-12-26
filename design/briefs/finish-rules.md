@@ -99,6 +99,8 @@ Each level's brief opens with the allowances, as `design/epics/the-parts-finishe
 
 An allowance is a limit and not a target. A part that passes at half of it is finished at half of it. Where a part needs more, take it from another part of the level and say so in the pull request. The level's share holds. Where a body cannot be built for its allowance, the count is wrong: say which piece, and the design lead mends the brief.
 
+**A picture has a limit too.** A desk picture is 138 kB or less, and step 11 of the container 140, as `budgets` in `docs/technical-designs/the-scene.yml` says. The renderer lowers a heavy picture's quality by itself, down to Q70. A piece says in its pull request how many bytes are left in each desk picture it made heavier and that is over 130 kB. Where a picture does not fit at Q70, stop and ask the design lead. Do not take the ink line off a hard edge to make it fit: a rack without its posts and stairs, or a deck without its rail, has lost what was finished.
+
 ## How a part is scored
 
 The pull request carries one table with a row for each part and a column for each of the six checks, and the finish table's output beside it. The table gives the measured ones: curves, faces, triangles. The executor marks the others and says for each in a few words what makes it pass. The design lead then scores the same table from the pictures.
