@@ -261,7 +261,7 @@ proposed-design:
     type Body = {
       build(ctx: BuildContext): Object3D[] | void;    // geometry, meshes or groups, in the part's own frame
       fixedTo?: string;                               // the body this one is fixed to, where that is not the part it is `on`
-      shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass
+      shadow?(ctx: BuildContext): Object3D[] | void;  // a low-detail stand-in for the shadow pass. It stays fixed to the body's frame, so a piece that casts for a joint (`userData.casts`) does not follow it if it moves
       anchor: Vector3 | string;                       // where its callout points
       fittings: Record<string, Vector3 | string | FittingRef>;     // where a cable or another part attaches
       spans?: Record<string, [from: FittingRef, to: FittingRef]>;  // a segment drawn between two fittings
