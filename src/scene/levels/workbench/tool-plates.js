@@ -15,6 +15,7 @@ export const toolPlates = {
   // Planning, build and release.
   beholder: {
     paint: "teal",
+    flats: true,
     outline: [[-31, 0], [-15, 22], [0, 28], [25, 13], [32, 0], [12, -16], [9, -36], [-5, -39], [-7, -17]],
     raised: [
       { paint: "iron", disc: [-2, 4, 12] },

@@ -204,15 +204,28 @@ export function makeBatches(model, joints = focusedJoints) {
   }
   for (const [frame, proxy] of model.shadows) {
     proxy.updateMatrixWorld(true);
-    const pieces = [];
-    proxy.traverse((node) => {
-      if (node.isMesh)
-        pieces.push(
-          bake(node, node.matrixWorld, paintIds.get(model.motion.get(frame)), art),
-        );
-    });
-    if (pieces.length) {
+    // A piece that names a joint casts in that joint's slot, and so in its focus.
+    const instance = model.motion.get(frame), slots = new Map();
+    (function cast(node, id) {
+      const { casts } = node.userData;
+      if (casts) {
+        const pin = instance.joints.get(casts);
+        id = pin && roots.get(model.motion.has(pin) ? pin : pin.parent);
+        if (!id) throw Error(instance.part.slug + " lacks focus joint " + casts + " for its shadow");
+      }
+      if (node.isMesh) {
+        if (!slots.has(id)) slots.set(id, []);
+        slots.get(id).push(bake(node, node.matrixWorld, id, art));
+      }
+      for (const child of node.children) cast(child, id);
+    })(proxy, paintIds.get(instance));
+    // A mesh whose bounds are out of the picture is not drawn, and its shadow can
+    // still be in it. So each piece keeps the bounds of the whole.
+    const whole = slots.size > 1 ? mergeGeometries([...slots.values()].flat()) : null;
+    whole?.computeBoundingSphere();
+    for (const pieces of slots.values()) {
       const mesh = attach(mergeGeometries(pieces), frame, objects);
+      if (whole) mesh.geometry.boundingSphere = whole.boundingSphere;
       mesh.visible = false;
       shadowSelection.push({ mesh, shadowOnly: true });
     }
