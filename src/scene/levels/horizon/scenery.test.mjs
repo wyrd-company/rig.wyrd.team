@@ -26,8 +26,9 @@ test("a halo is drawn only where its lamp is painted", async () => {
   const halos = world.children.filter(child => child.isSprite);
   plain.pose({}, 0, null, names);
   const lamps = halos.map(({ position }) => {
-    // The lantern lines run through the lanterns, and carry none of the lamps.
-    const near = scene.bodies.filter(({ slug }) => slug !== "lantern-lines")
+    // The lantern lines run through the lanterns, and the box round the mast's
+    // ladder holds one beside it. Neither carries a lamp.
+    const near = scene.bodies.filter(({ slug }) => slug !== "lantern-lines" && slug !== "mast")
       .map(body => ({ body, away: new Box3().setFromObject(body.mesh).distanceToPoint(position) }));
     return near.reduce((a, b) => b.away < a.away ? b : a).body;
   });

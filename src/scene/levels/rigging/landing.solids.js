@@ -1,13 +1,11 @@
 import { Box3, Vector3 } from "three";
 import { location } from "../../assembly.js";
-import { mastRadius } from "./structure.js";
+import { galleryFoot } from "./masthead.js";
+import { mastHead, mastRadius, mastTop } from "./structure.js";
 
 const ladder = { body: "mast", piece: "ladder" };
-const pole = { body: "mast", piece: "pole", pick: ({ frame }) => frame.children.filter(n => n.geometry?.type === "CylinderGeometry") };
-
-// The later rigging piece leads this line out above or below the clamp, as the
-// design lead has decided. Until then it comes out through the clamp's wall.
-export const waiting = ["L17 closed"];
+const pole = { body: "mast", piece: "pole" };
+const lines = pick => ({ body: "lantern-lines", piece: "lengths", pick: ({ frame }) => frame.children.filter(n => n.isMesh && pick(n)) });
 
 /** @type {import("../../contracts.ts").SolidInstaller} */
 export default function landings({ step, instance, slugs = [] }) {
@@ -89,20 +87,26 @@ export default function landings({ step, instance, slugs = [] }) {
     const pick = ({ joints }) => [joints.get("board").children.filter(n => n.geometry?.type === "ExtrudeGeometry")[i]];
     cases.push({ id: "L9 " + side, kind: "bears", a: { ...landing("own"), piece: side + " leg", pick }, b: { ...landing("own"), piece: "floor" } });
   }
+  // The chart table stands on the foot of each of its four bars.
+  for (let i = 0; i < 4; i++) {
+    const pick = ({ joints }) => [joints.get("table").children.filter(n => n.geometry?.type === "ExtrudeGeometry")[i]];
+    cases.push({ id: "L18 foot-" + (i + 1), kind: "bears", a: { ...landing("frame"), piece: "table foot", pick }, b: { ...landing("frame"), piece: "floor" } });
+  }
+  masthead(cases, instance);
   for (const body of slugs.filter(slug => slug.startsWith("lantern-") && slug !== "lantern-lines")) {
-    const lines = ({ frame }) => frame.children.filter(n => n.isMesh), under = "under-" + body;
+    const under = "under-" + body;
     // No line touches a lantern but at its ring and under its base.
     cases.push({
       id: "L15 " + body, kind: "apart",
       a: { body, piece: "housing", pick: ({ frame }) => frame.children.filter(n => n.geometry?.type !== "TorusGeometry") },
-      b: { body: "lantern-lines", piece: "other lengths", pick: owner => lines(owner).filter(n => n.name !== under) },
+      b: lines(n => n.name !== under),
     });
     cases.push({
       id: "L16 " + body, kind: "meets",
-      a: { body: "lantern-lines", piece: under, pick: owner => lines(owner).filter(n => n.name === under) },
+      a: lines(n => n.name === under),
       b: { body, piece: "base", pick: ({ frame }) => frame.children.filter(n => n.name === "base") },
       joint() {
-        const rope = lines(instance("lantern-lines")).find(n => n.name === under);
+        const rope = instance("lantern-lines").frame.children.find(n => n.name === under);
         // Beside the middle of the rope, where its underside comes out of the base.
         const at = new Vector3(0.01, 0.005, 0.025 - rope.geometry.parameters.depth / 2);
         return { at: rope.localToWorld(at), direction: new Vector3(0, 0, -1).transformDirection(rope.matrixWorld) };
@@ -110,4 +114,104 @@ export default function landings({ step, instance, slugs = [] }) {
     });
   }
   return cases;
+}
+
+/** The lantern lines on their way down past the mast, and what is at its head. */
+function masthead(cases, instance) {
+  const line = instance("lantern-lines").frame;
+  // Each line whole, but not the saddles that hold it to the yards.
+  for (let n = 1; n <= 13; n++) {
+    const own = lines(length => length.userData.line === "roof-" + n);
+    cases.push({ id: "L19 roof-" + n, kind: "apart", a: own, b: { body: "mast" }, gap: 0.03 });
+  }
+  for (const [i, saddle] of line.children.filter(n => n.name === "saddle").entries()) {
+    const upper = saddle.position.y > line.worldToLocal(location(instance("mast"), "in")).y + 1;
+    cases.push({
+      id: "L20 saddle-" + (i + 1), kind: "meets", a: lines(n => n === saddle), b: { body: "mast", piece: upper ? "upper-yard" : "long-yard" },
+      joint() {
+        const side = Math.sign(saddle.position.x), at = line.localToWorld(new Vector3(side * 0.06, saddle.position.y, saddle.position.z));
+        return { at, direction: new Vector3(-side, 0, 0).transformDirection(line.matrixWorld) };
+      },
+    });
+  }
+  // Each line's top length comes out of the gallery. The place is on the side of
+  // the rope that faces down, where it passes the gallery's underside.
+  for (let n = 1; n <= 13; n++) {
+    const top = length => length.userData.top && length.userData.line === "roof-" + n;
+    cases.push({
+      id: "L35 roof-" + n, kind: "meets", a: lines(top), b: { body: "skills-repository", piece: "gallery" },
+      joint() {
+        const rope = line.children.find(top), { height, depth } = rope.geometry.parameters, under = instance("skills-repository").frame.localToWorld(new Vector3(0, galleryFoot, 0)).y;
+        const [a, b] = [-depth / 2, depth / 2].map(z => rope.localToWorld(new Vector3(0, -height / 2, z)));
+        return { at: a.lerp(b, (under - a.y) / (b.y - a.y)), direction: new Vector3(0, 1, 0) };
+      },
+    });
+  }
+  // The lines on the crane's side, where they go from one yard to the other.
+  const belayed = own => lines(length => length.userData.belayed && (length.userData.line === own.line) === own.is);
+  for (const n of [4, 5, 8, 9, 10, 13]) {
+    const line = "roof-" + n;
+    cases.push({ id: "L27 " + line, kind: "apart", a: belayed({ line, is: true }), b: belayed({ line, is: false }), gap: 0.05 });
+  }
+  const all = { body: "lantern-lines" };
+  cases.push(
+    { id: "L21", kind: "apart", a: all, b: { body: "deck-horn" }, gap: 0.03 },
+    { id: "L22 workspace", kind: "apart", a: all, b: { body: "workspace-overlay" }, gap: 0.03 },
+    { id: "L22 project", kind: "apart", a: all, b: { body: "project-overlays" }, gap: 0.03 },
+  );
+  const light = piece => ({ body: "skills-repository", piece }), pennants = piece => ({ body: "instruction-pennants", piece });
+  // An arm of the pennants' pole goes into the side of a round body, whose radius
+  // where it does is `radius`.
+  const held = (id, piece, b, radius) => cases.push({
+    id, kind: "meets", a: pennants(piece), b,
+    joint() {
+      const { frame } = instance("mast"), at = frame.worldToLocal(instance("instruction-pennants").joints.get(piece).getWorldPosition(new Vector3()));
+      const inward = new Vector3(-at.x, 0, -at.z).normalize(), side = at.clone().setX(0).setZ(0).addScaledVector(inward, 0.005 - radius(at.y));
+      return { at: frame.localToWorld(side), direction: inward.transformDirection(frame.matrixWorld) };
+    },
+  });
+  held("L23 light", "arm", light("foot"), () => 0.39);
+  held("L23 mast", "lower-arm", pole, y => mastRadius("landing-merge", y - instance("landing-merge").frame.position.y));
+  cases.push({
+    // Just inside the mast's edge, where its wall starts right under the light.
+    id: "L34 light", kind: "meets", a: light("foot"), b: pole,
+    joint() {
+      const { frame } = instance("mast");
+      return { at: frame.localToWorld(new Vector3(0, mastTop, mastHead + 0.0001)), direction: new Vector3(0, -1, 0).transformDirection(frame.matrixWorld) };
+    },
+  });
+  const deck = { body: "bench-deck", piece: "deck" };
+  cases.push(
+    { id: "L28 pole", kind: "apart", a: all, b: { body: "instruction-pennants" }, gap: 0.03 },
+    { id: "L28 pennant-core", kind: "apart", a: all, b: { body: "pennant-core" }, gap: 0.05 },
+    { id: "L28 landing-merge", kind: "apart", a: all, b: { body: "landing-merge" }, gap: 0.03 },
+    { id: "L29", kind: "apart", a: { body: "plumb-line" }, b: { body: "bench-deck" }, gap: 0.05 },
+    { id: "L30", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "landing-frame" }, gap: 0.15 },
+    { id: "L32", kind: "apart", a: { body: "pennant-core" }, b: { body: "skills-repository" }, gap: 0.04 },
+    { id: "L33", kind: "apart", a: { body: "workspace-overlay" }, b: { body: "menagerie-crane" }, gap: 0.1 },
+    { id: "L34 locker", kind: "bears", a: { body: "kaizen-locker", piece: "plinth" }, b: deck },
+    { id: "L34 mast", kind: "bears", a: { body: "mast", piece: "step" }, b: deck },
+  );
+  for (const piece of ["pole", "cap"]) cases.push({ id: "L24 " + piece, kind: "apart", a: light("gallery"), b: pennants(piece), gap: 0.03 });
+  const flown = ["core", "harness", "workspace", "repository"].map(name => ({ body: "pennant-" + name }));
+  for (const { body } of flown) cases.push({ id: "L31 " + body, kind: "apart", a: { body }, b: { body: "mast" }, gap: 0.1 });
+  // Each ring is round the pole and all but touches it. The place is near the
+  // ring's foot, where it comes closest.
+  for (const { body } of flown) for (const ring of ["upper-ring", "lower-ring"]) cases.push({
+    id: `L37 ${body} ${ring}`, kind: "meets", a: { body, piece: ring }, b: pennants("pole"),
+    joint() {
+      const node = instance(body).joints.get(ring);
+      return { at: node.localToWorld(new Vector3(-0.05, -0.0295, 0)), direction: new Vector3(1, 0, 0).transformDirection(node.matrixWorld) };
+    },
+  });
+  cases.push({
+    // The clamp is round the rail, and stands on the cap of the post under it.
+    id: "L36", kind: "meets", a: { body: "landing-review", piece: "post-7" }, b: { body: "plumb-line", piece: "clamp" },
+    joint() {
+      const post = instance("landing-review").joints.get("post-7");
+      return { at: post.localToWorld(new Vector3(0, 0.94, 0)), direction: new Vector3(0, 1, 0).transformDirection(post.matrixWorld) };
+    },
+  });
+  for (const [i, body] of flown.slice(1).entries()) cases.push({ id: "L25 " + body.body, kind: "apart", a: flown[i], b: body, gap: 0.1 });
+  cases.push({ id: "L26", kind: "apart", a: { body: "kaizen-locker" }, b: { body: "mast", piece: "step" }, gap: 0.05 });
 }
