@@ -6,16 +6,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-test("a first install preserves the frozen phone fittings across an interrupted install and retry", t => {
+test("a first install preserves the frozen fittings and each fallback across an interrupted install and retry", t => {
   const root = mkdtempSync(join(tmpdir(), "rig-install-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const stage = join(root, "stage"), installed = join(root, "frames");
   mkdirSync(stage);
   mkdirSync(installed);
-  const key = "legs.phone.780";
+  const key = "legs.desk.1920";
   const source = (tag, seen) => {
     const prefix = key + "." + tag;
-    const entry = { file: prefix + ".webp", record: prefix + ".json" };
+    const entry = { file: prefix + ".avif", record: prefix + ".json", fallback: prefix + ".webp" };
+    writeFileSync(join(stage, entry.fallback), tag);
     writeFileSync(join(stage, entry.file), tag);
     writeFileSync(join(stage, entry.record), JSON.stringify({ parts: { xolotl: [0.5, 0.5, seen] } }));
     return { [key]: entry };
@@ -36,6 +37,7 @@ test("a first install preserves the frozen phone fittings across an interrupted 
       const entry = JSON.parse(readFileSync(join(installed, index)))[key];
       assert.equal(JSON.parse(readFileSync(join(installed, entry.record))).parts.xolotl[2], seen);
       assert.ok(readFileSync(join(installed, entry.file)).length);
+      assert.ok(readFileSync(join(installed, entry.fallback)).length);
     }
   }
 });

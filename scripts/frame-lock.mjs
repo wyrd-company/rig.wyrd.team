@@ -58,7 +58,7 @@ export function frameInputs() {
     paths.add("public/proof/fonts/" + font);
   const { dependencies, devDependencies } = load(read("pnpm-lock.yaml").toString()).importers["."];
   const packages = { ...dependencies, ...devDependencies };
-  sources["pnpm-lock.yaml"] = hash(JSON.stringify(["astro", "three", "js-yaml", "puppeteer-core"].map(name => packages[name].version)));
+  sources["pnpm-lock.yaml"] = hash(JSON.stringify(["astro", "three", "js-yaml", "puppeteer-core", "sharp"].map(name => packages[name].version)));
   for (const path of [...paths].sort()) sources[path] = hash(read(path));
   return { inputs: hash(JSON.stringify(sources)), sources };
 }
@@ -86,7 +86,7 @@ export function checkFrameLock(dir, candidate = false) {
   const shots = ["phone", "desk"].flatMap(set => shotKeys(set).map(key => id(key, set)));
   const stale = shots.filter(name => {
     const file = files.get(name);
-    return !file || file.picture !== index[name]?.file || file.record !== index[name]?.record;
+    return !file || file.picture !== index[name]?.file || file.record !== index[name]?.record || file.fallback !== index[name]?.fallback;
   });
   if (stale.length || shots.length !== lock.files.length)
     throw Error(`Frame catalogue differs from frames.lock.json. ${restore}\nStale shots:\n  ${stale.join("\n  ") || "the shot list"}`);
