@@ -51,6 +51,10 @@ export function solidInventory(model) {
   add("B8 shelf", "apart", { gap: 0.05 });
   add("B8 left-post", "apart", { gap: 0.05 });
   add("B9 vendor-script", "apart", { gap: 0.04 });
+  for (const hoist of ["homebrew", "npm", "uv"]) add("B10 " + hoist, "apart", { gap: 0.04 });
+  add("B11", "apart", { gap: 0.2 });
+  for (const rack of ["shell-data-infra", "workspace-commands"])
+    add("B12 " + rack, "apart", { gap: 0.15 });
 
   for (let n = 1; n <= 4; n++) {
     add("K1 support-" + n, "bears");
