@@ -1,16 +1,19 @@
 import { V } from "../../../proof/primitives.js";
 import { surveyed } from "../../fittings.js";
-import { bankFittings, bankShadow, cabins, overlay, scaffold } from "./rack.js";
-import { berth, crane, hook, registryFairleads } from "./landmarks.js";
+import { bankFittings, bankShadow, cabins } from "./rack.js";
+import { crane, craneShadow } from "./crane.js";
+import { overlay, overlayShadow } from "./deck.js";
+import { berth, hook, registryFairleads } from "./landmarks.js";
 import { slingLugs } from "./container.js";
 import { TOWER, TURN } from "./measures.js";
 import { pin, rope, seat, structure } from "./fittings.js";
+import { scaffold, scaffoldShadow } from "./scaffold.js";
 import { tree, treeShadow } from "./wyrwood.js";
 
 export default function install({ include, defineBody, placePart }) {
   const fixed = {
-    "overlay-deck": [overlay, V(0, 0.11, -6.95), surveyed(0, 22, 0), { mount: V(0, 0, 0) }],
-    "cabin-rack": [scaffold, V(4.7, 10, -6.4), seat("mount"), { mount: V(0, 0, 0) }],
+    "overlay-deck": [overlay, V(0, 0.11, -6.95), surveyed(0, 22, 0), { mount: V(0, 0, 0) }, overlayShadow],
+    "cabin-rack": [scaffold, V(4.7, 10, -6.4), seat("mount"), { mount: V(0, 0, 0) }, scaffoldShadow],
     // On the lower floor, which the container on the hook leaves in view.
     cabin: [cabins, V(2.55, 2.75, -6.21), seat("mount"), {
       ...bankFittings, mount: pin("new-cabin", "mount"), collector: pin("group-connection-strip", "telemetry"),
@@ -35,7 +38,7 @@ export default function install({ include, defineBody, placePart }) {
     ...hookSeats, hook: hook.clone().add(V(0, -0.4, 0)),
     ...registryFairleads,
   });
-  defineBody("menagerie-crane", { ...derrick, spans: slings, fixedTo: "overlay-deck" });
+  defineBody("menagerie-crane", { ...derrick, shadow: craneShadow, spans: slings, fixedTo: "overlay-deck" });
   placePart("menagerie-crane", surveyed(...TOWER));
   include(p => p.slug === "menagerie-crane" || Object.hasOwn(fixed, p.slug));
   for (const [slug, [build, anchor, placement, fittings, shadow]] of Object.entries(fixed)) {
