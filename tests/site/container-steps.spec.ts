@@ -90,16 +90,22 @@ test("the container's page on a phone is within a further view's limit", async (
   test.skip(browserName !== "chromium" || setOf(page) !== "phone", "bytes are counted from the Chrome DevTools Protocol, and the limit is a phone's");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
-  const others = new Set<string>();
-  let bytes = 0;
-  cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { if (/\/frames\/container-step-(?!12\.)\d+\..*\.webp$/.test(request.url)) others.add(requestId); });
-  cdp.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => { if (!others.has(requestId)) bytes += encodedDataLength; });
+  // The pictures of the list's steps come as they are needed. The one that the page
+  // opens on counts in either set, and is asked for once, even if not to the end.
+  const asked = new Map<string, string>(), came: [path: string, bytes: number][] = [];
+  cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { asked.set(requestId, new URL(request.url).pathname); });
+  cdp.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
+    const path = asked.get(requestId)!;
+    if (!/\/frames\/container-step-(?!12\.)\d+\..*\.webp$/.test(path)) came.push([path, encodedDataLength]);
+  });
   await page.goto(PART);
   await ready(page);
   await settledOn(page, "container-step-12");
   await page.waitForLoadState("networkidle");
-  expect(bytes).toBeGreaterThan(60_000);
-  expect(bytes).toBeLessThan(160_000);
+  const bytes = came.reduce((sum, [, bytes]) => sum + bytes, 0), files = came.map(([path, bytes]) => `${bytes} ${path}`).join("\n");
+  expect([...asked.values()].filter((path) => /\/container-step-12\..*\.webp$/.test(path)), files).toHaveLength(1);
+  expect(bytes, files).toBeGreaterThan(60_000);
+  expect(bytes, files).toBeLessThan(160_000);
 });
 
 test("a picked step fades over the one before it, and nothing plays for reduced motion", async ({ page }) => {

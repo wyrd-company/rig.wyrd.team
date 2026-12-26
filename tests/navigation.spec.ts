@@ -4,6 +4,7 @@ import { test, expect } from "@playwright/test";
 import {
   ADDRESSES, P, activate, counts, historyLength, ready, scrollTo, shot, shown, stageOf, type Via,
 } from "./helpers.ts";
+import { holdFetches } from "./site/helpers.ts";
 
 const VIAS: Via[] = ["pointer", "keyboard"];
 const CANNOT_DRAW = "This browser cannot draw the Rig. Every level, wire and plate is here to read.";
@@ -181,16 +182,14 @@ test("reload on a part opened directly, then Back leaves the site", async ({ pag
 
 for (const via of VIAS) {
   test(`three selections faster than their pages: only the last is shown (${via})`, async ({ page }) => {
-    await page.route(`**${P}/parts/**`, async (route) => {
-      if (route.request().resourceType() === "fetch") await new Promise((r) => setTimeout(r, 700));
-      await route.continue();
-    });
+    const pages = await holdFetches(page, `**${P}/parts/**`);
     await page.goto(ADDRESSES.level.path);
     await ready(page);
     const before = await historyLength(page);
     for (const part of ["menagerie-crane", "group-connection-strip", "identity-keys"]) await activate(page, `#callout-${part}`, via);
+    await expect.poll(pages.asked).toBe(3);
+    await pages.release();
     await shown(page, `${P}/parts/identity-keys/`);
-    await page.waitForTimeout(1200);
     const s = await shot(page);
     expect(s.url).toBe(`${P}/parts/identity-keys/`);
     expect(s.heading).toBe("Identity keypad");
@@ -422,17 +421,15 @@ test("a phone turned on its side with a plate open: stage to reading layout and 
 
 for (const via of VIAS) {
   test(`a step chosen while a page is still arriving wins (${via})`, async ({ page }) => {
-    await page.route(`**${P}/parts/**`, async (route) => {
-      if (route.request().resourceType() === "fetch") await new Promise((r) => setTimeout(r, 700));
-      await route.continue();
-    });
+    const pages = await holdFetches(page, `**${P}/parts/**`);
     await page.goto(ADDRESSES.wire.path);
     await ready(page);
     const length = await historyLength(page);
     await activate(page, "#wire-events-p-3", via); // the NATS trunk's plate, which is slow to arrive
+    await expect.poll(pages.asked).toBe(1);
     await activate(page, "#wire-events-s-3", via); // then a step, at once
     await expect.poll(async () => (await shot(page)).step).toBe("step-3");
-    await page.waitForTimeout(1200);
+    await pages.release();
     const s = await shot(page);
     expect(s.url).toBe(`${ADDRESSES.wire.path}#step-3`);
     expect(s.heading).toBe(ADDRESSES.wire.heading);

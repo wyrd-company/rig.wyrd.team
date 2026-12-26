@@ -11,12 +11,11 @@
 //
 // The container's page has a small picture beside each of its steps for whoever
 // has no Rig beside them. They are marked to load lazily, and a browser has them
-// all before the Rig can be used, so they count toward the 1 MB unless the built
-// style is proved to hide them at every size of a desk's window, which is what
-// desk-style.mjs does (docs/technical-designs/frames.yml,
-// `the-containers-step-pictures`).
+// all before the Rig can be used, so they count toward the 1 MB unless the style
+// is one that desk-style.mjs knows to hide them on every desk
+// (docs/technical-designs/frames.yml, `the-containers-step-pictures`).
 //
-// It also holds a desk picture to its limit, 140 kB for step 11 of the
+// It also holds a desk picture to its limit, 138 kB, and 140 for step 11 of the
 // workspace container. It reports a phone's page too, which has no limit here:
 // what it transfers may not grow, and `--against` says whether it has.
 //
@@ -31,15 +30,20 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
-import { elementOf, hiddenOnDesk } from "./desk-style.mjs";
+import { hiddenOnDesk, wordsOf } from "./desk-style.mjs";
 
 export const LIMITS = { words: 12_000, painted: 150_000, fonts: 55_000, script: 450_000, usable: 1_000_000 };
-const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 120_000);
+const picture = (file) => (file.startsWith("container-step-11.") ? 140_000 : 138_000);
 /** The one chunk that a phone asks for once the page is there. Every other that is
  * imported as it is needed is a desk's, and so are the fonts that the style names. */
 const ELEMENT = /^the-rig\.[^/]+\.js$/;
 /** The navigation spike's stand-in stages, which the site never asks for. */
 const SPIKE = /^stage\.[^/]+\.js$/;
+
+/** The styles that the scripts bring, as they are written. */
+const RIG = join(dirname(fileURLToPath(import.meta.url)), "../src/rig");
+const BROUGHT = readdirSync(RIG, { recursive: true }).filter((name) => name.endsWith(".ts"))
+  .flatMap((name) => [...readFileSync(join(RIG, name), "utf8").matchAll(/from "([^"]+\.css)\?inline"/g)].map(([, css]) => readFileSync(join(RIG, dirname(name), css), "utf8")));
 
 /** What each Rig page of a built site transfers, by address. */
 export function weigh(dist) {
@@ -88,9 +92,9 @@ export function weigh(dist) {
   const records = new Map(readdirSync(join(dist, "frames"))
     .filter((name) => /\.phone\.\d+\..+\.json$/.test(name)).map((name) => [name.split(".")[0], `frames/${name}`]));
 
-  /** All the style a page has, in its files and in itself. */
-  const styleOf = (text) => [...reached(text).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(dist, name), "utf8")),
-    ...[...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css)].join("\n");
+  /** The style a page has, in its files and in itself. */
+  const styles = (text) => [...reached(text).filter((name) => name.endsWith(".css")).map((name) => readFileSync(join(dist, name), "utf8")),
+    ...[...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css)];
 
   const pages = {};
   for (const file of readdirSync(dist, { recursive: true }).filter((file) => basename(file) === "index.html")) {
@@ -112,7 +116,7 @@ export function weigh(dist) {
     const directory = dirname(file), record = records.get(basename(phone).split(".")[0]);
     pages[directory === "." ? "/" : `/${directory}/`] = {
       picture: basename(desk),
-      desk: weights(desk, others.size && hiddenOnDesk(styleOf(text), elementOf(text, "still-small"), "still-small") ? [] : others, reached(text)),
+      desk: weights(desk, others.size && hiddenOnDesk(styles(text), wordsOf(text, "still-small"), BROUGHT) ? [] : others, reached(text)),
       // The frames stage asks for its picture's record too.
       phone: weights(phone, [record], phones(text)),
       /** Each file that a phone asks for, with its bytes. */

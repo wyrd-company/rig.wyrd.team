@@ -17,6 +17,13 @@ import type { Events, Rig, RigData } from "./views/view.ts";
 import { Navigator } from "./navigator.ts";
 import { FramesStage } from "./frames-stage.ts";
 import type { FramesData } from "./frames-stage.ts";
+import made from "./made.css?inline";
+
+// As words in this chunk it is not in the page's own style, which the picture has
+// to wait for.
+const style = new CSSStyleSheet();
+style.replaceSync(made);
+document.adoptedStyleSheets.push(style);
 
 export class TheRig extends HTMLElement implements Rig {
   data!: RigData;
@@ -83,6 +90,9 @@ export class TheRig extends HTMLElement implements Rig {
     // Links are the browser's until there is a stage to show a place on.
     await host.start();
     starting.abort();
+    // A desk's window can have been made a phone's since the page said that the Rig
+    // was coming.
+    tour.say("");
     this.navigator.start();
     this.dataset.ready = "";
   }

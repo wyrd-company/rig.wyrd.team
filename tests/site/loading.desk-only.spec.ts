@@ -1,8 +1,9 @@
 // A desk whose browser cannot draw the Rig, as docs/features/while-the-rig-loads.yml
 // says: the frames stage takes the page's own picture, and says so once.
 import { expect } from "@playwright/test";
+import { weigh } from "../../scripts/check-weight.mjs";
 import { test } from "./counted.ts";
-import { pictureOf, ready, recordOf, settledOn, shotOf, stage } from "./helpers.ts";
+import { pictureOf, ready, recordOf, settledOn, shotOf, siteDist, stage } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", CONTAINER = "/parts/new-cabin/";
 const START = /\/_astro\/desk-start\.[^/]+\.js$/;
@@ -67,7 +68,7 @@ test("nothing of the Rig is asked for before the picture has come, however long 
     page.on("request", (request) => asked.push(new URL(request.url()).pathname));
     await page.goto(LEVEL, { waitUntil: "commit" });
     await page.waitForTimeout(4500);
-    const early = asked.filter((path) => /\/(the-rig|coming|desk-start)\.|\/rig\..*\.json$/.test(path));
+    const early = asked.filter((path) => /\/(the-rig|desk-start)\.|\/rig\..*\.json$/.test(path));
     expect(early, `before it ${ends}`).toEqual([]);
     expect(await page.locator("[data-frame] img[data-frame-img]").evaluate((img: HTMLImageElement) => img.complete)).toBe(false);
     release();
@@ -76,11 +77,19 @@ test("nothing of the Rig is asked for before the picture has come, however long 
   }
 });
 
-test("the file that starts a desk's stage is long in coming: the page goes on saying that the Rig is on its way", async ({ page }) => {
+test("all that a desk alone is sent is long in coming: the page says, and goes on saying, that the Rig is on its way", async ({ page }) => {
   let release = () => {}, asked = 0;
   const held = new Promise<void>((done) => { release = done; });
-  await page.route(START, async (route) => { asked++; await held; await route.continue(); });
-  await page.goto(LEVEL);
+  // Nothing that is still to come can be what says so, whatever it is called.
+  const phone = weigh(siteDist)[LEVEL].phoneFiles;
+  await page.route(/\/_astro\/[^/]+\.js$/, async (route) => {
+    const url = route.request().url();
+    if (START.test(url)) asked++;
+    if (!(new URL(url).pathname.slice(1) in phone)) await held;
+    await route.continue();
+  });
+  // Firefox has not loaded a page while an import is still to come.
+  await page.goto(LEVEL, { waitUntil: "domcontentloaded" });
   await expect.poll(() => asked).toBe(1);
   const status = page.locator(".rig-status");
   await expect(status).toHaveText(DRAWING);
@@ -97,16 +106,12 @@ test("the file that starts a desk's stage is long in coming: the page goes on sa
   await expect(status).toHaveText(CANNOT_DRAW);
 });
 
-for (const [after, says] of [["the Rig has failed", CANNOT_DRAW], ["the Rig waits for a reader", ""]] as const)
-  test(`the file that says the Rig is coming comes once ${after}: it says nothing`, async ({ page }) => {
-    let release = () => {};
-    const held = new Promise<void>((done) => { release = done; });
-    await page.route(/\/_astro\/coming\.[^/]+\.js$/, async (route) => { await held; await route.continue(); });
+for (const [when, says] of [["the Rig has failed", CANNOT_DRAW], ["the Rig waits for a reader", ""]] as const)
+  test(`${when} inside the second: the page does not say then that it is coming`, async ({ page }) => {
     if (says) await page.route(/\/_astro\/the-rig\.[^/]+\.js$/, (route) => route.abort());
     await page.goto(LEVEL);
     await page.evaluate(() => scrollTo(0, 300));
     await expect(page.locator(says ? "html.rig-failed" : "the-rig[data-drawn]")).toBeAttached();
-    release();
     await page.waitForTimeout(1800);
     await expect(page.locator(".rig-status")).toHaveText(says);
   });
@@ -123,14 +128,19 @@ test("the file that starts a desk's stage cannot be fetched: the page stays one 
   expect(before[1]).toBeGreaterThan(20);
   release();
   await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
-  // A window that changes shape does not start it either.
-  const { width, height } = page.viewportSize()!;
-  await page.setViewportSize({ width: width - 40, height });
-  await page.setViewportSize({ width, height });
-  await page.waitForTimeout(500);
   expect(await where()).toEqual(before);
-  await expect(page.locator(".stage")).toHaveCount(0);
-  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+  // A window that becomes a phone's, one with no stage, and a desk's again does not
+  // start it either, or say something else. Where a page of another shape has been
+  // scrolled to is the browser's to say.
+  const desk = page.viewportSize()!;
+  for (const window of [{ width: 390, height: 844 }, { width: 844, height: 390 }, desk]) {
+    await page.setViewportSize(window);
+    await page.waitForTimeout(500);
+    expect((await where())[1], `selected at ${window.width}`).toBe(before[1]);
+    await expect(page.locator(".rig-status")).toHaveText(CANNOT_DRAW);
+    await expect(page.locator(".stage")).toHaveCount(0);
+    await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+  }
 });
 
 test("a reader who is well down a long plate keeps their place in it as the stage takes over", async ({ page }) => {

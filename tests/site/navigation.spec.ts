@@ -4,7 +4,7 @@
 // the words and the picture always agree. The navigation spike's own suite,
 // tests/navigation.spec.ts, has the rows that need no stage.
 import { expect, type Page } from "@playwright/test";
-import { focused, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { focused, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", WIRE = "/wires/events/", PART = "/parts/cabin/";
 
@@ -40,12 +40,6 @@ async function open(page: Page, address: string) {
   await ready(page);
   await settledOn(page, await shotOf(page, address));
 }
-
-/** Pages that are slow to come. */
-const slow = (page: Page, ms: number) => page.route("**/parts/**", async (route) => {
-  if (route.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, ms));
-  await route.continue();
-});
 
 for (const via of ["pointer", "keyboard"] as const) {
   test(`choose a part from a level, then Close (${via})`, async ({ page }) => {
@@ -165,7 +159,7 @@ test("a reload on a part keeps it, and Back then returns to the entry before", a
 for (const via of ["pointer", "keyboard"] as const) {
   test(`three choices made faster than their pages arrive: only the last is shown (${via})`, async ({ page }) => {
     await open(page, LEVEL);
-    await slow(page, 700);
+    const pages = await holdFetches(page, "**/parts/**");
     const length = await entries(page), asked = (await counts(page)).requests;
     // What the picture sets off for, from here on.
     await page.evaluate(() => {
@@ -174,9 +168,10 @@ for (const via of ["pointer", "keyboard"] as const) {
       rig.on("change", () => places.push(rig.routes.addressFromPlace(rig.state.place)));
     });
     for (const part of ["menagerie-crane", "wyrwood", "identity-keys"]) await activate(page, `#callout-${part}`, via);
+    await expect.poll(pages.asked).toBe(3);
+    await pages.release();
     await shown(page, "/parts/identity-keys/");
     await settledOn(page, await shotOf(page, "/parts/identity-keys/"));
-    await page.waitForTimeout(900);
     expect(await visit(page)).toMatchObject({ address: "/parts/identity-keys/", place: "/parts/identity-keys/", heading: "Identity keypad" });
     expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toEqual(["/parts/identity-keys/"]);
     expect(await entries(page)).toBe(length + 1);
@@ -186,12 +181,13 @@ for (const via of ["pointer", "keyboard"] as const) {
 
 test("a step chosen while a page is still arriving wins", async ({ page }) => {
   await open(page, WIRE);
-  await slow(page, 700);
+  const pages = await holdFetches(page, "**/parts/**");
   // A step offers its part once it is lit. The list under the steps has them all.
-  // Both in one task: a pulse on its way scrolls the list under the pointer.
-  await page.evaluate(() => { for (const id of ["wire-events-n-nats-trunk", "wire-events-s-3"]) document.getElementById(id)!.click(); });
+  await page.locator("#wire-events-n-nats-trunk").click();
+  await expect.poll(pages.asked).toBe(1);
+  await page.locator("#wire-events-s-3").click();
   await expect(page.locator("#marker-step-3.filled")).toHaveCount(1);
-  await page.waitForTimeout(1000);
+  await pages.release();
   expect(await visit(page)).toMatchObject({ address: `${WIRE}#step-3`, place: `${WIRE}#step-3`, step: "step-3" });
 });
 

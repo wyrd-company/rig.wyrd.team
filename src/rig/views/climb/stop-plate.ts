@@ -19,11 +19,16 @@ export const plain = (event: MouseEvent) =>
   !event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /** Puts an element elsewhere in the page. What has the focus in it keeps it, in a
- * browser that can move one without taking it out. */
+ * browser that can move one without taking it out. How far down it somebody has
+ * read is kept in every browser. */
 function move(el: Element, parent: Element, next: Node | null = null) {
   type Mover = { moveBefore?(el: Element, next: Node | null): void };
   if ("moveBefore" in parent && el.isConnected && parent.isConnected) (parent as Mover).moveBefore!(el, next);
-  else parent.insertBefore(el, next);
+  else {
+    const { scrollTop } = el;
+    parent.insertBefore(el, next);
+    el.scrollTop = scrollTop;
+  }
 }
 
 /** Makes a change that puts words elsewhere, and leaves selected what was. The
@@ -40,6 +45,8 @@ type Plate = { el: HTMLElement; trigger: HTMLAnchorElement; undo(): void };
 export function stopPlate(rig: Rig) {
   /** The plate made of the words that are shown, or null where they have none. */
   let plate: Plate | null = null;
+  /** Whether there has been none yet. */
+  let first = true;
   const isOpen = () => !!plate && !plate.el.hidden;
 
   function show(open: boolean) {
@@ -115,7 +122,10 @@ export function stopPlate(rig: Rig) {
     }
     if (!desk || !words || plate) return;
     plate = gather(words);
-    show(selected.some((end) => !!plate?.el.contains(end)));
+    // A visitor who followed its control before this came has it open. The words
+    // can be put in place later than this starts.
+    show(selected.some((end) => !!plate?.el.contains(end)) || (first && !!plate && location.hash === plate.trigger.hash));
+    first &&= !plate;
   });
   document.addEventListener("rig:wanted", (event) => {
     const { detail: name } = event as CustomEvent<string>;
@@ -139,8 +149,6 @@ export function stopPlate(rig: Rig) {
   rig.on("change", arrange);
   rig.on("stage", arrange);
   arrange();
-  // A visitor who followed its control before this came has it open.
-  if (plate && location.hash === (plate as Plate).trigger.hash) show(true);
   // The focus goes with what was moved.
   rig.reveal(document.querySelector<HTMLElement>(".legend")!, true);
   document.addEventListener("click", (event) => {

@@ -5,6 +5,11 @@
 
 import type { Choice, Running, Stages, Why } from "./host.ts";
 import type { Box } from "./stage.ts";
+import desk from "./desk.css?inline";
+
+const style = new CSSStyleSheet();
+style.replaceSync(desk);
+document.adoptedStyleSheets.push(style);
 
 /** Whether the browser gives a WebGL 2 context, asked before the scene is fetched. */
 function draws() {
@@ -15,12 +20,12 @@ function draws() {
 
 /** Whether a visitor is in a page's words: gone down to them, or with something
  * in them chosen. A page's heading has the focus only by a press or from the
- * page itself. */
+ * page itself, and what stands on the picture stays there. */
 function isRead(words: Element | null) {
   const chosen = getSelection(), { activeElement } = document;
   return scrollY > 0
     || (!!chosen && !chosen.isCollapsed && !!words?.contains(chosen.anchorNode))
-    || (!!words?.contains(activeElement) && !activeElement!.matches("h1"));
+    || (!!words?.contains(activeElement) && !activeElement!.closest("h1, .names"));
 }
 
 /** Resolves when nobody is in the page's words, or when `signal` is aborted. */
@@ -74,8 +79,10 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
       why = "refused";
     }
     if (first) {
-      // Nothing is waited for any more but the visitor. For coming.ts.
+      // Nothing is waited for any more but the visitor. The page has said that the
+      // Rig is coming, where it took a while: see load.ts.
       document.querySelector<HTMLElement>("the-rig")!.dataset.drawn = "";
+      document.querySelector(".rig-status")!.textContent = "";
       dispatchEvent(new Event("rig:drawn"));
       if (reads) await wordsLeft(signal);
     }

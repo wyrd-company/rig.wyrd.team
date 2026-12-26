@@ -52,6 +52,8 @@ export class StageHost {
   /** What the window asks for. What a desk gets is desk-start.ts's to say. */
   private wanted: "reading" | "phone" | "desk" | null = null;
   private desk: ReturnType<typeof deskStart> | null = null;
+  /** Set where the first stage could not start: there is to be none. */
+  private over = false;
   private queries = [matchMedia(READING), matchMedia(PHONE)];
   private observer: ResizeObserver;
   /** Called whenever the stage is laid out again, so the tour can move its tags. */
@@ -110,7 +112,7 @@ export class StageHost {
    * or when asked to (`force`), as a test of replacement does. */
   async evaluate(why: Why, force = false): Promise<void> {
     const wanted = this.queries[0].matches ? "reading" : this.queries[1].matches ? "phone" : "desk";
-    if (wanted === this.wanted && !force) return;
+    if (this.over || (wanted === this.wanted && !force)) return;
     this.wanted = wanted;
     this.asked.abort();
     const { signal } = (this.asked = new AbortController());
@@ -128,16 +130,24 @@ export class StageHost {
         said = true;
       };
       try {
-        if (!this.desk) waits();
-        this.desk ??= (await import("./desk-start.ts")).deskStart(this.stages, this.container, savesData(), {
-          box: () => this.box(), drew: () => this.onPicture(), lost: () => void this.evaluate("lost", true),
-        });
+        if (!this.desk) {
+          waits();
+          const { deskStart } = await import("./desk-start.ts");
+          // The window can be a phone's by now, which is not to start any of it.
+          if (signal.aborted) return;
+          this.desk = deskStart(this.stages, this.container, savesData(), {
+            box: () => this.box(), drew: () => this.onPicture(), lost: () => void this.evaluate("lost", true),
+          });
+        }
         // A stop's words are under its picture. The others are in a plate.
         started = await this.desk(why, !this.created, this.state().place.at === "climb", waits, signal);
       } catch (error) {
-        // The page stays one to read: nobody can say whether it is being read.
-        if (!signal.aborted) dispatchEvent(new Event("rig:failed"));
-        return console.warn("The Rig could not start.", error);
+        console.warn("The Rig could not start.", error);
+        if (signal.aborted) return;
+        // Nobody can say whether the page is being read. One that has had no stage
+        // stays as it is until it is loaded anew, whatever becomes of its window.
+        this.over = !this.created;
+        return void dispatchEvent(new Event("rig:failed"));
       }
       if (!started) return;
       ({ choice: this.choice, why, next, given: this.given } = started);

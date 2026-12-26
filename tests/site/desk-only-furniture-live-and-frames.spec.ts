@@ -22,7 +22,8 @@ async function open(page: Page, address: string) {
 }
 /** The page as it is painted, with none of its script. */
 async function painted(page: Page, address: string) {
-  await page.route(/\.js$/, (route) => route.abort());
+  // Still to come, and not failed: a page whose Rig has failed is another one.
+  await page.route(/\/(the-rig|desk-start)\.[^/]+\.js$/, () => {});
   await page.goto(address);
   await page.evaluate(() => document.fonts.ready);
 }
@@ -126,7 +127,8 @@ for (const late of ["the live stage", "the file that keeps the furniture"] as co
     const reading = await page.evaluate(() => scrollY), words = page.locator("article .callout-list").first();
     const top = await words.evaluate((el) => el.getBoundingClientRect().top);
     held.release();
-    await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
+    // The live stage itself waits for them, once it is drawn.
+    await page.locator(late === "the live stage" ? "the-rig[data-drawn]" : "the-rig[data-ready]").waitFor({ state: "attached", timeout: 90_000 });
     await page.waitForTimeout(1000);
     expect(await page.evaluate(() => scrollY)).toBe(reading);
     expect(await words.evaluate((el) => el.getBoundingClientRect().top)).toBe(top);

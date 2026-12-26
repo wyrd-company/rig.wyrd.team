@@ -201,6 +201,57 @@ for (const [does, { go, leave }] of Object.entries(inTheWords))
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
+test("the keyboard on a control over the picture holds nothing back, and stays there", async ({ page }) => {
+  const live = await hold(page, LIVE);
+  await page.goto(LEVEL);
+  await expect.poll(live.asked).toBe(1);
+  await page.locator(".open-plate").focus();
+  live.release();
+  await ready(page);
+  await settledOn(page, "cabins");
+  await expect(page.locator(".open-plate")).toBeFocused();
+});
+
+test("the live Rig comes late, and then what folds a stop's words: what a visitor has selected is theirs through both", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const live = await hold(page, LIVE), furniture = await hold(page, /\/_astro\/furniture\.[^/]+\.js$/);
+  const selected = () => page.evaluate(() => String(getSelection()));
+  const select = () => page.evaluate(() => {
+    getSelection()!.selectAllChildren(document.querySelector("article .sentence")!);
+    return String(getSelection());
+  });
+  await page.goto(LEVEL);
+  await expect.poll(live.asked).toBe(1);
+  await page.evaluate(() => scrollTo(0, 400));
+  const sentence = await select();
+  expect(sentence.length).toBeGreaterThan(50);
+  live.release();
+  await expect(page.locator("the-rig[data-drawn]")).toBeAttached({ timeout: 90_000 });
+  await page.waitForTimeout(500);
+  expect([await selected(), await page.evaluate(() => scrollY)]).toEqual([sentence, 400]);
+  // Back at the top with the words still chosen, it goes on waiting.
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(500);
+  await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
+  expect(await selected()).toBe(sentence);
+  await page.evaluate(() => getSelection()!.removeAllRanges());
+  await expect(page.locator("the-rig[data-ready]")).toBeAttached({ timeout: 90_000 });
+  await settledOn(page, "cabins");
+  // There is a stage now. The words are still under it until the other file comes.
+  await expect.poll(furniture.asked).toBe(1);
+  await page.mouse.move(300, 300);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  expect(await select()).toBe(sentence);
+  furniture.release();
+  await page.waitForTimeout(500);
+  expect(await selected()).toBe(sentence);
+  await page.mouse.wheel(0, -3000);
+  await expect(page.locator("body[data-round]")).toBeAttached();
+  expect(await selected()).toBe(sentence);
+  await expect(page.locator(".stop-plate")).toBeVisible();
+});
+
 test("a part's words are in its plate, and nothing there holds the Rig back", async ({ page }) => {
   const live = await hold(page, LIVE);
   await page.goto("/parts/cabin/");
