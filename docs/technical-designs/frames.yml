@@ -252,11 +252,12 @@ proposed-design:
     the part index back before returning, in the same turn of script.
     Nothing is read after the browser has had a chance to present or
     clear it, and no animation is played to reach a pose. The script
-    encodes the pixels to WebP itself, outside the browser.
+    encodes the pixels itself, outside the browser: the phone's to WebP,
+    and the desk's as `the-desks-format` says.
 
     What a picture depends on is named and pinned in
-    `frames.toolchain.json`: the Chromium build, by revision; the WebP and
-    H.264 encoders, by version; the encoding settings; the font files the
+    `frames.toolchain.json`: the Chromium build, by revision; the WebP,
+    AV1 and H.264 encoders, by version; the encoding settings; the font files the
     scene's lettering is drawn with, by hash; and the browser's flags. The
     renderer refuses to run with anything else. With those pinned, two
     cold runs of one commit on the continuous integration image give the
@@ -269,6 +270,28 @@ proposed-design:
     its maker and one by the design lead, each wrote the same 219 files,
     byte for byte, in about 100 to 120 seconds on the software renderer.
     A run on a second kind of machine has not been made.
+  the-desks-format: |
+    A desk picture is an AVIF, 1920 pixels wide, and has a WebP beside it, 1440 wide, for a browser that cannot show an AVIF.
+
+    | | The AVIF | The WebP beside it |
+    |---|---|---|
+    | Encoder | `sharp`, exact version, which carries its own AV1 encoder | `cwebp`, as for the phone |
+    | Colour | Full: 4:4:4 | Half: 4:2:0, all WebP has |
+    | Quality | Q55, down one point at a time to Q50 where a picture is over its limit | Q76, and never less |
+    | Limit | `the-scene`, `budgets` | 138 kB for every picture, step 11's too |
+    | Over its limit | At Q50, the render fails | The render fails |
+
+    **Why.** Finished detail filled the room a desk picture has. AVIF at Q55 is about a quarter smaller than the WebP it replaces and closer to the capture, most of all along the ink line. That comes from keeping full colour: at 4:2:0 its edges were no better than WebP's. At Q45 the faintest hairlines behind the bench began to fade, so the floor is Q50.
+
+    **Why the WebP is smaller.** At full size a WebP fills the same room at its own floor and would pass the limit as the Rig is finished. At 1440 it stays well inside it, a little soft, and keeps the picture's proportions, so every marker lands where it does on the AVIF.
+
+    **One picture, one file.** The page gives both to the browser in one `picture` element, the AVIF as a source with its type, and the browser fetches the one it can show. The frames stage chooses by script. It asks the browser once whether it shows AVIF, with one pixel of it held in the script, and loads its picture through an image element, which shares the download of the page's own.
+
+    **The page's own picture follows the window only until the script runs.** From then on the script says which set it shows. While a stage covers it, it keeps the picture it has, so a window that widens fetches the stage's new picture and no other.
+
+    The index and `frames.lock.json` name the WebP as the picture's `fallback`.
+
+    **The phone's pictures stay WebP.** Nothing there needs the room: the set is 2.3 MB of its 3.5, and its largest picture is well inside its limit. A change would be a new look to accept for no gain anyone asked for, and a second file for each picture to keep.
   flights: >-
     Between two stops of the climb the frames stage cross-fades the two
     pictures by the scroll position. That is the phone's climb, and it
@@ -413,7 +436,7 @@ proposed-design:
 
     Each of the twelve is held to the limit on one picture. The 160 kB of the view is for the page as it opens. The picture at its top is step 12's, the same file as the last item in the list, so it is fetched once and always counts toward the 160 kB. The other eleven are used only by the list and never count toward it: not one that scrolling brings, and not the eleven a page read with script off fetches at once. Everything else the page fetches as it opens counts. The suite checks four things with an empty cache: a walk of the whole climb fetches none of the twelve; the container's page, opened with script on and not scrolled, fetches step 12's picture once and no more than 160 kB in all, leaving out only any of the other eleven the browser starts on early; one play from the first step to the last fetches each of the twelve once; and the page opened with script off fetches each of the twelve once, each inside the limit on one picture, and no more than 160 kB in all leaving out the other eleven.
   stills-for-pages: >-
-    `Page.astro` reads the records at build. For an address it emits the picture `shotFor` gives in each set as one `picture` element, with the phone and desk files, their sizes, and the page's highest fetch priority. For each of `shotFor`'s marks it places an ink marker over the picture at the recorded position, or at the picture's edge for a mark that is out, so a page read with script off shows where its thing is. With script off the picture is shown whole, at its own proportions, so the recorded fractions place a marker exactly. A page built ahead of time cannot choose a picture from a fragment, so two pages are built to need no choice. A wire's page shows the wire's one picture with every step's marker numbered, which is right whichever step the address names. The new cabin's page shows the container closed and running, and each step in its list, under its five headings, carries that step's picture, fetched as `the-containers-step-pictures` says, so the step an address names shows the container as it stands at that step.
+    `Page.astro` reads the records at build. For an address it emits the picture `shotFor` gives in each set as one `picture` element, with the phone file and the desk's two, their sizes, and the page's highest fetch priority. For each of `shotFor`'s marks it places an ink marker over the picture at the recorded position, or at the picture's edge for a mark that is out, so a page read with script off shows where its thing is. With script off the picture is shown whole, at its own proportions, so the recorded fractions place a marker exactly. A page built ahead of time cannot choose a picture from a fragment, so two pages are built to need no choice. A wire's page shows the wire's one picture with every step's marker numbered, which is right whichever step the address names. The new cabin's page shows the container closed and running, and each step in its list, under its five headings, carries that step's picture, fetched as `the-containers-step-pictures` says, so the step an address names shows the container as it stands at that step.
   accepted-frames: |
     Frames are not committed and are not rebuilt by a deployment. What is
     committed is `frames.lock.json`:
@@ -421,7 +444,8 @@ proposed-design:
     ```ts
     type FramesLock = {
       inputs: string;      // a hash of everything a picture depends on
-      files: { key: string; set: FrameSet; picture: string; record: string; bytes: number }[];
+      files: { key: string; set: FrameSet; picture: string; record: string; bytes: number;
+               fallback?: string; fallbackBytes?: number }[];   // the WebP beside a desk picture
     };                     // picture and record are file names, each carrying its own hash
     ```
 

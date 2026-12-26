@@ -26,6 +26,23 @@
     "5",
     "-exact"
   ],
+  "sharp": {
+    "sharp": "0.34.5",
+    "aom": "3.13.1",
+    "heif": "1.20.2",
+    "vips": "8.17.3"
+  },
+  "avif": {
+    "quality": 55,
+    "floor": 50,
+    "effort": 4,
+    "threads": 1,
+    "chromaSubsampling": "4:4:4"
+  },
+  "fallback": {
+    "width": 1440,
+    "quality": 76
+  },
   "libraries": {
     "x264": {
       "file": "lib/libx264.so",

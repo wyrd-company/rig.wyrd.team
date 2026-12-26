@@ -1,21 +1,30 @@
-// Each attempt encodes the original capture with the same pinned options.
-export function encodeFrame(id, limit, webpOptions, encode) {
-  const options = [...webpOptions];
-  const flag = options.indexOf("-q");
-  const initialQuality = Number(options[flag + 1]);
-  if (flag < 0 || !Number.isInteger(initialQuality) || initialQuality < 70 || initialQuality > 100)
-    throw Error("Expected a configured WebP quality between 70 and 100");
+// The byte limits on a picture. The desk's and step 11's are explained in
+// docs/technical-designs/the-scene.yml, `budgets`; the phone's in frames.yml.
+export const LIMITS = { desk: 138_000, phone: 150_000, phoneSet: 3_500_000 };
+// The pages that show the open container, everything in it lit, hold their own weight to 10 kB.
+const allowed = { "container-step-11.desk.1920": 140_000 };
+export const pictureLimit = (id) => allowed[id] ?? LIMITS[id.split(".")[1]];
 
+const over = (id, bytes, limit) => (bytes > limit ? `${id}: ${bytes} > ${limit} bytes` : null);
+
+// Each attempt encodes the original capture with the same pinned options, at
+// one quality point less, until the picture fits or reaches the floor.
+export async function encodeFrame(id, { quality: initialQuality, floor }, encode) {
+  if (![initialQuality, floor].every(Number.isInteger) || floor < 1 || initialQuality < floor || initialQuality > 100)
+    throw Error("Expected a configured quality between its floor and 100");
+  const limit = pictureLimit(id);
   let quality = initialQuality;
-  let webp = encode(options);
-  const initialBytes = webp.length;
-  while (webp.length > limit && quality > 70) {
-    quality -= 1;
-    options[flag + 1] = String(quality);
-    webp = encode(options);
-  }
-  const overage = webp.length > limit ? `${id}: ${webp.length} > ${limit} bytes` : null;
-  return { webp, quality, initialQuality, initialBytes, overage };
+  let picture = await encode(quality);
+  const initialBytes = picture.length;
+  while (picture.length > limit && quality > floor) picture = await encode(--quality);
+  return { picture, quality, initialQuality, initialBytes, overage: over(id, picture.length, limit) };
+}
+
+// What a browser that cannot show the desk's format is given instead. Its
+// quality never moves: one over the limit fails the render.
+export async function encodeFallback(id, encode) {
+  const picture = await encode();
+  return { picture, overage: over(id, picture.length, pictureLimit(id)) };
 }
 
 export function checkPictureLimits(overBudget) {

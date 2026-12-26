@@ -17,7 +17,7 @@ try {
     copyFileSync(join(stage, name), snapshot);
     const index = JSON.parse(readFileSync(snapshot, "utf8"));
     for (const [key, item] of Object.entries(index)) {
-      for (const file of key === "flight" ? [item] : [item.file, item.record]) {
+      for (const file of key === "flight" ? [item] : [item.file, item.record, ...(item.fallback ? [item.fallback] : [])]) {
         if (!file || basename(file) !== file || [".", "..", ...catalogs].includes(file))
           throw Error("Invalid frame asset in " + name + ": " + file);
         assets.add(file);

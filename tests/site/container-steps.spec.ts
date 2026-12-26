@@ -13,7 +13,7 @@ const play = (page: Page) => page.locator("[data-play-steps]");
 function pictures(page: Page) {
   const seen: string[] = [], bytes = { rest: 0 };
   page.on("requestfinished", async (request) => {
-    const shot = /\/frames\/(container-step-\d+)\.[^/]*\.webp$/.exec(request.url())?.[1];
+    const shot = /\/frames\/(container-step-\d+)\.[^/]*\.(?:avif|webp)$/.exec(request.url())?.[1];
     const response = await request.response();
     if (!response || response.fromServiceWorker()) return;
     const { responseBodySize, responseHeadersSize } = await request.sizes().catch(() => ({ responseBodySize: 0, responseHeadersSize: 0 }));
