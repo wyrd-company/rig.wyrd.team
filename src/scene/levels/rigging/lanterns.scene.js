@@ -1,8 +1,10 @@
-import { CylinderGeometry, Mesh, TorusGeometry } from "three";
+import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Shape, TorusGeometry, Vector2, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Bm, C, V, beam, box } from "../../../proof/primitives.js";
-import { add, flat, group } from "../cabins/cast.js";
+import { turn } from "../../figures.js";
 import { mountAt } from "../../fittings.js";
-import { structure, yardHeight } from "./structure.js";
+import { add, flat, group } from "../cabins/cast.js";
+import { structure, upperYardHeight, yardHeight } from "./structure.js";
 
 // Each fall belays over the long yard and passes the bench edge on the
 // outboard side of its cabin. The lower line drops beyond the balconies,
@@ -47,24 +49,89 @@ const stations = {
 // The rings of the workspace overlay, and below them those of the projects.
 const overlays = [40.5, 36.7];
 const baseFoot = 0.62;
+// A line leans to one side of its rings where down their middle it would touch
+// something. Two lie a hand's breadth from each other's rings, and one passes the
+// Deck horn's lip.
+const leaning = { "roof-8": V(0, 0, -0.05), "roof-13": V(0, 0, 0.05), "roof-10": V(0.04, 0, -0.025) };
 
-/** The fixed lengths of a line, from the masthead over the yard to its hem. It is
+// Each line comes out from under the masthead light's gallery on its own side of
+// the mast, and passes the long yard on that side, clear of both yards. An iron
+// saddle on the yard holds it there. How far round the light each comes out, in
+// degrees from straight out toward +z. Those before the mast at Merge's stop
+// keep close, so that the landing's bracket is in view beside them.
+const outlets = {
+  "roof-12": -36, "roof-7": -20, "roof-3": -4, "roof-2": 54, "roof-11": 59, "roof-1": 63.5, "roof-6": 68,
+  "roof-13": -16, "roof-8": -26, "roof-4": -36, "roof-9": -46, "roof-5": -56, "roof-10": -66,
+};
+const outletRadius = 0.37, outletDepth = -0.52, clearOfYard = 0.24;
+// These three would come down through the ladder, so the upper yard holds them
+// out beyond it.
+const spread = { "roof-13": -2.75, "roof-8": -3.05, "roof-4": -3.4 };
+
+/** Where a line is held on its way down to the first lantern, from the light. */
+function held({ name, side, yard }) {
+  const a = outlets[name] * Math.PI / 180, places = [V(side * outletRadius * Math.cos(a), outletDepth, outletRadius * Math.sin(a))];
+  if (name in spread) places.push(V(side * clearOfYard, upperYardHeight - head, spread[name]));
+  return [...places, V(side * clearOfYard, yard.y, yard.z)];
+}
+
+/** The fixed lengths of a line, from the masthead past the yard to its hem. It is
  * made fast to the ring of a lantern and goes on from under its base, so that it
- * passes through none. The next overlay ring down leads it back to its own lane. */
+ * passes through none. The next overlay ring down leads it back to its own lane.
+ * `hidden` says which of its ends are inside what holds them, or inside the next
+ * length, where a ring turns the line by a few degrees. */
 function* lengths(fall) {
-  yield { from: V(), to: fall.yard };
-  let from = fall.yard;
+  const places = held(fall);
+  for (let i = 1; i < places.length; i++) yield { from: places[i - 1], to: places[i], hidden: [true, true] };
+  let from = places.at(-1), hidden = [true, false];
   const hung = Object.entries(stations).filter(([, [line]]) => falls[line] === fall).sort(([, [, a]], [, [, b]]) => b - a);
   for (const [skill, [, y]] of hung) {
     const ring = atHeight(fall, y), guide = atHeight(fall, overlays.find(height => height < y - baseFoot));
-    yield { from, to: ring };
+    if (leaning[fall.name]) guide.add(leaning[fall.name]);
+    yield { from, to: ring, hidden };
     // It starts 2 cm up in the iron of the base, on the side it leans to.
     const lean = fall.hem.clone().sub(fall.yard).setY(0).setLength(0.19);
     yield { from: ring.clone().add(lean).setY(ring.y - baseFoot + 0.02), to: guide, under: "lantern-" + skill };
     from = guide;
+    hidden = [true, false];
   }
-  yield { from, to: fall.hem };
+  yield { from, to: fall.hem, hidden };
 }
+
+/** A rope without the ends that are inside something. */
+function rope(frame, from, to, [start, end] = []) {
+  const mesh = beam(frame, from, to, 0.085, 0.085, C.rope);
+  mesh.material = Bm(C.rope);
+  const hidden = i => i >= 24 && i < 30 && end || i >= 30 && start;
+  if (start || end) mesh.geometry.setIndex([...mesh.geometry.index.array].filter((_, i) => !hidden(i)));
+  return mesh;
+}
+/** The iron saddle that holds a line beside a yard: a bracket that tapers from
+ * the yard to beyond the line. */
+function saddle(frame, { side }, at) {
+  const outline = new Shape([[-0.20, -0.11], [0.18, 0], [-0.20, 0.11]].map(([x, z]) => new Vector2(side * x, z)));
+  const iron = add(frame, new ExtrudeGeometry(outline, { depth: 0.14, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.07, 0), C.dark, side * clearOfYard, at.y, at.z);
+  iron.name = "saddle";
+}
+
+// A pulley block where a line turns to its roof: two cheeks and the wheel between
+// them, in one casting. Its frame is the bank's, and both ropes run in x and y.
+const block = (() => {
+  const sides = 10, wheel = new CylinderGeometry(0.17, 0.17, 0.09, sides, 1, true).rotateX(Math.PI / 2);
+  // Its two ends, each a fan over the tube's own rim.
+  const at = wheel.attributes.position, end = (row, turned) => {
+    const rim = Array.from({ length: sides }, (_, i) => new Vector3().fromBufferAttribute(at, row * (sides + 1) + i));
+    const fan = new BufferGeometry().setFromPoints(Array.from({ length: sides - 2 }, (_, i) => turned ? [rim[0], rim[i + 2], rim[i + 1]] : [rim[0], rim[i + 1], rim[i + 2]]).flat());
+    fan.computeVertexNormals();
+    return fan;
+  };
+  // The cheeks taper to the rope that comes down.
+  const outline = new Shape([[-0.14, -0.2], [0.14, -0.2], [0, 0.2]].map(([x, y]) => new Vector2(x, y)));
+  const cheeks = [0.065, -0.1].map(z => new ExtrudeGeometry(outline, { depth: 0.035, bevelEnabled: false }).translate(0, 0, z));
+  const pieces = [wheel.toNonIndexed(), end(0, false), end(1, true), ...cheeks];
+  for (const piece of pieces) piece.deleteAttribute("uv");
+  return mergeGeometries(pieces);
+})();
 
 const banks = new WeakMap();
 
@@ -83,23 +150,24 @@ function lines() {
     for (const fall of falls) {
       const { name, side, hem } = fall;
       if (bank) {
-        // Two 85 mm ropes enter separate faces of a brass fairlead. Their
-        // buried ends have clear space between them inside this one casting.
-        const block = box(frame, 0.36, 0.36, 0.20, C.brass, 0, 0, 0);
-        mountAt(block, bank, name + "-lead", "lantern-lines");
-        joint(name + "-arrive", block, V(0, 0.13, 0));
-        joint(name + "-depart", block, V(-side * 0.13, 0, 0));
+        // Two 85 mm ropes enter the wheel at separate places. Their buried
+        // ends have clear space between them inside this one casting.
+        const pulley = flat(add(frame, block, C.brass));
+        mountAt(pulley, bank, name + "-lead", "lantern-lines");
+        joint(name + "-arrive", pulley, V(0, 0.13, 0));
+        joint(name + "-depart", pulley, V(-side * 0.13, 0, 0));
       } else {
         // Without the bank the return waits for its roof fitting. Keep the
         // corresponding drop reeled in at its hem until the fairlead exists.
         joint(name + "-arrive", frame, hem);
         joint(name + "-depart", frame, hem);
       }
-      for (const { from, to, under } of lengths(fall)) {
-        const rope = beam(frame, from, to, 0.085, 0.085, C.rope);
-        rope.material = Bm(C.rope);
-        if (under) rope.name = "under-" + under;
+      for (const { from, to, under, hidden } of lengths(fall)) {
+        const length = rope(frame, from, to, hidden);
+        length.name = under ? "under-" + under : name;
+        length.userData.line = name;
       }
+      for (const at of held(fall).slice(1)) saddle(frame, fall, at);
     }
     for (const name of Object.keys(spans)) {
       const tail = box(frame, 0.085, 0.085, 1, C.rope, 0, 0, 0);
@@ -111,20 +179,44 @@ function lines() {
   return { ...body, spans };
 }
 
-// The anchor is in the brass rim. The skills wire threads the aperture.
-const rim = new TorusGeometry(0.3, 0.065, 5, 12);
+// They have no ink of their own: from the ground and the mast's stop it would
+// cover the brass. The rings are square bar on purpose, with a flat side up. A project has a name,
+// and the shared ones above do not: its ring is thinner and carries a tag. The
+// anchor is in the rim. The skills wire threads the aperture.
+const ringRadius = 0.3, lean = Math.PI * 0.35;
+// Frame's phone stop is close to the four forward ones on its side.
+const tiers = {
+  workspace: { bar: 0.10, sides: 22, near: 30 },
+  project: { bar: 0.06, sides: 24, near: 24, tag: 0.18 },
+};
+const nearFrame = ({ side, yard }) => side > 0 && yard.z > 0;
+function ring(frame, { bar, sides, tag }) {
+  const g = group(frame), [inner, outer, half] = [ringRadius - bar / 2, ringRadius + bar / 2, bar / 2];
+  const rim = turn(g, [[[outer, -half], [outer, half]], [[outer, half], [inner, half]], [[inner, half], [inner, -half]], [[inner, -half], [outer, -half]]], C.brass, sides);
+  flat(rim).rotation.x = lean - Math.PI / 2;
+  rim.material = Bm(C.brass);
+  if (tag) {
+    // It hangs from the lowest point of the rim, on a short bar.
+    const y = -ringRadius * Math.cos(lean), z = -ringRadius * Math.sin(lean), drop = 0.12;
+    flat(box(g, 0.03, drop, 0.03, C.brass, 0, y - drop / 2, z));
+    flat(box(g, tag, tag, 0.03, C.brass, 0, y - drop - tag / 2, z));
+  }
+  return g;
+}
 // `seen` is the fall whose ring its callout points at, where the mast stop's two
 // views both see it.
-function rings(y, seen = threaded.name) {
+function rings(y, tier, seen = threaded.name) {
   const origin = atHeight(threaded, y);
-  const body = structure(({ frame }) => {
-    for (const fall of falls) {
-      const ring = new Mesh(rim, Bm(C.brass));
-      ring.position.copy(atHeight(fall, y)).sub(origin);
-      ring.rotation.x = Math.PI * 0.35;
-      frame.add(ring);
-    }
-  }, atHeight(falls.find(fall => fall.name === seen), y).sub(origin).add(V(0.3, 0, 0)), { in: V(), out: V(), mount: V(0.3, 0, 0) });
+  const each = make => ({ frame }) => {
+    for (const fall of falls) make(frame, fall).position.copy(atHeight(fall, y)).sub(origin);
+  };
+  const body = structure(each((frame, fall) => ring(frame, { ...tier, sides: nearFrame(fall) ? tier.near : tier.sides })), atHeight(falls.find(fall => fall.name === seen), y).sub(origin).add(V(ringRadius, 0, 0)),
+    { in: V(), out: V(), mount: V(ringRadius, 0, 0) });
+  body.shadow = each(frame => {
+    const rim = add(frame, new TorusGeometry(ringRadius, tier.bar / 2, 3, 12), C.brass);
+    rim.rotation.x = lean;
+    return rim;
+  });
   return [body, ({ frame }) => frame.position.copy(origin)];
 }
 
@@ -163,8 +255,8 @@ export default function install({ defineBody, placePart, defineDefault, definePl
       mountAt(frame, carrier, "lanterns", part.slug);
       banks.set(frame, carrier.primary("cabin"));
     }],
-    "workspace-overlay": rings(overlays[0], "roof-9"),
-    "project-overlays": rings(overlays[1], "roof-2"),
+    "workspace-overlay": rings(overlays[0], tiers.workspace, "roof-9"),
+    "project-overlays": rings(overlays[1], tiers.project, "roof-2"),
   };
   for (const [slug, [body, rule]] of Object.entries(structures)) {
     defineBody(slug, body);

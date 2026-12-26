@@ -39,6 +39,15 @@ export function solidInventory(model) {
     add("L16 " + slug, "meets");
   }
   add("L17", "apart");
+  for (let foot = 1; foot <= 4; foot++) add("L18 foot-" + foot, "bears");
+  for (let roof = 1; roof <= 13; roof++) add("L19 roof-" + roof, "apart", { gap: 0.03 });
+  for (let saddle = 1; saddle <= 16; saddle++) add("L20 saddle-" + saddle, "meets");
+  add("L21", "apart", { gap: 0.03 });
+  for (const tier of ["workspace", "project"]) add("L22 " + tier, "apart", { gap: 0.03 });
+  add("L23", "meets");
+  for (const piece of ["pole", "cap"]) add("L24 " + piece, "apart", { gap: 0.03 });
+  for (const pennant of ["harness", "workspace", "repository"]) add("L25 pennant-" + pennant, "apart", { gap: 0.1 });
+  add("L26", "apart", { gap: 0.05 });
 
   for (const rack of ["plan-build-release", "agents-search-comms", "evidence-publishing", "shell-data-infra", "workspace-commands"]) {
     add("B1 " + rack, "apart", { gap: 0.3 });
