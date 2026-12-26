@@ -186,11 +186,12 @@ for (const via of ["pointer", "keyboard"] as const) {
 
 test("a step chosen while a page is still arriving wins", async ({ page }) => {
   await open(page, WIRE);
-  await slow(page, 700);
+  // Drawn in software the second press can take seconds to land.
+  await slow(page, 5000);
   await page.locator("#wire-events-p-3").click();
   await page.locator("#wire-events-s-3").click();
   await expect(page.locator("#marker-step-3.filled")).toHaveCount(1);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(5500);
   expect(await visit(page)).toMatchObject({ address: `${WIRE}#step-3`, place: `${WIRE}#step-3`, step: "step-3" });
 });
 

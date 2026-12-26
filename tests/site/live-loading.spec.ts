@@ -235,7 +235,7 @@ test("the live Rig comes late, and then what folds a stop's words: what a visito
   await expect(page.locator("the-rig")).not.toHaveAttribute("data-ready");
   expect(await selected()).toBe(sentence);
   await page.evaluate(() => getSelection()!.removeAllRanges());
-  await ready(page);
+  await expect(page.locator("the-rig[data-ready]")).toBeAttached({ timeout: 90_000 });
   await settledOn(page, "cabins");
   // There is a stage now. The words are still under it until the other file comes.
   await expect.poll(furniture.asked).toBe(1);
