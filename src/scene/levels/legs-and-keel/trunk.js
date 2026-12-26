@@ -1,5 +1,5 @@
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Group, Matrix4, Mesh } from "three";
-import { C, M, V, add, beam, box } from "../../../proof/primitives.js";
+import { C, M, V, add, beam, box, cyl } from "../../../proof/primitives.js";
 import { bolts } from "../../shapes.js";
 import { group } from "../cabins/cast.js";
 import { round, spun } from "./castings.js";
@@ -71,12 +71,13 @@ function across(way) {
 // The most the pipe bends from one ring of it to the next.
 const BEND = 7.2 * Math.PI / 180;
 /** Places on the loop from `from` to `to`, counted in points of the route. They
- * are close together where it bends, and 1.5 m apart where it is straight. */
-function stations(from, to) {
+ * are close together where it bends, by `bend` from one to the next, and at most
+ * 1.5 m apart where it is straight. */
+function stations(from, to, bend = BEND) {
   const fine = 100 * (to - from), at = k => (from + k / 100) / route.length, spent = [0];
   for (let k = 1; k <= fine; k++) {
     const long = loop.getPoint(at(k) % 1).distanceTo(loop.getPoint(at(k - 1) % 1));
-    spent.push(spent[k - 1] + long / 1.5 + loop.getTangent(at(k) % 1).angleTo(loop.getTangent(at(k - 1) % 1)) / BEND);
+    spent.push(spent[k - 1] + long / 1.5 + loop.getTangent(at(k) % 1).angleTo(loop.getTangent(at(k - 1) % 1)) / bend);
   }
   const count = Math.ceil(spent[fine]), places = [];
   for (let i = 0, k = 0; i <= count; i++) {
@@ -175,5 +176,24 @@ export function buildLoop(frame, joint) {
     const yaw = Math.atan2(x, z);
     box(saddle, 0.32, 0.55, 0.36, C.dark, 0, -0.7, 0).rotation.y = yaw;
     box(saddle, 0.62, 0.18, 0.62, C.oxide, 0, -drop + 0.09, 0).rotation.y = yaw;
+  });
+}
+
+/** The same outline in few faces, for its shadow. */
+export function loopShadow(frame) {
+  frame.add(new Mesh(pipe(stations(0, 32, 20 * Math.PI / 180), 0.49, 8, 0), M(C.slate)));
+  /** What is bolted round the pipe, at a place on the route. */
+  const collar = (place, radius, long) => {
+    const at = loop.getPoint(place / route.length);
+    cyl(along(group(frame, ...at.toArray()), place), radius, radius, long, 8, C.dark, 0, 0, 0);
+  };
+  for (const place of joints) collar(place, 0.68, 0.3);
+  route.forEach(([x, y, z, seat], index) => {
+    if (!seat) return;
+    collar(index, 0.64, 0.42);
+    const foot = group(frame, x, y, z);
+    foot.rotation.y = Math.atan2(x, z);
+    box(foot, 0.32, 0.55, 0.36, C.dark, 0, -0.7, 0);
+    box(foot, 0.62, 0.18, 0.62, C.oxide, 0, -drop + 0.09, 0);
   });
 }

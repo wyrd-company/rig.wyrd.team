@@ -80,6 +80,15 @@ const keel = {
         );
     }
   },
+  // The same outline in few faces.
+  shadow({ frame }) {
+    buildLedges(frame);
+    hullCourse(frame, 0, 2, 1, 1, C.bone);
+    hullCourse(frame, -0.7, 0.7, 1.035, 1.06, C.oxide);
+    box(frame, 15, 4.8, 8.8, C.tealD, 0.5, -4.4, 0);
+    box(frame, 11, 1.6, 6.4, C.dark, 0.5, -7.2, 0);
+    for (const side of [-1, 1]) cyl(frame, 0.4, 0.4, 20, 8, C.slate, -1, -2.7, side * 5.6).rotation.z = Math.PI / 2;
+  },
 };
 
 const BALL = 3.3;
@@ -147,6 +156,17 @@ const vault = {
         bolts(ring, [[x * (out + 0.62), 0.05, z * (out + 0.62)]], 0.26, C.brass, [x, 0, z]);
         joint("seat-" + n, support, head);
       }
+    }
+  },
+  shadow({ frame }) {
+    add(frame, new Mesh(new SphereGeometry(BALL, 20, 14), M(C.brass)));
+    cyl(frame, 3.42, 3.42, 0.7, 20, C.dark, 0, 0, 0);
+    cyl(frame, 1, 1, 0.4, 10, C.dark, 0, -3.22, 0);
+    cyl(frame, 1.2, 1.2, 0.6, 12, C.dark, 0, 0, 3.25).rotation.x = Math.PI / 2;
+    cyl(frame, 0.5, 0.5, 2.2, 8, C.dark, 0, 3.6, 0);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      box(frame, 0.94, 0.74, 0.7, C.dark, x * 2.6, 0.21, z * 2.6).rotation.y = Math.atan2(x, z);
+      beam(frame, V(x * 2.6, 0.51, z * 2.6), V(x * 3.15, 3.4, z * 2.9), 0.42, 0.36, C.dark);
     }
   },
 };
