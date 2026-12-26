@@ -3,14 +3,15 @@
 // that ease, moves them on by the frame's time and draws the pose they make.
 // It has no loop of its own: frame-loop.js asks for the pictures.
 import { bufferCap } from "../buffer-cap.js";
-import { boundYaw } from "../camera.js";
+import { boundYaw, ease } from "../camera.js";
 import { geometryForShot, motionPaths, motionPlayer, pathPose, rest } from "../motion-paths.js";
 import { pace as startingPace } from "../pace.js";
 import { shotPose } from "../shot-pose.js";
 import { FADE, INSIDE } from "../levels/cabins/player.js";
 import { indexPoints } from "../../proof/benchmark.js";
-import { wholeBox } from "../../rig/frame-fit.ts";
+import { fit, wholeBox } from "../../rig/frame-fit.ts";
 import { CLOSE_VIEWS, containerShot } from "../../rig/shots.ts";
+import { slideFor } from "../../rig/slide.ts";
 import { besideList, containerView, stepOf } from "./container.js";
 import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
@@ -29,6 +30,8 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
 
 /** `viewOf(place, set)` names the view a place shows, as the build's table of
  * shots does for the frames stage. The rest is for a page that has it:
+ * - `kept(place)` is the part that the picture is moved over for, and what stands
+ *   round it that it is to be clear of, as src/rig/slide.ts says.
  * - `setFor(box)` picks the cameras. The site gives a phone the frames stage.
  * - `pace()` is read as a flight sets off.
  * - `covers(open)` is how much of the canvas the page's own list of steps covers
@@ -42,7 +45,7 @@ const emptied = view => !stepOf(view) && geometryForShot(view).container.step < 
  * @param {import("../contracts.ts").PartsList} parts
  * @param {import("./contracts.ts").LiveOptions} options */
 export function createLiveStage(canvas, parts, {
-  createScene, scene, viewOf, setFor = () => "desk", pace = () => startingPace, covers, inPage = false,
+  createScene, scene, viewOf, kept = () => null, setFor = () => "desk", pace = () => startingPace, covers, inPage = false,
 }) {
   const built = watched(scene), drawing = createScene(canvas, parts, built.scene);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
@@ -56,18 +59,37 @@ export function createLiveStage(canvas, parts, {
   // Since one step's picture began to fade over another's.
   let crossSeconds = FADE;
   let drawn = null, drawnFocus;
-  // The clear area that the picture set off from, until it has arrived.
-  let left = null, size;
+  // The clear area that the picture set off from and how far it was slid, until it
+  // has arrived. It goes along the flight, or where the view stays the same in the
+  // least time that a camera's move takes.
+  let left = null, since = 0, slid = { x: 0, y: 0 }, size;
+  // What the place keeps in sight, asked again in another box.
+  let keeps = null;
+  const share = () => flights.flying ? flights.share : reduced ? 1 : ease("flight", Math.min(1, since / 0.4));
 
   // A page that opens a panel beside the picture gives it less room, or more, as
   // the picture sets off. It moves over along the flight, and does not jump.
   function room() {
-    if (!left) return box;
-    const { share } = flights, clear = { ...box.clear };
-    for (const edge in clear) clear[edge] = left[edge] + (clear[edge] - left[edge]) * share;
-    return { ...box, clear };
+    if (!left && !slid.x && !slid.y) return box;
+    const clear = { ...box.clear }, so = share();
+    if (left) for (const edge in clear) clear[edge] = left.clear[edge] + (clear[edge] - left.clear[edge]) * so;
+    return { ...box, clear: over(clear, slide()) };
   }
-  const movesOver = () => !!left && Object.keys(left).some(edge => left[edge] !== box.clear[edge]);
+  /** The clear area that puts a picture this much further over. */
+  const over = ({ left, right, top, bottom }, by) => ({ left: left + by.x, right: right - by.x, top: top + by.y, bottom: bottom - by.y });
+  function slide() {
+    if (!left) return slid;
+    const so = share();
+    return { x: left.slid.x + (slid.x - left.slid.x) * so, y: left.slid.y + (slid.y - left.slid.y) * so };
+  }
+  const movesOver = () => !!left && (left.slid.x !== slid.x || left.slid.y !== slid.y || Object.keys(left.clear).some(edge => left.clear[edge] !== box.clear[edge]));
+  /** How far the picture is to be slid where it comes to stand. */
+  function aim() {
+    const at = set === "desk" && keeps ? names.standing(keeps.part, goal, box) : null;
+    if (!at) return { x: 0, y: 0 };
+    const { focal } = scene.views.get(goal).desk;
+    return slideFor(at, fit({ width: 1920, height: 1200, focal }, box), keeps.round);
+  }
   const framed = () => container.beside && set === "desk"
     ? besideList(box, covers(!!stepOf(goal)), container.beside) : room();
   const names = namePlaces({
@@ -123,7 +145,6 @@ export function createLiveStage(canvas, parts, {
       if (!closing) keep();
       geometryTo.from(closing ?? rest);
     } else if (emptied(view) || emptied(goal)) keep();
-    left = room().clear;
     // Reduced motion has ended the last flight, if there was one.
     if (!reduced) flights.leave(set, view, pace(), turn.drawn);
     container.setOff();
@@ -147,7 +168,14 @@ export function createLiveStage(canvas, parts, {
     }
     let moved = false;
     if (state.place !== place) {
+      if (goal) {
+        // What is on screen, without the slide in it.
+        const by = slide();
+        left = { clear: over(room().clear, { x: -by.x, y: -by.y }), slid: by };
+        since = 0;
+      }
       place = state.place;
+      keeps = kept(place);
       const view = viewOf(place, set);
       if (goal) moved = go(view);
       else stand(view);
@@ -169,11 +197,14 @@ export function createLiveStage(canvas, parts, {
     const arrival = flights.advance(goal, dtSeconds, sinceDrawn);
     if (arrival !== null) turn.stand(arrival);
     turn.advance();
-    const step = stepOf(goal);
+    since += dtSeconds;
+    const step = stepOf(goal), before = slid;
+    slid = aim();
     // The picture makes room for the list on the same flight that opens it.
     const roomMade = covers && container.makeRoom(step, flights.share);
-    if (roomMade || movesOver()) drawing.frame(framed());
-    if (!flights.flying) left = null;
+    if (roomMade || movesOver() || slid.x !== before.x || slid.y !== before.y) drawing.frame(framed());
+    const slides = movesOver() && share() < 1;
+    if (share() === 1) left = null;
     const straightening = turn.returning && container.player.mode === "playing";
     if (step) {
       const at = container.advance(seconds, straightening);
@@ -198,13 +229,21 @@ export function createLiveStage(canvas, parts, {
     if (container.cuts(step, next.container)) follows ? keep() : cross();
     drawn = next;
     drawnFocus = reduced ? undefined : focusSeconds;
-    const stats = drawing.drawPose(next, drawnFocus, measure);
+    let stats = drawing.drawPose(next, drawnFocus, measure);
+    // The bodies stood elsewhere as this was placed, where a cut takes them from
+    // the manifest's levels, and no other picture need come.
+    const { x, y } = aim();
+    if (!left && (x !== slid.x || y !== slid.y)) {
+      slid = { x, y };
+      drawing.frame(framed());
+      stats = drawing.drawPose(next, drawnFocus, measure);
+    }
     turn.shown();
-    const reading = names.drew(next, framed());
+    const reading = names.drew(next, framed(), box);
     // On the way: the camera, the levels, the container's side, the walk, or
     // the sequence from one step to another.
     const { mode } = container.player;
-    const coming = flights.flying || short || (steps() && elapsed < 3)
+    const coming = flights.flying || slides || short || (steps() && elapsed < 3)
       || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
     // What can go on moving once the visitor is there.
     const moving = coming || turn.moving || reading || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
@@ -228,13 +267,15 @@ export function createLiveStage(canvas, parts, {
       flights.camera = goal;
     }
     pulse.resized();
+    if (place) keeps = kept(place);
     // The next picture is of another place. The last one stays where it is.
     if (!resized && movesOver()) return size;
+    slid = aim();
     // A running pulse needs the new camera on the next tick. Redrawing the
     // old pose here would put the bead back on a possibly hidden stretch.
     size = drawing.resize(framed(), bufferCap, !pulse.launched);
     // The picture stands elsewhere, and the page asks where its names are at once.
-    if (drawn && !pulse.launched) names.drew(drawn, framed());
+    if (drawn && !pulse.launched) names.drew(drawn, framed(), box);
     return size;
   }
 
