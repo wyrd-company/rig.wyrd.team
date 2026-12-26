@@ -290,7 +290,8 @@ function horn(g) {
   // The driver, with three fins.
   const fin = z => [[[0.25, z], [0.36, z]], [[0.36, z], [0.36, z + 0.06]], [[0.36, z + 0.06], [0.25, z + 0.06]]];
   turned(head, [
-    [[0, -0.92], [0.25, -0.92]], ...[-0.84, -0.68, -0.52].flatMap(z => [[[0.25, z - 0.08], [0.25, z]], ...fin(z)]), [[0.25, -0.46], [0.15, -0.3]],
+    [[0, -0.92], [0.25, -0.92]], [[0.25, -0.92], [0.25, -0.84]], ...fin(-0.84),
+    [[0.25, -0.78], [0.25, -0.68]], ...fin(-0.68), [[0.25, -0.62], [0.25, -0.52]], ...fin(-0.52), [[0.25, -0.46], [0.15, -0.3]],
   ], 22, C.dark, true);
 }
 
@@ -334,8 +335,8 @@ function searchlight(g) {
 }
 
 // --- What each casts ----------------------------------------------------------------
-// The same outlines in as few faces as a shadow on the ground needs. Each is inside
-// its body, which would otherwise stand in its own shade.
+// The same outlines in as few faces as a shadow on the ground needs. None of it is
+// outside its body, or the ground would show what is not there.
 const shadows = {
   beholder(g) {
     box(g, 2.4, 0.2, 1.5, C.dark, -0.05, -0.28, 0);
