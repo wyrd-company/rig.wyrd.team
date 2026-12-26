@@ -51,6 +51,8 @@ export function light({ frame, joint }) {
   flat(add(lamp, new SphereGeometry(0.05, 10, 6), C.brass, 0, 0.69, 0));
 }
 export function lightShadow({ frame }) {
+  // Whole at Merge, whose stop has the light in focus by its joint.
+  frame.userData.casts = "light";
   cyl(frame, gallery, footRadius, 0.17, 12, C.dark, 0, -0.275, 0);
   cyl(frame, drum, drum, 0.5, 12, C.dark, 0, 0.05, 0);
   cyl(frame, 0.12, 0.46, 0.35, 12, C.dark, 0, 0.465, 0);
