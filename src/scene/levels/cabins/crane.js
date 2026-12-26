@@ -43,8 +43,9 @@ function tower({ frame, joint }) {
     plates.push(...block([x + inward * from, x + inward * to].sort((a, b) => a - b), about(y, 0.48), face.sort((a, b) => a - b)));
     for (const up of [-0.13, 0.13]) heads[way].push([x + inward * (wired ? 0.25 : 0), y + up, z + way * 0.17]);
   }
-  // With ink round them they are dark spots down the tower, beside the container.
-  flat(mesh(g, plates, C.oxideD));
+  // In the posts' own paint, which their line and their bolts stand out on. A darker
+  // one is nearly black in the shade, and spots the tower beside the container.
+  mesh(g, plates, C.oxide);
   for (const [way, points] of Object.entries(heads)) bolts(g, points, 0.1, C.dark, [0, 0, +way], { laid: true });
   // A ladder up the inside of the face toward the tree.
   const ladder = [-0.22, 0.22].flatMap(x => block(about(x, 0.05), [deckTop, FLOOR], about(0.52, 0.05), "-y+y"));
