@@ -219,8 +219,13 @@ export function makeBatches(model, joints = focusedJoints) {
       }
       for (const child of node.children) cast(child, id);
     })(proxy, paintIds.get(instance));
+    // A mesh whose bounds are out of the picture is not drawn, and its shadow can
+    // still be in it. So each piece keeps the bounds of the whole.
+    const whole = slots.size > 1 ? mergeGeometries([...slots.values()].flat()) : null;
+    whole?.computeBoundingSphere();
     for (const pieces of slots.values()) {
       const mesh = attach(mergeGeometries(pieces), frame, objects);
+      if (whole) mesh.geometry.boundingSphere = whole.boundingSphere;
       mesh.visible = false;
       shadowSelection.push({ mesh, shadowOnly: true });
     }

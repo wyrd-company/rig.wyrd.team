@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Vector3 } from "three";
 import { withoutPixels } from "../../../../tests/scene/paintless.js";
 import { assemble } from "../../assembly.js";
 import { makeBatches } from "../../batches.js";
@@ -18,11 +19,16 @@ test("a machine on the deck and its plate on the rack each cast in their own foc
   for (const mesh of batches.objects) mesh.material = { uniforms: { shadow: { value: true } } };
   batches.sync();
   batches.selectShadowMeshes();
-  const cast = batches.objects.filter(mesh => mesh.visible).map(mesh => mesh.geometry.attributes.owner.getX(0));
+  const shadows = batches.objects.filter(mesh => mesh.visible), slot = mesh => mesh.geometry.attributes.owner.getX(0), cast = shadows.map(slot);
   const slots = Object.fromEntries(landmarks.map(slug => {
     const [machine] = batches.focusCopies([{ part: slug, joint: "hardware" }]), plate = batches.index.copyOf(machine);
     assert.notEqual(machine, plate, slug);
     for (const id of [machine, plate]) assert.equal(cast.filter(own => own === id).length, 1, `${slug} slot ${id}`);
+    // Either is drawn wherever the other is, or a machine out of the picture would lose the shadow it throws into it.
+    const [a, b] = [machine, plate].map(id => shadows.find(mesh => slot(mesh) === id).geometry);
+    const corner = new Vector3(), covers = ({ attributes: { position } }) => Array.from({ length: position.count }, (_, i) => corner.fromBufferAttribute(position, i))
+      .every(point => a.boundingSphere.distanceToPoint(point) < 1e-3);
+    assert.ok(a.boundingSphere.equals(b.boundingSphere) && covers(a) && covers(b), slug);
     return [slug, { machine, plate }];
   }));
   /** How strongly a slot casts in a view, as the renderer sets it: whole in focus, half on what carries the subject, else a quarter. */
