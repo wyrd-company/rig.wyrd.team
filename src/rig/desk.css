@@ -2,6 +2,7 @@
    comes with desk-start.ts, without which a desk has none of it, and a phone is
    not sent it. The limits are rig.css's. */
 @media (scripting: enabled) and (min-width: 700.02px) and (not ((orientation: landscape) and (max-height: 500px))) {
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
   .rig-site[data-round] .page { padding: 0; }
   .rig-site[data-round] :is(.frame, .bar, .altimeter, .legend, .names) { position: fixed; }
   .rig-site :is(.panel, .stop-plate:not([hidden])) { position: fixed; }
