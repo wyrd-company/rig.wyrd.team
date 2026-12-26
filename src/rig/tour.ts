@@ -91,6 +91,8 @@ export class Tour {
   onMore: (open: boolean) => void = () => {};
   private previousNames = new Map<string, NamePlace>();
   private stillOverlays: Element[] | null = null;
+  /** Whether the window is a phone's, by the page's own markup. */
+  private narrow: MediaQueryList | null = null;
   /** What the status line says about the stage, kept until the next load. */
   private stageNote = "";
   /** Whether the status line now reports a picture that failed. */
@@ -102,6 +104,7 @@ export class Tour {
   constructor(private data: RigData, private host: () => StageHost, private routes: Routes = spike) {
     this.read = document.querySelector("[data-read]")!;
     this.frame = document.querySelector("[data-frame]")!;
+    this.holdStill();
     this.callouts = document.createElement("div");
     this.callouts.className = "callouts";
     this.frame.append(this.callouts);
@@ -518,6 +521,20 @@ export class Tour {
     this.onSettled();
   }
 
+  /** Takes the page's own picture off the window's width: from here on the
+   * script says which set it shows. Under a stage it is covered, and a window
+   * that widens must not make it fetch a picture nobody sees. A picture still
+   * arriving is left to arrive, unless it is being changed anyway. */
+  private holdStill(changed = false) {
+    const source = this.frame.querySelector<HTMLSourceElement>("picture source[media]");
+    const img = this.frame.querySelector<HTMLImageElement>("picture img[data-frame-img]");
+    if (!source || !img) return;
+    this.narrow ??= matchMedia(source.media);
+    if (!changed && !img.complete) return void img.addEventListener("load", () => this.holdStill(), { once: true });
+    const media = this.narrow.matches ? "all" : "not all";
+    if (source.media !== media) source.media = media;
+  }
+
   /** The reading layout has no stage: the page's own picture shows the
    * present place, from the frames the data file names. */
   private stillForPlace() {
@@ -533,11 +550,13 @@ export class Tour {
     const [picture, , fallback] = frames.files.desk[entry.desk[0]];
     const desk = frames.base + (fallback ?? picture);
     const phone = frames.base + frames.files.phone[entry.phone[0]][0];
-    if (img && !img.src.endsWith(desk)) {
+    const changed = !!img && !img.src.endsWith(desk);
+    if (changed) {
       img.src = desk;
       if (source) source.srcset = phone;
       if (avif) avif.srcset = frames.base + picture;
     }
+    this.holdStill(changed);
     if (this.stillOverlays && img) {
       const still = img.closest("[data-still]")!;
       still.querySelectorAll(":scope > :is(style, .marks, .phone-still-tags)").forEach(el => el.remove());

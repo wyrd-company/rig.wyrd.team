@@ -1,119 +1,195 @@
 // A desk picture has two files: an AVIF, and a smaller WebP for a browser
-// that cannot show one. Whoever chooses, the page's own `picture` or the
-// script that swaps it, one is asked for and never the other.
-import { test, expect, type Browser, type Page } from "@playwright/test";
-import { ready, settledOn, shotOf, shown } from "./helpers.ts";
+// that cannot show one. The page's own `picture`, the script that swaps it and
+// the frames stage each ask for pictures, and between them each picture is
+// asked for once, in one format. What is counted is what the server is asked,
+// through a proxy of its own: it leaves the browser's cache as it is.
+import { createServer, request, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { test as base, expect, type Page } from "@playwright/test";
+import { ready, settledOn, shown } from "./helpers.ts";
 
-const START = "/levels/cabins/", NEXT = ["/levels/workbench/", "/wires/events/", "/parts/new-cabin/"];
+type Counted = {
+  url: string;
+  /** Every picture the server was asked for, in order, as "shot.set.type". */
+  asked: string[];
+  /** Holds each picture back this long. */
+  delay: number;
+  /** Serves the site as a browser that does not know AVIF would take it. */
+  unknown: boolean;
+};
 
-/** Every desk picture asked of the network, in order, as "shot.type". */
-function pictures(page: Page) {
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    const [, shot, type] = /\/frames\/([^/.]+)\.desk\.\d+\.[0-9a-f]{12}\.(avif|webp)$/.exec(request.url()) ?? [];
-    if (shot) asked.push(`${shot}.${type}`);
-  });
-  return asked;
-}
+const test = base.extend<{ server: Counted }>({
+  server: async ({ baseURL }, use) => {
+    const counted: Counted = { url: "", asked: [], delay: 0, unknown: false };
+    const proxy: Server = createServer((from, to) => {
+      const picture = /\/frames\/([^/.]+\.(?:desk|phone))\.\d+\.[0-9a-f]{12}\.(avif|webp)$/.exec(from.url!);
+      if (picture) counted.asked.push(`${picture[1]}.${picture[2]}`);
+      const rewrite = counted.unknown && /(\/|\.js)$/.test(from.url!);
+      const headers = rewrite ? { ...from.headers, "accept-encoding": "identity" } : from.headers;
+      setTimeout(() => from.pipe(request(new URL(from.url!, baseURL), { method: from.method, headers }, (answer) => {
+        if (!rewrite) {
+          to.writeHead(answer.statusCode!, answer.headers);
+          return answer.pipe(to);
+        }
+        const body: Buffer[] = [];
+        answer.on("data", (part) => body.push(part)).on("end", () => {
+          // A type it has never heard of, and a picture it cannot decode.
+          const text = Buffer.concat(body).toString().replaceAll('type="image/avif"', 'type="image/unknown"').replaceAll("data:image/avif;base64,", "data:image/unknown;base64,AA");
+          const { "content-length": _, ...rest } = answer.headers;
+          to.writeHead(answer.statusCode!, rest);
+          to.end(text);
+        });
+      })), picture ? counted.delay : 0);
+    });
+    await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
+    counted.url = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+    await use(counted);
+    proxy.closeAllConnections();
+    proxy.close();
+  },
+});
 
-/** Makes Chromium a browser without AVIF: it then passes over the source as
- * an older browser does, and cannot decode the file. */
-async function withoutAvif(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setDisabledImageTypes", { imageTypes: ["avif"] });
-}
+const EVENTS = "/wires/events/", MODEL = "/wires/model-exchanges/";
+const PHONE = { width: 390, height: 844 }, DESK = { width: 1280, height: 800 };
+// At most 500 pixels tall the page has no stage: the script moves its picture.
+const READING = { width: 900, height: 480 }, READING_NARROW = { width: 600, height: 400 };
 
 const go = async (page: Page, address: string) => {
   await page.evaluate((a) => (document.querySelector("the-rig") as unknown as { navigator: { go(a: string): Promise<string> } }).navigator.go(a), address);
   await shown(page, address);
 };
-const loaded = (page: Page) => expect.poll(() => page.locator("[data-frame] img[data-frame-img]").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+const stageIs = (page: Page, choice: string) => expect(page.locator("the-rig")).toHaveAttribute("data-stage", choice);
+/** Everything asked for has arrived, and nothing more is about to be. */
+const quiet = async (page: Page) => {
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(700);
+};
+const pageLoaded = (page: Page) => expect.poll(() => page.locator("[data-frame] img[data-frame-img]").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
 
-for (const type of ["avif", "webp"]) {
-  const setUp = async (page: Page, browserName: string) => {
-    test.skip(type === "webp" && browserName !== "chromium", "AVIF is turned off through the Chrome DevTools Protocol");
-    if (type === "webp") await withoutAvif(page);
-    return pictures(page);
-  };
+for (const type of ["avif", "webp"] as const) for (const delay of [0, 350]) {
+  test.describe(`${type}, each picture ${delay ? `${delay} ms late` : "at once"}`, () => {
+    test.beforeEach(({ server }) => Object.assign(server, { delay, unknown: type === "webp" }));
+    const events = `wire-events.desk.${type}`, model = `wire-model-exchanges.desk.${type}`;
 
-  test(`${type}: the page and its stage ask for one format and never the other`, async ({ page, browserName }) => {
-    const asked = await setUp(page, browserName);
-    const wanted: string[] = [];
-    await page.goto(START);
-    await ready(page);
-    for (const address of [START, ...NEXT]) {
-      if (address !== START) await go(page, address);
-      const shot = await shotOf(page, address);
-      await settledOn(page, shot);
-      wanted.push(`${shot}.${type}`);
+    test("a page and its stage ask for one file", async ({ page, server }) => {
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await settledOn(page, "wire-events");
+      await quiet(page);
+      expect(server.asked).toEqual([events]);
+    });
+
+    test("moving between places asks for each picture once, in one format", async ({ page, server }) => {
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await settledOn(page, "wire-events");
+      for (const [address, shot] of [["/levels/workbench/", "bench"], [MODEL, "wire-model-exchanges"], [EVENTS, "wire-events"]]) {
+        await go(page, address);
+        await settledOn(page, shot);
+      }
+      await quiet(page);
+      // The stage also fetches the next stop of the climb ahead.
+      expect(server.asked).toEqual(expect.arrayContaining([events, model, `bench.desk.${type}`]));
+      expect(server.asked).toEqual([...new Set(server.asked)]);
+      expect(server.asked.filter((picture) => !picture.endsWith(`.desk.${type}`))).toEqual([]);
+    });
+
+    test("without a stage, the picture the script swaps in is asked for once", async ({ page, server }) => {
+      await page.setViewportSize(READING);
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await stageIs(page, "reading");
+      await go(page, MODEL);
+      await expect.poll(() => server.asked.at(-1)).toBe(model);
+      await pageLoaded(page);
+      await quiet(page);
+      expect(server.asked).toEqual([events, model]);
+    });
+
+    test("a phone's width widened asks for one desk picture", async ({ page, server }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await settledOn(page, "wire-events");
+      await page.setViewportSize(DESK);
+      await stageIs(page, "frames-desk");
+      await settledOn(page, "wire-events");
+      await quiet(page);
+      expect(server.asked).toEqual(["wire-events.phone.webp", events]);
+    });
+
+    test("a phone's width, moved on and then widened, asks for the present place's desk picture only", async ({ page, server }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await settledOn(page, "wire-events");
+      await go(page, MODEL);
+      await settledOn(page, "wire-model-exchanges");
+      await page.setViewportSize(DESK);
+      await stageIs(page, "frames-desk");
+      await settledOn(page, "wire-model-exchanges");
+      await quiet(page);
+      expect(server.asked).toEqual(["wire-events.phone.webp", "wire-model-exchanges.phone.webp", model]);
+    });
+
+    for (const [name, from, first] of [["narrow", READING_NARROW, ["wire-events.phone.webp"]], ["wide", READING, []]] as const) {
+      test(`a ${name} page without a stage, given one, asks for one desk picture`, async ({ page, server }) => {
+        await page.setViewportSize(from);
+        await page.goto(server.url + EVENTS);
+        await ready(page);
+        await stageIs(page, "reading");
+        await pageLoaded(page);
+        await page.setViewportSize(DESK);
+        await stageIs(page, "frames-desk");
+        await settledOn(page, "wire-events");
+        await quiet(page);
+        expect(server.asked).toEqual([...first, events]);
+      });
     }
-    await page.waitForLoadState("networkidle");
-    // The stage also fetches the next stop ahead, and the container's page
-    // has a list of steps, so more may be asked for. All of it is one format.
-    expect(asked).toEqual(expect.arrayContaining(wanted));
-    expect(asked.filter((picture) => !picture.endsWith(`.${type}`))).toEqual([]);
-  });
 
-  test(`${type}: a picture the script swaps is asked for once, in one format`, async ({ page, browserName }) => {
-    // At most 500 pixels tall the page has no stage: the script moves its picture.
-    await page.setViewportSize({ width: 900, height: 480 });
-    const asked = await setUp(page, browserName);
-    const wanted: string[] = [];
-    await page.goto(START);
-    await ready(page);
-    await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "reading");
-    const shots = await page.evaluate(async () => (await (await fetch(document.querySelector<HTMLElement>("the-rig")!.dataset.rig!)).json()).shots);
-    for (const address of [START, "/levels/workbench/", "/wires/events/"]) {
-      if (address !== START) await go(page, address);
-      wanted.push(`${shots[address].desk[0]}.${type}`);
-      await expect.poll(() => asked.at(-1)).toBe(wanted.at(-1));
-      await loaded(page);
-    }
-    await page.waitForLoadState("networkidle");
-    expect(asked).toEqual(wanted);
-  });
-
-  test(`${type}: a page opened at a phone's width and widened asks for one format`, async ({ page, browserName }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const asked = await setUp(page, browserName);
-    await page.goto(START);
-    await ready(page);
-    await settledOn(page, await shotOf(page, START));
-    await page.waitForLoadState("networkidle");
-    expect(asked).toEqual([]);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.locator("the-rig")).toHaveAttribute("data-stage", "frames-desk");
-    const shot = await shotOf(page, START);
-    await settledOn(page, shot);
-    await page.waitForLoadState("networkidle");
-    expect(asked).toContain(`${shot}.${type}`);
-    expect(asked.filter((picture) => !picture.endsWith(`.${type}`))).toEqual([]);
-  });
-
-  test(`${type}: with script off the page asks for one picture`, async ({ browser, browserName }) => {
-    const page = await scriptOff(browser);
-    const asked = await setUp(page, browserName);
-    await page.goto(START);
-    await page.waitForLoadState("networkidle");
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatch(new RegExp(`\\.${type}$`));
-    await page.context().close();
+    test("a stage given up for the page's own picture shows the present place, once", async ({ page, server }) => {
+      await page.goto(server.url + EVENTS);
+      await ready(page);
+      await settledOn(page, "wire-events");
+      await go(page, MODEL);
+      await settledOn(page, "wire-model-exchanges");
+      await page.setViewportSize(READING);
+      await stageIs(page, "reading");
+      await expect.poll(() => page.locator("[data-frame] img[data-frame-img]").evaluate((i: HTMLImageElement) => i.currentSrc)).toContain("wire-model-exchanges.desk.");
+      await pageLoaded(page);
+      await quiet(page);
+      expect(server.asked).toEqual([events, model]);
+    });
   });
 }
 
-const scriptOff = async (browser: Browser) =>
-  (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 }, baseURL: test.info().project.use.baseURL })).newPage();
+for (const type of ["avif", "webp"] as const) {
+  test.describe(`${type}, script off`, () => {
+    test.use({ javaScriptEnabled: false });
+    test.beforeEach(({ server }) => { server.unknown = type === "webp"; });
+    test("the page asks for one picture", async ({ page, server }) => {
+      await page.goto(server.url + EVENTS);
+      await quiet(page);
+      expect(server.asked).toEqual([`wire-events.desk.${type}`]);
+    });
+  });
+}
 
-test("reading the format adds no wait: the stage asks before the page's picture has arrived", async ({ page }) => {
-  const asked = pictures(page);
-  let release = () => {};
-  const held = new Promise<void>((done) => (release = done));
-  await page.route(/\/frames\/.+\.desk\..+\.(?:avif|webp)$/, async (route) => { await held; await route.continue(); });
-  await page.goto(START, { waitUntil: "commit" });
-  // Both the page's and the stage's requests are out while no picture has come.
-  await expect.poll(() => asked.length).toBe(2);
-  expect(asked[1]).toBe(asked[0]);
-  release();
-  await ready(page);
-  await settledOn(page, await shotOf(page, START));
-});
+// Chromium can have its AVIF turned off, which is nearer to an older browser
+// than a page rewritten for one. It also stops its cache answering for a
+// picture, so a picture asked for twice is sent twice.
+for (const [name, first] of [["opened late", DESK], ["opened at a phone's width and widened", PHONE]] as const)
+  test(`with the browser's own AVIF turned off, a page ${name} asks for one desk picture`, async ({ page, server, browserName }) => {
+    test.skip(browserName !== "chromium", "only the Chrome DevTools Protocol can turn AVIF off");
+    await (await page.context().newCDPSession(page)).send("Emulation.setDisabledImageTypes", { imageTypes: ["avif"] });
+    server.delay = 350;
+    await page.setViewportSize(first);
+    await page.goto(server.url + EVENTS);
+    await ready(page);
+    await settledOn(page, "wire-events");
+    await page.setViewportSize(DESK);
+    await stageIs(page, "frames-desk");
+    await settledOn(page, "wire-events");
+    await quiet(page);
+    expect(server.asked.filter((picture) => picture.includes(".desk."))).toEqual(["wire-events.desk.webp"]);
+  });

@@ -153,28 +153,25 @@ export class FramesStage implements Stage {
     if (!files) return Promise.reject(new Error(`no frame ${key}`));
     const base = this.data.frames.base;
     const task = (async () => {
-      const [record, blob] = await Promise.all([
-        fetch(base + files[1], { signal }).then((r) => {
-          if (!r.ok) throw new Error(`record ${r.status}`);
-          return r.json() as Promise<FrameRecord>;
-        }),
-        fetch(base + pictureFile(this.set, files), { signal }).then((r) => {
-          if (!r.ok) throw new Error(`picture ${r.status}`);
-          return r.blob();
-        }),
-      ]);
       const img = new Image();
       img.alt = "";
       img.className = "frame-picture";
       img.dataset.shot = key;
-      const url = URL.createObjectURL(blob);
-      try {
-        img.src = url;
-        await img.decode();
-      } finally {
-        // The decoded picture stays drawable after its URL is revoked.
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-      }
+      // An image element shares the download of the page's own picture, which
+      // a fetch does not in every browser.
+      signal?.addEventListener("abort", () => { if (!img.complete) img.removeAttribute("src"); }, { once: true });
+      const picture = pictureFile(this.set, files).then((file) => {
+        signal?.throwIfAborted();
+        img.src = base + file;
+        return img.decode();
+      });
+      const [record] = await Promise.all([
+        fetch(base + files[1], { signal }).then((r) => {
+          if (!r.ok) throw new Error(`record ${r.status}`);
+          return r.json() as Promise<FrameRecord>;
+        }),
+        picture,
+      ]);
       const loaded = { key, img, record };
       this.keep(loaded);
       return loaded;
