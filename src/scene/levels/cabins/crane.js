@@ -29,8 +29,8 @@ function tower({ frame, joint }) {
       ...bar([V(s * 0.8, y, -s * 0.8), V(s * 0.8, y + 2.2, s * 0.8)], 0.14));
     rings.push(...bar([V(-0.8, y, s * 0.8), V(0.8, y, s * 0.8)], 0.12), ...bar([V(s * 0.8, y, -0.8), V(s * 0.8, y, 0.8)], 0.12));
   }
-  flat(mesh(g, braces, C.oxide));
-  flat(mesh(g, rings, C.oxide));
+  flat(mesh(g, braces, C.oxide)).name = "tower-braces";
+  flat(mesh(g, rings, C.oxide)).name = "tower-rings";
   // A plate on each post at each joint, on the faces away from the rack. Its edge
   // is at the post's outer corner, and with its bolts it stands out by 3 cm. The
   // credentials wire climbs the face of one post from 10.1 to 21.8 m, so its plates
@@ -45,12 +45,12 @@ function tower({ frame, joint }) {
   }
   // In the posts' own paint, which their line and their bolts stand out on. A darker
   // one is nearly black in the shade, and spots the tower beside the container.
-  mesh(g, plates, C.oxide);
-  for (const [way, points] of Object.entries(heads)) bolts(g, points, 0.1, C.dark, [0, 0, +way], { laid: true });
+  mesh(g, plates, C.oxide).name = "tower-plates";
+  for (const [way, points] of Object.entries(heads)) bolts(g, points, 0.1, C.dark, [0, 0, +way], { laid: true }).name = "tower-bolts-" + (way > 0 ? "inboard" : "outboard");
   // A ladder up the inside of the face toward the tree.
   const ladder = [-0.22, 0.22].flatMap(x => block(about(x, 0.05), [deckTop, FLOOR], about(0.52, 0.05), "-y+y"));
   for (let y = 0.6; y < SLEWS; y += 0.6) ladder.push(...bar([V(-0.22, y, 0.52), V(0.22, y, 0.52)], 0.045));
-  flat(mesh(g, ladder, C.oxideD));
+  flat(mesh(g, ladder, C.oxideD)).name = "ladder";
 }
 
 // --- The house --------------------------------------------------------------------
@@ -110,6 +110,9 @@ function onJib(frame) {
   return g;
 }
 
+/** A point in the jib's axes, in the crane's. */
+const inCrane = at => at.applyAxisAngle(V(0, 1, 0), JIB_TURN).add(V(start.x, 0, start.z));
+
 // The registry line runs inside the closed box, from a hole in its end face to
 // one in its underside. Each is where the line crosses the face and which way it
 // goes in from there: how far along, up and across for the hole's depth.
@@ -135,23 +138,26 @@ function jib(g) {
   boxBeam(g);
   const low = z => V(0, lower, z), at = (x, p) => p.clone().setX(x), top = V(0, upper, 0), feet = [low(-ACROSS), low(ACROSS)];
   // Two chords below and one above, let into the box, and to a point at the tip.
-  const tip = LONG - 0.2, chords = [
-    ...[-1, 1].flatMap(s => bar([V(8.1, lower, s * ACROSS), V(NARROWS, lower, s * ACROSS), V(tip, lower, s * 0.05)], CHORD)),
-    ...bar([V(8.1, upper, 0), V(NARROWS, upper, 0), V(tip, lower + 0.05, 0)], CHORD),
-  ];
-  mesh(g, chords, C.oxide).name = "chords";
+  const tip = LONG - 0.2, along = (y, z, end) => [V(8.1, y, z), V(NARROWS, y, z), V(tip, ...end)];
+  mesh(g, bar(along(upper, 0, [lower + 0.05, 0]), CHORD), C.oxide).name = "chords";
+  // The lower two are paint alone. From the ground their line left no red on them.
+  flat(mesh(g, [-1, 1].flatMap(s => bar(along(lower, s * ACROSS, [lower, s * 0.05]), CHORD)), C.oxide)).name = "lower-chords";
   box(g, 0.32, 0.34, 0.34, C.oxide, LONG - 0.16, lower + 0.02, 0);
   // A brace every 1.15 m on each side. The two falls go through the bay before
   // the jib narrows, so it has none, and a frame at each end.
-  const braces = [], bays = 9, pitch = 1.15, last = BOX[1] + bays * pitch;
-  for (let i = 0; i < bays; i++) for (const [a, b] of [[feet[0], feet[1]], [feet[0], top], [feet[1], top]]) {
+  const braces = [], bays = 9, pitch = 1.15, last = BOX[1] + bays * pitch, sides = [[feet[0], feet[1]], [feet[0], top], [feet[1], top]];
+  // Between the lower chords a brace is a flat, of which only the underside is
+  // drawn. The sides of a bar would catch the sun there, and show as specks.
+  const brace = (a, b, level) => level ? bar([a, b], 0.1).slice(0, 1) : bar([a, b], 0.1);
+  for (let i = 0; i < bays; i++) for (const [n, [a, b]] of sides.entries()) {
     const ends = i % 2 ? [a, b] : [b, a];
-    braces.push(...bar([at(BOX[1] + i * pitch, ends[0]), at(BOX[1] + (i + 1) * pitch, ends[1])], 0.1));
+    braces.push(...brace(at(BOX[1] + i * pitch, ends[0]), at(BOX[1] + (i + 1) * pitch, ends[1]), n === 0));
   }
-  for (const x of [last, NARROWS]) for (const [a, b] of [[feet[0], feet[1]], [feet[0], top], [feet[1], top]]) braces.push(...bar([at(x, a), at(x, b)], 0.1, 0.1, { up: V(1, 0, 0) }));
+  for (const x of [last, NARROWS]) for (const [n, [a, b]] of sides.entries()) braces.push(...brace(at(x, a), at(x, b), n === 0));
   flat(mesh(g, braces, C.oxide));
   // The back arm, with the pendants' cross piece at its end.
-  mesh(g, [-1, 1].flatMap(s => bar([V(0.1, lower, s * ACROSS), V(2, lower, s * ACROSS)], CHORD)), C.oxide);
+  for (const s of [-1, 1])
+    mesh(g, bar([V(0.1, lower, s * ACROSS), V(2, lower, s * ACROSS)], CHORD, CHORD, { start: true, end: true }), C.oxide).name = "back-arm-" + (s > 0 ? "right" : "left");
   box(g, CHORD, CHORD, 1.0, C.oxide, 0.1, lower, 0);
 }
 
@@ -189,42 +195,70 @@ function winch(g) {
   // Turned about the drum's own axis, which lies across the jib. A profile is
   // [radius, how far to the right] and faces out where it goes to the right. Each
   // of its stretches is a surface of its own, with a hard edge to the next.
-  const spin = (profile, paint, sides = SIDES) => profile.slice(1).forEach((to, i) => {
-    turned(w, [profile[i], to], paint, 0, 0, 0, sides).rotation.x = Math.PI / 2;
-  });
+  const spin = (profile, paint, name, sides = SIDES) => {
+    const piece = group(w);
+    piece.name = name;
+    profile.slice(1).forEach((to, i) => { turned(piece, [profile[i], to], paint, 0, 0, 0, sides).rotation.x = Math.PI / 2; });
+  };
   // Five turns of rope, with a shallow groove to each side of every one.
   const half = 0.31, thick = 0.06;
   const wound = Array.from({ length: 11 }, (_, i) => [WOUND - (i % 2 ? 0 : 0.045), (i / 5 - 1) * half]);
   turned(w, wound, C.rope, 0, 0, 0, SIDES).rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
-    const [left, right] = s > 0 ? [half, half + thick] : [-half - thick, -half];
-    spin([[s > 0 ? 0.4 : 0, left], [0.6, left], [0.6, right], [s > 0 ? 0 : 0.4, right]], C.dark);
+    const [left, right] = s > 0 ? [half, half + thick] : [-half - thick, -half], hand = s > 0 ? "right" : "left";
+    spin([[s > 0 ? 0.4 : 0, left], [0.6, left], [0.6, right], [s > 0 ? 0 : 0.4, right]], C.dark, "flange-" + hand);
+    // The drum turns on a journal at each end, from the flange into the bearing.
+    const journal = cyl(w, 0.08, 0.08, 0.05, 10, C.dark, 0, 0, s * (half + thick + 0.025));
+    journal.rotation.x = Math.PI / 2;
+    journal.name = "journal-" + hand;
     // A bearing stands on the box beside each flange, with the hub's end in it.
     const foot = HIGH - DRUM.y, stand = prism(w, [[-0.34, foot], [0.34, foot], [0.15, 0.16], [-0.15, 0.16]], 0.05, C.oxide, 0, 0, s > 0 ? 0.395 : -0.445);
-    stand.name = "winch-" + (s > 0 ? "right" : "left");
-    spin(s > 0 ? [[0.09, 0.4], [0.09, 0.5], [0, 0.5]] : [[0, -0.5], [0.09, -0.5], [0.09, -0.4]], C.brass, 10);
+    stand.name = "winch-" + hand;
+    spin(s > 0 ? [[0.09, 0.4], [0.09, 0.5], [0, 0.5]] : [[0, -0.5], [0.09, -0.5], [0.09, -0.4]], C.brass, "hub-" + hand, 10);
   }
   box(g, 0.5, 0.58, 0.62, C.dark, 2.87, HIGH + 0.29, 0).name = "motor";
 }
 
-const SHEAVE = V(HOOK_AT - 0.35, 27.95, 0.2), WHEEL = V(HOOK_AT, hook.y + 0.08, 0);
-const slope = x => 28.75 + (SHEAVE.y + 0.35 - 28.75) * (x - DRUM.x) / (SHEAVE.x - DRUM.x);
+// A wheel's rope runs at this radius, on a rim that is half the rope's thickness less.
+const ROPE = 0.05, TURNS = 0.35, RIM = TURNS - ROPE / 2;
+const SHEAVE = V(HOOK_AT - TURNS, 27.95, 0.2), WHEEL = V(HOOK_AT, hook.y + 0.08, 0);
+const slope = x => 28.75 + (SHEAVE.y + TURNS - 28.75) * (x - DRUM.x) / (SHEAVE.x - DRUM.x);
 const ROLLERS = [9.35, 12.8, 16.25], SADDLES = [-0.5, 0.52].map(x => SHEAVE.x + x), EIGHTH = Math.PI / 8;
-/** Where one piece bears on another and does not lie wholly on it, for the solids'
- * declarations: the two, and the point where they meet in the crane's frame. */
+/** Where one piece bears on another and does not lie wholly on it, or goes into it
+ * from above, for the solids' declarations, as in `cradle`. */
 export const craneSeats = [
   ...SEATS.map((x, i) => ["jib", "seat-" + (i + 1), V(x, LOW, 0)]), ...SADDLES.map((x, i) => ["saddle-" + (i + 1), "chords", V(x, HIGH, 0)]),
-].map(([above, below, at]) => [above, below, at.applyAxisAngle(V(0, 1, 0), JIB_TURN).add(V(start.x, 0, start.z))]);
+].map(([above, below, at]) => [above, below, inCrane(at)]);
+/** The drum's hold at each end, from its flange through the journal into the
+ * bearing, and the iron that the rope ends in, on the bar behind the wheels: the
+ * two pieces, where they meet and which way the first goes into the second. */
+export const held = [
+  ...[-1, 1].flatMap(s => {
+    const hand = s > 0 ? "right" : "left", at = z => V(DRUM.x + 0.03, DRUM.y + 0.02, s * z), into = V(0, 0, s);
+    return [["flange-" + hand, "journal-" + hand, at(0.37), into], ["journal-" + hand, "winch-" + hand, at(0.395), into]];
+  }),
+  ["rope-end", "saddle-1", V(SADDLES[0] + 0.05, HIGH + 0.06, -0.2), V(-1, 0, 0)],
+].map(([from, to, at, into]) => [from, to, inCrane(at), into.clone().applyAxisAngle(V(0, 1, 0), JIB_TURN)]);
+// The wheels the rope goes round: the middle of each, and which way its axle lies.
+export const wheels = [
+  { name: "sheave-1", at: V(SHEAVE.x, SHEAVE.y, 0.2), axle: "z", rim: RIM }, { name: "sheave-2", at: V(SHEAVE.x, SHEAVE.y, -0.2), axle: "z", rim: RIM },
+  { name: "hook-wheel", at: WHEEL, axle: "x", rim: 0.2 - ROPE / 2 },
+];
+const turn = (z, from, to) => Array.from({ length: to - from + 1 }, (_, i) => (from + i) * EIGHTH)
+  .map(angle => V(SHEAVE.x + TURNS * Math.sin(angle), SHEAVE.y + TURNS * Math.cos(angle), z));
+/** The middle of the rope, in the jib's axes. From the drum's top it goes over the
+ * rollers and the first sheave, down and round the hook block's wheel, up and right
+ * over the second, and leaves that one straight down into the fastening behind it. */
+export const ropePath = [
+  V(DRUM.x, 28.75, 0), V(ROLLERS[2], slope(ROLLERS[2]), 0), ...turn(0.2, 0, 4),
+  ...Array.from({ length: 9 }, (_, i) => V(HOOK_AT, WHEEL.y - 0.2 * Math.sin(i * EIGHTH), 0.2 * Math.cos(i * EIGHTH))),
+  ...turn(-0.2, -4, 4).reverse(), V(SHEAVE.x - TURNS, 27.70, -0.2),
+];
 function ropeway(g) {
-  // From the drum's top over the rollers, over the first sheave, down and round
-  // the hook block's wheel, up over the second and made fast behind it.
-  const over = z => [0, 1, 2, 3, 4].map(i => V(SHEAVE.x + 0.35 * Math.sin(i * EIGHTH), SHEAVE.y + 0.35 * Math.cos(i * EIGHTH), z));
-  const under = Array.from({ length: 9 }, (_, i) => V(HOOK_AT, WHEEL.y - 0.2 * Math.sin(i * EIGHTH), 0.2 * Math.cos(i * EIGHTH)));
-  const path = [V(DRUM.x, 28.75, 0), V(ROLLERS[2], slope(ROLLERS[2]), 0), ...over(0.2), ...under, ...over(-0.2).reverse(), V(SHEAVE.x - 0.5, 27.82, -0.2)];
   // One skin in two meshes, the run along the jib and what hangs at its end, so that
   // neither takes in the space under the jib, where a lantern hangs. It is square in
   // section, which is meant: it is 2 pixels across.
-  const skin = bar(path, 0.05), along = 4 * 2;
+  const skin = bar(ropePath, ROPE), along = 4 * 2;
   for (const [name, faces] of [["rope-run", skin.slice(0, along)], ["rope-falls", skin.slice(along)]]) {
     const rope = mesh(g, faces, C.rope);
     rope.name = name;
@@ -238,12 +272,15 @@ function ropeway(g) {
   // Two wheels between two cheeks, on two bars across the upper chord.
   for (const [i, x] of SADDLES.entries()) box(g, 0.1, 0.12, 0.74, C.dark, x, HIGH + 0.06, 0).name = "saddle-" + (i + 1);
   for (const s of [-1, 1]) {
-    const wheel = cyl(g, 0.345, 0.345, 0.09, 20, C.dark, SHEAVE.x, SHEAVE.y, s * 0.2);
+    const wheel = cyl(g, RIM, RIM, 0.09, 20, C.dark, SHEAVE.x, SHEAVE.y, s * 0.2);
     wheel.rotation.x = Math.PI / 2;
+    wheel.name = s > 0 ? "sheave-1" : "sheave-2";
     prism(g, [[-0.58, 0], [0.6, 0], [0.6, 0.12], [0.14, 0.46], [-0.14, 0.46], [-0.58, 0.12]], 0.05, C.oxide, SHEAVE.x, HIGH, s > 0 ? 0.3 : -0.35);
   }
   const axle = cyl(g, 0.08, 0.08, 0.8, 8, C.brass, SHEAVE.x, SHEAVE.y, 0);
   axle.rotation.x = Math.PI / 2;
+  // The rope's end is made fast in an iron on the bar behind the wheels.
+  mesh(g, block([SADDLES[0], SHEAVE.x - RIM + 0.005], [HIGH + 0.005, HIGH + 0.115], about(-0.2, 0.13)), C.dark).name = "rope-end";
 }
 
 function hookBlock(g, frame) {
@@ -251,9 +288,10 @@ function hookBlock(g, frame) {
     const cheek = prism(g, [[-0.26, -0.36], [0.26, -0.36], [0.33, 0.06], [0.2, 0.42], [-0.2, 0.42], [-0.33, 0.06]], 0.05, C.mustard, HOOK_AT + x, hook.y, 0);
     cheek.rotation.y = Math.PI / 2;
   }
-  for (const [r, long, sides, paint] of [[0.175, 0.1, 12, C.dark], [0.09, 0.36, 10, C.brass]]) {
+  for (const [r, long, sides, paint, name] of [[0.2 - ROPE / 2, 0.1, 12, C.dark, "hook-wheel"], [0.09, 0.36, 10, C.brass, ""]]) {
     const wheel = cyl(g, r, r, long, sides, paint, WHEEL.x, WHEEL.y, 0);
     wheel.rotation.z = Math.PI / 2;
+    wheel.name = name;
   }
   // The slings hang from its underside, so it is turned as the container is.
   const plate = box(frame, 0.62, 0.08, 0.54, C.dark, hook.x, hook.y - 0.36, hook.z);
@@ -262,16 +300,27 @@ function hookBlock(g, frame) {
 
 // Two of the lantern lines pass beside the weights as the levels draw apart, 1 m
 // from the jib's middle, so the weights and their straps are no wider than this.
-const WEIGHT = 0.85, STRAP = 0.12;
+const WEIGHT = 0.85, STRAP = 0.12, HEAVY = [25.1, 26.6];
+const slabs = [0, 1, 2].map(i => [0.2 + i * 0.675, 0.85 + i * 0.675]), STRAPS = [0.525, 1.875], BEARERS = [-0.5, 0.5];
+/** How the weights are carried, from each slab down to the bearers under all
+ * three, from those to the two straps round them, and from the straps up to the
+ * back arm: the upper piece, the lower, and where they meet in the crane's frame. */
+export const cradle = [
+  ...slabs.flatMap(([from, to], i) => BEARERS.map((z, n) => ["slab-" + (i + 1), "bearer-" + (n + 1), V((from + to) / 2, HEAVY[0], z)])),
+  ...BEARERS.flatMap((z, n) => STRAPS.map((x, i) => ["bearer-" + (n + 1), "strap-" + (i + 1), V(x, HEAVY[0] - 0.1, z)])),
+  ...STRAPS.flatMap((x, i) => [-ACROSS, ACROSS].map(z => ["back-arm-" + (z > 0 ? "right" : "left"), "strap-" + (i + 1), V(x, LOW, z)])),
+].map(([above, below, at]) => [above, below, inCrane(at)]);
 function counterweights(g) {
-  mesh(g, [0, 1, 2].flatMap(i => block([0.2 + i * 0.675, 0.85 + i * 0.675], [25.1, 26.6], [-WEIGHT, WEIGHT])), C.dark);
-  // Two straps round them, hung under the back arm.
-  const side = WEIGHT + STRAP / 2, foot = 25.1 - STRAP / 2, head = 26.6 + STRAP / 2;
-  for (const x of [0.525, 1.875]) {
-    const round = [[head, 0], [head, -side], [foot, -side], [foot, side], [head, side], [head, 0]];
-    mesh(g, bar(round.map(([y, z]) => V(x, y, z)), STRAP, 0.14, { up: V(1, 0, 0) }), C.oxide);
+  for (const [i, along] of slabs.entries()) mesh(g, block(along, HEAVY, [-WEIGHT, WEIGHT]), C.dark).name = "slab-" + (i + 1);
+  for (const [n, z] of BEARERS.entries())
+    mesh(g, block([slabs[0][0], slabs[2][1]], [HEAVY[0] - 0.1, HEAVY[0]], about(z, 0.12)), C.oxide).name = "bearer-" + (n + 1);
+  const side = WEIGHT + STRAP / 2, foot = HEAVY[0] - 0.1 - STRAP / 2, head = HEAVY[1] + STRAP / 2;
+  for (const [i, x] of STRAPS.entries()) {
+    const strap = group(g), round = [[head, 0], [head, -side], [foot, -side], [foot, side], [head, side], [head, 0]];
+    strap.name = "strap-" + (i + 1);
+    mesh(strap, bar(round.map(([y, z]) => V(x, y, z)), STRAP, 0.14, { up: V(1, 0, 0) }), C.oxide);
     // It is held to the arm's two chords.
-    for (const z of [-ACROSS, ACROSS]) box(g, 0.1, 0.1, 0.1, C.oxide, x, LOW - 0.02, z);
+    for (const z of [-ACROSS, ACROSS]) box(strap, 0.1, 0.1, 0.1, C.oxide, x, LOW - 0.02, z);
   }
 }
 

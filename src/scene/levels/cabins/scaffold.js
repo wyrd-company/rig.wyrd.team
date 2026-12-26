@@ -19,12 +19,20 @@ const posts = ALONG.flatMap(x => ACROSS.map(z => x === -12.7 && z === -6.4 ? { x
 // edge, under the deck's iron strip.
 const [corner, side] = [outline[3], outline[2]];
 const edge = x => corner[1] + (x - corner[0]) * (side[1] - corner[1]) / (side[0] - corner[0]);
-const shelves = posts.filter(({ x, z }) => Math.abs(z) + 0.15 > edge(x - 0.15)).map(({ x, z, tower }) => {
+const shelves = posts.filter(({ x, z }) => Math.abs(z) + 0.15 > edge(x - 0.15)).map(post => {
+  const { x, z, tower } = post;
   const [left, right] = about(x, tower ? 0.3 : 0.6), way = Math.sign(z), out = way * (Math.abs(z) + (tower ? 0.2 : 0.3));
-  return { x, way, points: [[left, way * (edge(left) - 0.05)], [right, way * (edge(right) - 0.05)], [right, out], [left, out]] };
+  return { post, x, way, points: [[left, way * (edge(left) - 0.05)], [right, way * (edge(right) - 0.05)], [right, out], [left, out]] };
 });
 /** Where each goes into the deck's outer face, and which way, in the rack's frame. */
 export const shelfSeats = shelves.map(({ x, way }) => ({ at: V(x, DECK / 2, way * edge(x)), into: V(0, 0, -way) }));
+
+/** The posts with a foot, and whether each stands on the deck or on a shelf of its
+ * own. The one beside the crane's tower has none. */
+export const feet = posts.filter(({ tower }) => !tower).map((post, i) => {
+  const shelf = shelves.findIndex(it => it.post === post);
+  return { ...post, name: "foot-" + (i + 1), on: shelf < 0 ? "deck" : "shelf-" + (shelf + 1) };
+});
 
 // Each stair's lowest tread, which way it climbs, and where its handrail is: on
 // the side away from Wyrwood's trunk, or from the other stair.
@@ -85,17 +93,14 @@ export function scaffold({ frame }) {
   }
   // A foot under each post, and on the two long sides a plate on each joint but
   // the highest, which is inside the bench deck. The post beside the tower has neither.
-  const feet = [], cornerFoot = [], plates = [], heads = [];
-  for (const { x, z, tower } of posts) {
-    if (tower) continue;
-    (shelves.some(shelf => shelf.x === x && shelf.way * z > 0) ? cornerFoot : feet).push(...block(about(x, 0.5), [DECK, DECK + 0.06], about(z, 0.5)));
+  const plates = [], heads = [];
+  for (const { x, z, name } of feet) {
+    mesh(frame, block(about(x, 0.5), [DECK, DECK + 0.06], about(z, 0.5)), C.dark).name = name;
     for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) heads.push([x + dx, DECK + 0.06, z + dz]);
     if (Math.abs(z) < 6) continue;
     const face = z + Math.sign(z) * 0.15;
-    for (const top of FLOORS.slice(0, -1)) plates.push(...block(about(x, 0.4), about(top - BEAM / 2, 0.4), [face, face + Math.sign(z) * 0.03].sort((a, b) => a - b)));
+    for (const top of FLOORS.slice(0, -1)) plates.push(...block(about(x, 0.4), [Math.max(top - BEAM / 2 - 0.2, DECK + 0.03), top - BEAM / 2 + 0.2], [face, face + Math.sign(z) * 0.03].sort((a, b) => a - b)));
   }
-  mesh(frame, feet, C.dark).name = "feet";
-  mesh(frame, cornerFoot, C.dark);
   bolts(frame, heads, 0.08, C.slate, [0, 1, 0], { laid: true });
   mesh(frame, plates, C.slate).name = "plates";
   // A pair of crossed rods on each floor of the long side away from the container.

@@ -59,11 +59,20 @@ function strip(frame) {
   mesh(frame, bar(line, wide, high, { start: true, end: true }).filter((_, i) => i % 4 || i >= 4 * (line.length - 1)), C.dark);
 }
 
-/** Where the rail's posts stand, and its runs from corner to corner. */
-const runs = edges.map(ends => ends.map(([x, z]) => V(x, 0, z)));
+// The rack's end stands over two of the edges, with a cabin's corner and its balcony
+// on the one side and the crane's tower on the other. The rail stops short of them,
+// at these values of x.
+const GAPS = new Map([[2, [-10.9, -13.82]], [CUT, [-12.333, -10.9]]]);
+/** The rail's runs, from corner to corner or to the gap, and where its posts stand. */
+const runs = edges.flatMap((ends, i) => {
+  const [a, b] = ends.map(([x, z]) => V(x, 0, z));
+  if (!GAPS.has(i)) return [[a, b]];
+  const [from, to] = GAPS.get(i).map(x => a.clone().lerp(b, (x - a.x) / (b.x - a.x)));
+  return [[a, from], [to, b]];
+});
 const posts = runs.flatMap(([a, b]) => {
-  const count = Math.max(2, Math.round(a.distanceTo(b) / 2.2));
-  return Array.from({ length: count }, (_, i) => a.clone().lerp(b, i / count));
+  const count = Math.ceil(a.distanceTo(b) / 2.4), last = edges.some(([[x, z]]) => x === b.x && z === b.z) ? 0 : 1;
+  return Array.from({ length: count + last }, (_, i) => a.clone().lerp(b, i / count));
 });
 const raised = (run, y) => run.map(p => p.clone().setY(y));
 // The ingress wire's bracket stands on the rail here, so a clamp gives it a flat top.

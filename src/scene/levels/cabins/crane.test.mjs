@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Box3, Group, Vector3 } from "three";
+import { Box3, Group, Line3, Vector3 } from "three";
 import { endpoint, obstacles, socketCasting } from "../../../../tests/scene/clearance.js";
 import { withoutPixels } from "../../../../tests/scene/paintless.js";
 import { meets } from "../../../../tests/scene/solid-geometry.js";
@@ -8,7 +8,7 @@ import { assemble } from "../../assembly.js";
 import { sceneDefinitions } from "../../discover.node.js";
 import { rest } from "../../motion-paths.js";
 import { readSceneParts } from "../../parts.node.js";
-import { crane, craneShadow } from "./crane.js";
+import { crane, craneShadow, ropePath, wheels } from "./crane.js";
 import { hook } from "./landmarks.js";
 
 test("the deck carries the crane and the shelf extends past both outboard feet", async t => {
@@ -70,17 +70,38 @@ test("nothing on the tower stands more than 3 cm out of its posts, and nothing a
   }
 });
 
-test("the rope runs in one piece from the drum to where it is made fast, and its falls hang plumb over the hook", () => {
-  const { frame } = alone(), rope = ["rope-run", "rope-falls"].map(name => frame.getObjectByName(name)), points = rope.flatMap(corners);
-  // Four corners at each place it bends, and four faces between one place and the next.
-  const places = new Set(points.map(p => p.toArray().map(v => v.toFixed(3)).join())).size / 4;
-  assert.equal(points.length / 6, 4 * (places - 1), "one skin from end to end");
-  const falls = points.filter(p => p.y < 27 && p.y > hook.y + 0.1);
-  assert.equal(falls.length, 0, "a fall has no joint between the sheaves and the block");
-  const ends = points.filter(p => Math.abs(p.y - hook.y - 0.08) < 0.03), middle = new Vector3();
-  for (const p of ends) middle.add(p);
-  middle.divideScalar(ends.length);
-  assert.ok(Math.hypot(middle.x - hook.x, middle.z - hook.z) < 0.01, "the falls are off the hook by " + Math.hypot(middle.x - hook.x, middle.z - hook.z));
+/** How near a run of the rope comes to an axle, where it is beside the wheel. */
+function nearest(from, to, { at, axle }) {
+  let least = Infinity;
+  for (let i = 0; i <= 50; i++) {
+    const p = from.clone().lerp(to, i / 50).sub(at);
+    // A wheel is 9 cm thick or 10, and the rope 5.
+    if (Math.abs(p[axle]) < 0.07) least = Math.min(least, axle === "z" ? Math.hypot(p.x, p.y) : Math.hypot(p.y, p.z));
+  }
+  return least;
+}
+
+test("the rope lies on its wheels and goes through none, leaves the last at a tangent and ends in its iron", () => {
+  const { frame } = alone(), jib = frame.getObjectByName("rope-run").parent, rope = ["rope-run", "rope-falls"].map(name => frame.getObjectByName(name)), half = 0.025;
+  // The skin follows the path: each corner of it is half the rope's thickness off, both ways.
+  const skin = rope.flatMap(({ geometry: { attributes: { position } } }) => Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i)));
+  for (const p of skin) assert.ok(ropePath.some((at, i) => i && new Line3(ropePath[i - 1], at).closestPointToPoint(p, true, new Vector3()).distanceTo(p) < 0.04), "the skin leaves the path at " + p.toArray());
+  assert.equal(skin.length, 6 * 4 * (ropePath.length - 1), "a stretch of the path has no rope");
+  for (const wheel of wheels) {
+    const drawn = jib.getObjectByName(wheel.name);
+    assert.ok(Math.abs(drawn.geometry.parameters.radiusTop - wheel.rim) < 1e-9 && drawn.position.distanceTo(wheel.at) < 1e-9, wheel.name);
+    const runs = ropePath.slice(1).map((to, i) => nearest(ropePath[i], to, wheel)), least = Math.min(...runs);
+    // A run between two corners on the wheel is a chord, and cuts in by 7 mm at most.
+    assert.ok(least > wheel.rim + half - 0.008, `the rope is ${least} from the middle of ${wheel.name}, whose rim is at ${wheel.rim}`);
+    assert.ok(runs.filter(d => d < wheel.rim + half + 0.001).length >= 4, "the rope lies on " + wheel.name);
+  }
+  const [last, end] = ropePath.slice(-2), out = last.clone().sub(wheels[1].at).setZ(0), way = end.clone().sub(last);
+  assert.ok(Math.abs(out.dot(way)) < 1e-6 && Math.abs(way.z) < 1e-9, "it leaves the wheel at a tangent");
+  const iron = new Box3().setFromBufferAttribute(jib.getObjectByName("rope-end").geometry.attributes.position);
+  assert.ok(iron.containsPoint(end) && !iron.containsPoint(last), "it ends in its iron");
+  assert.ok(Math.abs(ropePath[6].x - ropePath[7].x) < 1e-9 && Math.abs(ropePath[6].z - ropePath[7].z) < 1e-9, "the fall hangs plumb");
+  const over = jib.localToWorld(wheels[2].at.clone());
+  assert.ok(Math.hypot(over.x - hook.x, over.z - hook.z) < 0.01, "the block is over the hook");
 });
 
 test("the crane's shadow has its outline in few faces", () => {
