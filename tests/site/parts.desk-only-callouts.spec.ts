@@ -4,13 +4,14 @@ import { expect } from "@playwright/test";
 import { cuts, focused, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { fills, LEG, names, PLANNING, RACKS, touching } from "./parts.ts";
 import type { Page } from "@playwright/test";
+import type { TheRig } from "../../src/rig/the-rig.ts";
 
 async function open(page: Page, address: string, size: (page: Page) => Promise<void> = fills) {
   await cuts(page);
   await page.goto(address);
-  await size(page);
   await ready(page);
   await settledOn(page, await shotOf(page, address));
+  await size(page);
   await expect(page.locator('.callouts > [id^="name-"]:visible').first()).toBeVisible();
 }
 const sorted = (all: string[]) => [...all].sort();
@@ -68,6 +69,38 @@ test("each rack tags every tool under it, whole, and no two touch", async ({ pag
     await expect(page.locator("html.rig-rack")).toHaveCount(1);
   }
 });
+
+for (const [width, height] of [[701, 501], [701, 800], [1024, 640], [1280, 800], [1920, 1080]] as const) {
+  test(`at ${width} by ${height} no stop's names touch each other or what stands round the picture`, async ({ page }) => {
+    // The live stage lays them out by the same rule, and each stop is drawn in software.
+    test.skip(isLive() && width === 1920, "drawn in software");
+    await cuts(page);
+    await page.setViewportSize({ width, height });
+    await page.goto("/levels/legs-and-keel/");
+    await ready(page);
+    for (const stop of ["levels/legs-and-keel", "levels/cabins", "levels/workbench", "levels/rigging", "landings/frame", "landings/own", "landings/prove", "landings/review", "landings/merge"]) {
+      const address = `/${stop}/`;
+      await page.evaluate((address) => void document.querySelector<TheRig>("the-rig")!.navigator.go(address), address);
+      await shown(page, address);
+      await settledOn(page, await shotOf(page, address));
+      const { boxes, unnamed } = await page.evaluate(() => {
+        const there = (el: Element) => el.getClientRects().length > 0;
+        const rig = document.querySelector<TheRig>("the-rig")!, { callouts } = Object.values(rig.data.places).find((place) => place.address === location.pathname)!;
+        const box = (slug: string) => (el: Element) => { const { left, top, right, bottom } = el.getBoundingClientRect(); return { slug, box: [left, top, right, bottom] as [number, number, number, number] }; };
+        return {
+          boxes: [
+            ...[...document.querySelectorAll(".callouts > .callout")].filter(there).map((el) => box(el.textContent!)(el)),
+            ...[...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map((el) => box(`round ${el.className}`)(el)),
+          ],
+          unnamed: callouts.filter(({ part }) => rig.stage!.where(part)?.seen === "seen" && !document.getElementById(`callout-${part}`)).map(({ part }) => part),
+        };
+      });
+      expect.soft(touching(boxes).filter((pair) => !/^round .* and round /.test(pair)), address).toEqual([]);
+      // From 1024 up every part in the picture has its name on it.
+      if (width >= 1024) expect.soft(unnamed, address).toEqual([]);
+    }
+  });
+}
 
 test("in a window too narrow for the rack a tag is moved in or listed, and none is lost", async ({ page }) => {
   await open(page, RACKS[3], (page) => fills(page, 1024, 768));

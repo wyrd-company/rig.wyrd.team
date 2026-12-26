@@ -31,7 +31,7 @@ const deskOffsets: Readonly<Record<string, Readonly<Record<string, readonly [num
     "lantern-task-authoring": [0, 0.09],
     "lantern-task-ownership": [0, -0.09],
     "lantern-epic-planning": [0.08, -0.09],
-    "lantern-epic-orchestration": [0.02, 0.09],
+    "lantern-epic-orchestration": [0.15, -0.02],
   },
   merge: {
     "operators-and-agents": [0.14, -0.14],
@@ -59,6 +59,10 @@ const benchBodies = [
 /** Where that is in the uncut picture. */
 const BOAT = [0.6723, 0.7334] as const;
 
+/** How far from its pin a lantern, a pennant or the skills repository reaches at
+ * each landing, in picture widths. */
+const landings: Readonly<Record<string, number>> = { frame: 0.035, own: 0.05, prove: 0.035, merge: 0.05 };
+
 /** Two boxes stand two pixels apart, give or take what a sum loses. */
 const ROOM = 1.99;
 /** Whether two boxes touch, or all but do. */
@@ -72,14 +76,19 @@ const RESET = 144;
  * for the one that comes then: a name that stood there would go with the turn. */
 export function clear(root: HTMLElement, area: Fitted | null, turns: boolean) {
   const { x, y } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
-  const boxes = [...document.querySelectorAll("[data-keep-clear]")].filter(there).map((el) => {
+  // The status line stands on the picture in a narrow window, and only while it
+  // says something.
+  const boxes = [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map((el) => {
     const box = el.getBoundingClientRect();
     return new DOMRect(box.x - x, box.y - y, box.width, box.height);
   });
   // The tour puts the row there once the names are laid out.
   const row = [...document.querySelectorAll<HTMLElement>(".foot .picture-button")].filter(there);
   const width = row.reduce((sum, el) => sum + el.offsetWidth + 8, turns && !row.some((el) => el.id === "rig-reset") ? RESET : 0);
-  if (area && width) boxes.push(new DOMRect((area.left + area.right - width) / 2, area.bottom - 60, width, 44));
+  if (area && width) {
+    const { paddingLeft, bottom } = getComputedStyle(document.querySelector(".foot")!);
+    boxes.push(new DOMRect((area.left + parseFloat(paddingLeft) + area.right - width) / 2, area.bottom - parseFloat(bottom) - 44, width, 44));
+  }
   return boxes;
 }
 
@@ -96,9 +105,33 @@ export function nearest(left: number, top: number, width: number, height: number
   return null;
 }
 
+/** The place of a name whose middle is to stand `dx` and `dy` from its part, in
+ * picture widths. Where the edge of what is clear pushes it back it goes to the
+ * part's other side, and not onto the part: that is in what is `occupied`. */
+export function stand({ x, y }: { x: number; y: number }, [dx, dy]: readonly [number, number], { width, height }: { width: number; height: number }, area: Fitted, occupied: readonly DOMRect[], reach: number) {
+  const at = (side: number, reach: number) =>
+    nearest(x + side * dx * area.w - width / 2, y + dy * area.w - height / 2, width, height, area, occupied, reach * area.w);
+  const middle = x + dx * area.w, pushed = middle - width / 2 < area.left || middle + width / 2 > area.right;
+  return at(1, 0) ?? (pushed && reach ? at(-1, reach) : null) ?? at(1, reach);
+}
+
+/** Puts names in the order Tab takes, from the top of the picture down, where they
+ * are not in it. A turn leaves the order. */
+export function downward(names: HTMLElement[]) {
+  const at = new Map(names.map((el) => [el, el.getBoundingClientRect()]));
+  inOrder(names.sort((a, b) => at.get(a)!.top - at.get(b)!.top || at.get(a)!.left - at.get(b)!.left));
+}
+/** Puts elements that stand side by side in this order, where they are not. */
+export function inOrder(els: HTMLElement[]) {
+  if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+  for (const el of els) el.parentElement!.append(el);
+}
+
 /** How far a name may stand from its place, in picture widths: a long one, and
  * one that has no shorter form or has taken it. */
-const REACH = { long: 0.05, short: 0.12 };
+const REACH = { long: 0.05, short: 0.2 };
+/** Where a name with no spot of its own is looked for first, once it steps aside. */
+const ASIDE = [0, -0.04] as const;
 
 export class Callouts {
   /** Where each stood from its part at the view's own angle, in picture widths,
@@ -127,12 +160,21 @@ export class Callouts {
     const turned = running?.kind === "live" && !!(running as unknown as LiveStage).angle && this.standing.size + this.upright.size > 0;
     if (!turned) for (const kept of [this.standing, this.upright]) kept.clear();
     const occupied: DOMRect[] = phone ? [] : clear(this.layer.root, area, false);
+    // In a turn a name stays where it is to its part, whatever comes under it. It
+    // goes only where it would come over another, or over what stands round.
+    const touched = [...occupied];
     const offsets = (phone ? phoneTagOffsets : deskOffsets)[stop];
     // The full rack names reach across the shelves on a narrow desk.
     const shortNames = phone || (stop === "workbench" && matchMedia("(width < 1024px)").matches);
     const boat = area && !phone && stop === "workbench" ? stage.where("boat") : null;
     if (boat) for (const [left, top, right, bottom] of benchBodies)
       occupied.push(new DOMRect(boat.x + (left - BOAT[0]) * area!.w, boat.y + (top - BOAT[1]) * area!.h, (right - left) * area!.w, (bottom - top) * area!.h));
+    // A landing's figure and its lanterns are wider than their pins.
+    const about = landings[stop];
+    if (area && !phone && about) for (const c of this.at(stop)) {
+      const pin = stage.where(c.part), [across, up] = c.part === "operators-and-agents" ? [0.03, 0.09] : [about, about];
+      if (pin) occupied.push(new DOMRect(pin.x - across * area.w, pin.y - up * area.w, 2 * across * area.w, 2 * up * area.w));
+    }
     // Only a permanent More button occupies the corner on every crop.
     const button = phone && offsets ? this.more.permanent : null;
     if (button) {
@@ -155,15 +197,20 @@ export class Callouts {
       if (a.title !== c.line) a.title = c.line;
       a.style.left = `${fix.x}px`;
       a.style.top = `${fix.y}px`;
-      const offset = offsets?.[c.part];
+      let offset = offsets?.[c.part];
       a.toggleAttribute("data-angled", !!offset);
+      if (area && !offset && !this.placeLabel(a, c.part, fix, occupied, turned) && !phone) {
+        // With no room right above it or below it, a name steps aside.
+        offset = ASIDE;
+        a.toggleAttribute("data-angled", true);
+      }
       if (area && offset) {
         const spot = (reach: number) => {
-          const size = a.getBoundingClientRect(), { width, height } = size;
+          const size = a.getBoundingClientRect();
           if (phone) return phoneTagBox(fix, offset, area, size, occupied);
-          const [dx, dy] = (turned ? this.standing.get(c.part) : offset as readonly [number, number]) ?? [];
-          if (dx === undefined || dy === undefined) return null;
-          return nearest(fix.x + dx * area.w - width / 2, fix.y + dy * area.w - height / 2, width, height, area, occupied, turned ? 0 : reach * area.w);
+          if (!turned) return stand(fix, offset as readonly [number, number], size, area, occupied, reach);
+          const kept = this.standing.get(c.part);
+          return kept ? stand(fix, [kept[0], kept[1]], size, area, touched, 0) : null;
         };
         let box = spot(REACH.long);
         if (!box && !turned) {
@@ -177,6 +224,7 @@ export class Callouts {
           continue;
         }
         occupied.push(box);
+        touched.push(box);
         if (!turned) this.standing.set(c.part, [(box.x + box.width / 2 - fix.x) / area.w, (box.y + box.height / 2 - fix.y) / area.w, a.textContent!]);
         a.style.transform = `translate(${box.x - fix.x}px, ${box.y - fix.y}px)`;
         // On a narrow bench the labels span the rack ends. Fan the
@@ -186,8 +234,11 @@ export class Callouts {
           : outside && c.part === "rack-agents-search-comms" ? box.right - 8
           : clamp(fix.x, box.left, box.right);
         this.layer.leader(a.id, fix.x, fix.y, toX, clamp(fix.y, box.top, box.bottom));
-      } else if (area && !this.placeLabel(a, c.part, fix, occupied, turned)) this.layer.drop(a.id);
+      }
     }
+    const names = this.at(stop).flatMap(({ part }) => this.layer.root.querySelector<HTMLElement>(`#callout-${part}`) ?? []);
+    if (phone) inOrder(names);
+    else if (!turned) downward(names);
     if (landing) {
       this.more.list(blocked);
       this.more.closeIfEmpty();
@@ -196,7 +247,7 @@ export class Callouts {
 
   /** Keep labels clickable where several visible fittings share a few pixels.
    * The vertical leader still ends at the measured position on the part. False
-   * where a turn has taken it over another. */
+   * where there is no room, or a turn has taken it over another. */
   private placeLabel(label: HTMLElement, part: string, { x, y }: { x: number; y: number }, occupied: DOMRect[], turned: boolean) {
     const width = label.offsetWidth, height = label.offsetHeight;
     const left = Math.max(0, Math.min(this.layer.root.clientWidth - width, x - width / 2));
@@ -219,6 +270,6 @@ export class Callouts {
       }
       if (kept) return false;
     }
-    return true;
+    return false;
   }
 }

@@ -6,6 +6,10 @@
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink);
   font: 700 14px/1.15 var(--mono); letter-spacing: -0.015em; text-decoration: none;
 }
+/* No name of a part is smaller than `label-name` in DESIGN.md. */
+@media (width > 700px) {
+  .callouts .callout, .callouts .marker-label { font-size: 14px; line-height: 1.4; }
+}
 .tool-tag[hidden], .callout[hidden] { display: none; }
 .tool-tag[aria-current], .callout[aria-current] { background: var(--ink); color: var(--paper); }
 .tool-tag:hover, .tool-tag:focus-visible { z-index: 2; }

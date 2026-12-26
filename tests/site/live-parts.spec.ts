@@ -68,6 +68,7 @@ test("a press chooses the part that is under it, in paint or in line, and one on
 test("a landmark's plate on its rack opens the landmark, and its name is at the plate", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, PLANNING);
+  await fills(page);
   const { plate, machine } = await rig(page, ({ stage }) => ({ plate: stage.painted("beholder")!, machine: stage.where("beholder") }));
   const [name] = (await names(page)).named.filter(({ slug }) => slug === "beholder");
   const layer = await page.locator(".callouts").evaluate((el) => { const { x, y } = el.getBoundingClientRect(); return [x, y]; });

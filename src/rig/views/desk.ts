@@ -6,11 +6,12 @@ import type { Place } from "../routes.ts";
 import type { Fitted } from "../frame-fit.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
-import { clear, nearest, touches } from "./callouts.ts";
+import { clear, downward, inOrder, stand, touches } from "./callouts.ts";
 import type { Layer } from "./layer.ts";
 import { placeTags } from "./tool-tags.ts";
 import { shotOf, type Rig } from "./view.ts";
-import "./desk.css";
+// Inline, so that it comes with this chunk. A plain import is put in every page.
+import style from "./desk.css?inline";
 
 /** A view names seven things at most. A rack names every tool. */
 const MOST = 7;
@@ -20,10 +21,10 @@ const MOST = 7;
  * place at those where it can be seen, and is listed at the others. */
 const spots: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
   "leg-01-infra": {
-    "swarm-manager": [-0.115, -0.055],
+    "swarm-manager": [-0.1, -0.115],
     "caddy-gate": [-0.06, -0.07],
     "pocket-id": [-0.11, -0.04],
-    "wyrwood-controller": [0.02, 0.145],
+    "wyrwood-controller": [0.065, 0.16],
     "actions-runner": [0.055, -0.125],
   },
   "leg-02-worker": {
@@ -39,6 +40,10 @@ const spots: Readonly<Record<string, Readonly<Record<string, readonly [number, n
   "leg-04-menagerie": { "arcane-agent": [0.17, -0.01], "docker-socket-proxy": [0.045, -0.08] },
   "leg-05-workstation": { "docker-agent-project": [0.12, -0.075], "menagerie-pod": [0.095, -0.083], "wyrwood-agent": [0.16, 0.075] },
 };
+/** How far a pod reaches from the point its leader ends at, in picture widths: a
+ * housing, and the two that are tanks. */
+const BODY = [0.062, 0.052] as const;
+const TANKS: Readonly<Record<string, readonly [number, number]>> = { postgresql: [0.09, 0.105], clickhouse: [0.078, 0.1] };
 /** From a tool to the name painted under it, and that name's size, in a
  * picture's record: it holds the tool's middle and no more. In picture widths. */
 const UNDER = { plain: 0.056, gh: 0.08, width: 0.081, height: 0.02 };
@@ -64,6 +69,9 @@ function carriedBy(parts: Record<string, PartInfo>, carrier: string) {
 export type Desk = ReturnType<typeof desk>;
 
 export function desk(rig: Rig) {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(style);
+  document.adoptedStyleSheets.push(sheet);
   const { data, routes } = rig, parts = data.parts as unknown as Record<string, PartInfo>;
   const address = (part: string) => routes.addressOf({ part, kind: parts[part].kind });
   const live = () => (rig.stage?.kind === "live" ? (rig.stage as unknown as LiveStage) : null);
@@ -191,17 +199,19 @@ export function desk(rig: Rig) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
     const occupied = clear(layer.root, area, !!live()), here: string[] = [];
-    // A name that finds its spot taken stands off every pod.
+    const bodyAt = (slug: string, { x, y }: { x: number; y: number }) => {
+      const [across, up] = TANKS[slug] ?? BODY;
+      return new DOMRect(x - across * area.w, y - up * area.w, 2 * across * area.w, 2 * up * area.w);
+    };
     const pods = own.flatMap((slug) => {
       const fix = rig.stage!.where(slug);
-      return fix && fix.seen !== "off" ? [new DOMRect(fix.x - area.w * 0.04, fix.y - area.w * 0.028, area.w * 0.08, area.w * 0.056)] : [];
+      return fix && fix.seen !== "off" ? [bodyAt(slug, fix)] : [];
     });
-    /** At the authored spot, or as near to it as is clear of the pods too. */
-    const settle = (left: number, top: number, width: number, height: number) =>
-      nearest(left, top, width, height, area, occupied, 0)
-      ?? nearest(left, top, width, height, area, [...occupied, ...pods], area.w * 0.12);
+    /** At the authored spot, or as near to it as is clear of every pod. */
+    const settle = (slug: string, fix: { x: number; y: number }, spot: readonly [number, number], size: { width: number; height: number }) =>
+      stand(fix, spot, size, area, [...occupied, bodyAt(slug, fix)], 0) ?? stand(fix, spot, size, area, [...occupied, ...pods], 0.12);
     for (const slug of own) {
-      const spot = places[slug] ?? (parts[slug].also_on?.length ? null : [0, -0.1]);
+      const spot = places[slug] ?? (parts[slug].also_on?.length ? null : ([0, -0.1] as const));
       if (!spot || here.length === MOST || (turned && !standing.has(slug))) continue;
       const fix = rig.stage!.where(slug);
       if (!fix) continue;
@@ -211,7 +221,7 @@ export function desk(rig: Rig) {
       const width = el.offsetWidth, height = el.offsetHeight;
       const box = fix.seen !== "seen" ? null : turned
         ? within(fix.x + standing.get(slug)!.dx, fix.y + standing.get(slug)!.dy, width, height, area)
-        : settle(fix.x + spot[0] * area.w - width / 2, fix.y + spot[1] * area.w - height / 2, width, height);
+        : settle(slug, fix, spot, { width, height });
       el.hidden = !box || occupied.some((other) => touches(box, other));
       if (!box || el.hidden) continue;
       if (!turned) standing.set(slug, { dx: box.x - fix.x, dy: box.y - fix.y });
@@ -220,6 +230,7 @@ export function desk(rig: Rig) {
       Object.assign(el.style, { left: `${box.x}px`, top: `${box.y}px`, transform: "none" });
       layer.leader(el.id, fix.x, fix.y, Math.min(box.right, Math.max(box.left, fix.x)), Math.min(box.bottom, Math.max(box.top, fix.y)));
     }
+    if (!turned) downward([...layer.root.querySelectorAll<HTMLElement>(".callout")]);
     return here;
   }
 
@@ -240,6 +251,8 @@ export function desk(rig: Rig) {
   reset.hidden = true;
   reset.onclick = () => rig.change({ type: "turn", yaw: 0 });
   rig.foot.append(reset);
+  // Tab goes from the top of the picture down, and the foot is the last of it.
+  document.querySelector(".callouts")!.after(rig.foot);
   const turned = () => {
     const away = !!live() && rig.state.yaw !== 0;
     if (away === reset.hidden) rig.reveal(reset, away);
@@ -256,6 +269,8 @@ export function desk(rig: Rig) {
       rig.layout();
     }
   });
+  // Names keep clear of what the page says while it says it.
+  new ResizeObserver(() => rig.layout()).observe(document.querySelector(".rig-status")!);
   look();
   turned();
 
@@ -275,12 +290,6 @@ function within(left: number, top: number, width: number, height: number, area: 
   return new DOMRect(Math.max(area.left + 2, Math.min(area.right - width - 2, left)),
     Math.max(area.top + 2, Math.min(area.bottom - height - 2, top)), width, height);
 }
-/** Puts elements that stand side by side in this order, where they are not. */
-function inOrder(els: HTMLElement[]) {
-  if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
-  for (const el of els) el.parentElement!.append(el);
-}
-
 /** The control at the foot of the picture that says how many parts have no name
  * on it, and lists them as links. */
 function moreHere(rig: Rig) {
