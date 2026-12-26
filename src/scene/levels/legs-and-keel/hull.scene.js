@@ -163,7 +163,7 @@ const vault = {
     cyl(frame, 3.42, 3.42, 0.7, 20, C.dark, 0, 0, 0);
     cyl(frame, 1, 1, 0.4, 10, C.dark, 0, -3.22, 0);
     cyl(frame, 1.2, 1.2, 0.6, 12, C.dark, 0, 0, 3.25).rotation.x = Math.PI / 2;
-    cyl(frame, 0.5, 0.5, 2.2, 8, C.dark, 0, 3.6, 0);
+    cyl(frame, 0.5, 0.5, 2.2, 8, C.dark, 0, 3.6, 0).name = "post";
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       box(frame, 0.94, 0.74, 0.7, C.dark, x * 2.6, 0.21, z * 2.6).rotation.y = Math.atan2(x, z);
       beam(frame, V(x * 2.6, 0.51, z * 2.6), V(x * 3.15, 3.4, z * 2.9), 0.42, 0.36, C.dark);

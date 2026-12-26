@@ -24,6 +24,41 @@ function fallen(root) {
   return corners;
 }
 
+/** The most cells side by side that one shadow has and the other has not, and how
+ * many there are in all. */
+function difference(one, other, width) {
+  const left = new Uint8Array(one.length);
+  let cells = 0, patch = 0;
+  for (let i = 0; i < one.length; i++) if (one[i] > 0 && other[i] < 0) { left[i] = 1; cells++; }
+  for (let i = 0; i < left.length; i++) {
+    if (!left[i]) continue;
+    const together = [i];
+    left[i] = 0;
+    for (const at of together) for (const next of [at - 1, at + 1, at - width, at + width]) if (left[next]) { left[next] = 0; together.push(next); }
+    patch = Math.max(patch, together.length);
+  }
+  return { cells, patch };
+}
+
+/** How the shadow of a body and of its stand-in differ. */
+function compare(paint, simple) {
+  const all = [...paint, ...simple], low = [0, 1].map(k => Math.min(...all.map(c => c[k])) - CELL);
+  const [width, height] = [0, 1].map(k => Math.ceil((Math.max(...all.map(c => c[k])) - low[k]) / CELL) + 2);
+  const [real, stand] = [paint, simple].map(corners => {
+    const picture = { width, height, face: new Int32Array(width * height).fill(-1), near: new Float64Array(width * height) };
+    const placed = Float64Array.from(corners.flatMap(([x, z]) => [(x - low[0]) / CELL, (z - low[1]) / CELL, 1]));
+    for (let i = 0; i < corners.length; i += 3) fill(picture, placed, i, i + 1, i + 2, 1);
+    return picture.face;
+  });
+  return { area: real.reduce((sum, face) => sum + (face > 0), 0), missing: difference(real, stand, width), extra: difference(stand, real, width) };
+}
+
+// A twenty-fifth of a shadow may differ in all, along its edges, and no more than
+// half a square metre in any one place.
+const PATCH = 0.5 / CELL ** 2;
+const alike = ({ area, missing, extra }) => [missing, extra].every(({ cells, patch }) => cells < 0.04 * area && patch < PATCH);
+const supports = { keel: ["ledge-1", "ledge-3-in"], "openbao-vault": ["post"] };
+
 test("the keel, the vault and the trunk cast their own outline in a fraction of their triangles", async t => {
   withoutPixels(t);
   const model = assemble(readSceneParts(), await sceneDefinitions());
@@ -42,21 +77,17 @@ test("the keel, the vault and the trunk cast their own outline in a fraction of 
     const simple = fallen(proxy);
     assert.ok(simple.length < 0.4 * paint.length, `${slug}: ${simple.length / 3} triangles for ${paint.length / 3}`);
 
-    const all = [...paint, ...simple], low = [0, 1].map(k => Math.min(...all.map(c => c[k])) - CELL);
-    const [width, height] = [0, 1].map(k => Math.ceil((Math.max(...all.map(c => c[k])) - low[k]) / CELL) + 1);
-    const [real, stand] = [paint, simple].map(corners => {
-      const picture = { width, height, face: new Int32Array(width * height).fill(-1), near: new Float64Array(width * height) };
-      const placed = Float64Array.from(corners.flatMap(([x, z]) => [(x - low[0]) / CELL, (z - low[1]) / CELL, 1]));
-      for (let i = 0; i < corners.length; i += 3) fill(picture, placed, i, i + 1, i + 2, 1);
-      return picture.face;
-    });
-    let area = 0, missing = 0, extra = 0;
-    for (const [i, face] of real.entries()) {
-      area += face > 0;
-      missing += face > 0 && stand[i] < 0;
-      extra += face < 0 && stand[i] > 0;
+    const report = compare(paint, simple), share = cells => (100 * cells / report.area).toFixed(1) + "%";
+    t.diagnostic(`${slug}: ${simple.length / 3} triangles for ${paint.length / 3}, ${share(report.missing.cells)} of its shadow missing, ${report.missing.patch} cells together, and ${share(report.extra.cells)} added, ${report.extra.patch} together`);
+    assert.ok(alike(report), slug + " does not cast its own outline");
+    // Its thinnest supports hardly count in the whole.
+    for (const name of supports[slug] ?? []) {
+      const piece = proxy.getObjectByName(name), { parent } = piece;
+      parent.remove(piece);
+      const without = compare(paint, fallen(proxy));
+      parent.add(piece);
+      t.diagnostic(`  without its ${name}: ${share(without.missing.cells)} missing, ${without.missing.patch} cells together`);
+      assert.ok(!alike(without), `${slug} could lose its ${name} unseen`);
     }
-    t.diagnostic(`${slug}: ${simple.length / 3} triangles for ${paint.length / 3}, ${(100 * missing / area).toFixed(1)}% of its shadow missing and ${(100 * extra / area).toFixed(1)}% added`);
-    assert.ok(missing < 0.04 * area && extra < 0.04 * area, `${slug}: ${missing} cells missing and ${extra} added, of ${area}`);
   }
 });
