@@ -17,15 +17,15 @@ function pedestal(g, w, top, paint) {
 
 /** A banded drum in a cradle, its axis along the leg. */
 export function nats(g) {
-  const y = 1.3, r = 1.2, sides = 32;
+  const y = 1.3, r = 1.2, sides = 36;
   const drum = group(g, 0, y, 0);
   drum.rotation.x = Math.PI / 2;
   // The dished ends reach where the flat ones did.
-  const dish = [[0, 1.6], [0.45, 1.57], [0.85, 1.48], [r, 1.3]];
   spun(drum, [[r, -1.3], [r, 1.3]], C.oxide, sides);
   for (const end of [-1, 1]) {
-    const cap = turned(drum, dish.toReversed(), C.oxideD, 0, 0, 0, sides);
-    if (end < 0) cap.rotation.x = Math.PI;
+    const dish = group(drum);
+    if (end < 0) dish.rotation.x = Math.PI;
+    spun(dish, [[r, 1.3], [0.72, 1.6], [0, 1.6]], C.oxideD, sides);
     for (const x of [-0.85, 0.85]) box(g, 0.42, 0.36, 0.34, C.dark, x, PLATE + 0.15, end * 0.5);
   }
   for (const z of [-1.1, 0, 1.1]) {
@@ -43,29 +43,30 @@ export function nats(g) {
   // Where the events wire leaves, at 2 o'clock between two bands.
   const nozzle = group(g, 0.6, y + 0.8, -0.4);
   nozzle.rotation.z = -Math.atan2(0.6, 0.8);
-  spun(nozzle, [[0.16, 0.1], [0.16, 0.42], [0.25, 0.42], [0.25, 0.52], [0, 0.52]], C.brass, 12);
+  spun(nozzle, [[0.16, 0.1], [0.16, 0.42], [0.25, 0.42], [0.25, 0.52], [0, 0.52]], C.brass, 16);
 }
 
 /** A dish with its feed horn, turned out from the leg. */
 export function trowelPod(g, facing) {
   pedestal(g, 1.9, 1.3, C.bone);
   pane(side(g, "z", 0.95), 0.8, 0.35, 0, 0.7);
-  spun(g, [[0.34, 1.27], [0.34, 1.42], [0, 1.42]], C.dark, 16);
+  box(g, 0.6, 0.14, 0.6, C.dark, 0, 1.35, 0);
   // The events wire ends on the post.
-  cyl(g, 0.12, 0.12, 1.6, 8, C.dark, 0, 2, 0);
-  const head = group(g, 0, 2.9, 0), sides = 34;
+  cyl(g, 0.12, 0.12, 1.6, 10, C.dark, 0, 2, 0);
+  const head = group(g, 0, 2.9, 0), sides = 37;
   head.rotation.z = -0.9 * facing;
   const bowl = [[0, -0.2], [0.35, -0.16], [0.68, -0.05], [0.96, 0.11], [1.16, 0.27]];
   turned(head, bowl.toReversed(), C.pale, 0, 0, 0, sides);
-  turned(head, bowl.map(([r, h]) => [r, h - 0.1]), C.bone2, 0, 0, 0, sides);
-  spun(head, [[1.13, 0.16], [1.21, 0.18], [1.21, 0.3], [1.13, 0.3]], C.dark, sides);
+  // The back is seen against the sky, so its curve is in five.
+  turned(head, [[0, -0.3], [0.28, -0.275], [0.55, -0.205], [0.79, -0.1], [1.01, 0.04], [1.2, 0.2]], C.bone2, 0, 0, 0, sides);
+  spun(head, [[1.2, 0.2], [1.2, 0.3], [1.13, 0.3]], C.dark, sides);
   const horn = 0.95;
   for (let i = 0; i < 3; i++) {
     const a = (i + 0.5) * 2 * Math.PI / 3;
     beam(head, V(1.16 * Math.cos(a), 0.26, 1.16 * Math.sin(a)), V(0.1 * Math.cos(a), horn, 0.1 * Math.sin(a)), 0.07, 0.07, C.dark);
   }
-  spun(head, [[0.2, horn - 0.22], [0.12, horn], [0.12, horn + 0.14], [0, horn + 0.14]], C.brass, 12);
-  spun(head, [[0, horn - 0.2], [0.19, horn - 0.2]], C.dark, 12);
+  spun(head, [[0.14, horn - 0.22], [0.08, horn + 0.14], [0, horn + 0.14]], C.brass, 10);
+  spun(head, [[0, horn - 0.2], [0.13, horn - 0.2]], C.dark, 10);
   // The yoke that turns it, on the post.
   box(head, 0.26, 0.16, 0.5, C.dark, 0, -0.3, 0);
 }
@@ -74,28 +75,28 @@ export function trowelPod(g, facing) {
 export function deckPod(g) {
   pedestal(g, 1.71, 1.17, C.slate);
   pane(side(g, "z", 0.855), 0.72, 0.315, 0, 0.63);
-  spun(g, [[0.3, 1.14], [0.3, 1.3], [0, 1.3]], C.dark, 16);
+  spun(g, [[0.3, 1.14], [0.3, 1.3], [0, 1.3]], C.dark, 18);
   const y = 2.45;
   cyl(g, 0.12, 0.12, y - 1.2, 10, C.dark, 0, (y + 1.2) / 2, 0);
   box(g, 0.46, 0.46, 0.42, C.slate, 0, y, 0);
   for (const end of [-1, 1]) {
     const horn = group(g, 0, y, 0);
     horn.rotation.x = end * Math.PI / 2;
-    turned(horn, [[0.13, 0.18], [0.19, 0.72], [0.38, 1.12], [0.73, 1.36]], C.brass, 0, 0, 0, 28);
-    turned(horn, [[0.7, 1.42], [0.36, 1.18], [0, 0.95]], C.dark, 0, 0, 0, 28);
-    spun(horn, [[0.72, 1.34], [0.78, 1.36], [0.78, 1.44], [0.68, 1.44]], C.dark, 28);
+    turned(horn, [[0.13, 0.18], [0.19, 0.72], [0.38, 1.12], [0.75, 1.36]], C.brass, 0, 0, 0, 31);
+    turned(horn, [[0.68, 1.42], [0.36, 1.18], [0, 0.95]], C.dark, 0, 0, 0, 31);
+    spun(horn, [[0.75, 1.36], [0.75, 1.44], [0.68, 1.44]], C.dark, 31);
   }
 }
 
 /** A searchlight in a yoke, on a turntable. Its lens is where it was lit. */
 export function seekPod(g) {
   pedestal(g, 1.62, 1.08, C.bone2);
-  spun(g, [[0.66, 1.05], [0.66, 1.2], [0, 1.2]], C.dark, 16);
+  spun(g, [[0.62, 1.05], [0.62, 1.2], [0, 1.2]], C.dark, 24);
   const y = 2.34, r = 0.8, lamp = group(g, 0, y, 0.3);
   lamp.rotation.x = Math.PI / 2;
-  spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.dark, 36);
-  spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 36);
-  const lens = add(g, new CircleGeometry(0.73, 36), C.win, 0, y, 0.955, true);
+  spun(lamp, [[0, -0.62], [0.5, -0.62], [r, -0.3], [r, 0.5]], C.slate, 32);
+  spun(lamp, [[r, 0.42], [0.88, 0.42], [0.88, 0.67], [0.71, 0.67]], C.brass, 32);
+  const lens = add(g, new CircleGeometry(0.73, 32), C.win, 0, y, 0.955, true);
   lens.userData.emissive = true;
   for (const x of [-0.36, 0, 0.36]) box(g, 0.06, 2 * Math.sqrt(0.56 - x * x), 0.05, C.dark, x, y, 0.97);
   for (const x of [-0.93, 0.93]) box(g, 0.14, 1.3, 0.34, C.slate, x, 1.86, 0.3);
@@ -106,20 +107,19 @@ export function seekPod(g) {
 /** Three discs with bars of five heights round them. The top is clear, where
  * the wires come down. */
 export function clickhouse(g) {
-  const s = 1.1, sides = 36, high = 0.85 * s;
+  const s = 1.1, sides = 56, high = 0.85 * s;
   // The brackets of the wires stand on the rim, 1.4852 m from the middle.
   const rim = 1.4852 / Math.cos(Math.PI / sides), wall = rim - 0.07;
-  spun(g, [[1.68, PLATE - 0.03], [1.68, PLATE + 0.08], [0, PLATE + 0.08]], C.dark, 36);
+  box(g, 3.36, 0.12, 3.36, C.dark, 0, PLATE + 0.02, 0);
   for (let k = 0; k < 3; k++) {
     const low = k ? (0.45 + 0.95 * k) * s - high / 2 : PLATE, top = (0.45 + 0.95 * k) * s + high / 2;
-    const disc = [[wall, low], [wall, top - 0.16], [rim, top - 0.16], [rim, top], [k === 2 ? 0 : 1.2, top]];
-    // The wires are held in the highest, so that one is closed underneath.
-    if (k === 2) disc.unshift([0, low]);
+    // The wires are held in the highest, so that one is closed. It has the rim.
+    const disc = k === 2 ? [[0, low], [wall, low], [wall, top - 0.16], [rim, top - 0.16], [rim, top], [0, top]] : [[wall, low], [wall, top], [1.2, top]];
     spun(g, disc, k % 2 ? C.bone : C.mustard, sides);
-    if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, 24);
+    if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, sides);
   }
   const top = 2.35 * s + high / 2;
-  spun(g, [[0.4, top], [0.4, top + 0.3], [0.28, top + 0.3], [0.28, top + 0.5], [0, top + 0.5]], C.dark, 18);
+  spun(g, [[0.4, top], [0.4, top + 0.4], [0, top + 0.4]], C.dark, 20);
   const heights = [1.5, 2.3, 1.1, 2.7, 1.9];
   for (let i = 0; i < 20; i++) {
     const bar = group(g), h = heights[i % 5];
@@ -131,12 +131,14 @@ export function clickhouse(g) {
 /** Three funnels, for what comes in. The fourth corner and the middle are the
  * telemetry wire's. */
 export function otelGateway(g) {
-  const s = 0.85, lid = 1.95 * s + 0.125, sides = 18;
+  const s = 0.85, lid = 1.95 * s + 0.125, sides = 22;
   housing(g, s, C.teal, { front: "x", vents: ["z"] });
   for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6]]) {
     const funnel = group(g, x, lid, z);
-    spun(funnel, [[0.13, -0.03], [0.13, 0.26], [0.42, 0.68]], C.bone2, sides);
-    spun(funnel, [[0.4, 0.62], [0.46, 0.64], [0.46, 0.75], [0, 0.34]], C.dark, sides);
+    spun(funnel, [[0.13, -0.03], [0.13, 0.26], [0.42, 0.66]], C.bone2, sides);
+    spun(funnel, [[0.42, 0.65], [0.42, 0.76]], C.dark, sides);
+    spun(funnel, [[0.42, 0.76], [0, 0.34]], C.bone2, sides);
+    spun(funnel, [[0.15, 0.48], [0, 0.48]], C.dark, 8).userData.flats = true;
   }
 }
 

@@ -1,8 +1,8 @@
 // The five services on leg 01. Its cameras see them from the hip side and from
 // the hull's side of the leg, so their fronts face -x.
-import { Group } from "three";
+import { BoxGeometry, Group } from "three";
 import { bolts } from "../../shapes.js";
-import { C, box, cyl, disc, glow, group } from "../cabins/cast.js";
+import { C, add, box, cyl, disc, glow, group } from "../cabins/cast.js";
 import { bent, hipped, spun } from "./castings.js";
 import { housing, side } from "./housing.js";
 
@@ -46,7 +46,8 @@ export function caddyGate(g) {
     box(g, 0.2, 0.16, 1.32, C.dark, 1.33 * x, 1.32, 0.33);
   }
   hipped(g, [3.4, 1.2], [2.6, 0.45], 0.42, C.dark, 0, 3.08, 0);
-  box(g, 0.34, 0.36, 0.34, C.win, 0, 3.66, 0);
+  add(g, new BoxGeometry(0.34, 0.36, 0.34), C.win, 0, 3.66, 0, true);
+  box(g, 0.46, 0.08, 0.46, C.dark, 0, 3.87, 0);
 }
 
 /** A padlock: its shackle stands along the lid's back edge. */
@@ -61,8 +62,8 @@ export function pocketId(g) {
   glow(face, 0.12, 0.3, C.win, 0, y - 0.09, 0.075);
   // The ingress wire goes out past one end of it.
   const top = lid + 0.95 - 0.12, r = 0.4;
-  const arch = Array.from({ length: 9 }, (_, i) => {
-    const angle = Math.PI * i / 8;
+  const arch = Array.from({ length: 11 }, (_, i) => {
+    const angle = Math.PI * i / 10;
     return [-r * Math.cos(angle), top - r + r * Math.sin(angle), 0];
   });
   const shackle = group(g, 0.74, 0, 0.2);
@@ -78,10 +79,15 @@ export function wyrwoodController(g) {
   // The credentials wire comes in low over the lid and ends on the collar's top,
   // so the collar slopes away from it.
   spun(g, [[0, lid - 0.03], [0.5, lid - 0.03], [0.15, top], [0, top]], C.leaf, 20);
+  // Each runs out over the lid, turns down round its corner and grips the plinth.
+  const lean = 0.17, turn = Array.from({ length: 7 }, (_, i) => {
+    const angle = Math.PI / 2 + lean - i / 6 * (Math.PI / 2 + lean + 0.09);
+    return [1.36 + 0.34 * Math.cos(angle), 1.63 + 0.34 * Math.sin(angle), 0];
+  });
   for (let i = 0; i < 4; i++) {
     const root = group(g);
     root.rotation.y = (i + 0.5) * Math.PI / 2;
-    bent(root, [[0.3, 1.8, 0], [0.8, 1.87, 0], [1.42, 1.98, 0], [1.7, 1.74, 0], [1.6, 1.15, 0], [1.55, 0.6, 0], [1.35, 0.2, 0]], C.leaf2, 0.17);
+    bent(root, [[0.3, 1.8, 0], ...turn, [1.62, 0.6, 0], [1.4, 0.18, 0]], C.leaf2, 0.17);
   }
 }
 

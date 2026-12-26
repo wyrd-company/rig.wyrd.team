@@ -11,9 +11,9 @@ export const PLATE = 0.105;
 /** One side of a housing `half` metres from its middle, as a surface that faces
  * +z. `way` is the axis it faces along. */
 export function side(parent, way, half) {
-  const g = group(parent), sign = way[0] === "-" ? -1 : 1;
-  g.position[way[1]] = sign * half;
-  g.rotation.y = way[1] === "x" ? sign * Math.PI / 2 : sign < 0 ? Math.PI : 0;
+  const g = group(parent), sign = way[0] === "-" ? -1 : 1, axis = way.at(-1);
+  g.position[axis] = sign * half;
+  g.rotation.y = axis === "x" ? sign * Math.PI / 2 : sign < 0 ? Math.PI : 0;
   return g;
 }
 

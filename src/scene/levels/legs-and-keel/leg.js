@@ -15,7 +15,7 @@ const shinHalf = z => 1.096 - 0.566 * z / SHIN;
 
 /** A drum across the leg, with eight bolts and a hub on each end. `cap` stands
  * proud of each end in the role's paint. */
-function drum(parent, { radius, width, circle, sides, cap }) {
+function drum(parent, { radius, width, circle, sides = 44, cap }) {
   const face = width / 2;
   const g = group(parent);
   spun(g, [[0, -face], [radius, -face], [radius, face], [0, face]], C.dark, sides);
@@ -27,7 +27,7 @@ function drum(parent, { radius, width, circle, sides, cap }) {
     if (cap) {
       // The wires' brackets stand at the rim of the cap's face, 1.5 m out, and
       // between two of its corners it is a little nearer.
-      spun(end, [[1.503, face], [1.503, 1.8], [1.2, 1.8], [1.2, 1.7], [0, 1.7]], cap, sides);
+      spun(end, [[1.503, face], [1.503, 1.8], [1.2, 1.8], [1.2, 1.7], [0, 1.7]], cap, 44);
       seat = 1.7;
     }
     spun(end, [[0.45, seat], [0.45, seat + 0.16], [0, seat + 0.16]], C.brass, 20);
@@ -201,7 +201,7 @@ export function buildHostLeg(role, index, parent) {
 
   const hip = group(parent, ...leg.hipLocal.toArray());
   hip.rotation.y = -angle;
-  const hipDrum = drum(hip, { radius: HIP, width: 2.8, circle: 1.7, sides: 44 });
+  const hipDrum = drum(hip, { radius: HIP, width: 2.8, circle: 1.7 });
   hipDrum.name = "hip-drum";
   hipDrum.rotation.x = Math.PI / 2;
   hipDrum.scale.setScalar(s);
@@ -212,7 +212,7 @@ export function buildHostLeg(role, index, parent) {
 
   girder(thigh, s, role.col, builds[role.id] ?? {});
   ram(thigh, s);
-  const knee = drum(thigh, { radius: 2.5, width: 3.3, circle: 2, sides: role.id === "worker" ? 48 : 44, cap: role.col });
+  const knee = drum(thigh, { radius: 2.5, width: 3.3, circle: 2, sides: role.id === "worker" ? 60 : 44, cap: role.col });
   knee.position.z = THIGH;
   knee.rotation.z = -Math.PI / 2;
   knee.scale.setScalar(s);
