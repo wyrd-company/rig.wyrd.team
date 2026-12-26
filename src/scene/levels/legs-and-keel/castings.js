@@ -28,20 +28,31 @@ export function spun(parent, outline, paint, sides, x = 0, y = 0, z = 0, lit = f
   return add(parent, geometry, paint, x, y, z, lit);
 }
 
-/** A box along z whose two ends differ, each { z, w, h } and, off the axis, { x }. */
+/** A box along z whose two ends differ, each { z, w, h } and, off the axis, { x, y }. */
 export function taper(parent, from, to, paint) {
   const geometry = new BoxGeometry(1, 1, 1), at = geometry.attributes.position;
   for (let i = 0; i < at.count; i++) {
     const end = at.getZ(i) < 0 ? from : to;
-    at.setXYZ(i, (end.x ?? 0) + at.getX(i) * end.w, at.getY(i) * end.h, end.z);
+    at.setXYZ(i, (end.x ?? 0) + at.getX(i) * end.w, (end.y ?? 0) + at.getY(i) * end.h, end.z);
   }
   geometry.computeVertexNormals();
   return add(parent, geometry, paint);
 }
 
-/** A root: a round bar, bent at each of its points, thick where it
- * bends hardest and thin at its ends. Both ends are left open. */
-export function bent(parent, points, paint, thick = 0.15, sides = 8) {
+/** A roof with four slopes, from its eaves to a flat top, each [along x, along z]. */
+export function hipped(parent, eaves, top, h, paint, x, y, z) {
+  const geometry = new BoxGeometry(1, h, 1), at = geometry.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const [w, d] = at.getY(i) < 0 ? eaves : top;
+    at.setXYZ(i, at.getX(i) * w, at.getY(i) + h / 2, at.getZ(i) * d);
+  }
+  geometry.computeVertexNormals();
+  return add(parent, geometry, paint, x, y, z);
+}
+
+/** A root: a round bar, bent at each of its points, thick where it bends hardest
+ * and `ends` of that at its two ends, which are left open. */
+export function bent(parent, points, paint, thick = 0.15, sides = 8, ends = 0.7) {
   const path = points.map(p => V(...p)), position = [], normal = [], index = [];
   const along = path.slice(1).map((p, i) => p.clone().sub(path[i]).normalize());
   const across = new Vector3(), up = new Vector3(), out = new Vector3();
@@ -51,7 +62,7 @@ export function bent(parent, points, paint, thick = 0.15, sides = 8) {
     const way = (along[k - 1] ?? along[k]).clone().add(along[k] ?? along[k - 1]).normalize();
     across.copy(side).addScaledVector(way, -side.dot(way)).normalize();
     up.crossVectors(way, across);
-    const r = thick * (k === 0 || k === path.length - 1 ? 0.7 : 1);
+    const r = thick * (k === 0 || k === path.length - 1 ? ends : 1);
     for (let i = 0; i <= sides; i++) {
       const angle = 2 * Math.PI * i / sides;
       out.copy(across).multiplyScalar(Math.cos(angle)).addScaledVector(up, Math.sin(angle));

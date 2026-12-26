@@ -4,7 +4,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { pathPose, rest } from "../../src/scene/motion-paths.js";
 import { endpoint, obstacles, requirePaintTransform, socketCasting } from "./clearance.js";
 import { originDistance, posedSeatTopology, seatOriginLimit } from "./seat-castings.js";
-import { corners, sectionFactor, walkingJoints } from "./motion-sampling.js";
+import { corners, footSpeed, sectionFactor, walkingJoints } from "./motion-sampling.js";
 
 import { localFrame, interiorVote, spanProfile } from "./clearance-distance.js";
 
@@ -70,7 +70,7 @@ export function pathGeometry(scene, defs, callbacks, path, movers = () => []) {
     if (!group) return { group: fixed, rise: 0, speed: () => 0 };
     const { origin, angular, linear, phase } = walking.get(group);
     const v = linear + angular * Math.max(...points.map(p => p.distanceTo(origin)));
-    return { group, rise: 0, speed(t) { return ((t + phase) % 1) < 0.78 ? 0 : v; } };
+    return { group, rise: 0, speed(t) { return v * footSpeed(t + phase); } };
   }
 
   const owners = new Map(), points = new Map();

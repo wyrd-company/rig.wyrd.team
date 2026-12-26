@@ -11,8 +11,13 @@ import { bent, spun } from "./castings.js";
 const RING = 1.5; // its top, which the agent stands on
 /** The top of the gaiter that the ankle turns in. */
 export const GAITER = RING + 0.81;
-// Where the brackets of the agent's shelf stand on the base, from the agent's origin.
-export const brackets = [-0.75, 0.75].map(x => [x, -0.5, -0.2]);
+const slim = "leg-05-workstation";
+/** How far the agent's middle is from the ankle. On legs 01 and 05 the shin
+ * leans over the side it stands on, more or less as the Rig walks. */
+export const agentReach = leg => leg === "leg-01-infra" || leg === slim ? 2.8 : 2;
+/** Where the brackets of the agent's shelf stand on the base, from the agent's
+ * origin. They keep to the flat of it, which is smaller on the slim leg. */
+export const brackets = leg => [-0.75, 0.75].map(x => [x, -0.5, agentReach(leg) - (agentReach(leg) === 2 ? 2.2 : leg === slim ? 2.15 : 2.7)]);
 
 /** The foot of `role`, whose toes spread round `role.th`. It stays level. */
 export function buildFoot(frame, role) {
@@ -82,12 +87,12 @@ export const hostAgent = {
       spun(socket, [[0.36, 0], [0.36, 0.14], [0, 0.14]], C.bone, 16);
       flat(spun(socket, [[0.3, 0.15], [0, 0.15]], paint, 16, 0, 0, 0, lit));
     }
-    // The foot's ring carries the inner half and this shelf the outer. It runs
+    // The foot's ring carries the inner side and this shelf the outer. It runs
     // in as far as the smaller ring of the slim leg.
-    const shelf = group(frame);
+    const shelf = group(frame), leg = frame.userData.leg, inner = agentReach(leg) - 1.25;
     shelf.name = "shelf";
-    box(shelf, 2.3, 0.12, 1.9, C.dark, 0, -0.06, -0.2);
-    for (const [x, y, z] of brackets) beam(shelf, V(x, y - 0.08, z), V(x, -0.1, -1), 0.16, 0.16, C.dark);
+    box(shelf, 2.3, 0.12, inner + 1.15, C.dark, 0, -0.06, (inner - 1.15) / 2);
+    for (const [x, y, z] of brackets(leg)) beam(shelf, V(x, y - 0.08, z), V(x, -0.1, -1), 0.16, 0.16, C.dark);
   },
   shadow() {
     const g = new Group();

@@ -1,15 +1,12 @@
-import { Group, Matrix4, Vector3 } from "three";
-import { buildLeg, legDefs, poseLeg } from "../../../proof/leg.js";
-import { finishWorkerLeg } from "../../../proof/finish.js";
+import { Group, Vector3 } from "three";
+import { legDefs } from "../../../proof/leg.js";
 import { defaultBodies } from "../../defaults.js";
 import { mountAt } from "../../fittings.js";
 import { buildFoot, footShadow } from "./foot.js";
-import { buildHostLeg } from "./leg.js";
+import { buildHostLeg, poseHostLeg } from "./leg.js";
 
 // The role that stands on each foot joint, and the way its toes point.
 const standing = new WeakMap();
-// The other four are still the proof's.
-const finished = new Set(["postgres"]);
 
 // The five standing sockets follow the proof clockwise around the hull.
 // A longer inventory shares that ellipse evenly.
@@ -34,13 +31,11 @@ function legBody(role) {
       frame.add(rig);
       const def = { ...role, th: bearing(index, siblings.length) };
       const step = index % legDefs.length;
-      const leg = finished.has(role.id) ? buildHostLeg(def, step, rig) : buildLeg(def, step, rig, rig);
+      const leg = buildHostLeg(def, step, rig);
       // The feet are a part of their own, on this joint.
-      leg.foot.clear();
       standing.set(leg.foot, def);
       rig.position.copy(leg.hipLocal).negate();
-      poseLeg(leg, leg.hipLocal);
-      if (role.id === "worker") finishWorkerLeg(leg);
+      poseHostLeg(leg, 0);
 
       joint("foot", leg.foot);
       joint("thigh", leg.thigh);
@@ -50,19 +45,7 @@ function legBody(role) {
         leg.shin,
         new Vector3(0, 1.25 * (role.thin ? 0.78 : 1), role.thin ? 14.2 : 9),
       );
-      const basis = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3();
-      onPose(({ stride }) => {
-        poseLeg(leg, leg.hipLocal, stride, Number(stride !== 0));
-        // The shin plates keep facing out as the ankle passes under the knee.
-        // The hip and ankle define the walk plane even when the shin is vertical.
-        const foot = leg.foot.position;
-        x.set(foot.z - leg.hipLocal.z, 0, leg.hipLocal.x - foot.x).normalize();
-        z.copy(foot);
-        z.y += 1.6;
-        z.sub(leg.shin.position).normalize();
-        y.crossVectors(z, x);
-        leg.shin.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
-      });
+      onPose(({ stride }) => poseHostLeg(leg, stride));
     },
   };
 }
