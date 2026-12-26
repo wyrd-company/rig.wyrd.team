@@ -20,12 +20,12 @@ function draws() {
 
 /** Whether a visitor is in a page's words: gone down to them, or with something
  * in them chosen. A page's heading has the focus only by a press or from the
- * page itself. */
+ * page itself, and what stands on the picture stays there. */
 function isRead(words: Element | null) {
   const chosen = getSelection(), { activeElement } = document;
   return scrollY > 0
     || (!!chosen && !chosen.isCollapsed && !!words?.contains(chosen.anchorNode))
-    || (!!words?.contains(activeElement) && !activeElement!.matches("h1"));
+    || (!!words?.contains(activeElement) && !activeElement!.closest("h1, .names"));
 }
 
 /** Resolves when nobody is in the page's words, or when `signal` is aborted. */
