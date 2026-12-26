@@ -91,8 +91,7 @@ test("the container's page on a phone is within a further view's limit", async (
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
   // The pictures of the list's steps come as they are needed. The one that the page
-  // opens on counts in either set: this suite's phone has been seen to ask for the
-  // desk's too, https://github.com/wyrd-company/rig.wyrd.team/issues/158
+  // opens on counts in either set, and is asked for once, even if not to the end.
   const asked = new Map<string, string>(), came: [path: string, bytes: number][] = [];
   cdp.on("Network.requestWillBeSent", ({ requestId, request }) => { asked.set(requestId, new URL(request.url).pathname); });
   cdp.on("Network.loadingFinished", ({ requestId, encodedDataLength }) => {
@@ -104,7 +103,7 @@ test("the container's page on a phone is within a further view's limit", async (
   await settledOn(page, "container-step-12");
   await page.waitForLoadState("networkidle");
   const bytes = came.reduce((sum, [, bytes]) => sum + bytes, 0), files = came.map(([path, bytes]) => `${bytes} ${path}`).join("\n");
-  expect(came.map(([path]) => path).filter((path) => /\/container-step-12\..*\.webp$/.test(path)), files).toHaveLength(1);
+  expect([...asked.values()].filter((path) => /\/container-step-12\..*\.webp$/.test(path)), files).toHaveLength(1);
   expect(bytes, files).toBeGreaterThan(60_000);
   expect(bytes, files).toBeLessThan(160_000);
 });

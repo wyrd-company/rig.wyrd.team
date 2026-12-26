@@ -17,7 +17,9 @@ import type { Drawing } from "./site/helpers.ts";
 
 const PORT = Number(process.env.RIG_PORT ?? 4393);
 const all = process.env.RIG_ALL_BROWSERS === "1";
-const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+// A phone's screen is its own. With the desktop's 1920 pixels left in, Chromium
+// first chooses pictures for that width and asks for the desk's.
+const phone = { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const desk = { viewport: { width: 1280, height: 800 } };
 const browsers = [
   { name: "chromium", device: devices["Desktop Chrome"], launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } },
@@ -53,7 +55,7 @@ export default defineConfig<Drawing>({
   },
   projects: browsers.flatMap(({ name, device, launchOptions }) => [
     // Firefox has no isMobile; it gets the phone's size and ratio.
-    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, deviceScaleFactor: 2 } : phone), launchOptions }, testIgnore: /(script-off|desk-only|navigation|\/live-[^/]*$)/ },
+    { name: `${name}-phone`, use: { ...device, ...(name === "firefox" ? { viewport: phone.viewport, screen: phone.screen, deviceScaleFactor: 2 } : phone), launchOptions }, testIgnore: /(script-off|desk-only|navigation|\/live-[^/]*$)/ },
     { name: `${name}-desk`, use: { ...device, ...desk, launchOptions }, testIgnore: /(script-off|phone-only|visit-cost|build|shots|\/live-[^/]*$)/ },
     // Each page draws the whole Rig on the processor, so fewer run at a time.
     { name: `${name}-live`, use: { ...device, viewport: { width: 1024, height: 700 }, launchOptions, webgl: "given" }, testMatch: OVER_BOTH, workers: 3, timeout: 180_000 },
