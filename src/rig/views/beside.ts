@@ -30,7 +30,9 @@ export type Name = {
  * clear. A turn moves each with its place. */
 export function besides(rig: Rig, layer: Layer) {
   const standing = new Map<string, { dx: number; dy: number }>();
-  return (names: Name[], area: Fitted, taken: DOMRect[] = []) => {
+  return (names: Name[], picture: Fitted, taken: DOMRect[] = []) => {
+    // The container's picture can go on under the window's edge.
+    const area = { ...picture, bottom: Math.min(picture.bottom, layer.root.clientHeight) };
     const turned = !!liveOf(rig)?.angle && standing.size > 0;
     // Markers keep clear of these as they do of the rest, and these do not of
     // where they stood themselves.
