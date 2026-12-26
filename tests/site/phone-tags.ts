@@ -51,7 +51,7 @@ export async function checkPhoneTags({ page, javaScriptEnabled }: { page: Page; 
 
 export const tagViewports = {
   phone: [[320, 440], [390, 568], [472, 500], [320, 568], [390, 844], [480, 320], [568, 320], [700, 844], [844, 390]],
-  desk: [[701, 800], [1280, 800], [1440, 900]],
+  desk: [[701, 501], [701, 800], [1280, 800], [1440, 900]],
 } as const;
 
 export function testTagSpacing(viewports: readonly (readonly [number, number])[]) {
@@ -164,7 +164,10 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         const boxes = await links.evaluateAll(els => els.map(el => ({
           id: el.id, href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
         })));
-        expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
+        // Under 1024 a desk's window can have no room for a name beside what stands
+        // round the picture. The plate lists the part then.
+        if (set === "desk" && width < 1024) expect.soft(expected.map(c => c.address), address).toEqual(expect.arrayContaining(boxes.map(b => b.href)));
+        else expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
         const bench = slug === "workbench" && (width === 1280 || (width === 390 && height === 844));
         const figureOnDesk = set === "desk" && ["frame", "own", "prove", "merge"].includes(slug);
@@ -185,13 +188,9 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
             // Both lanterns need room beyond the pin even at the first desk width.
             const part = slug === "frame" ? "lantern-designing" : "lantern-executing";
             const fix = fixFrom(record.parts[part], placed);
-            for (const tag of boxes) {
-              // At 701 the window's edge pushes these two back onto their own lanterns.
-              // The piece that places the names, callouts.ts, is to take each to its
-              // lantern's other side, and this exception out with it.
-              if (width === 701 && tag.id === `callout-${part}`) continue;
+            // A name that the window's edge would push onto its own goes to the other side.
+            for (const tag of boxes)
               expect.soft(distance(tag, { x: bounds.x + fix.x, y: bounds.y + fix.y }), tag.name + " over " + part).toBeGreaterThan(placed.w * 0.035);
-            }
           }
           if (figureOnDesk && width >= 1280 && (slug === "own" || slug === "merge")) {
             // The lanterns, pennants and repository extend beyond their pins.
