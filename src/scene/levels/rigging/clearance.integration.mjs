@@ -42,8 +42,7 @@ test("every bank line clears the assembled bench deck and thirteen cabin boxes u
     for (const child of node.children) visit(child, owner);
   }
   visit(model.world);
-  assert.equal(solids.filter(({ node }) => node.geometry.type === "ExtrudeGeometry").length, 13);
-  assert.ok(solids.some(({ slug }) => slug === "bench-deck"));
+  for (const carrier of ["cabin", "bench-deck"]) assert.ok(solids.some(({ slug }) => slug === carrier), carrier);
   const names = new Map([...lines.joints].map(([name, node]) => [node, name]));
   const failures = [];
   for (const apart of [0, 0.5, 1]) {

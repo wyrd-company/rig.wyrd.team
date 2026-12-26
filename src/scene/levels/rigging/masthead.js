@@ -1,7 +1,7 @@
 // What is at the masthead: the light every lantern's line starts from, the
 // pennants' pole beside it, and the four pennants. The light stands on the mast
 // and nothing may be above it but sky, so its height is fixed.
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, SphereGeometry } from "three";
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, LatheGeometry, SphereGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sheet, turn } from "../../figures.js";
 import { C, V, add, box, cyl, flat, group, rod } from "../cabins/cast.js";
@@ -15,7 +15,10 @@ const footRadius = 0.39, gallery = 0.44, drum = 0.36;
 /** The masthead light. Its iron is laid on as paint, as the lanterns' is: from the
  * ground its ink would be wider than the panes and put the light out. */
 export function light({ frame, joint }) {
-  joint("foot", flat(cyl(frame, footRadius, footRadius, 0.12, SIDES, C.dark, 0, -0.30, 0)));
+  // A corner of the foot is turned to where a bracket of the skills wire stands.
+  const foot = flat(cyl(frame, footRadius, footRadius, 0.12, SIDES, C.dark, 0, -0.30, 0));
+  foot.rotation.y = 0.0461;
+  joint("foot", foot);
   const rail = group(frame);
   joint("gallery", rail);
   flat(turn(rail, [[[footRadius - 0.01, -0.24], [gallery, -0.24]], [[gallery, -0.24], [gallery, -0.19]], [[gallery, -0.19], [drum - 0.01, -0.19]]], C.dark, SIDES));
@@ -26,14 +29,17 @@ export function light({ frame, joint }) {
     const a = (i + 0.5) * 2 * Math.PI / 7, r = gallery - 0.015;
     flat(box(rail, 0.026, 0.13, 0.026, C.dark, r * Math.cos(a), -0.125, r * Math.sin(a))).rotation.y = -a;
   }
-  // The panes. The skills wire leaves through them, between two ribs.
-  add(frame, new CylinderGeometry(drum, drum, 0.48, SIDES, 1, true), C.win, 0, 0.05, 0, true);
+  // The panes. The skills wire leaves through them, between two ribs, and is
+  // seated in them, which the clearance check reads of a lathe and not of an open
+  // cylinder.
+  add(frame, new LatheGeometry([-0.19, 0.32].map(y => new Vector2(drum, y)), SIDES), C.win, 0, 0, 0, true);
   for (let i = 0; i < 5; i++) {
     const a = 0.07 + i * 2 * Math.PI / 5;
-    flat(box(frame, 0.05, 0.49, 0.05, C.dark, drum * Math.cos(a), 0.05, drum * Math.sin(a))).rotation.y = -a;
+    flat(box(frame, 0.05, 0.51, 0.05, C.dark, drum * Math.cos(a), 0.06, drum * Math.sin(a))).rotation.y = -a;
   }
-  // The sloped ring, and the dome on it.
-  flat(turn(frame, [[[drum - 0.01, 0.29], [0.46, 0.29]], [[0.46, 0.29], [drum, 0.37]]], C.dark, SIDES));
+  // The sloped ring, and the dome on it. The ring's underside rises to the drum,
+  // which leaves the skills wire its room.
+  flat(turn(frame, [[[drum - 0.01, 0.318], [0.46, 0.29]], [[0.46, 0.29], [drum, 0.37]]], C.dark, SIDES));
   const dome = Array.from({ length: 8 }, (_, i) => i / 7 * Math.PI / 2 * 0.94).map(t => [drum * Math.cos(t), 0.37 + 0.27 * Math.sin(t)]);
   flat(turn(frame, [dome], C.brass, SIDES));
   flat(add(frame, new SphereGeometry(0.05, 10, 6), C.brass, 0, 0.69, 0));
