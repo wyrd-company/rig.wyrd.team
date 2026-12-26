@@ -6,7 +6,7 @@ import { mountAt } from "../../fittings.js";
 import { add, flat, group } from "../cabins/cast.js";
 import { structure, upperYardHeight, yardHeight } from "./structure.js";
 
-// Each fall belays over the long yard and passes the bench edge on the
+// Each fall is held beside the long yard and passes the bench edge on the
 // outboard side of its cabin. The lower line drops beyond the balconies,
 // then turns in just above its own roof. Coordinates are relative to the masthead light's outlet.
 const head = 65.3;
@@ -179,12 +179,11 @@ function lines() {
   return { ...body, spans };
 }
 
-// They have no ink of their own: from the ground and the mast's stop it would
-// cover the brass. The rings are square bar on purpose, with a flat side up. A project has a name,
-// and the shared ones above do not: its ring is thinner and carries a tag. The
-// anchor is in the rim. The skills wire threads the aperture, and one of its
-// brackets stands on the outer side of a project's ring, which is as far out as
-// the shared ones'.
+// The rings are square bar on purpose, with a flat side up. A project has a name,
+// and the shared ones above do not: its ring is thinner and carries a tag. They
+// have no ink of their own, since from the ground and the mast's stop it would
+// cover the brass. The anchor is in the rim. The skills wire threads the
+// aperture, and one of its brackets stands on the outer side of a project's ring.
 const lean = Math.PI * 0.35;
 // Frame's phone stop is close to the four forward ones on its side.
 const tiers = {
