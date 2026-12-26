@@ -54,9 +54,11 @@ export const cuts = async (page: Page) => { if (isLive()) await page.emulateMedi
 /** What the live stage takes, drawn in software. */
 const patient = (ms: number) => (isLive() ? Math.max(ms, 90_000) : ms);
 
-/** Waits for the Rig's element to upgrade. */
+/** Waits for the Rig's element to upgrade, and on the desk for what keeps the
+ * view's surroundings up to date. */
 export async function ready(page: Page) {
   await page.locator("the-rig[data-ready]").waitFor({ state: "attached", timeout: patient(15_000) });
+  if (await page.locator(".altimeter").filter({ visible: true }).count()) await page.locator("body[data-round]").waitFor({ state: "attached" });
 }
 
 /** The stage's state, and how many there have been: whether the visitor has
@@ -102,6 +104,13 @@ export async function shown(page: Page, path: string) {
     const a = document.querySelector<HTMLElement>(`article[data-words][data-address="${path}"]`);
     return location.pathname === path && !!a && a.getClientRects().length > 0;
   }, path), { timeout: patient(10_000) }).toBe(true);
+}
+
+/** Opens the plate that the rest of a stop's words are in on the desk, before
+ * one of its links is used. On a phone they are in the page. */
+export async function openWords(page: Page) {
+  const control = page.locator('.open-plate[aria-expanded="false"]:visible');
+  if (await control.count()) await control.click();
 }
 
 export const focused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || null);

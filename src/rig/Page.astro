@@ -6,11 +6,19 @@
 // The site's pages give it `stills`: the picture `shotFor` gives in each set,
 // with its markers. The navigation spike's pages, under /spike, give it
 // `frame`, their stand-in picture, and keep their stand-in stages.
+//
+// What stands round the view, in DESIGN.md's Layout, is here as links: the
+// wordmark, the three modes, the altimeter and the wire legend. Where it stands
+// is rig.css's, before any script has run, and views/climb/furniture.ts keeps it
+// up to date as the visitor goes from place to place.
 import "./rig.css";
 import "./views/view.css";
 import { BUILD } from "./build.ts";
-import { routesFor } from "./routes.ts";
+import { LANDINGS, LEVELS, routesFor } from "./routes.ts";
 import type { Still } from "./site.ts";
+import { loadFrames } from "./frames-store.ts";
+import { loadSite } from "./site-pages.ts";
+import { CABIN } from "./shots.ts";
 import Stills from "./Stills.astro";
 
 type Props = {
@@ -27,6 +35,38 @@ const { title, description, frame, stills, phoneTags, frameAlt, dataHref, cannot
 const routes = routesFor(Astro.url.pathname);
 // The spike's stages are stand-ins.
 const host = stills ? "site" : "spike";
+
+/** What stands round the site's view, for the place this page is. */
+async function round() {
+  const { addressOf } = routes, { places, parts, wires, levelByNumber, site } = await loadSite();
+  const place = routes.placeFromAddress(Astro.url)!;
+  // The stop shown, or the one that Close leads to from a part, a wire or the
+  // manifest opened at its own address.
+  const stop = place.at === "climb" ? ["ground", ...LEVELS, ...LANDINGS][place.station]
+    : place.at === "part" ? levelByNumber[parts[place.part].level] ?? "ground" : "ground";
+  const level = places[stop].kind === "landing" ? "rigging" : stop;
+  // In the order of docs/concepts/wires.yml, which no collection keeps.
+  const order = ["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"];
+  if (Object.keys(wires).sort().join() !== [...order].sort().join()) throw Error("The wire legend does not have the wires of the content");
+  const { focal } = loadFrames().records.desk[stills!.find(({ set }) => set === "desk")!.shot];
+  return {
+    stop, focal, names: { modes: site.controls.modes.label, altimeter: site.controls.altimeter.label, wires: site.controls.mode_wires.label },
+    // The container's picture is seen whole.
+    whole: place.at === "part" && place.part === CABIN,
+    modes: [
+      { mode: "climb", href: stop === "ground" ? addressOf({ ground: true }) : addressOf(places[stop].kind === "landing" ? { landing: stop } : { level: stop }), text: site.controls.mode_climb.label, current: place.at === "climb" || place.at === "part" },
+      { mode: "wire", href: addressOf({ wire: order[0] }), text: site.controls.mode_wires.label, current: place.at === "wire" },
+      { mode: "manifest", href: addressOf({ manifest: true }), text: site.controls.mode_manifest.label, current: place.at === "manifest" },
+    ],
+    marks: ["ground", ...LEVELS].map((slug) => ({
+      slug, href: slug === "ground" ? addressOf({ ground: true }) : addressOf({ level: slug }),
+      name: places[slug].rig_name, altitude: places[slug].altitude,
+      current: (place.at === "climb" || place.at === "part") && slug === level,
+    })),
+    legend: order.map((slug) => ({ slug, href: addressOf({ wire: slug }), name: wires[slug].name, current: place.at === "wire" && place.wire === slug })),
+  };
+}
+const view = stills ? await round() : null;
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -37,15 +77,27 @@ const host = stills ? "site" : "spike";
     <meta name="description" content={description} />
     <meta name="rig-build" content={BUILD} />
   </head>
-  <body class="rig-page">
+  <body class:list={["rig-page", { "rig-site": view }]} data-stop={view?.stop}>
     <a class="skip" href="#main">Skip to the words</a>
     <header class="bar">
-      <a class="wordmark" href={routes.addressOf({ ground: true })}>WYRD</a>
+      <a class="wordmark" id={view ? "wordmark" : undefined} href={routes.addressOf({ ground: true })} data-keep-clear={view ? "" : undefined}>WYRD</a>
       <span class="bar-title">The Rig</span>
+      {view && (
+        <nav class="modes" aria-label={view.names.modes} data-keep-clear>
+          {view.modes.map(({ mode, href, text, current }) => <a id={`mode-${mode}`} href={href} data-mode={mode} aria-current={current ? "true" : undefined}>{text}</a>)}
+        </nav>
+      )}
     </header>
+    {view && (
+      <nav class="altimeter" aria-label={view.names.altimeter} data-keep-clear>
+        {view.marks.map(({ slug, href, name, altitude, current }) => (
+          <a id={`altimeter-${slug}`} href={href} data-level={slug} aria-current={current ? "true" : undefined}><span>{name}</span> <span class="altitude">{altitude}</span></a>
+        ))}
+      </nav>
+    )}
     <main id="main" class="page" tabindex="-1">
       {stills ? (
-        <figure class="frame frame-still" data-frame>
+        <figure class="frame frame-still" data-frame data-whole={view!.whole ? "" : undefined} style={`--focal-x:${view!.focal[0]};--focal-y:${view!.focal[1]}`}>
           <Stills stills={stills} alt={frameAlt}>
             {!!phoneTags?.length && <nav class:list={["phone-still-tags", { "landing-still-tags": phoneTags.every(tag => tag.spot) }]} aria-label="Parts in view">
               {phoneTags.map(({ part, href, text, spot }) => spot ? (
@@ -65,6 +117,11 @@ const host = stills ? "site" : "spike";
       <div class="read" data-read>
         <slot />
       </div>
+      {view && (
+        <nav class="legend" aria-label={view.names.wires} data-keep-clear>
+          {view.legend.map(({ slug, href, name, current }) => <a id={`legend-${slug}`} href={href} data-wire={slug} aria-current={current ? "true" : undefined}>{name}</a>)}
+        </nav>
+      )}
     </main>
     <the-rig data-rig={dataHref} data-build={BUILD} data-base={routes.base} data-host={host} data-cannot-draw={cannotDraw}></the-rig>
     <script>
