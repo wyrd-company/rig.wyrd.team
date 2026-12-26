@@ -28,8 +28,11 @@ export function nats(g) {
     spun(dish, [[r, 1.3], [0.72, 1.6], [0, 1.6]], C.oxideD, sides);
     for (const x of [-0.85, 0.85]) box(g, 0.42, 0.36, 0.34, C.dark, x, PLATE + 0.15, end * 0.5);
   }
-  for (const z of [-1.1, 0, 1.1]) {
-    spun(drum, [[r - 0.01, z - 0.15], [1.3, z - 0.15], [1.3, z + 0.15], [r - 0.01, z + 0.15]], C.dark, sides);
+  for (const end of [-1, 0, 1]) {
+    // An end band covers the seam between the drum and its dished end, and goes
+    // down to where that slopes away.
+    const z = 1.16 * end, inner = r - (end ? 0.03 : 0.01);
+    spun(drum, [[inner, z - 0.15], [1.3, z - 0.15], [1.3, z + 0.15], [inner, z + 0.15]], C.dark, sides);
     // The band's two ends meet in a lug.
     box(g, 0.42, 0.24, 0.26, C.brass, 0, y + 1.38, z);
     bolts(g, [[0.21, y + 1.42, z]], 0.13, C.dark, [1, 0, 0], { laid: true });
