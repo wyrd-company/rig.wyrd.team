@@ -219,8 +219,6 @@ for (const moved of [false, true]) {
     await page.keyboard.press("Enter");
     await expect(play).toHaveText("Pause");
     expect(await rig(page, ({ stage: { container } }) => [container.mode, container.step])).toEqual(["playing", 1]);
-    // The stage goes by the step of the picture it has drawn.
-    await expect.poll(() => rig(page, ({ stage }) => stage.view), { timeout: 60_000 }).toBe("container-step-1");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(play).toBeHidden();
     // The step it was in is recorded, which is no choice of the visitor's.
@@ -233,6 +231,48 @@ for (const moved of [false, true]) {
     await expect(moved ? page.locator("#part-new-cabin-s-3") : play).toBeFocused();
   });
 }
+
+/** The step, as the sequence, the state, the address and the list have it. */
+const stepped = (page: Page) => rig(page, ({ stage: { container }, state: { place } }) => ({
+  sequence: container.step, state: "step" in place ? place.step : null, address: location.hash, listed: document.querySelector("li[aria-current=step]")?.id ?? null,
+}));
+const allAt = (step: number) => ({ sequence: step, state: step, address: `#step-${step}`, listed: `step-${step}` });
+
+test("reduced motion asked for after Play and before its first picture: the step is the one that plays", async ({ page }) => {
+  await open(page, `${CONTAINER}#step-6`);
+  // Both in one task, so that no picture can come between.
+  const between = await rig(page, (rig) => {
+    document.querySelector<HTMLElement>("[data-play-steps]")!.click();
+    const { mode, step } = rig.stage.container, { view } = rig.stage;
+    rig.change({ type: "reduced-motion", reduced: true });
+    return { mode, step, view };
+  });
+  expect(between).toEqual({ mode: "playing", step: 1, view: "container-step-6" });
+  await expect.poll(() => stepped(page)).toEqual(allAt(1));
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+});
+
+test("reduced motion asked for after a pause on the way to the container: the step is the one that was paused", async ({ page }) => {
+  await open(page, LEVEL);
+  await page.locator("#callout-new-cabin").click();
+  await shown(page, CONTAINER);
+  await expect.poll(() => rig(page, ({ stage }) => stage.flying), { timeout: 60_000 }).toBe(true);
+  const flying = await rig(page, (rig) => {
+    const play = document.querySelector<HTMLElement>("[data-play-steps]")!;
+    play.click();
+    play.click();
+    const { mode, step } = rig.stage.container, { flying } = rig.stage;
+    rig.change({ type: "reduced-motion", reduced: true });
+    return { mode, step, flying };
+  });
+  expect(flying).toEqual({ mode: "paused", step: 1, flying: true });
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+  await rig(page, (rig) => rig.change({ type: "reduced-motion", reduced: false }));
+  await settledOn(page, "container-step-1");
+  expect(await stepped(page)).toEqual(allAt(1));
+});
 
 test("a press on an empty part of the page, while a name's picture is on its way, does not keep the focus from it", async ({ page }) => {
   await open(page, LEVEL);
