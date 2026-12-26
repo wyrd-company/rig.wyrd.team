@@ -520,6 +520,68 @@ for (const [width, height] of [[701, 501], [701, 640], [701, 800], [1024, 501]] 
   });
 }
 
+test("at 701 by 501 the longest message has its place beside every stop's plate, and the altimeter still climbs", async ({ page, context }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 701, height: 501 });
+  for (const from of site.climb) {
+    await open(page, from);
+    await control(page).click();
+    await context.setOffline(true);
+    // The part with the longest address of all.
+    const longest = await page.evaluate(() => {
+      const { data, navigator } = document.querySelector<TheRig>("the-rig")!;
+      const [longest] = Object.keys(data.shots!).filter((address) => !address.includes("#")).sort((a, b) => b.length - a.length);
+      void navigator.go(longest);
+      return longest;
+    });
+    const line = page.locator(".rig-status");
+    await expect(line.locator("a")).toHaveText(longest);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const paper = (await line.boundingBox())!, address = (await line.locator("a").boundingBox())!, edge = (await plate(page).boundingBox())!;
+    expect(paper.x + paper.width, from).toBeLessThanOrEqual(edge.x);
+    expect(address.x + address.width <= paper.x + paper.width && address.y + address.height <= paper.y + paper.height, `the address is on the paper, ${from}`).toBe(true);
+    const boxes = [...await round(page), { name: "the line", left: paper.x, top: paper.y, right: paper.x + paper.width, bottom: paper.y + paper.height }];
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(over(a, b), `${a.name} over ${b.name}, ${from}`).toBe(false);
+    // All five, from the foot of the first column up, and then of the second.
+    const marks = await page.locator(".altimeter a").evaluateAll((all) => all.map((el) => { const { left, bottom } = el.getBoundingClientRect(); return [el.querySelector("span")!.textContent, left, bottom] as const; }));
+    expect(marks.map(([name]) => name)).toEqual(["Ground", "Legs and keel", "Cabins", "Workbench", "Rigging"]);
+    const [ground, legs, cabins, bench, rigging] = marks;
+    expect([legs, cabins].every(([, left]) => left === ground[1]) && bench[1] > ground[1] && rigging[1] === bench[1], "two columns").toBe(true);
+    expect(ground[2] > legs[2] && legs[2] > cabins[2] && bench[2] > rigging[2] && bench[2] === ground[2], "each from its foot up").toBe(true);
+    await context.setOffline(false);
+  }
+});
+
+test("the title on the front page gives way to the message beside a plate alone, and has its size and the room under it back when the message goes", async ({ page, context }) => {
+  framesOnly();
+  await page.setViewportSize({ width: 701, height: 501 });
+  await open(page, "/");
+  // The size, and the room that is kept for a line under the title.
+  const title = () => page.evaluate(() => [
+    getComputedStyle(document.querySelector(".names h1")!).fontSize,
+    Math.round(document.querySelector(".names .open-plate")!.getBoundingClientRect().top - document.querySelector(".names h1")!.getBoundingClientRect().bottom),
+  ]);
+  const say = (words: string) => page.evaluate((words) => document.querySelector<TheRig>("the-rig")!.tour.say(words), words);
+  const whole = await title();
+  expect(whole[0]).toBe("72px");
+  expect(whole[1]).toBeGreaterThanOrEqual(42);
+  await context.setOffline(true);
+  await page.locator("#altimeter-workbench").click();
+  await expect(page.locator(".rig-status a")).toBeVisible();
+  expect(await title(), "with no plate").toEqual(whole);
+  await control(page).click();
+  const beside = await title();
+  expect(beside[0], "beside a plate").toBe("36px");
+  expect(beside[1]).toBeLessThan(42);
+  await context.setOffline(false);
+  // A line about the stage can be left from before, and then is said again.
+  await page.evaluate(() => { Object.assign(document.querySelector<TheRig>("the-rig")!.tour, { stageNote: "" }); });
+  await say("");
+  await expect(page.locator(".rig-status")).toBeEmpty();
+  await expect(plate(page)).toBeVisible();
+  expect(await title(), "when the message has gone").toEqual(whole);
+});
+
 test("the marks are laid out again when the status line has moved the altimeter", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 });
   await open(page, CRANE);
