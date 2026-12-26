@@ -59,11 +59,12 @@ function topEdge({ outline }) {
 export function plateBody(frame, part, upper) {
   const plate = toolPlates[part.slug];
   toolPlate(frame, plate);
-  // The horizontal return catches the rail behind the front of the plate.
-  // The hanger ends behind the top of the plate, out of sight of its holes.
-  const reach = upper ? 0.66 : 0.58, end = plate.hang ?? topEdge(plate) - 0.04;
-  box(frame, 0.065, reach - end, 0.07, C.dark, 0, (reach + end) / 2, -0.06);
-  box(frame, 0.065, 0.07, 0.18, C.dark, 0, reach, -0.12);
+  // The hanger ends behind the top of the plate, out of sight of its holes. From
+  // the beam it hangs by an end just inside it, where the ink cannot show through.
+  // Over the lower rail it has a return behind the plate.
+  const top = upper ? 0.56 : 0.58, end = plate.hang ?? topEdge(plate) - 0.04;
+  box(frame, 0.065, top - end, 0.07, C.dark, 0, (top + end) / 2, -0.06);
+  if (!upper) box(frame, 0.065, 0.07, 0.18, C.dark, 0, top, -0.12);
   tag(frame, part.name, 0.81, 0.18, 0, part.slug === "gh" ? -0.66 : -0.44, 0.22);
   // The socket stands on the bucket's rim, with its back in the hanger.
   if (part.slug === "awscli")

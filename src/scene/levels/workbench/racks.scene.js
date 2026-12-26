@@ -85,7 +85,7 @@ function sack(parent, paint) {
 /** A cask, wider in the middle, with two iron hoops. */
 function cask(parent, paint) {
   turnedBands(parent, [
-    [[0.18, -0.5], [0.217, -0.375], [0.23, -0.25], [0.217, -0.125], [0.18, 0]],
+    [[0.18, -0.5], [0.208, -0.417], [0.224, -0.333], [0.23, -0.25], [0.224, -0.167], [0.208, -0.083], [0.18, 0]],
   ], 26, paint);
   for (const [y, turn] of [[-0.5, 1], [0, -1]])
     add(parent, new CircleGeometry(0.18, 26), paint, 0, y, 0).rotation.x = turn * Math.PI / 2;
@@ -139,13 +139,11 @@ const hoist = (load, paint, sides) => ({ frame, joint }) => {
 // A shadow is drawn from the same body, and only the body's own pieces have names.
 const unnamed = build => ctx => build({ ...ctx, joint() {} });
 
-// The Homebrew hoist stands closest before the planning rack's view, so its drum
-// has more sides.
 const hoists = {
-  "hoist-homebrew": [cask, C.mustard, 40],
-  "hoist-npm": [parcel, C.oxide, 30],
-  "hoist-uv": [canister, C.teal, 30],
-  "hoist-vendor-script": [sack, C.bone, 30],
+  "hoist-homebrew": [cask, C.mustard],
+  "hoist-npm": [parcel, C.oxide],
+  "hoist-uv": [canister, C.teal],
+  "hoist-vendor-script": [sack, C.bone],
 };
 
 export default function install({ defineBody, defineDefault, definePlacement }) {
@@ -163,9 +161,9 @@ export default function install({ defineBody, defineDefault, definePlacement }) 
     const { x, z, rise } = racks[ctx.part.slug];
     seat(ctx, "mount", x, rise, z);
   });
-  for (const [slug, [load, paint, sides]] of Object.entries(hoists)) defineBody(slug, {
+  for (const [slug, [load, paint]] of Object.entries(hoists)) defineBody(slug, {
     anchor: V(0, 1.6, 0.62), fittings: { mount: V(0, 0.79, 0.92) },
-    build: hoist(load, paint, sides), shadow: unnamed(hoist(load, paint, 10)),
+    build: hoist(load, paint, 30), shadow: unnamed(hoist(load, paint, 10)),
   });
   definePlacement("hoist", ctx => seat(ctx, "mount", [-12.5, -9.2, -3.9, 0.7][ctx.index], 0, 6.9));
 }
