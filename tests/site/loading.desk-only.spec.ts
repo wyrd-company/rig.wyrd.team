@@ -97,6 +97,20 @@ test("the file that starts a desk's stage is long in coming: the page goes on sa
   await expect(status).toHaveText(CANNOT_DRAW);
 });
 
+for (const [after, says] of [["the Rig has failed", CANNOT_DRAW], ["the Rig waits for a reader", ""]] as const)
+  test(`the file that says the Rig is coming comes once ${after}: it says nothing`, async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route(/\/_astro\/coming\.[^/]+\.js$/, async (route) => { await held; await route.continue(); });
+    if (says) await page.route(/\/_astro\/the-rig\.[^/]+\.js$/, (route) => route.abort());
+    await page.goto(LEVEL);
+    await page.evaluate(() => scrollTo(0, 300));
+    await expect(page.locator(says ? "html.rig-failed" : "the-rig[data-drawn]")).toBeAttached();
+    release();
+    await page.waitForTimeout(1800);
+    await expect(page.locator(".rig-status")).toHaveText(says);
+  });
+
 test("the file that starts a desk's stage cannot be fetched: the page stays one to read, with what they have chosen", async ({ page }) => {
   let release = () => {}, asked = 0;
   const held = new Promise<void>((done) => { release = done; });
