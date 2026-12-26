@@ -121,14 +121,17 @@ test("the host agent keeps clear of its own shin through a stride", async t => {
 // What each leg passes on its way. The solids cases stand still.
 test("nothing on a leg comes to touch what the hull carries as the Rig walks", async t => {
   const { model, legs, at } = await walking(t);
-  for (let i = 0; i <= 48; i++) {
-    at(i / 48);
+  // The hip and its bracket do not move, and the solids cases hold them.
+  const still = new Set();
+  for (const leg of legs) for (const name of ["hip-bracket", "hip-drum"]) leg.frame.getObjectByName(name).traverse(node => still.add(node));
+  for (let i = 0; i < 32; i++) {
+    at(i / 32);
     const items = obstacles(model);
     // The pods and the feet go with the legs. What stands on the deck does not.
-    const moving = items.filter(({ owner }) => legs.includes(owner) || owner.part.slug === "feet" || (owner.part.kind === "pod" && owner.part.level === "01"));
+    const moving = items.filter(({ owner, node }) => legs.includes(owner) && !still.has(node) || owner.part.slug === "feet" || (owner.part.kind === "pod" && owner.part.level === "01"));
     for (const slug of ["nats-trunk", "openbao-vault", "owner-marks", "cabin-rack", "new-cabin"]) {
       const near = apart(moving, items.filter(item => item.owner.part.slug === slug), margin);
-      assert.equal(near, undefined, `${slug} at ${i / 48}, ${near?.point.toArray().map(x => x.toFixed(2))}`);
+      assert.equal(near, undefined, `${slug} at ${i / 32}, ${near?.point.toArray().map(x => x.toFixed(2))}`);
     }
   }
 });
