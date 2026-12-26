@@ -181,11 +181,15 @@ const devices = {
   },
   // What a crane takes the leg by, and where a jack goes under it.
   menagerie({ thigh, shin }) {
+    // A little toward the hip from the top of the drum, or the leg's own view is
+    // too tight for them.
+    const eyes = group(thigh, 0, 0, THIGH);
+    eyes.rotation.x = -13 * Math.PI / 180;
     for (const x of [-1, 1]) {
-      const eye = group(thigh, x, 2.86, THIGH);
+      const eye = group(eyes, x, 2.86, 0);
       eye.rotation.z = Math.PI / 2;
       spun(eye, [[0.33, -0.11], [0.55, -0.11], [0.55, 0.11], [0.33, 0.11], [0.33, -0.11]], C.brass, 24);
-      box(thigh, 0.44, 0.3, 0.9, C.dark, x, 2.5, THIGH);
+      box(eyes, 0.44, 0.3, 0.9, C.dark, x, 2.5, 0);
     }
     const at = 24.2, wide = 2 * shinHalf(at) + 0.24;
     box(shin, wide, wide, 0.5, C.dark, 0, 0, at);
