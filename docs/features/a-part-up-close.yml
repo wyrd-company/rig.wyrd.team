@@ -124,6 +124,7 @@ rules:
           - and: the part's marker, or the middle of a part in its own view, is left of it
           - and: the modes, the altimeter and the wire legend can be seen and used, and the altimeter marks the part's level, or the ground for one of the five lights
           - but: in a rack's view the altimeter is put away, as `docs/features/a-leg-or-a-rack.yml` says
+          - and: beside the container it is one row in a wide window and put away in a wider one, as `docs/features/the-workspace-opens.yml` says
           - and: the stop's names and sentence are put away while the plate is open
       a-part-at-the-side-of-its-view:
         description: Most parts have no view of their own, and stand away from the middle of the view they are shown in.
