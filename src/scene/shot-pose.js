@@ -9,7 +9,8 @@ const landingFocus = {
   own: ["lantern-task-authoring", "lantern-task-ownership", "lantern-epic-planning", "lantern-epic-orchestration"],
   prove: [{ part: "boat", joint: "hardware" }, "lantern-executing", "lantern-boat", "lantern-public-assets", "lantern-reporting"],
   review: ["plumb-line", "lantern-review", "lantern-standards"],
-  merge: ["instruction-pennants", "skills-repository"],
+  // The lantern lines hang from the light, and would be painted with it.
+  merge: ["instruction-pennants", { part: "skills-repository", joint: "light" }],
 };
 
 // Allocate these slots once, even in shots that paint the whole body.

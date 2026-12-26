@@ -47,6 +47,12 @@ test("a machine on the deck and its plate on the rack each cast in their own foc
     const own = strengths(CLOSE_VIEWS.desk[slug], slug);
     assert.deepEqual([own(slots[slug].machine), own(slots[slug].plate)], [1, 1], slug);
   }
+
+  // The masthead light casts by its joint alone, and not for the lines on it.
+  const [light] = batches.focusCopies([{ part: "skills-repository", joint: "light" }]);
+  assert.equal(cast.filter(own => own === light).length, 1);
+  assert.ok(!cast.includes(batches.index.copyOf(light)));
+  for (const [key, strength] of [["Merge", 1], ["Frame", 0.25], ["Review", 0.25]]) assert.equal(strengths(key)(light), strength, "the light at " + key);
 });
 
 test("a shadow that names a joint without a slot of its own fails the build", async t => {

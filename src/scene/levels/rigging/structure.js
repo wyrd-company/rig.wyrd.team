@@ -6,6 +6,7 @@ export function structure(build, anchor, fittings = {}) {
 
 // Carry the lantern falls above the headroom at Review.
 export const yardHeight = 55.3;
+export const upperYardHeight = 60;
 
 // The foot is the origin of the mast. Heights in the concept and proof are
 // elevations above ground, so convert them here before building the spiral.
