@@ -9,6 +9,7 @@ export const TURN = 2.6;
 export const HANGS = 8.9;         // its sill, above the foot of the crane's tower
 export const TOWER = [-13, 22, -5.6];
 export const JIB = [13, 27.2, -9.5];   // the jib's tip, from the tower's foot
+export const JIB_BACK = [-4.5, 27.2, 3.3];   // the end of its back arm
 export const ALONG = 0.86;             // the hook's place along it
 /** The container's origin, under the hook. */
 export const hookAt = [TOWER[0] + JIB[0] * ALONG, TOWER[1] + HANGS, TOWER[2] + JIB[2] * ALONG];
