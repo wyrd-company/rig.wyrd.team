@@ -194,24 +194,24 @@ test("a window that changes while the pulse runs: it goes on, and the marks are 
   expect((await seen(page)).filter((now) => now.startsWith("step-1 ")).length, "it does not start again").toBeLessThan(2);
 });
 
-test("in a turn a wire's marks go with their fittings", async ({ page }) => {
+test("in a turn a wire's marks go with their fittings, in every picture", async ({ page }) => {
   await open(page, "/wires/credentials/#step-2");
   await settled(page, 2);
   // How often the graphics card is asked is route.test.mjs's: software is too slow
   // to come near the limit.
-  const { angles, places, off } = await rig(page, async (rig) => {
-    const angles = new Set<number>(), places = new Set<number>();
-    rig.on("picture", () => { angles.add(rig.stage.angle); places.add(document.querySelector(".callouts > #marker-step-2")!.getBoundingClientRect().x); });
-    for (let i = 1; i <= 12; i++) {
-      rig.change({ type: "turn", yaw: i / 150 });
-      await new Promise((next) => requestAnimationFrame(next));
+  const seen = await rig(page, async (rig) => {
+    const seen: { angle: number; off: number; x: number }[] = [];
+    rig.on("picture", () => {
+      const mark = document.querySelector<HTMLElement>(".callouts > #marker-step-2")!, fix = rig.stage.where("credentials/2")!;
+      seen.push({ angle: rig.stage.angle, x: fix.x, off: Math.hypot(parseFloat(mark.style.left) - fix.x, parseFloat(mark.style.top) - fix.y) });
+    });
+    for (const yaw of [0.05, 0.1, 0.15]) {
+      rig.change({ type: "turn", yaw });
+      while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
     }
-    while (rig.stage.angle !== rig.stage.yaw) await new Promise((next) => requestAnimationFrame(next));
-    // Where it ends is what counts, and the way there is seen in between.
-    const mark = document.querySelector<HTMLElement>(".callouts > #marker-step-2")!, fix = rig.stage.where("credentials/2")!;
-    return { angles: angles.size, places: places.size, off: Math.hypot(parseFloat(mark.style.left) - fix.x, parseFloat(mark.style.top) - fix.y) };
+    return seen;
   });
-  expect(angles).toBeGreaterThan(2);
-  expect(places).toBeGreaterThanOrEqual(angles - 1);
-  expect(off).toBeLessThan(0.1);
+  expect(new Set(seen.map(({ angle }) => angle)).size).toBeGreaterThan(2);
+  expect(Math.max(...seen.map(({ off }) => off))).toBeLessThan(0.1);
+  expect(Math.abs(seen.at(-1)!.x - seen[0].x)).toBeGreaterThan(1);
 });
