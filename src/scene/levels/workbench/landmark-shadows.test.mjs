@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { withoutPixels } from "../../../../tests/scene/paintless.js";
+import { assemble } from "../../assembly.js";
+import { makeBatches } from "../../batches.js";
+import { sceneDefinitions } from "../../discover.node.js";
+import { readSceneParts } from "../../parts.node.js";
+import { shotPose } from "../../shot-pose.js";
+import { CLOSE_VIEWS } from "../../views/close-views.ts";
+
+const landmarks = ["beholder", "boat", "deck-horn", "seek-light"];
+
+test("a machine on the deck and its plate on the rack each cast in their own focus", async t => {
+  withoutPixels(t);
+  const parts = readSceneParts(), defs = await sceneDefinitions(), model = assemble(parts, defs), batches = makeBatches(model);
+  model.pose({ yaw: 0, ground: "dusk", container: { step: 12 }, apart: 0, stride: 0, pulse: null });
+  // What the shadow pass is given, by slot.
+  for (const mesh of batches.objects) mesh.material = { uniforms: { shadow: { value: true } } };
+  batches.sync();
+  batches.selectShadowMeshes();
+  const cast = batches.objects.filter(mesh => mesh.visible).map(mesh => mesh.geometry.attributes.owner.getX(0));
+  const slots = Object.fromEntries(landmarks.map(slug => {
+    const [machine] = batches.focusCopies([{ part: slug, joint: "hardware" }]), plate = batches.index.copyOf(machine);
+    assert.notEqual(machine, plate, slug);
+    for (const id of [machine, plate]) assert.equal(cast.filter(own => own === id).length, 1, `${slug} slot ${id}`);
+    return [slug, { machine, plate }];
+  }));
+  /** How strongly a slot casts in a view, as the renderer sets it: whole in focus, half on what carries the subject, else a quarter. */
+  function strengths(key, subject) {
+    const { focus } = shotPose(key, key, "desk", subject, defs, parts);
+    const focused = batches.focusCopies(focus.parts), carriers = batches.carriers(focus.parts[0], () => true);
+    return id => focused.includes(id) ? 1 : carriers.includes(id) ? 0.5 : 0.25;
+  }
+
+  const prove = strengths("Prove");
+  assert.deepEqual([prove(slots.boat.machine), prove(slots.boat.plate)], [1, 0.25]);
+  for (const slug of landmarks) {
+    const rack = parts[slug].on, strength = strengths(CLOSE_VIEWS.desk[rack], rack);
+    assert.deepEqual([strength(slots[slug].machine), strength(slots[slug].plate)], [0.25, 1], `${slug} in the view of ${rack}`);
+    const own = strengths(CLOSE_VIEWS.desk[slug], slug);
+    assert.deepEqual([own(slots[slug].machine), own(slots[slug].plate)], [1, 1], slug);
+  }
+});
+
+test("a shadow that names a joint without a slot of its own fails the build", async t => {
+  withoutPixels(t);
+  const model = assemble(readSceneParts(), await sceneDefinitions());
+  const [plate, machine] = model.shadows.get(model.instances.get("boat")[0].frame).children;
+  assert.deepEqual([plate.userData.casts, machine.userData.casts], [undefined, "hardware"]);
+  // The plate's joint is there, and no focus asks for it apart.
+  for (const name of ["missing", "peg"]) {
+    machine.userData.casts = name;
+    assert.throws(() => makeBatches(model), new RegExp(`boat lacks focus joint ${name}`));
+  }
+});

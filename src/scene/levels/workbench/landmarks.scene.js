@@ -423,7 +423,10 @@ export default function install({ defineBody, placePart }) {
         joint("hardware", body, V(...point));
       },
       shadow({ frame, part }) {
-        shadows[slug](parts(frame, part)[1]);
+        const [, machine] = parts(frame, part);
+        // The machine casts in its own focus, and the plate in the rack's.
+        machine.userData.casts = "hardware";
+        shadows[slug](machine);
       },
     });
   }
