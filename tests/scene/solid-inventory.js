@@ -55,6 +55,10 @@ export function solidInventory(model) {
   add("B11", "apart", { gap: 0.2 });
   for (const rack of ["shell-data-infra", "workspace-commands"])
     add("B12 " + rack, "apart", { gap: 0.15 });
+  add("B13", "apart", { gap: 0.15 });
+  for (const hatch of ["hatch-1", "hatch-2"]) add("B14 " + hatch, "clear");
+  add("B15 boat", "apart", { gap: 0.04 });
+  add("B15 deck-horn", "apart", { gap: 0.15 });
 
   for (let n = 1; n <= 4; n++) {
     add("K1 support-" + n, "bears");
