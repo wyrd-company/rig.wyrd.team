@@ -110,7 +110,7 @@ export function seekPod(g) {
   // are forward of the lamp's middle, clear of the line from the model exchanges
   // view to where that wire ends on ClickHouse.
   for (const side of [-1, 1]) {
-    box(g, 0.16, 1.3, 0.24, C.slate, side * 0.86, 1.86, 0.48).name = side < 0 ? "arm -x" : "arm +x";
+    box(g, 0.14, 1.3, 0.24, C.slate, side * 0.87, 1.86, 0.48).name = side < 0 ? "arm -x" : "arm +x";
     bolts(g, [[side * 0.94, y, 0.48]], 0.17, C.brass, [side, 0, 0], { laid: true });
   }
   box(g, 1.88, 0.16, 0.5, C.slate, 0, 1.26, 0.35);
@@ -126,8 +126,10 @@ export function clickhouse(g) {
   box(g, 3.36, 0.12, 3.36, C.dark, 0, PLATE + 0.02, 0);
   for (let k = 0; k < 3; k++) {
     const low = k ? (0.45 + 0.95 * k) * s - high / 2 : PLATE, top = (0.45 + 0.95 * k) * s + high / 2;
-    // The wires are held in the highest, so that one is closed. It has the rim.
+    // The upper two stand on the necks under them. The wires are held in the
+    // highest, so that one is closed. It has the rim.
     const disc = k === 2 ? [[0, low], [wall, low], [wall, top - 0.16], [rim, top - 0.16], [rim, top], [0, top]] : [[wall, low], [wall, top], [1.2, top]];
+    if (k === 1) disc.unshift([0, low]);
     spun(g, disc, k % 2 ? C.bone : C.mustard, sides);
     if (k < 2) spun(g, [[1.25, top - 0.02], [1.25, top + 0.13]], C.dark, sides);
   }
@@ -169,18 +171,19 @@ export function grafana(g) {
   knobs.rotation.set(-(Math.PI / 2 - lean), 0, 0);
   for (const x of [-0.45, 0, 0.45]) spun(knobs, [[0.1, -0.12], [0.1, 0.1], [0, 0.1]], C.brass, 8, x, 0, 0).userData.flats = true;
   box(g, 0.9, 0.2, 0.36, C.slate, 0, 1.5 * s, 0);
-  box(g, 2 * s, 1.5 * s, 0.12, C.dark, 0, y, 0);
+  // The two screens are 1 cm off its faces, and their charts a little more.
+  box(g, 2 * s, 1.5 * s, 0.22, C.dark, 0, y, 0);
   for (const x of [-1, 1]) quiet(box(g, 0.1, 1.5 * s, 0.32, C.dark, x * (s - 0.05), y, 0));
   for (const h of [-1, 1]) quiet(box(g, 2 * s, 0.1, 0.32, C.dark, 0, y + h * (0.75 * s - 0.05), 0));
   quiet(box(g, 2 * s + 0.2, 0.12, 0.5, C.slate, 0, y + 0.75 * s + 0.05, 0));
   for (const face of [side(g, "z", 0), side(g, "-z", 0)]) {
     const mark = (w, h, paint, px, py, pz) => flat(add(face, new PlaneGeometry(w, h), paint, px, py, pz));
     glow(face, 1.7 * s, 1.2 * s, C.win, 0, y, 0.12);
-    [0.16, 0.26, 0.2, 0.36, 0.3].forEach((h, i) => mark(0.13, h, C.teal, (i - 2) * 0.24, y - 0.4 + h / 2, 0.13));
+    [0.16, 0.26, 0.2, 0.36, 0.3].forEach((h, i) => mark(0.13, h, C.teal, (i - 2) * 0.24, y - 0.4 + h / 2, 0.129));
     const line = [[-0.56, -0.08], [-0.28, 0.1], [0, 0.02], [0.28, 0.32], [0.56, 0.22]];
     for (let i = 1; i < line.length; i++) {
       const [ax, ay] = line[i - 1], [bx, by] = line[i], long = Math.hypot(bx - ax, by - ay);
-      const run = mark(long + 0.04, 0.07, C.oxide, (ax + bx) / 2, y + (ay + by) / 2, 0.14);
+      const run = mark(long + 0.04, 0.07, C.oxide, (ax + bx) / 2, y + (ay + by) / 2, 0.129);
       run.rotation.z = Math.atan2(by - ay, bx - ax);
     }
   }

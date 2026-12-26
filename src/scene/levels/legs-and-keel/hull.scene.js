@@ -85,7 +85,7 @@ const keel = {
     buildLedges(frame);
     hullCourse(frame, 0, 2, 1, 1, C.bone);
     hullCourse(frame, -0.7, 0.7, 1.035, 1.06, C.oxide);
-    box(frame, 15, 4.8, 8.8, C.tealD, 0.5, -4.4, 0);
+    box(frame, 15, 4.6, 8.4, C.tealD, 0.5, -4.3, 0);
     box(frame, 11, 1.6, 6.4, C.dark, 0.5, -7.2, 0);
     for (const side of [-1, 1]) cyl(frame, 0.4, 0.4, 20, 8, C.slate, -1, -2.7, side * 5.6).rotation.z = Math.PI / 2;
   },
