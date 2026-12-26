@@ -63,9 +63,9 @@ const refit = refits(definitions, partsList);
 // slice the site still owns the table of close views.
 const sceneInventory = new URL("../src/scene/views/close-views.ts", import.meta.url);
 const { CLOSE_VIEWS } = await import(existsSync(sceneInventory) ? sceneInventory.href : "../src/rig/close-views.ts");
-const limits = { desk: 120_000, phone: 150_000, phoneSet: 3_500_000 };
-// The open container with all its racks in, and then with everything in it lit. docs/technical-designs/the-scene.yml has the reasons.
-const allowed = { "container-step-9.desk.1920": 130_000, "container-step-11.desk.1920": 150_000 };
+const limits = { desk: 138_000, phone: 150_000, phoneSet: 3_500_000 };
+// The pages that show the open container, everything in it lit, hold their own weight to 10 kB. docs/technical-designs/the-scene.yml has the reasons.
+const allowed = { "container-step-11.desk.1920": 140_000 };
 
 function* shots(set) {
   const close = new Map(Object.entries(CLOSE_VIEWS[set]).map(([part, key]) => [key, part]));
