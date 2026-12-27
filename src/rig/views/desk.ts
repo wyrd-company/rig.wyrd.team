@@ -8,7 +8,7 @@ import { FramesStage, type FramesData, type Over } from "../frames-stage.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
 import { keptIn } from "../kept.ts";
-import { slideFor, type Kept } from "../slide.ts";
+import { clearOf, slideFor, type Keeps } from "../slide.ts";
 import { Callouts } from "./callouts.ts";
 import { clear, DeskCallouts, downward, inOrder, stand, touches } from "./desk-callouts.ts";
 import { placeFoot } from "./foot.ts";
@@ -316,12 +316,12 @@ function make(rig: Rig) {
 
   /** Moves a picture over, whose place `placed` has. What it keeps in sight is on it,
    * for the suite to read. */
-  const over: Over & { kept?: Kept | null } = (place, record, placed) => {
-    const kept = (over.kept = keptIn(data, routes, place)), entry = kept && record.parts[kept.part];
-    if (!entry) return;
-    const { x, y } = slideFor(fixFrom(entry, placed), placed, kept.round);
-    placed.x += x;
-    placed.y += y;
+  const over: Over & { kept?: Keeps | null } = (place, record, placed) => {
+    const kept = (over.kept = keptIn(data, routes, place)), entry = kept && "part" in kept ? record.parts[kept.part] : null;
+    const by = !kept ? null : "stop" in kept ? clearOf(kept.stop, placed) : entry ? slideFor(fixFrom(entry, placed), placed, kept.round) : null;
+    if (!by) return;
+    placed.x += by.x;
+    placed.y += by.y;
   };
   /** An address shows the picture of the place it was chosen in. */
   const shown: Routes = { ...routes, addressFromPlace: (place) => routes.addressFromPlace(pictured(place)) };

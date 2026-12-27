@@ -19,7 +19,7 @@ import type { Still } from "./site.ts";
 import { loadFrames } from "./frames-store.ts";
 import { loadSite } from "./site-pages.ts";
 import { CABIN } from "./shots.ts";
-import { named } from "./slide.ts";
+import { clearStyle, named } from "./slide.ts";
 import { slideStyle } from "./slide-style.ts";
 import Stills from "./Stills.astro";
 
@@ -52,13 +52,14 @@ async function round() {
   const order = ["ingress", "credentials", "events", "model-exchanges", "telemetry", "skills"];
   if (Object.keys(wires).sort().join() !== [...order].sort().join()) throw Error("The wire legend does not have the wires of the content");
   const still = stills!.find(({ set }) => set === "desk")!, { focal } = loadFrames().records.desk[still.shot];
-  // What the picture slides to keep in sight beside a plate, as slide.ts has it.
+  // What the picture slides to keep in sight beside a plate, or clear of a stop's words,
+  // as slide.ts has it.
   const [mark] = place.at === "part" ? still.markers : [];
   return {
     stop, focal,
     slide: place.at === "part" ? slideStyle({
       shot: still.shot, focal, mark: mark && parts[mark.name].kind !== "rack" ? [mark.x / 100, mark.y / 100] : null, clears: !!mark && !named(parts[mark.name]),
-    }) : "",
+    }) : place.at === "climb" ? clearStyle(place.station, stop, focal) : "",
     names: { modes: site.controls.modes.label, altimeter: site.controls.altimeter.label, wires: site.controls.mode_wires.label },
     // The container's picture is seen whole.
     whole: place.at === "part" && place.part === CABIN,
