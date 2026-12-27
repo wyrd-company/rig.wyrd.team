@@ -188,6 +188,9 @@ export function createLiveStage(canvas, parts, {
     return true;
   }
 
+  /** The view of the stop that the page is nearest to. Without a journey it is that of the
+   * stop where the page has the camera, which can come after the state's. */
+  const pictured = () => viewOf(reduced && climb.leads ? { at: "climb", station: climb.nearest } : place, set);
   /** The page has come to be nearest to another stop. The paint moves to what is in
    * focus there, and the camera goes on after the page. */
   function pass(view) {
@@ -222,7 +225,7 @@ export function createLiveStage(canvas, parts, {
     let moved = fades = false;
     if (passed.has(state.place)) {
       place = state.place;
-      pass(viewOf(place, set));
+      pass(pictured());
     } else if (state.place !== place) {
       if (goal) setsOff();
       place = state.place;
@@ -318,8 +321,8 @@ export function createLiveStage(canvas, parts, {
     turn.hand();
     if (arrival) stage.onturn?.();
     // Between two stops nobody has arrived, and the camera can be still there. Nor has
-    // anybody at a stop that it is passing.
-    const { moving: travels } = climb, between = climb.leads && flights.camera !== goal;
+    // anybody at a stop that it is passing, or whose picture has still to come.
+    const { moving: travels } = climb, between = climb.leads && (flights.camera !== goal || goal !== viewOf(place, set));
     return { arrived: !coming && !travels && !between, settled: !moving && !travels, stats };
   }
 

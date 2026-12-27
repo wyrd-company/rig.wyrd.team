@@ -7,7 +7,7 @@
 //   altimeter and the names at the bottom left say it at once. Where one picture takes
 //   the place of another, as over the frames stage and with reduced motion, the state is
 //   told once it has been the nearest for a moment, so that a quick scroll asks for one
-//   picture, and only so often that nothing flashes.
+//   picture. The picture alone can come later than that, so that nothing flashes.
 // - The address, the title and the words are the navigator's, and follow once the page
 //   is still.
 //
@@ -22,6 +22,7 @@ import type { Rig } from "../view.ts";
 import { climbScroll } from "./scroll.ts";
 import { cuts } from "./cuts.ts";
 import { NOT_DESK } from "./stop-plate.ts";
+import type { Stage } from "../../stage.ts";
 import { STILL, nearest, pauses } from "./values.ts";
 import style from "./climb.css?inline";
 
@@ -68,11 +69,9 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       const { at } = scroll;
       if (visitor) drop();
       // They have stopped between two stops, and the page is carried on.
-      if (scrolls && !visitor) {
-        scrolls = false;
-        pass();
-      }
+      const stopped = scrolls && !visitor;
       scrolls = visitor;
+      if (stopped) pass();
       if (visitor && choice && choice.from !== null && Math.abs(at - choice.from) >= GIVES_UP) {
         choice = null;
         navigator.giveUp();
@@ -89,7 +88,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     },
     rests() {
       scrolls = false;
-      if (!pass()) return;
+      pass();
       if (said !== near) {
         said = near;
         // Who has the focus in the names is told by that.
@@ -109,22 +108,39 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   }
   /** Whether one picture takes another's place here, with no camera to go between them. */
   const swaps = () => !live() || rig.state.reducedMotion;
-  /** When the last two places were put in the picture, and whether the visitor scrolls. */
+  /** The stop that the picture is of, or -1 where it is of no stop's. */
+  let pictured = -1;
+  /** When the last two pictures came, and whether the visitor scrolls. */
   let changes = [-SECOND, -SECOND], scrolls = false;
-  /** Puts the nearest stop in the state. False where that would be one picture too many: it
-   * is then done later, and what the page does as it rests comes after it. */
-  function pass(): boolean {
+  const comesNow = () => { changes = [changes[1], performance.now()]; };
+  /** Whether the state is at a stop whose picture has still to wait. Nobody waits for one
+   * that they have chosen. */
+  const held = () => {
+    const { place } = rig.state;
+    return swaps() && place.at === "climb" && passed.has(place) && place.station !== pictured;
+  };
+  /** Puts the nearest stop in the state, and in the picture, which waits where it would be
+   * one too many. The page has the stop's words and its address in the meantime. */
+  function pass() {
     clearTimeout(later);
     const now = rig.state.place;
-    if (now.at !== "climb" || now.station === near) return true;
+    if (now.at !== "climb") return;
     const wait = swaps() ? changes[scrolls ? 1 : 0] + SECOND - performance.now() : 0;
-    if (wait > 0) {
-      later = window.setTimeout(() => { if (pass()) scroll.again(); }, wait);
-      return false;
+    const waits = near !== pictured && wait > 0, comes = near !== pictured && !waits;
+    if (waits) later = window.setTimeout(pass, wait);
+    if (comes) {
+      pictured = near;
+      comesNow();
+      live()?.climb.to(swaps() ? near : scroll.at);
     }
-    if (swaps()) live()?.climb.to(near);
-    rig.change({ type: "go", place: place() });
-    return true;
+    if (now.station !== near) rig.change({ type: "go", place: place() });
+    else if (comes) live() ? rig.draw() : rig.stage?.show(rig.state, 0);
+  }
+  /** The desk's pictures stay as they are while one is held, and the names of the parts are
+   * away, as while a picture is on its way. The live stage does the same by itself. */
+  function holds(stage: Stage) {
+    const show = stage.show.bind(stage);
+    stage.show = (state, seconds) => (held() ? { arrived: false, settled: false } : show(state, seconds));
   }
 
   // --- the words -------------------------------------------------------------
@@ -214,8 +230,13 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     const { state } = rig, climbs = state.place.at === "climb" && !NOT_DESK.matches;
     if (scroll.on && NOT_DESK.matches && state.place.at === "climb") return narrows();
     if (climbs !== scroll.on || state.place !== before) {
-      const is = state.place, was = before;
-      if (was && !(is.at === "climb" && was.at === "climb" && is.station === was.station)) changes = [changes[1], performance.now()];
+      const is = state.place, stop = is.at === "climb" ? is.station : -1;
+      // What is chosen is in the picture at once, and counts for those after it.
+      if (!passed.has(is)) {
+        clearTimeout(later);
+        if (before && pictured !== stop) comesNow();
+        pictured = stop;
+      }
       before = is;
       // A page that is made as long as the climb is at its top, whoever came to the stop.
       const stands = !scroll.on || !passed.has(state.place);
@@ -230,9 +251,10 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
         if (!has(near) || borrowed === rig.words) name();
       }
     }
-    // What was a journey is at its end.
-    if (state.reducedMotion && !reducedMotion && scroll.on) scroll.rest();
+    // What was a journey is at its end, and nothing is held where there is one again.
+    const turned = state.reducedMotion !== reducedMotion && scroll.on;
     ({ reducedMotion } = state);
+    if (turned) reducedMotion ? scroll.rest() : pass();
   }
   /** The window is a phone's now, whose page has no climb. What was still to follow the
    * page never will, so all of it goes back to the stop whose words are there. */
@@ -245,12 +267,20 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     rig.change({ type: "go", place: { at: "climb", station } });
   }
   rig.on("change", settle);
+  /** A stage that has just come has the picture of the place that the state has. */
+  function staged() {
+    const { stage } = rig, { place } = rig.state;
+    pictured = place.at === "climb" ? place.station : -1;
+    if (stage?.kind === "frames" && stage.set === "desk") holds(stage);
+  }
   rig.on("stage", () => {
+    staged();
     settle();
     const { place } = rig.state;
     if (scroll.on && place.at === "climb" && live()?.climb.to(swaps() ? place.station : scroll.at)) rig.draw();
   });
   NOT_DESK.addEventListener("change", settle);
+  staged();
   settle();
   cuts(rig);
 

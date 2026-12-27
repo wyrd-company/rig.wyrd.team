@@ -57,23 +57,35 @@ export const letGo = (page: Page) => page.evaluate(() => void document.body.disp
 /** Scrolls as a hand on a wheel does, in windows. */
 export const wheel = async (page: Page, windows: number) => page.mouse.wheel(0, Math.round(windows * page.viewportSize()!.height));
 
-/** Scrolls from the ground to a stop by the page's own clock, past one every 300 ms, and
- * gives each stop that was put in the picture with its time, and when the scrolling ended. */
-export const swept = (page: Page, to: number) => page.evaluate((to) => new Promise<{ places: { stop: number; time: number }[]; stopped: number }>((done) => {
-  const rig = document.querySelector<TheRig>("the-rig")!, places: { stop: number; time: number }[] = [], start = performance.now();
-  let last = 0;
-  rig.on("change", () => {
-    const { place } = rig.state;
-    if (place.at === "climb" && place.station !== last) places.push({ stop: (last = place.station), time: performance.now() });
-  });
+/** What a visitor has at one moment: the stop that the picture is of, which the stage has
+ * drawn or asked for, and that of the address, of the words, of the names and of what a
+ * screen reader was told last. */
+type Has = { picture: number; address: number; words: number; names: string; said: string };
+/** Scrolls by the page's own clock, and gives what the visitor had at each frame until a
+ * while after, with each time a picture took another's place, and when the scrolling ended.
+ * Either past a stop every 300 ms without a rest, or to each stop in turn, 245 ms apart, so
+ * that the page has come to rest at each. */
+export const scrolled = (page: Page, how: "past" | "to each", last: number) => page.evaluate(({ how, last }) => new Promise<{ frames: (Has & { time: number })[]; pictures: { stop: number; time: number }[]; stopped: number }>((done) => {
+  const rig = document.querySelector<TheRig>("the-rig")!, { climb } = rig.routes, start = performance.now(), frames: (Has & { time: number })[] = [];
+  let stopped = Infinity;
   (function on() {
-    const at = Math.min(to, (performance.now() - start) / 300);
-    scrollTo(0, innerHeight * at);
-    if (at < to) return void requestAnimationFrame(on);
-    const stopped = performance.now();
-    setTimeout(() => done({ places, stopped }), 1500);
+    const time = performance.now(), stage = rig.stage!, gone = time - start;
+    const at = Math.min(last, how === "past" ? gone / 300 : 1 + Math.floor(gone / 245));
+    if (stopped === Infinity) {
+      scrollTo(0, innerHeight * at);
+      if (at === last) stopped = time;
+    }
+    const shot = stage.kind === "live" ? (stage as unknown as { view: string }).view : (stage as unknown as { root: HTMLElement }).root.dataset.wanted;
+    frames.push({
+      time, picture: climb.findIndex((address) => rig.data.shots![address][stage.set][0] === shot),
+      address: climb.indexOf(location.pathname), words: climb.indexOf(rig.words!.dataset.address!),
+      names: document.querySelector("h1")!.firstChild!.textContent!, said: document.querySelector(".stop-said")!.textContent!,
+    });
+    if (time < stopped + 1500) return void requestAnimationFrame(on);
+    const pictures = frames.filter(({ picture }, i) => i > 0 && picture !== frames[i - 1].picture).map(({ picture, time }) => ({ stop: picture, time }));
+    done({ frames, pictures, stopped });
   })();
-}), to);
+}), { how, last });
 /** The most of them that fall within one second. */
 export const most = (places: { time: number }[]) => Math.max(...places.map(({ time }) => places.filter((other) => other.time >= time && other.time < time + 1000).length));
 
@@ -81,4 +93,37 @@ export const most = (places: { time: number }[]) => Math.max(...places.map(({ ti
 export async function rests(page: Page, address: string) {
   await expect.poll(async () => { const { at, address, words, place } = await climb(page); return { at: Math.abs(at - Math.round(at)) < 0.201 ? Math.round(at) : at, address, words, place }; }, { timeout: isLive() ? 90_000 : 15_000 })
     .toEqual({ at: STOPS.indexOf(address), address, words: address, place: address });
+}
+
+/** Three short scrolls in a row, each to the next stop, with a rest at each. The third
+ * picture would be one too many in a second, and waits. Nothing else does: the address, the
+ * words and what is said are the third stop's as soon as the page has been still for long
+ * enough. */
+export async function successive(page: Page) {
+  await open(page, GROUND);
+  // The words of all three are there by then, so that no time of the network's is in it.
+  for (const [stop, address] of [[1, LEGS], [2, CABINS], [3, BENCH], [0, GROUND]] as const) {
+    await page.evaluate((stop) => scrollTo(0, innerHeight * stop), stop);
+    await rests(page, address);
+  }
+  await page.waitForTimeout(1200);
+  const { frames, pictures, stopped } = await scrolled(page, "to each", 3);
+  const since = (what: string, is: (has: (typeof frames)[number]) => boolean) => {
+    const first = frames.find((has) => has.time >= stopped && is(has));
+    expect(first, `${what}, at any time`).toBeDefined();
+    return first!.time - stopped;
+  };
+  const came = {
+    names: since("the names", ({ names }) => names === "Workbench"), address: since("the address", ({ address }) => address === 3),
+    words: since("the words", ({ words }) => words === 3), said: since("what is said", ({ said }) => said === "Workbench"),
+  };
+  const all = JSON.stringify({ came, pictures: pictures.map(({ stop, time }) => [stop, Math.round(time - stopped)]) });
+  // 150 ms, and as long again for a busy machine.
+  for (const [what, after] of Object.entries(came)) expect(after, `${what}: ${all}`).toBeLessThan(300);
+  expect(most(pictures), all).toBeLessThanOrEqual(2);
+  expect(pictures.at(-1)!.stop, all).toBe(3);
+  // It comes a second after the first of them, and not later.
+  expect(pictures.at(-1)!.time - pictures[0].time, all).toBeLessThan(1150);
+  await settledOn(page, await shotOf(page, BENCH));
+  await rests(page, BENCH);
 }

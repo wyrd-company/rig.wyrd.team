@@ -76,7 +76,9 @@ export interface LiveStage extends Stage {
      * place beside the climb is shown. False where the picture stays as it is. */
     to(station: number): boolean;
     /** The page is about to put this place in the state, as the stop it is nearest to
-     * now. Any other place is a choice of the visitor's. */
+     * now. Any other place is a choice of the visitor's. With reduced motion the picture is
+     * of the stop that `to` was given, which can come after the state's: until then nobody
+     * has arrived. */
     passes(place: Place): void;
   };
   /** The visitor has turned the view on the canvas, or a flight has gone back

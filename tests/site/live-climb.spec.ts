@@ -3,7 +3,7 @@
 // goes with it". How the camera eases is held to its figures without a browser, in
 // src/scene/live/climb.test.mjs. This is that the page and the camera go together.
 import { expect, type Page } from "@playwright/test";
-import { BENCH, CABINS, climb, GROUND, hold, LEGS, letGo, MAST, most, open, rests, REVIEW, swept, wheel } from "./climb.ts";
+import { BENCH, CABINS, climb, GROUND, hold, LEGS, letGo, MAST, most, open, rests, REVIEW, scrolled, successive, wheel } from "./climb.ts";
 import { settledOn, shotOf, test } from "./helpers.ts";
 import { rig, uncovered } from "./live.ts";
 
@@ -208,16 +208,23 @@ test.describe("with reduced motion", () => {
     await letGo(page);
   });
 
+  test("after three short scrolls in a row the address and the words are the third stop's at once, and its picture is not a third in one second", async ({ page }) => {
+    await undrawn(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await successive(page);
+  });
+
   test("pictures take each other's place no more than twice in any second, and where the scrolling stops at once", async ({ page }) => {
     await undrawn(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, GROUND);
     await uncovered(page);
-    const { places, stopped } = await swept(page, 8);
-    expect(places.at(-1)!.stop).toBe(8);
-    expect(places.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
-    expect(places.length, "pictures on the way as well").toBeGreaterThan(2);
-    expect(most(places), JSON.stringify(places)).toBeLessThanOrEqual(2);
+    const { pictures, stopped } = await scrolled(page, "past", 8);
+    // The last is of the stop where they are, a moment after they came to it.
+    expect(pictures.at(-1)!.stop).toBe(8);
+    expect(pictures.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
+    expect(pictures.length, "pictures on the way as well").toBeGreaterThan(2);
+    expect(most(pictures), JSON.stringify(pictures)).toBeLessThanOrEqual(2);
     await settledOn(page, await shotOf(page, REVIEW));
   });
 });

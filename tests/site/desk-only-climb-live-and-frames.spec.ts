@@ -3,7 +3,7 @@
 // camera does on the way is the live stage's alone, in live-climb.spec.ts.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, open, rests, REVIEW, STOPS, swept, watch, watched, wheel } from "./climb.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, open, rests, REVIEW, scrolled, STOPS, successive, watch, watched, wheel } from "./climb.ts";
 import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
@@ -178,13 +178,21 @@ for (const motion of ["no-preference", "reduce"] as const) {
     framesOnly();
     await page.emulateMedia({ reducedMotion: motion });
     await open(page, GROUND);
-    const { places, stopped } = await swept(page, 8);
-    // The last is the stop where they are, a moment after they came to it.
-    expect(places.at(-1)!.stop).toBe(8);
-    expect(places.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
-    expect(places.length, "pictures on the way as well").toBeGreaterThan(2);
-    expect(most(places), JSON.stringify(places)).toBeLessThanOrEqual(2);
+    const { pictures, stopped } = await scrolled(page, "past", 8);
+    // The last is of the stop where they are, a moment after they came to it.
+    expect(pictures.at(-1)!.stop).toBe(8);
+    expect(pictures.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
+    expect(pictures.length, "pictures on the way as well").toBeGreaterThan(2);
+    expect(most(pictures), JSON.stringify(pictures)).toBeLessThanOrEqual(2);
     await settledOn(page, await shotOf(page, REVIEW));
+  });
+}
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`after three short scrolls in a row the address and the words are the third stop's at once, and its picture is not a third in one second (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await successive(page);
   });
 }
 
