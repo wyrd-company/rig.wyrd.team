@@ -189,6 +189,14 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   NOT_DESK.addEventListener("change", settle);
   settle();
 
+  /** The visitor has chosen the stop that is shown: the page and the view go to where it
+   * has them. */
+  function returns(place: Place) {
+    choice = null;
+    navigator.giveUp();
+    rig.change({ type: "go", place });
+  }
+
   return {
     /** The nearest stop. */
     get stop() { return STOPS[near]; },
@@ -201,12 +209,9 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       if (outcome === "shown") then();
       else if (outcome === "offline") location.assign(addressOf(stop));
     },
-    /** The visitor has chosen the stop that is shown: the page and the view go to where
-     * it has them. */
-    returns(place: Place) {
-      choice = null;
-      navigator.giveUp();
-      rig.change({ type: "go", place });
-    },
+    returns,
+    /** The visitor opens the words of the stop that is named. Between two stops the page
+     * would be carried away from them, so that stop has it. */
+    opens() { if (scroll.on && !pauses(scroll.at)) returns({ at: "climb", station: near }); },
   };
 }

@@ -9,6 +9,10 @@ import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
 /** How long the live stage may take, drawn in software. */
 const slow = (ms: number) => { if (isLive()) test.setTimeout(ms); };
+/** Waits until the picture is there. As it comes, software takes seconds to read it back,
+ * and Chromium loses a key that is pressed on a page that does not answer: it does so on
+ * an empty one. */
+const answers = async (page: Page, address: string) => settledOn(page, await shotOf(page, address));
 /** Longer than the page has to be still for, and shorter than it takes to be carried on. */
 const moment = (page: Page) => page.waitForTimeout(400);
 
@@ -49,7 +53,7 @@ test("down the page is up the Rig: the next stop from the workbench is the riggi
 test("each key that scrolls a page scrolls this one, Home to the ground and End to Merge", async ({ page }) => {
   slow(480_000);
   await open(page, CABINS);
-  const goes = async (key: string, to: string) => { await page.keyboard.press(key); await rests(page, to); };
+  const goes = async (key: string, to: string) => { await page.keyboard.press(key); await rests(page, to); await answers(page, to); };
   await goes("PageDown", BENCH);
   await goes("PageUp", CABINS);
   await goes("Space", BENCH);
@@ -74,6 +78,7 @@ test("inside a stop's pause the page stays where it is, and slow movements add u
   await wheel(page, 0.125);
   await rests(page, BENCH);
   expect((await climb(page)).at).toBe(3);
+  await answers(page, BENCH);
   // Five presses of an arrow, however slowly they come.
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press("ArrowUp");
@@ -263,6 +268,19 @@ test("Open plate while a stop's words are on their way opens them as they come",
   await words.release();
   await expect(page.locator(".stop-plate")).toBeVisible();
   await expect(page.locator(".stop-plate")).toHaveAttribute("aria-labelledby", "level-cabins-heading");
+});
+
+test("Open plate while the page is being carried on keeps the stop that is named, and its plate open", async ({ page }) => {
+  framesOnly();
+  await open(page, LEGS);
+  await page.locator(".open-plate").focus();
+  await page.evaluate(() => scrollTo(0, innerHeight * 1.3));
+  await expect.poll(async () => (await climb(page)).at).toBeGreaterThan(1.32);
+  await page.keyboard.press("Enter");
+  expect(await climb(page)).toMatchObject({ at: 1, stop: "legs-and-keel" });
+  await page.waitForTimeout(1200);
+  expect(await climb(page)).toMatchObject({ at: 1, address: LEGS, stop: "legs-and-keel" });
+  await expect(page.locator(".stop-plate")).toBeFocused();
 });
 
 test("a stop chosen on the altimeter has the page at its place, one entry more and the focus on its name", async ({ page }) => {

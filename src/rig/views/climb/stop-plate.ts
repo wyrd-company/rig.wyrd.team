@@ -43,8 +43,9 @@ function keepSelected(change: (ends: Node[]) => void) {
 type Plate = { el: HTMLElement; trigger: HTMLAnchorElement; undo(): void };
 
 /** The words of the stop that is shown can be still to come, where the page was scrolled
- * to it. `here` says that they are there, and `come` does something once they are. */
-type Words = { readonly here: boolean; come(then: () => void): void };
+ * to it. `here` says that they are there, and `come` does something once they are.
+ * `opens` hears that the visitor opens them. */
+type Words = { readonly here: boolean; come(then: () => void): void; opens(): void };
 
 export function stopPlate(rig: Rig, coming: Words) {
   /** The plate made of the words that are shown, or null where they have none. */
@@ -62,6 +63,7 @@ export function stopPlate(rig: Rig, coming: Words) {
   }
   function open() {
     if (!coming.here) return coming.come(open);
+    coming.opens();
     show(true);
     plate!.el.scrollTop = 0;
     plate!.el.focus({ preventScroll: true });

@@ -58,6 +58,7 @@ function furniture(rig: Rig) {
   const plate = stopPlate(rig, {
     get here() { return !scrolled || scrolled.told; },
     come: (then) => scrolled!.words(then),
+    opens: () => scrolled?.opens(),
   });
   // From here on the rest of a stop's words are in its plate, and all of the page is
   // fixed to the window. What it is still long for is the climb.
