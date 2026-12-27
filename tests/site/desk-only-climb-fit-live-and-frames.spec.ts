@@ -58,15 +58,31 @@ test("the picture is moved no further than the words and the named parts need, o
   }
 });
 
-test("nothing in focus at a stop is behind its words, and every part it names is in the picture", async ({ page }) => {
+test("nothing in focus at a stop is behind its words, every part it names is in the picture, and the Rig comes where the page was painted", async ({ page, context }) => {
   test.skip(!isLive(), "the live Rig is asked what is behind them");
   test.setTimeout(900_000);
   await cuts(page);
   await open(page, GROUND);
+  // The same pages before any script of the Rig's, for where each has its own picture.
+  const before = await context.newPage(), records = new Map<string, FrameRecord>();
+  await before.route(/\/(the-rig|desk-start)\.[^/]+\.js$/, () => {});
   for (const [width, height] of WINDOWS) {
-    await page.setViewportSize({ width, height });
+    for (const one of [page, before]) await one.setViewportSize({ width, height });
     for (const address of STOPS) {
       await go(page, address);
+      const { file, spots } = await page.evaluate((address) => {
+        const { data, stage } = document.querySelector<TheRig>("the-rig")!, { shots, frames, parts, places } = data;
+        // One that stands in several places can be read at another of them.
+        const named = places[document.body.dataset.stop!].callouts.map(({ part }) => part).filter((part) => !parts[part].also_on);
+        return { file: frames!.base + frames!.files.desk[shots![address].desk[0]][1], spots: (named.length ? named : ["xolotl", "wyrwood"]).map((part) => ({ part, ...stage!.where(part)! })) };
+      }, address);
+      if (!records.has(address)) records.set(address, await (await page.request.get(file)).json());
+      await before.goto(address);
+      const painted = await before.locator("[data-frame] > .still").first().evaluate((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; });
+      for (const { part, x, y } of spots) {
+        const [u, v] = records.get(address)!.parts[part];
+        expect.soft(Math.hypot(painted.x + u * painted.width - x, painted.y + v * painted.height - y), `${part} moves as the Rig comes, ${address} at ${width} by ${height}`).toBeLessThan(2);
+      }
       const { behind, outside } = await page.evaluate(() => {
         const rig = document.querySelector<TheRig>("the-rig")!, stage = rig.stage as unknown as LiveStage, { data, state: { place } } = rig;
         const station = place.at === "climb" ? place.station : 0, slug = document.body.dataset.stop!, level = ["", "01", "02", "03", "04"][station];

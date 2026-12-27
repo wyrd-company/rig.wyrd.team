@@ -158,7 +158,7 @@ test("a stop chosen while the page is moving is flown to from where the camera i
   });
   await expect.poll(async () => (await climb(page)).at, { timeout: 60_000, intervals: [30] }).toBeGreaterThan(2.3);
   await rig(page, ({ navigator }) => { Object.assign(window, { chosen: true }); void navigator.go("/"); });
-  await expect.poll(async () => (await climb(page)).address, { timeout: 60_000 }).toBe(GROUND);
+  await expect.poll(async () => (await noted(page)).filter(({ view, flying }) => flying && view === "ground").length, { timeout: 60_000 }).toBeGreaterThan(2);
   await letGo(page);
   await rests(page, LEGS);
   await settledOn(page, "legs");
