@@ -126,7 +126,8 @@ test("a scroll takes the camera from a flight with no jump and no turn back, and
   await page.setViewportSize({ width: 704, height: 510 });
   await open(page, GROUND);
   await uncovered(page);
-  await note(page, 0.7);
+  // A little further than the workbench, so that the camera has to go about as fast on.
+  await note(page, 0.3);
   await page.locator("#altimeter-workbench").click();
   await rests(page, MAST);
   await settledOn(page, "mast");

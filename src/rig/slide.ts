@@ -99,12 +99,12 @@ export function clearOf(stop: number, { x, y, w, h, left, right, top, bottom }: 
 
 /** The stops whose figures are in rig.css by their name. Their own page would be longer for
  * them, and a phone fetches that at each stop, where it has the style from the first. */
-const IN_STYLE = [1, 2, 6, 9];
+const IN_STYLE = [1, 2, 3, 6, 9];
 /** What the style of the page's own picture is told of it, in the page itself: the middle
  * that `fit` goes by, and of a stop what it is to be clear of. What rig.css takes for
  * granted is left out. `stop` is null for a page that is no stop's. */
 export function pictureStyle([x, y]: readonly [number, number], stop: number | null) {
   const { words, top, foot } = stop === null || IN_STYLE.includes(stop) ? {} : FOCUS[stop];
-  return Object.entries({ x: x === 0.5 ? undefined : x, y: y === 0.48 ? undefined : y, e: words, t: top, v: foot })
+  return Object.entries({ "fit-x": x === 0.5 ? undefined : x, "fit-y": y === 0.48 ? undefined : y, "fit-w": words, t: top, v: foot })
     .flatMap(([name, value]) => (value === undefined ? [] : `--${name}:${String(value).replace(/^0/, "")}`)).join(";") || undefined;
 }

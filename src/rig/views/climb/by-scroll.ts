@@ -160,6 +160,8 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   const { go } = navigator;
   navigator.go = async (address, pop = null) => {
     asked = null;
+    // From where the page is as they choose, and not from where it was a frame ago.
+    scroll.look();
     const mine = (choice = { from: pop ? null : scroll.at });
     try {
       return await go.call(navigator, address, pop);

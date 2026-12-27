@@ -185,6 +185,8 @@ export function climbScroll(last: number, { moved, rests, waits, reduced }: Hear
       else scrollTo(0, 0);
     },
     stand, again,
+    /** Finds the page where it is now, which it can be told of a frame later. */
+    look,
     /** Does now what it would do once the page had been still for long enough. */
     rest,
   };

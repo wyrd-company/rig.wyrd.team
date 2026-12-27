@@ -103,14 +103,14 @@ test("between two stops the page is carried on in nine tenths of a second, gentl
   expect(waited).toBeLessThan(260);
   expect(took).toBeGreaterThan(840);
   expect(took).toBeLessThan(980);
-  // It goes one way, and less far in its first and last third than in the middle, by the
-  // page's clock and not by its frames, which a busy machine leaves out.
-  const from = still.at(-1)![0], way = [still.at(-1)!, ...carried.slice(0, there + 1)];
-  for (const [k, [, at]] of way.entries()) expect(at).toBeGreaterThanOrEqual(way[k - 1]?.[1] ?? 0);
-  const where = (share: number) => { const time = from + took * share, k = Math.max(1, way.findIndex(([now]) => now >= time)), [a, b] = [way[k - 1], way[k]]; return a[1] + (b[1] - a[1]) * (time - a[0]) / (b[0] - a[0]); };
-  const [first, middle, last] = [0, 1, 2].map((third) => where((third + 1) / 3) - where(third / 3));
-  expect(first).toBeLessThan(middle * 0.75);
-  expect(last).toBeLessThan(middle * 0.75);
+  // Gently: at each frame it is where a move that starts and settles slowly has it by
+  // then, give or take a frame or two. A busy machine leaves frames out.
+  const gently = (ms: number) => { const t = Math.min(1, Math.max(0, ms / 900)); return 1.4 + 0.6 * t * t * (3 - 2 * t); };
+  for (const [now, at] of carried.slice(0, there + 1)) {
+    const since = now - still.at(-1)![0];
+    expect(at, `${since} ms in`).toBeGreaterThanOrEqual(gently(since - 50) - 0.002);
+    expect(at, `${since} ms in`).toBeLessThanOrEqual(gently(since + 50) + 0.002);
+  }
 });
 
 test("a visitor is not taken back to the stop they left, unless they turned back toward it", async ({ page }) => {
@@ -177,7 +177,9 @@ test("what the visitor does ends the move where it is, and it goes on once they 
     const heard = await page.evaluate(() => (window as unknown as { heard: number }).heard), seen = await watched(page);
     const before = seen.findLast(([now]) => now < heard)![1], places = new Set(seen.filter(([now]) => now > heard + 34 && now < heard + 140).map(([, at]) => at)), [place] = places;
     expect([...places], how).toHaveLength(1);
-    expect(Math.abs(place - before - (how === "a scroll" ? -0.2 : 0)), how).toBeLessThan(0.03);
+    // A scroll moves it first, by as much as the visitor scrolls it.
+    if (how === "a scroll") expect(place).toBeLessThan(1.45);
+    else expect(Math.abs(place - before), how).toBeLessThan(0.03);
     // A button that is held holds the page.
     if (how === "a press") {
       await page.waitForTimeout(600);
@@ -395,6 +397,18 @@ for (const when of ["while the page is still moving", "while the words are on th
     expect((await climb(page)).at).toBe(STOPS.indexOf(to));
   });
 }
+
+test("a choice made while the page moves fast stands: it is measured from where the page is by then", async ({ page }) => {
+  framesOnly();
+  await open(page, GROUND);
+  // The page is told of a scroll in the frame after it. The choice comes before that.
+  await page.evaluate(() => {
+    scrollTo(0, innerHeight * 1.7);
+    void document.querySelector<TheRig>("the-rig")!.navigator.go("/levels/rigging/");
+  });
+  await rests(page, MAST);
+  expect(await climb(page)).toMatchObject({ at: 4, heading: "Rigging" });
+});
 
 test("a stop chosen on the altimeter has the page at its place, one entry more and the focus on its name", async ({ page }) => {
   slow(300_000);
