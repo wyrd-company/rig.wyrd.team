@@ -38,10 +38,10 @@ function seenWhole({ host, tour }: TheRig) {
   };
 }
 
-export function wide(rig: Rig) {
-  const { place } = rig.state, page = rig as unknown as TheRig, { tour } = page, { wire, workspace } = tour["views"];
-  seenWhole(page);
-  keepClear(tour["markers"], tour["layer"].root);
+export function wide(rig: TheRig) {
+  const { place } = rig.state, { tour } = rig, { wire, workspace } = tour.views;
+  seenWhole(rig);
+  keepClear(tour.markers, tour.layer.root);
   extend(rig, wire, route(rig, wire.pin!), place.at === "wire");
   extend(rig, workspace, container(rig), place.at === "part" && !!rig.words?.querySelector("[data-play-steps]"));
 }
