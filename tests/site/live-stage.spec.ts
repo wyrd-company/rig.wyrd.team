@@ -290,10 +290,11 @@ test("the container's one control plays the stage's own sequence, and any press 
   await expect(control).toHaveText("Pause");
   await control.click();
   await expect(control).toHaveText("Carry on");
-  // A step chosen from the list is another place, and the sequence is over.
+  // A step chosen from the list is another place. It plays alone, and the sequence is over.
   await page.locator("#part-new-cabin-s-6").click();
+  await expect(control).toHaveText("Play the steps", { timeout: 60_000 });
   await settledOn(page, "container-step-6");
-  await expect(control).toHaveText("Play the steps");
+  expect(await sequence()).toEqual({ step: 6, mode: "held", state: 6 });
 });
 
 test("Play pressed while the camera is on its way: it gets there, and the steps play", async ({ page }) => {
