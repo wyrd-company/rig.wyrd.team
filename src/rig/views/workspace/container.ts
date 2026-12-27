@@ -5,18 +5,30 @@
 // container".
 
 import type { Fitted } from "../../frame-fit.ts";
-import { CABIN, INSIDE } from "../../shots.ts";
-import { besides, keepInSight, liveOf, speaker } from "../beside.ts";
+import { besides, keepInSight, liveOf, speaker, stepOf, wear } from "../beside.ts";
 import type { Layer } from "../layer.ts";
-import { stepIn, type Rig } from "../view.ts";
+import type { Rig, View } from "../view.ts";
 import { PORTS } from "./ports.ts";
+import style from "./container.css?inline";
+
+wear(style);
+
+/** The step whose picture shows the inside at work, as shots.ts has it. */
+const INSIDE = 11;
 
 /** What has a use of its own for Space or Enter. */
 const PRESSED = "a[href], button, summary, input, select, textarea, [contenteditable]";
 
-export function container(rig: Rig, playing: () => boolean) {
+export function container(rig: Rig) {
   const { data, routes } = rig;
   const live = () => liveOf(rig)?.container ?? null;
+  /** The one control, while the container's words are there. What it reads is the only
+   * thing that says whether the pictures' player plays. */
+  let button: HTMLElement | null = null;
+  function playing() {
+    const container = live();
+    return container ? container.mode === "playing" : !!button && !button.hidden && button.textContent === data.controls.pause_steps;
+  }
 
   // --- the visitor's hand while it plays -----------------------------------
 
@@ -47,7 +59,7 @@ export function container(rig: Rig, playing: () => boolean) {
     const { container, pose } = liveOf(rig) ?? {}, still = container?.mode === "standing";
     const words = data.controls[still ? "resume_steps" : "stand_still"];
     if (stand.textContent !== words) stand.textContent = words;
-    const { place } = rig.state, inside = place.at === "part" && (stepIn(place) ?? INSIDE) === INSIDE;
+    const { place } = rig.state, inside = place.at === "part" && (stepOf(place) ?? INSIDE) === INSIDE;
     const alive = inside && !!container?.alive && pose?.container.step === INSIDE;
     if (stand.hidden === alive) rig.reveal(stand, alive);
   }
@@ -63,7 +75,7 @@ export function container(rig: Rig, playing: () => boolean) {
   const open = () => {
     const stage = live();
     return stage ? stage.step === INSIDE && ["held", "standing"].includes(stage.mode)
-      : stepIn(rig.state.place) === INSIDE && !playing();
+      : stepOf(rig.state.place) === INSIDE && !playing();
   };
   function names(layer: Layer, area: Fitted) {
     if (rig.stage?.set !== "desk" || !open()) return;
@@ -87,8 +99,16 @@ export function container(rig: Rig, playing: () => boolean) {
   // --- the list -------------------------------------------------------------
 
   function enter(words: HTMLElement, left: AbortSignal) {
-    const list = words.querySelector<HTMLElement>(".step-list"), button = words.querySelector<HTMLElement>("[data-play-steps]");
-    if (!list || !button) return;
+    const list = words.querySelector<HTMLElement>(".step-list"), play = words.querySelector<HTMLElement>("[data-play-steps]");
+    if (!list || !play) return;
+    button = play;
+    // The wires' names come as the pictures' player stops, and go as it goes on.
+    const read = new MutationObserver(() => rig.layout());
+    read.observe(play, { childList: true });
+    left.addEventListener("abort", () => {
+      read.disconnect();
+      if (button === play) button = null;
+    });
     const say = speaker(words), rows = words.querySelector(".rows")!;
     // The steps come first after the sentence, for Tab too. A phone keeps its order.
     const arrange = () => {
@@ -98,9 +118,9 @@ export function container(rig: Rig, playing: () => boolean) {
     };
     arrange();
     // The browser goes to an address's step, and knows nothing of what stays above it.
-    const head = () => button.offsetHeight + 8, opened = words.querySelector("[aria-current=step]");
-    if (opened && opened.getBoundingClientRect().top < button.getBoundingClientRect().top + head()
-      && opened.getBoundingClientRect().bottom > button.getBoundingClientRect().top) keepInSight(opened, head());
+    const head = () => play.offsetHeight + 8, opened = words.querySelector("[aria-current=step]");
+    if (opened && opened.getBoundingClientRect().top < play.getBoundingClientRect().top + head()
+      && opened.getBoundingClientRect().bottom > play.getBoundingClientRect().top) keepInSight(opened, head());
     // The navigator hears of the same press after this, and names the step.
     words.addEventListener("click", (event) => {
       const link = (event.target as Element).closest<HTMLAnchorElement>(".steps a[href]"), step = Number(link?.hash.match(/^#step-(\d+)$/)?.[1]);
@@ -125,9 +145,7 @@ export function container(rig: Rig, playing: () => boolean) {
   return {
     names,
     enter,
-    /** The press that paused it chooses nothing. */
+    /** The press that paused it opens nothing. */
     press: () => paused,
-    /** What plays over the pictures has stopped, or goes on. */
-    changed: () => { if (rig.state.place.at === "part" && rig.state.place.part === CABIN) rig.layout(); },
-  };
+  } satisfies Partial<View>;
 }

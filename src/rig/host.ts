@@ -201,16 +201,10 @@ export class StageHost {
       else if (p.left > r.left) clear.right = Math.max(0, Math.min(r.width, r.right - p.left));
     }
     // A picture covers its clear area and loses what is over at the sides. One
-    // that is to be seen whole is given an area of its own shape, where the style
-    // has the page's own picture: below what stands over it.
-    const whole = this.whole() && this.choice !== "frames-phone", still = this.container.querySelector(":scope > .still");
-    this.container.toggleAttribute("data-whole", whole);
-    if (whole) {
+    // that is to be seen whole is given an area of its own shape.
+    if (this.whole() && this.choice !== "frames-phone") {
       const over = r.height - (r.width - clear.right) * DESK.height / DESK.width;
-      if (over > 0) {
-        clear.top = still ? still.getBoundingClientRect().top - r.top : over / 2;
-        clear.bottom = over - clear.top;
-      }
+      if (over > 0) clear.top = clear.bottom = over / 2;
     }
     return { width: r.width, height: r.height, clear };
   }

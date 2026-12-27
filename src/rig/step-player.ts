@@ -34,8 +34,6 @@ export class StepPlayer {
     document.addEventListener("keydown", this.reach, true);
   }
 
-  get playing() { return this.mode === "playing"; }
-
   private reach = (event: Event) => {
     this.spent = false;
     if (this.mode !== "playing") return;
@@ -46,15 +44,12 @@ export class StepPlayer {
   /** The control was pressed. */
   press() {
     if (this.spent) { this.spent = false; return; }
-    if (this.mode === "playing") return this.pause();
-    if (this.mode === "paused") {
-      this.mode = "playing";
-      this.hands.label("pause_steps");
-      return this.hold(this.left);
-    }
+    const { mode } = this;
+    if (mode === "playing") return this.pause();
     this.mode = "playing";
     this.hands.label("pause_steps");
-    this.go(1);
+    if (mode === "paused") this.hold(this.left);
+    else this.go(1);
   }
 
   /** Stands paused in a step that another player had come to, to be carried on

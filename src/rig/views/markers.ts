@@ -35,9 +35,10 @@ export function newPin<K extends "a" | "span">(tag: K, className: string, ...tex
 export type Marks = { names: readonly string[]; filled: number | null };
 
 export class Markers {
-  /** What stands over a desk's picture, for the marks to keep clear of. beside.ts
-   * puts it here as it comes. Over a phone's nothing stands. */
-  static over: ((root: HTMLElement) => DOMRect[]) | null = null;
+  /** How discs and their names are placed. beside.ts has them keep clear of what
+   * stands over a desk's picture. */
+  place = placeMarkers;
+  name = placeNames;
   private previousNames = new Map<string, NamePlace>();
 
   constructor(private layer: Layer, private data: RigData) {}
@@ -63,11 +64,9 @@ export class Markers {
     // Finish all DOM writes before reading the intrinsic sizes.
     const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
       text: m.caption.getBoundingClientRect() }));
-    const over = Markers.over?.(this.layer.root).filter(box => box.right > area.left && box.left < area.right
-      && box.bottom > area.top && box.top < area.bottom);
-    const positions = placeMarkers(sizes, area, over);
-    const labels = placeNames(positions.map(p => p.pin), sizes, area,
-      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : [], over);
+    const positions = this.place(sizes, area);
+    const labels = this.name(positions.map(p => p.pin), sizes, area,
+      sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
     this.previousNames.clear();
     visible.forEach(({ el, caption, x, y }, i) => {
       el.hidden = !positions[i];

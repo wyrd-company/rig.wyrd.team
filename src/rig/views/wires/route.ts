@@ -6,10 +6,10 @@
 
 import type { Place } from "../../routes.ts";
 import type { Fitted } from "../../frame-fit.ts";
-import { stepMark } from "../../shots.ts";
-import { besides, keepInSight, liveOf, speaker } from "../beside.ts";
+import { besides, keepInSight, liveOf, speaker, stepOf } from "../beside.ts";
 import type { Layer } from "../layer.ts";
-import { stepIn, type Rig } from "../view.ts";
+import type { Rig, View } from "../view.ts";
+import type { Pin } from "../markers.ts";
 
 /** Where `Not connected` stands: from the loose end to the middle of the words, in
  * picture widths. */
@@ -18,13 +18,13 @@ const GAP = [-0.09, 0.05] as const;
 const same = (a: Place, b: Place) => JSON.stringify(a) === JSON.stringify(b);
 const wireOf = (place: Place) => (place.at === "wire" ? place.wire : null);
 
-/** `first` says that this visitor's page has started as a desk's. */
-export function route(rig: Rig, first: boolean) {
+/** `own` is how the view draws its marks by itself. */
+export function route(rig: Rig, own: Pin) {
   const { controls } = rig.data;
   let { place, yaw, reducedMotion } = rig.state;
   let words: HTMLElement | null = null, say = (_: string) => {}, buttons: HTMLButtonElement[] = [];
   /** The step that is lit in the panel and filled in the picture. */
-  let lit = stepIn(place);
+  let lit = stepOf(place);
 
   // --- whether the pulse runs ----------------------------------------------
 
@@ -35,19 +35,26 @@ export function route(rig: Rig, first: boolean) {
   const opened = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   let before = pushes(), again = false;
   // The first stage of the page has it run. Another in its place does not.
-  let staged = !!rig.stage;
-  let runs: Place | null = first && opened?.type !== "back_forward" ? place : null;
-  document.addEventListener("click", ({ target }) => {
-    const link = (target as Element).closest?.<HTMLAnchorElement>("a[href]");
-    again = !!link && !link.hash && link.pathname === location.pathname;
-    if (again) setTimeout(() => { again = false; });
+  // Nor does the first that a window has as it becomes a desk's.
+  let staged = false;
+  let runs: Place | null = !("stages" in (rig as unknown as HTMLElement).dataset) && opened?.type !== "back_forward" ? place : null;
+  // The wire that is shown, by its own address, runs again. That is a step within it,
+  // and adds nothing to the history where the address names no step.
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]"), wire = wireOf(place);
+    if (!link || !wire || link.hash || link.pathname !== location.pathname || link.target || link.dataset.rigIgnore !== undefined) return;
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    again = true;
+    if (location.hash) rig.navigator.step(new URL(link.href));
+    else rig.change({ type: "go", place: { at: "wire", wire, step: null } });
   }, true);
 
   function went() {
     const was = place, turned = yaw, moved = !reducedMotion;
     ({ place, yaw, reducedMotion } = rig.state);
     // With reduced motion no pulse has come to a step, and one is lit once chosen.
-    if (place === was) return void (moved && reducedMotion && wireOf(place) && show(stepIn(place)));
+    if (place === was) return void (moved && reducedMotion && wireOf(place) && show(stepOf(place)));
     const chosen = again || pushes() !== before, within = wireOf(place) !== null && wireOf(place) === wireOf(was);
     before = pushes();
     again = false;
@@ -58,7 +65,7 @@ export function route(rig: Rig, first: boolean) {
     if (!runs) liveOf(rig)?.wire.rest(place);
     scrolled = false;
     scrolledTo = panel()?.scrollTop ?? 0;
-    const step = stepIn(place);
+    const step = stepOf(place);
     show(step);
     if (!within || !step) return;
     // The camera does not move for a step, and stays where the visitor turned it.
@@ -103,7 +110,7 @@ export function route(rig: Rig, first: boolean) {
     staged ||= !!rig.stage;
     if (!wireOf(place)) return;
     const live = liveOf(rig);
-    if (!live) show(stepIn(place));
+    if (!live) show(stepOf(place));
     else if (!runs) live.wire.rest(place);
   });
   if (liveOf(rig) && wireOf(place) && !runs) liveOf(rig)!.wire.rest(place);
@@ -114,7 +121,7 @@ export function route(rig: Rig, first: boolean) {
   function names(layer: Layer, area: Fitted) {
     const wire = wireOf(place), missing = words?.querySelector(".gap strong")?.textContent;
     if (!wire || !missing || rig.stage?.set !== "desk") return;
-    const { stage } = rig, steps = rig.data.wires[wire].steps.map((_, i) => stage.where(stepMark(wire, i + 1)));
+    const { stage } = rig, steps = rig.data.wires[wire].steps.map((_, i) => stage.where(`${wire}/${i + 1}`));
     const el = layer.tag("name-gap", () => document.createElement("span"));
     el.className = "callout gap-name";
     el.toggleAttribute("data-angled", true);
@@ -126,9 +133,18 @@ export function route(rig: Rig, first: boolean) {
   }
 
   return {
-    lit: (step: number) => step === lit,
+    pin: {
+      numbered: true,
+      draw(mark, label, filled, layer) {
+        const a = own.draw(mark, label, filled, layer);
+        a.classList.toggle("filled", mark.endsWith(`/${lit}`));
+        // Tab goes through the same links in the panel alone.
+        a.tabIndex = rig.stage?.set === "desk" ? -1 : 0;
+        return a;
+      },
+    },
     names,
-    enter(shown: HTMLElement, left: AbortSignal) {
+    enter(shown, left) {
       words = shown;
       const { place } = rig.state, list = words.querySelector("ol.steps")!;
       const through = document.createElement("div");
@@ -147,8 +163,8 @@ export function route(rig: Rig, first: boolean) {
       panel()?.addEventListener("scroll", ({ target }) => {
         scrolled ||= Math.abs((target as Element).scrollTop - scrolledTo) > 1;
       }, { signal: left, passive: true });
-      show(stepIn(place));
-      left.addEventListener("abort", () => { words = null; buttons = []; });
+      show(stepOf(place));
+      left.addEventListener("abort", () => { if (words === shown) words = null; });
     },
-  };
+  } satisfies Partial<View>;
 }
