@@ -2,14 +2,19 @@
 // rack carries, a press on the Rig, and the way back from a turn. It is a chunk
 // of its own, which a phone does not fetch.
 
-import type { Place } from "../routes.ts";
-import type { Fitted } from "../frame-fit.ts";
+import type { Place, Routes } from "../routes.ts";
+import { fixFrom, type Fitted } from "../frame-fit.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
-import { clear, downward, inOrder, stand, touches } from "./callouts.ts";
+import { keptIn } from "../kept.ts";
+import { slideFor, type Kept } from "../slide.ts";
+import { Callouts } from "./callouts.ts";
+import { clear, DeskCallouts, downward, inOrder, stand, touches } from "./desk-callouts.ts";
 import type { Layer } from "./layer.ts";
+import { plateView } from "./plate.ts";
+import type { Over } from "../frames-stage.ts";
 import { placeTags } from "./tool-tags.ts";
-import { shotOf, type Rig } from "./view.ts";
+import { shotOf, type Rig, type View } from "./view.ts";
 // Inline, so that it comes with this chunk. A plain import is put in every page.
 import style from "./desk.css?inline";
 
@@ -66,12 +71,16 @@ function carriedBy(parts: Record<string, PartInfo>, carrier: string) {
   };
 }
 
-export type Desk = ReturnType<typeof desk>;
+let made: ReturnType<typeof make> | null = null;
+/** What only a desk has, for as long as the page is open. It is asked for before a
+ * desk's stage is made, so that the names are there as the visitor arrives. */
+export const desk = (rig: Rig) => (made ??= make(rig));
 
-export function desk(rig: Rig) {
+function make(rig: Rig) {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(style);
   document.adoptedStyleSheets.push(sheet);
+  Callouts.desk = new DeskCallouts(rig);
   const { data, routes } = rig, parts = data.parts as unknown as Record<string, PartInfo>;
   const address = (part: string) => routes.addressOf({ part, kind: parts[part].kind });
   const live = () => (rig.stage?.kind === "live" ? (rig.stage as unknown as LiveStage) : null);
@@ -89,6 +98,7 @@ export function desk(rig: Rig) {
   let before = chosen();
   const viewOf = (place: Place) => shotOf(data, routes, place)?.desk[0];
 
+  /** A part that stands in several places is chosen in the view of one of them. */
   function pictured(place: Place): Place {
     const was = kept.get(place);
     if (was || chosen() === before || !carrier || place.at !== "part" || !onDesk()) return was ?? place;
@@ -252,7 +262,10 @@ export function desk(rig: Rig) {
   reset.onclick = () => rig.change({ type: "turn", yaw: 0 });
   rig.foot.append(reset);
   // Tab goes from the top of the picture down, and the foot is the last of it.
-  document.querySelector(".callouts")!.after(rig.foot);
+  // Neither is moved while something in it has the focus, which would be lost.
+  const tags = document.querySelector(".callouts")!;
+  if (rig.foot.contains(document.activeElement)) rig.foot.before(tags);
+  else tags.after(rig.foot);
   const turned = () => {
     const away = !!live() && rig.state.yaw !== 0;
     if (away === reset.hidden) rig.reveal(reset, away);
@@ -274,15 +287,29 @@ export function desk(rig: Rig) {
   look();
   turned();
 
-  return {
-    pictured,
+  Object.assign(plateView, {
     names,
     /** A part whose name is on the picture has no second mark. */
     marks() {
       const part = current();
       return part && part !== carrier && named.has(part) ? [] : undefined;
     },
+  } satisfies Partial<View>);
+
+  // --- the frames stage's pictures -----------------------------------------
+
+  /** Moves a picture over, whose place `placed` has. What it keeps in sight is on it,
+   * for the suite to read. */
+  const over: Over & { kept?: Kept | null } = (place, record, placed) => {
+    const kept = (over.kept = keptIn(data, routes, place)), entry = kept && record.parts[kept.part];
+    if (!entry) return;
+    const { x, y } = slideFor(fixFrom(entry, placed), placed, kept.round);
+    placed.x += x;
+    placed.y += y;
   };
+  /** An address shows the picture of the place it was chosen in. */
+  const shown: Routes = { ...routes, addressFromPlace: (place) => routes.addressFromPlace(pictured(place)) };
+  return { pictured, over, routes: shown };
 }
 
 /** A box held inside the picture. */

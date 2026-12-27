@@ -1,12 +1,12 @@
 // What a place's picture keeps in sight on the desk, read from the page. How far the
-// picture is moved for it is slide.ts's.
+// picture is moved for it is slide.ts's. A phone does not fetch this.
 
 import type { Place, Routes } from "./routes.ts";
 import { named, type Kept } from "./slide.ts";
 import { shotOf, type RigData } from "./views/view.ts";
 
 /** How wide the altimeter and the legend are, whatever they mark: a line set in
- * bold is wider. A low window's altimeter has no altitudes. slide.css has the same. */
+ * bold is wider. A low window's altimeter has no altitudes. slide-style.ts has the same. */
 const WIDE = { altimeter: 240, low: 168, legend: (columns: number) => 48 + 124 * columns };
 
 /** What a place's picture keeps in sight on the desk: the part its marker is on. A

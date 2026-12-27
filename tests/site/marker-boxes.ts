@@ -71,8 +71,8 @@ function measure(layer: Element) {
       leader: leader instanceof HTMLElement && leader.matches(".picture-leader") && visible(leader) ? line(leader) : null,
     };
   });
-  const rig = document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig") as unknown as { host?: { stage?: { kept?: { round: Bounds[] } | null } } } | null;
-  const round = rig?.host?.stage?.kept?.round ?? [];
+  const rig = document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig") as unknown as { host?: { stage?: { over?: { kept?: { round: Bounds[] } | null } } } } | null;
+  const round = rig?.host?.stage?.over?.kept?.round ?? [];
   return { bounds: { ...bounds, right, bottom }, picture, pins, round };
 }
 

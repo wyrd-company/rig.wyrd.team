@@ -9,6 +9,7 @@ import type { Box, State } from "./stage.ts";
 import type { TheRig } from "./the-rig.ts";
 import type { Place } from "./routes.ts";
 import { keptIn } from "./kept.ts";
+import { desk } from "./views/desk.ts";
 import type { PartsList } from "../scene/contracts.ts";
 import type { LiveStage } from "../scene/live/contracts.ts";
 import { keepOver, pagePicture } from "./frames-stage.ts";
@@ -46,10 +47,10 @@ function built(faces: FontFace[], build: () => LiveStage) {
  * where it cannot be drawn, and leaves nothing behind. */
 export async function siteStage(rig: TheRig, container: HTMLElement, box: Box, drew: () => void, lost: () => void, unwanted: AbortSignal): Promise<Running & { stage: LiveStage }> {
   unwanted.throwIfAborted();
-  const { data, routes } = rig;
+  const { data, routes } = rig, { pictured } = desk(rig);
   function state() { return rig.state; }
   /** The view a place is shown in, as the build's table of shots has it. */
-  const viewOf = (place: Place) => shotOf(data, routes, rig.tour.pictured(place))!.desk[0];
+  const viewOf = (place: Place) => shotOf(data, routes, pictured(place))!.desk[0];
   const kept = (place: Place) => keptIn(data, routes, place);
   // The scene engraves its plates with these two as it is built.
   const lettering = [new FontFace("Syne", `url(${syne})`, { weight: "800" }), new FontFace("Martian Mono", `url(${mono})`, { weight: "700" })];
