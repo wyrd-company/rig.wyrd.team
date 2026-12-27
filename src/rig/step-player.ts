@@ -44,12 +44,15 @@ export class StepPlayer {
   /** The control was pressed. */
   press() {
     if (this.spent) { this.spent = false; return; }
-    const { mode } = this;
-    if (mode === "playing") return this.pause();
+    if (this.mode === "playing") return this.pause();
+    if (this.mode === "paused") {
+      this.mode = "playing";
+      this.hands.label("pause_steps");
+      return this.hold(this.left);
+    }
     this.mode = "playing";
     this.hands.label("pause_steps");
-    if (mode === "paused") this.hold(this.left);
-    else this.go(1);
+    this.go(1);
   }
 
   /** Stands paused in a step that another player had come to, to be carried on
