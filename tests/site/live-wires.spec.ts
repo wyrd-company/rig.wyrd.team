@@ -167,7 +167,7 @@ test("with reduced motion no pulse travels and no step is lit until one is chose
   };
   await allowed();
   await legend(page, "events").click();
-  await expect.poll(async () => (await traced(page)).pulse, SLOW).toBe(1);
+  await expect.poll(async () => (await seen(page)).join(), SLOW).toContain("step-1 marker-step-1");
   await settled(page, 5, false);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => traced(page), SLOW).toEqual(none);

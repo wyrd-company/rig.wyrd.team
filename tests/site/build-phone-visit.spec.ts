@@ -54,6 +54,8 @@ test("a visit has the picture that comes late and what is fetched ahead at its l
   expect([...files.keys()].sort()).toEqual(["/", "/frames/part.webp", "/late.json", "/mark.svg", "/part/"]);
   expect(files.get("/mark.svg")).toBe(brotliCompressSync(SVG, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length);
   expect(files.get("/frames/part.webp")).toBe("a picture".length);
+  // Where the visit ends there, nothing else keeps it until the picture has come.
+  expect([...(await visit(browser, site, WAYS.upright, ["/part/"])).keys()]).toContain("/frames/part.webp");
 });
 
 test("with script off a visit has what its pages name, and nothing that script asks for", async ({ browser }) => {
