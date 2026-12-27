@@ -34,10 +34,10 @@
 
   /* The steps come before the plate's rows. Script puts them there in the page too,
      for the order of Tab, and nothing moves as it does. */
-  .rig-site .plate:has(> .step-list) { display: flex; flex-direction: column; }
+  .rig-site .plate:has(> .step-list) { display: grid; }
   .rig-site .rows { order: 1; }
   /* The control that plays them comes with the Rig, and its room is there before. */
-  @media (prefers-reduced-motion: no-preference) {
+  @media not (prefers-reduced-motion) {
     html:not(.rig-failed) .rig-site .play-steps[hidden] { display: block; visibility: hidden; }
   }
 }
