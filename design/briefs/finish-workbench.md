@@ -166,10 +166,12 @@ Measured on the scene at `b23a6c6`. Each cell names the view, by the scene's own
 | Holes | Cut right through |
 | Raised pieces | Laid on the front in the order listed, each in the paint given. The plate's front is 0.06 m from its middle. A piece that lies on the plate comes out to 0.10. A piece that lies over any part of an earlier one comes out to 0.12, so no two faces are in one plane, and nothing lies three deep. Every piece overlaps what holds it by a centimetre or more. Two or three kinds on each tool, and no more |
 | Light | The paint named `window` is only paint here. One plate is lit, the lantern of `skills-sync`, because the skills wire arrives in it |
-| Hanger | A hook in iron that goes over the rail, as now. It ends 4 cm behind the plate's top edge on the middle line, so it is never seen through a hole. On `opencode` it runs on to the middle, where it holds the square |
+| Hanger | A hook in iron that goes over the rail, as now. It ends 4 cm behind the plate's top edge on the middle line, so it is never seen through a hole. From the top beam it hangs by an end 1 cm inside the beam and no deeper: further in, the ink of that end shows on the beam as a stray line. On `opencode` it runs on to the middle, where it holds the square |
 | Tag | The bone tag with the painted name, where it is, 0.22 m out from the plate's middle. Nothing on a plate comes further out than 0.12 m, **so no tool can stand over its own name** |
 
-The points are at the end of this brief, in centimetres from the plate's middle, and are to be used as they are. A curve in them is given as points that already meet the rule. Put them in one file, `src/scene/levels/workbench/tool-plates.js`, as data, and draw every plate with one function.
+The points are at the end of this brief, in centimetres from the plate's middle, and are to be used as they are. A curve in them is given as points that already meet the rule. Put them in one file, `src/scene/levels/workbench/tool-plates.js`, as data, and draw every plate with one function. The points in that file are the ones to use: `glow` and `bao` have two more each than are given here, on the same arc, because they were a little over half a pixel off their curves.
+
+**A small disc has fewer sides where the allowance needs it:** eight under 5 cm in radius, eight on `gitpr`'s nodes and seven on `freeze`'s bolts. They are at most about 11 pixels in radius where they are painted.
 
 **Planning, build and release**
 
@@ -240,9 +242,9 @@ The points are at the end of this brief, in centimetres from the plate's middle,
 | `ledger` | An open book, five lines ruled in it and a ribbon hanging from the spine |
 | `skills-sync` | The lantern of the rigging, flat. It is lit: this is where the skills arrive |
 
-**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. The plate itself is set back 0.025, so that its front is at 0.035 and the cable keeps its 0.08 clear of it. The same two panes are lit on its back as well, because the skills wire's own view sees the lantern from behind, and a wire should not end at a lamp that looks dark. `awscli` keeps its brass socket at (0, 0.22), out to 0.32.
+**Two keep something more.** `skills-sync` is where the skills wire ends, at (0, 0.1, 0.12), so both of its lit panes come out to 0.12, the upper one behind the wire's end. The plate itself is set back 0.025, so that its front is at 0.035 and the cable keeps its 0.08 clear of it. The same two panes are lit on its back as well, because the skills wire's own view sees the lantern from behind, and a wire should not end at a lamp that looks dark. `awscli` keeps its brass socket at (0, 0.22), out to 0.32. It is longer at the back than it was, so that the bucket's rim and the hanger hold it.
 
-**The extensions** are 35 pixels at most, so each is a brass tab, 0.086 by 0.18 m, told from the others only by how its foot is cut: `gh-download` to a point, `gh-poi` round, `gh-pr-review` with a notch, `gh-stack` in two steps, `gh-vault-agent-app-token` forked. They hang from the five contacts on `gh`, where they hang now.
+**The extensions** are 35 pixels at most, so each is a brass tab, 0.086 by 0.18 m, told from the others only by how its foot is cut: `gh-download` to a point, `gh-poi` round, `gh-pr-review` with a notch, `gh-stack` in two steps, `gh-vault-agent-app-token` forked. They hang from the five contacts on `gh`, where they hang now, each by a thin shank that runs up 3 cm into its contact: without it there is a gap of 6 to 10 cm.
 
 ## The racks
 
@@ -300,7 +302,7 @@ One body for the four, iron but for the load, and the drum and the rope that hol
 |---|---|---|
 | Homebrew | A cask: 0.18 in radius at the ends and 0.23 at the middle, 26 sides in six bands, with two iron hoops 0.04 wide. In the planning rack's view on the desk it stands at the edge of the picture, and in four bands its bulging side is 1.5 pixels off its curve where 1 is allowed. Its extra triangles come from the npm hoist, which has the plainest load | Mustard |
 | npm | A box, 0.46 by 0.5 by 0.46, with an iron strap 0.05 wide round it each way | Oxide |
-| uv | A canister, 0.23 in radius, 20 sides, with a domed end 0.08 high top and bottom and one iron band | Teal |
+| uv | A canister, 0.208 in radius, 20 sides, with a domed end 0.08 high top and bottom, and one iron band that comes out to 0.23. The post beside it leaves 4 cm to the band | Teal |
 | Vendor script | A tied sack: 0.08 in radius at the neck, 0.12 under its top, where an iron tie 0.03 high goes round it. Then 0.20 at 0.2 under it, 0.23 at 0.38 and 0.18 at the foot. 20 sides. The gathered top above the tie is 0.13 in radius | Bone |
 
 ## The landmarks
@@ -309,10 +311,10 @@ One body for the four, iron but for the load, and the drum and the rope that hol
 
 **Bare today:** an eye whose lid is a cap of twenty sides, a neck of eight sides with rough lumps on it, and a flat iris.
 
-- **The eye** is a ball of 44 sides, 1.7 m in radius as now. **The lid** is a shell of 44 sides over the upper half, with a rolled edge that dips toward the iris at each side, one seam from front to back, and a brass hinge pin at each temple.
+- **The eye** is a ball of even triangles, 1.7 m in radius as before. **The lid** is a shell of the same over the upper half, cut off flat, with a rolled edge that dips toward the iris at each side, one seam from front to back, and a brass hinge pin at each temple that reaches 1.91 m from the eye's middle. The drawing has the edge dip again at the hinge. That bend takes more triangles than the part has to stay smooth.
 - **The bezel** keeps its place, its size and its six bolts, with 40 sides round and 10 round its bar: today's 32 show in its own view. The ball is cut open behind it, and the closed iron drum that stands there now becomes an open ring of the same size, as thick as the bezel's bar. The iris stands in the opening, 1.58 m from the ball's middle, where the ball's front is at 1.70. It is green, with its ring of ticks. **The pupil is an aperture of six iron blades**, half closed, with one small highlight, 2 cm in front of the iris. It measures, so it should look like an instrument and not like a creature.
 - **The neck** is a tube of 18 sides with five turned iron collars, closer together where it bends most.
-- **The foot** is the iron base and the brass ring as now, 28 sides, on the oxide plate, with four bolts.
+- **The foot** is the iron base and the brass ring as now, 32 sides, on the oxide plate, with four bolts.
 
 ### Boat
 
@@ -320,11 +322,11 @@ One body for the four, iron but for the load, and the drum and the rope that hol
 
 Three lifeboats, alike, since any of them can be spent:
 
-- **a real hull**, pointed at both ends, 3.4 by 1.7 m and 0.85 deep as now, lofted in 18 sections. Two flat lines along each side for its planks, a bone gunwale and an iron keel;
-- **a shelter** in bone with rounded ends, two portholes on each side and a door. The portholes are lit;
+- **a real hull**, pointed at both ends, 3.4 by 1.7 m and 0.85 deep as now, lofted in 22 sections. Two flat lines along each side for its planks, a bone gunwale and an iron keel;
+- **a shelter** in bone with rounded ends, two portholes on each side and a door. The portholes are lit. Two alike side by side are against the rule on pairs of eyes in `finish-rules.md`. With the door beside them they read as a boat's cabin, so they stay;
 - **a life line** in six loops along each side;
 - **a lifting ring** at each end, and over it a brass block with two falls;
-- **the davits** as now, with a foot plate and two bolts, and a wheel at the tip that the falls run over.
+- **the davits** as now, with a foot plate and two bolts, and a wheel at the tip that the falls run over. The bolts, and the hub of the wheel, are laid flat.
 
 The portholes are new lamps. The reason: a disposable machine that is ready to use is switched on.
 
@@ -332,7 +334,7 @@ The portholes are new lamps. The reason: a disposable machine that is ready to u
 
 **Bare today:** a cone of twelve sides on a pole. It is the largest thing in Own's phone picture that is only line, and its bell is blank there.
 
-- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is 0.27 m clear of the post, and 0.24 of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Its rolled edge is 3 cm. Declare the horn and the tower as a case, at 0.15 m, **with the levels at rest**: while they part for the manifest the bell passes through the crane's house and jib, as today's does, and is clear again when they stop.
+- **The bell** flares in a curve, 44 sides, with a rolled lip, and is **open**: an oxide inside, narrowing to a dark throat, with a ring where the bell is joined. Without the ring there is a wide blank band between lip and throat in Own's phone picture. **The lip is 0.95 m in radius**, where it is now 1.5, and no further out than now. Today it stands 0.28 m inside a post of the crane's tower, and no case says so. At 0.95 it is 0.27 m clear of the post, and 0.24 of the plates the crane gets. The registry line passes it closely too, when the levels draw apart. Its rolled edge is 3 cm. Declare the horn and the tower as a case, at 0.15 m, **with the levels at rest**: while they part for the manifest the bell passes through the crane's house and jib, as today's does, and is clear again when they stop.
 - **The driver** at its back is an iron drum with three cooling fins.
 - **The yoke** holds it by two brass pins on the pole. The pole has two brass collars and a foot plate with four bolts.
 
@@ -340,9 +342,9 @@ The portholes are new lamps. The reason: a disposable machine that is ready to u
 
 **Bare today:** a tapered drum of twelve sides with a plain lit disc.
 
-- **The drum** is 42 sides, 1 m in radius at the front, with a domed back and a small vent on top.
+- **The drum** is 40 sides, 1 m in radius at the front, with a domed back and a small vent on top, which reaches 1.31 m above its middle.
 - **The lens** is lit, behind an iron rim with eight flat bolts, with two rings drawn on it and three upright bars in front.
-- **The yoke** holds it at both sides by brass trunnions, on a pole with a collar and a foot plate.
+- **The yoke** holds it at both sides by brass trunnions that reach 1.35 m from its middle, on a pole with a collar and a foot plate.
 
 The turn of each landmark stays: the Beholder toward the cabins, the horn toward the Discord light, the lamp out over the plain.
 
@@ -350,7 +352,7 @@ The turn of each landmark stays: the Beholder toward the cabins, the horn toward
 
 **Bare today:** two plates and a rail.
 
-The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches, 1.0 m square, level with the deck and told by a flat seam round them, an iron ring handle 0.12 m in radius and a flat bolt at each corner. One has its middle at (-4.6, 5.2), between the two front racks, and one at (4.2, 3.2), on the open corner past the mast. Nothing stands on either or over it up to 2 m. Both can be walked over. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. Nothing is added round the mast: its foot is the rigging's, and `design/briefs/finish-rigging.md` has it. The oxide plate below stays as it is.
+The bone plate in panels, by flat seams 3.4 m apart one way and 3 m the other. Two lift-out hatches, 1.0 m square, level with the deck and told by a flat seam round them, an iron ring handle 0.12 m in radius and a flat bolt at each corner. One has its middle at (-4.6, 5.2), between the two front racks, and one at (4.2, 3.2), on the open corner past the mast. Nothing stands on either or over it up to 2 m. Both can be walked over. The rail's posts get a foot and a cap, its top bar is round, 8 sides, and a low board runs along the foot of it. The posts stand half over the deck's edge, so each foot clasps that edge and reaches 10 cm down its side. Nothing is added round the mast: its foot is the rigging's, and `design/briefs/finish-rigging.md` has it. The oxide plate below stays as it is.
 
 ## What must not move
 

@@ -8,8 +8,8 @@
 # against the table of kinds in src/rig/kinds.ts and for cycles.
 #
 #   on: <slug>      the part that carries it
-#   on: null        nothing on the Rig carries it: a leg, the keel, a light on
-#                   the horizon, or a mark spread across many parts
+#   on: null        nothing on the Rig carries it: a leg, the keel or a light on
+#                   the horizon. The owner marks say so too, for now: see there
 #   also_on: [...]  the other parts that carry one of it, where the notes put
 #                   it on several: the Arcane agent on each worker leg
 #   on_unknown: ..  the notes do not say what carries it. Nothing is invented;
@@ -84,7 +84,8 @@ feet:
   also_on: [leg-02-worker, leg-03-postgres, leg-04-menagerie, leg-05-workstation]
 keel:
   on: null
-# Stencilled across the parts of levels 01 and 02: no one part carries it.
+# Three signs on one iron board, on the face of the lower hull under the keel.
+# They used to be spread across levels 01 and 02, and `on` is still from then.
 owner-marks:
   on: null
 openbao-vault:
