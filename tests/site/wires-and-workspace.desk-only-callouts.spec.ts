@@ -103,6 +103,19 @@ test("Previous step and Next step stay in sight with the focus, and so does the 
   }
 });
 
+test("a page that is opened at a wire's last step has it whole under the controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 520 });
+  await open(page, "/wires/events/#step-5");
+  const room = () => page.evaluate(() => {
+    const step = document.querySelector("#step-5")!.getBoundingClientRect();
+    return Math.round(Math.min(step.top - document.querySelector(".step-through")!.getBoundingClientRect().bottom, innerHeight - step.bottom));
+  });
+  expect(await room()).toBeGreaterThanOrEqual(0);
+  await page.reload();
+  await ready(page);
+  expect(await room()).toBeGreaterThanOrEqual(0);
+});
+
 test("the same wire again wins over a page that is still arriving", async ({ page }) => {
   await open(page, "/wires/events/");
   const pages = await holdFetches(page, "**/parts/**"), length = await page.evaluate(() => history.length);

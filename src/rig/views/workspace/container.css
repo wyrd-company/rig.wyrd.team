@@ -1,7 +1,7 @@
 /* The container's page on the desk. Page.astro writes this into that page, so that
    nothing moves as the Rig comes, and container.ts brings it to every other. A phone
    is sent the page's, so it is no longer than it has to be. */
-@media (scripting: enabled) and (min-width: 700.02px) and (height > 500px) {
+@media (scripting: enabled) and (width > 700px) and (height > 500px) {
   /* The altimeter gives the container its room: a column, one row in a window wider
      than 7 to 4, and put away where a row has no place or leaves too little. Beside a
      plate 1024px has 531 for the row, and it takes 527. --y is how far under the head
@@ -28,7 +28,7 @@
      spare it stands in the middle. In the widest windows the head goes out first, and
      never further than the foot. host.ts reads it here. */
   .rig-site .frame[data-whole] > .still {
-    top: max(min(50cqh - var(--h) / 2, 99*(100cqh - var(--h))), min(-0.08 * var(--h), 50cqh - 0.455 * var(--h)),
+    top: max(min(50cqh - 0.5 * var(--h), 99 * (100cqh - var(--h))), min(-0.08 * var(--h), 50cqh - 0.455 * var(--h)),
       min(var(--plate-top) + var(--y) - 0.08 * var(--h), 100cqh - var(--view-end) - 24px * var(--rows) - 8px - 0.83 * var(--h)));
   }
 

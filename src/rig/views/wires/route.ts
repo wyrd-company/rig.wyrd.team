@@ -107,12 +107,15 @@ export function route(rig: Rig, own: Pin) {
   const panel = () => words?.closest(".panel");
   /** What stays at the panel's head, and the room under it. */
   const head = () => words!.querySelector<HTMLElement>(".step-through")!.offsetHeight + 8;
-  function come(step: number) {
-    show(step);
+  function inSight(step: number) {
     const li = item(step);
     if (!li || scrolled) return;
     keepInSight(li, head());
     scrolledTo = panel()!.scrollTop;
+  }
+  function come(step: number) {
+    show(step);
+    inSight(step);
   }
   const passed = oneByOne(come);
   function follow() {
@@ -184,6 +187,9 @@ export function route(rig: Rig, own: Pin) {
         scrolled ||= Math.abs((target as Element).scrollTop - scrolledTo) > 1;
       }, { signal: left, passive: true });
       only(stepOf(place));
+      // The browser goes to an address's step, and knows nothing of what stays above it.
+      scrolled = false;
+      inSight(stepOf(place) ?? 0);
       left.addEventListener("abort", () => { if (words === shown) words = null; });
     },
   } satisfies Partial<View>;
