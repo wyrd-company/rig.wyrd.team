@@ -308,10 +308,6 @@ for (const [side, from, press, to] of [["before", 1.3, 1.32, LEGS], ["after", 1.
     await expect(page.locator(".stop-plate")).toBeVisible();
   });
 }
-  await page.waitForTimeout(1200);
-  expect(await climb(page)).toMatchObject({ at: 1, address: LEGS, stop: "legs-and-keel" });
-  await expect(page.locator(".stop-plate")).toBeFocused();
-});
 
 test("words that come late for a stop the visitor has left again are not put in place", async ({ page }) => {
   slow(300_000);
