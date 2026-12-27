@@ -70,12 +70,15 @@ const FOCUS: readonly InFocus[] = [
 const WORDS = [[440, 330], [280, 230], [500, 430], [335, 265], [280, 230], [420, 430], [280, 230], [280, 230], [280, 230], [420, 330]] as const;
 /** How high they are over the wires, which are rows of 24 pixels, at the stops with a
  * `foot`: what is always there, and the sentence. In a window narrower than 1280 the name
- * is smaller, and there is room over. */
-const HIGH: Readonly<Record<number, readonly [name: number, sentence: number]>> = { 2: [42, 42], 5: [42, 0], 6: [81, 75], 9: [42, 42] };
+ * is smaller, and there is room over. Frame has no sentence there, and at Merge no window
+ * that has one is so wide that it counts. */
+const HIGH: Readonly<Record<number, readonly [name: number, sentence: number]>> = { 2: [42, 42], 5: [42, 0], 6: [81, 75], 9: [42, 0] };
+/** The name in one line, with the control beside it. */
+const NAMED = 42;
 const rowsAt = (stop: number, large: boolean) => (stop === 6 ? 6 : stop === 9 && !large ? 3 : 2);
-/** From what shape on the sentence goes into the plate at a stop, so that the picture has
- * a place that keeps both. */
-const PLATED: Readonly<Record<number, number>> = { 2: 2, 9: 1.94 };
+/** From what shape on the sentence of the cabins goes into the plate, so that the picture
+ * has a place that keeps both. */
+const PLATED = 2;
 /** The altimeter's width, whatever it marks. kept.ts has the same. */
 const MARKS = 240;
 /** The room between the words and what is in focus, and from a part to the window's edge. */
@@ -91,20 +94,21 @@ export function clearOf(stop: number, { x, y, w, h, left, right, top, bottom }: 
   const over = wide < 1024 ? x : Math.max(x, beside(words, WORDS[stop][large ? 0 : 1]), beside(marks, MARKS));
   let down = y;
   if (head !== undefined && foot !== undefined) {
-    const [name, sentence] = HIGH[stop], plated = high < 700 || wide / high > (PLATED[stop] ?? Infinity);
+    const [name, sentence] = HIGH[stop], plated = high < 700 || (stop === 2 && wide / high > PLATED);
     down = Math.min(Math.max(y, INSIDE - head * h), high - end - 24 * rowsAt(stop, large) - name - (plated ? 0 : sentence) - ROOM - foot * h);
   }
   return { x: clamp(over, wide - w, 0) - x, y: clamp(down, high - h, 0) - y };
 }
 
-/** The stops whose figures are in rig.css by their name. Their own page would be longer for
- * them, and a phone fetches that at each stop, where it has the style from the first. */
-const IN_STYLE = [1, 2, 3, 6, 9];
 /** What the style of the page's own picture is told of it, in the page itself: the middle
- * that `fit` goes by, and of a stop what it is to be clear of. What rig.css takes for
- * granted is left out. `stop` is null for a page that is no stop's. */
+ * that `fit` goes by, and of a stop what clearOf goes by. What rig.css takes for granted is
+ * left out, and nothing of a stop is in there: a phone with script off has that style, and
+ * no use for any of this. `stop` is null for a page that is no stop's. */
 export function pictureStyle([x, y]: readonly [number, number], stop: number | null) {
-  const { words, top, foot } = stop === null || IN_STYLE.includes(stop) ? {} : FOCUS[stop];
-  return Object.entries({ "fit-x": x === 0.5 ? undefined : x, "fit-y": y === 0.48 ? undefined : y, "fit-w": words, t: top, v: foot })
-    .flatMap(([name, value]) => (value === undefined ? [] : `--${name}:${String(value).replace(/^0/, "")}`)).join(";") || undefined;
+  const { words, marks, top, foot } = stop === null ? {} as InFocus : FOCUS[stop], [name, sentence] = HIGH[stop ?? 0] ?? [NAMED, 0];
+  return Object.entries({
+    "fit-x": x === 0.5 ? null : x, "fit-y": y === 0.48 ? null : y,
+    "fit-r": marks && `${MARKS}px`, "fit-w": words ?? marks,
+    t: top, v: foot, n: name === NAMED ? null : `${name + ROOM}px`, u: sentence ? `${sentence}px` : null,
+  }).flatMap(([name, value]) => (value == null ? [] : `--${name}:${String(value).replace(/^0/, "")}`)).join(";") || undefined;
 }

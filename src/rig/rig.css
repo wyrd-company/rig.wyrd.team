@@ -294,24 +294,19 @@ the-rig { display: contents; }
     border: 0; background: var(--sky); container-type: size;
     --covered: 0px;
   }
-  html.rig-panel .rig-site .frame, .rig-site .frame:has(~ .read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { --covered: var(--plate); --fit-w: 9; --m: 9; --t: 9; --v: -9; }
+  html.rig-panel .rig-site .frame, .rig-site .frame:has(~ .read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) { --covered: var(--plate); }
   /* The page's own picture, placed as `fit` in frame-fit.ts places it, and at a stop
      moved from there as clearOf in slide.ts moves the stage's: to the right of the words,
-     or of the altimeter, by --fit-w and --m, and down or up by --t and --v. Those are how
-     far across or down the picture what they are about is. A page has its own from
-     slide.ts, with the middle that `fit` goes by, --fit-x and --fit-y, but for these. --n
-     and --u are how high a stop's name and its sentence are over the wires. A marker has
-     another --fit-x and --fit-y of its own. */
-  .rig-site[data-stop="legs-and-keel"] { --fit-w: .28; }
-  .rig-site[data-stop="cabins"] { --t: .17; --v: .76; --u: 42px; }
-  .rig-site[data-stop="workbench"] { --fit-w: .3; }
-  .rig-site[data-stop="own"] { --t: .36; --v: .54; --n: 87px; --u: 75px; }
-  .rig-site[data-stop="merge"] { --m: .2; --t: .07; --v: .69; }
+     or of what is --fit-r wide, by --fit-w, and down or up by --t and --v. Those are how
+     far across or down the picture what they are about is. --n and --u are how high the
+     stop's name and its sentence are over the wires. Each page has its own from slide.ts,
+     with the middle that `fit` goes by, --fit-x and --fit-y. A marker has another --fit-x
+     and --fit-y of its own. */
   .rig-site .frame > .still {
     --w: max(100cqw - var(--covered), 160cqh);
     --h: calc(var(--w) / 1.6);
     position: absolute; width: var(--w); height: var(--h);
-    left: min(0px, max(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--fit-x, .5), var(--view-side) + var(--words) + 6px - var(--w) * var(--fit-w, 9), var(--view-side) + 246px - var(--w) * var(--m, 9)));
+    left: min(0px, max(100cqw - var(--covered) - var(--w), (100cqw - var(--covered)) / 2 - var(--w) * var(--fit-x, .5), var(--view-side) + var(--fit-r, var(--words)) + 6px - var(--w) * var(--fit-w, 9)));
     top: calc(max(0px, (100cqh - var(--h)) / 2) + min(0px, max(100cqh - var(--h), min(max(50cqh - var(--h) * var(--fit-y, .48), 5px - var(--h) * var(--t, 9)), 100cqh - var(--view-end) - 24px * var(--rows) - var(--n, 48px) - var(--u, 0px) - var(--h) * var(--v, -9)))));
   }
   /* The container's is seen whole, in the middle of a room higher than it is. */
@@ -410,11 +405,9 @@ the-rig { display: contents; }
   .rig-site[data-stop="frame"] .sentence-short { display: none; }
   @media (width < 1024px) or (height < 700px) { .rig-site .names .sentence-short { display: none; } .rig-site .still { --u: 0px; } }
   /* In a window about twice as wide as high there is no place for the picture that keeps
-     both the sentence clear and what the stop names, and there too: PLATED in slide.ts. */
+     both the sentence clear and what the stop names, and there too: PLATED in slide.ts for the cabins. */
   @media (aspect-ratio > 2) { .rig-site[data-stop="cabins"] { .names .sentence-short { display: none; } .still { --u: 0px; } } }
   @media (aspect-ratio > 1.94) { .rig-site[data-stop="merge"] .names .sentence-short { display: none; } }
-  /* The words of a stop have no such room in a narrower one. */
-  @media (width < 1024px) { .rig-site .still { --fit-w: 9; --m: 9; } }
   @media (height < 640px) {
     .rig-site .altitude { display: none; }
     .rig-site .altimeter { top: calc(var(--plate-top) + var(--said, 0px)); --mark: 24px; }
@@ -456,8 +449,10 @@ the-rig { display: contents; }
   /* The status line, between the wordmark and the modes. */
   .rig-site .rig-status { inset: var(--view-end) auto auto calc(var(--view-side) + 164px); max-width: calc(100% - 2 * var(--view-side) - 164px - 290px); padding: 8px 12px; font: 500 15px/1.4 var(--body); overflow-wrap: anywhere; }
   /* Narrower, it stands under the wordmark, on the picture and not on a plate, and
-     the altimeter goes down by its height, which script measures. */
+     the altimeter goes down by its height, which script measures. Nor has the picture
+     room to be clear of the words at its side. */
   @media (width < 1024px) {
+    .rig-site .still { --fit-w: 9; }
     .rig-site .rig-status { inset: var(--plate-top) auto auto var(--view-side); max-width: calc(100% - var(--beside) - 2 * var(--view-side)); }
     .rig-site:has(.rig-status:not(:empty)) .altimeter { --said: calc(var(--status, 62px) + 4px); --mark: 24px; }
   }
