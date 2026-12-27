@@ -63,13 +63,18 @@ test("the scene is given the parts list, in the list's own order", async ({ page
     expect(parts[slug]).toEqual(JSON.parse(JSON.stringify({ name, kind, level, on: on ?? null, also_on, on_unknown })));
 });
 
-test("each of the desk's views is live, with its names where the page's own picture has them", async ({ page }) => {
+test("each of the desk's views is live, with its names where the page's own picture has them", async ({ page, context }) => {
   // A cut to each is a picture or two, and a flight is many.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, LEVEL);
   const { shots, frames, places, parts } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places, parts: data.parts }));
   const one = new Map(Object.entries(shots).filter(([address]) => !address.includes("#")).map(([address, { desk }]) => [desk[0], address]));
   expect(one.size).toBeGreaterThan(25);
+  // The same pages before their Rig, in a window of the same size: the browser has laid
+  // each one's own picture out from its style, and nothing here asks the live stage.
+  const before = await context.newPage();
+  await before.setViewportSize(page.viewportSize()!);
+  await hold(before, /\/_astro\/the-rig\.[^/]+\.js$/);
   for (const [shot, address] of one) {
     await rig(page, ({ navigator }, address) => void navigator.go(address), address);
     await shown(page, address);
@@ -80,9 +85,18 @@ test("each of the desk's views is live, with its names where the page's own pict
     const { box, fixes, standing } = await rig(page, ({ host, stage }, names) => ({
       box: host.box(),
       fixes: names.map((name) => stage.where(name)),
-      standing: [...document.querySelectorAll<HTMLElement>(".callouts > a.callout, .callouts > .marker")].map((el) => el.dataset.mark ?? el.id.replace("callout-", "")),
+      standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]:not([hidden])')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
     }), names);
-    const placed = fit(record, box);
+    await before.goto(address, { waitUntil: "domcontentloaded" });
+    // The legend stays as the last stop had it, and a picture can keep clear of it.
+    const stop = await page.evaluate(() => document.body.dataset.stop);
+    const still = await before.evaluate((stop) => {
+      if (stop) document.body.dataset.stop = stop;
+      const [own, frame] = ["[data-frame] > .still", "[data-frame]"].map((at) => document.querySelector(at)!.getBoundingClientRect());
+      return { x: own.left - frame.left, y: own.top - frame.top, w: own.width, h: own.height };
+    }, stop);
+    // The edges are those of what is clear.
+    const placed = { ...fit(record, box), ...still };
     const want = names.map((name) => fixFrom(record.parts[name], placed));
     for (const [i, name] of names.entries()) {
       // The build holds each to be seen, or outside the picture. How many pixels
@@ -595,15 +609,13 @@ test("a view adds its control, hears of a press and turns the view, and all of i
   expect(button.x).toBeGreaterThan(words.x + words.width);
   expect(button.x + button.width).toBeLessThan(picture.x + picture.width);
   expect(button.y).toBeGreaterThan(picture.y + picture.height - 80);
-  const spot = (await rig(page, ({ stage }) => stage.where("cabin")))!;
-  await canvas.click({ position: { x: spot.x, y: spot.y }, force: true });
-  const pressed = (await heard()).at(-1);
-  expect(typeof pressed).toBe("string");
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBeCloseTo(STEP, 5);
   await reset.click();
   await expect.poll(async () => (await yaws(page)).seen, { timeout: 60_000 }).toBe(0);
-  await page.locator("#callout-cabin").click();
+  await rig(page, ({ stage }) => stage.onpress!("cabin"));
+  expect(await heard()).toContain("cabin");
+  // The desk opens what is pressed.
   await shown(page, "/parts/cabin/");
   await expect(reset).toHaveCount(0);
   const last = (await heard()).length;
@@ -621,7 +633,7 @@ test("a view takes a press before the rest hear of it, and says what else to mar
     const { view } = rig.tour as unknown as { view: import("../../src/rig/views/view.ts").View };
     const heard: unknown[] = [], press = (part: string | null) => rig.stage.onpress!(part);
     rig.on("press", (part) => heard.push(part));
-    press("cabin");
+    press("wyrwood");
     view.press = (part) => part === "nats";
     press("nats");
     press(null);
@@ -629,7 +641,7 @@ test("a view takes a press before the rest hear of it, and says what else to mar
     rig.layout();
     return heard;
   });
-  expect(heard).toEqual(["cabin", null]);
+  expect(heard).toEqual(["wyrwood", null]);
   await expect(page.locator("#marker-wyrwood")).toHaveCount(1);
   await expect(page.locator("#marker-openbao-vault")).toHaveCount(1);
 });

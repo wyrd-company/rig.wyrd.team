@@ -273,6 +273,7 @@ export class Tour {
     const named = drawn && this.live && !this.angle ? asAuthored(drawn) : drawn;
     this.callouts.layout(named, stop, phone, area);
     if (named && area && place && view) {
+      view.names?.(this.layer, area);
       const [, names, filled] = shotOf(this.data, routes, place)![stage!.set];
       this.markers.layout(named, { names: view.marks?.() ?? names, filled }, view.pin, area, sheetMoving);
     }

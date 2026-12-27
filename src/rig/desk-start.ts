@@ -4,7 +4,7 @@
 // never asks for.
 
 import type { Choice, Running, Stages, Why } from "./host.ts";
-import type { Box } from "./stage.ts";
+import type { Box, Stage } from "./stage.ts";
 import desk from "./desk.css?inline";
 
 const style = new CSSStyleSheet();
@@ -61,6 +61,9 @@ export type Started = { choice: Choice; why: Why; next: Running; given: string }
 export function deskStart(stages: Stages, container: HTMLElement, saves: boolean, { box, drew, lost }: Hands) {
   // The live stage comes back on the next load, and not before.
   let gone = saves, told = !saves;
+  /** Fetched once: the next is made in the moment that it is asked for, and the names
+   * that are on the picture stay. */
+  let frames: ((container: HTMLElement) => Stage) | null = null;
   /** `reads` says that the page has no stage yet and has its words under its
    * picture, and `waits` is called where the stage will take a while. Null where
    * another stage has been asked for meanwhile. */
@@ -78,6 +81,7 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
       gone = true;
       why = "refused";
     }
+    if (!next) frames ??= (await stages.desk?.()) ?? ((container) => stages.frames(container, "desk"));
     if (first) {
       // Nothing is waited for any more but the visitor. The page has said that the
       // Rig is coming, where it took a while: see load.ts.
@@ -92,6 +96,6 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
     }
     if (!told) why = "saving";
     told = true;
-    return { choice: next ? "live" : "frames-desk", why, next: next ?? { stage: stages.frames(container, "desk") }, given };
+    return { choice: next ? "live" : "frames-desk", why, next: next ?? { stage: frames!(container) }, given };
   };
 }
