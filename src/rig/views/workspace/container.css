@@ -1,38 +1,41 @@
 /* The container's page on the desk. Page.astro writes this into that page, so that
    nothing moves as the Rig comes, and container.ts brings it to every other. A phone
    is sent the page's, so it is no longer than it has to be. */
-@media (scripting: enabled) and (min-width: 700.02px) and (not ((orientation: landscape) and (max-height: 500px))) {
+@media (scripting: enabled) and (min-width: 700.02px) and (height > 500px) {
   /* The altimeter gives the container its room: a column, one row in a window wider
      than 7 to 4, and put away where a row has no place or leaves too little. Beside a
-     plate 1024px has 531 for the row, and it takes 527. --start and --mark are where
-     rig.css starts it and how high each of its links is. */
-  .rig-site { --start: 8px; --mark: 32px; --marks: 5; }
-  @media (height < 640px) { .rig-site { --start: 0px; --mark: 24px; } }
+     plate 1024px has 531 for the row, and it takes 527. --y is how far under the head
+     of the view the lifting bar stands: 8px under the altimeter, which rig.css starts
+     8px down with links 32px high, and at 0 with 24px in a low window. So it is
+     8 + 5 * 32 + 8 for the column, and one link for the row, and none where it is away. */
+  .rig-site { --y:176px; }
+  @media (height < 640px) { .rig-site { --y:128px; } }
   @media (aspect-ratio > 7/4) {
-    .rig-site { --marks: 1; }
+    .rig-site { --y:48px; }
+    @media (height < 640px) { .rig-site { --y:32px; } }
     .rig-site:has([data-whole]) .altimeter { flex-direction: row; gap: 8px; border: 0; }
     .rig-site:has([data-whole]) .altimeter a { gap: 6px; letter-spacing: 0; }
     .rig-site:has([data-whole]) .altitude { display: none; }
   }
   @media (aspect-ratio > 32/15), (aspect-ratio > 7/4) and (width < 1024px) {
-    .rig-site { --marks: 0; }
+    .rig-site { --y:16px; }
+    @media (height < 640px) { .rig-site { --y:8px; } }
     .rig-site:has([data-whole]) .altimeter { display: none; }
   }
 
   /* The picture is as wide as its room. Its lifting bar, at 8% of its height, stands
-     8px under the altimeter, or under where that starts, and its loose end, at 83%,
-     no nearer to the legend. With room to spare it stands in the middle. In the
-     widest windows the head goes out first, and never further than the foot.
-     host.ts reads it here. */
+     at --y, and its loose end, at 83%, no nearer to the legend than 8px. With room to
+     spare it stands in the middle. In the widest windows the head goes out first, and
+     never further than the foot. host.ts reads it here. */
   .rig-site .frame[data-whole] > .still {
-    top: max(min(50cqh - var(--h) / 2, 99 * (100cqh - var(--h))), min(-0.08 * var(--h), 50cqh - 0.455 * var(--h)),
-      min(var(--plate-top) + var(--start) + var(--marks) * var(--mark) + 8px - 0.08 * var(--h), 100cqh - var(--view-end) - 24px * var(--rows) - 8px - 0.83 * var(--h)));
+    top: max(min(50cqh - var(--h) / 2, 99*(100cqh - var(--h))), min(-0.08 * var(--h), 50cqh - 0.455 * var(--h)),
+      min(var(--plate-top) + var(--y) - 0.08 * var(--h), 100cqh - var(--view-end) - 24px * var(--rows) - 8px - 0.83 * var(--h)));
   }
 
   /* The steps come before the plate's rows. Script puts them there in the page too,
      for the order of Tab, and nothing moves as it does. */
   .rig-site .plate:has(> .step-list) { display: flex; flex-direction: column; }
-  .rig-site .plate:has(> .step-list) > .rows { order: 1; }
+  .rig-site .rows { order: 1; }
   /* The control that plays them comes with the Rig, and its room is there before. */
   @media (prefers-reduced-motion: no-preference) {
     html:not(.rig-failed) .rig-site .play-steps[hidden] { display: block; visibility: hidden; }
