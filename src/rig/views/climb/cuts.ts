@@ -27,7 +27,9 @@ export function cuts(rig: Rig) {
     over.hidden = false;
     over.classList.remove("frame-picture");
     over.classList.add("cut");
-    root.append(over);
+    // Under what is fading already: the visitor sees that over this one. On top of it, a
+    // veil would come back whole for a moment as its picture came soon after it.
+    root.insertBefore(over, root.querySelector(":scope > .cut"));
     over.animate([{ opacity: 1 }, { opacity: 0 }], CUT).onfinish = () => over.remove();
   });
   function watch() {

@@ -3,7 +3,7 @@
 // camera does on the way is the live stage's alone, in live-climb.spec.ts.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, open, rests, STOPS, watch, watched, wheel } from "./climb.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, open, rests, REVIEW, STOPS, swept, watch, watched, wheel } from "./climb.ts";
 import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
@@ -98,18 +98,18 @@ test("between two stops the page is carried on in nine tenths of a second, gentl
   await rests(page, CABINS);
   const seen = (await watched(page)).filter(([, at]) => at !== 1);
   const still = seen.filter(([, at]) => at === 1.4), carried = seen.filter(([, at]) => at > 1.4), there = carried.findIndex(([, at]) => at === 2);
-  const waited = still.at(-1)![0] - still[0][0], took = carried[there][0] - still.at(-1)![0];
-  expect(waited).toBeGreaterThan(120);
-  expect(waited).toBeLessThan(260);
-  expect(took).toBeGreaterThan(840);
-  expect(took).toBeLessThan(980);
-  // Gently: at each frame it is where a move that starts and settles slowly has it by
-  // then, give or take a frame or two. A busy machine leaves frames out.
+  // What is read at a frame can be from the one before it, and on a busy machine that can
+  // be a good while ago. So each time is held to the frames that it was surely between.
+  const from = still.at(-1)![0], earliest = still.at(-2)![0];
+  expect(from - still[0][0], "it was still for a moment").toBeGreaterThan(120);
+  expect(earliest - still[0][0], "and no longer").toBeLessThan(260);
+  expect(carried[there][0] - earliest, "it has come after nine tenths of a second").toBeGreaterThan(880);
+  expect(carried[there - 2][0] - from, "and not long after").toBeLessThan(920);
+  // Gently: it is where a move that starts and settles slowly has it.
   const gently = (ms: number) => { const t = Math.min(1, Math.max(0, ms / 900)); return 1.4 + 0.6 * t * t * (3 - 2 * t); };
-  for (const [now, at] of carried.slice(0, there + 1)) {
-    const since = now - still.at(-1)![0];
-    expect(at, `${since} ms in`).toBeGreaterThanOrEqual(gently(since - 50) - 0.002);
-    expect(at, `${since} ms in`).toBeLessThanOrEqual(gently(since + 50) + 0.002);
+  for (const [i, [now, at]] of carried.slice(0, there + 1).entries()) {
+    expect(at, `${now - from} ms in`).toBeGreaterThanOrEqual(gently((carried[i - 1]?.[0] ?? from) - from) - 0.002);
+    expect(at, `${now - from} ms in`).toBeLessThanOrEqual(gently(now - earliest) + 0.002);
   }
 });
 
@@ -144,18 +144,38 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
   pictures.length = 0;
   const { entries } = await climb(page);
   await watch(page);
-  // A push whose momentum lasts, in the steps a trackpad sends. A browser that draws the
-  // Rig in software is still for too long between two of them.
-  for (const step of isLive() ? [3.25] : [0.2, 0.5, 0.7, 0.7, 0.5, 0.3, 0.2, 0.1, 0.05]) {
-    await wheel(page, step);
-    await page.waitForTimeout(16);
-  }
+  // A push whose momentum lasts, by the page's own clock: no stop on the way is the nearest
+  // one for longer than a tenth of a second.
+  await page.evaluate(() => new Promise<void>((done) => {
+    const start = performance.now();
+    (function on() {
+      const t = Math.min(1, (performance.now() - start) / 400);
+      scrollTo(0, innerHeight * 3.25 * (1 - (1 - t) ** 2));
+      if (t < 1) requestAnimationFrame(on);
+      else done();
+    })();
+  }));
   await rests(page, BENCH);
   expect(await climb(page)).toMatchObject({ at: 3, entries });
   // One page of words, and over the frames one picture and the one after it.
   expect(pages).toEqual([BENCH]);
   if (!isLive()) expect(pictures.filter((shot) => ["legs", "cabins"].includes(shot))).toEqual([]);
 });
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`pictures take each other's place no more than twice in any second, and where the scrolling stops at once (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await open(page, GROUND);
+    const { places, stopped } = await swept(page, 8);
+    // The last is the stop where they are, a moment after they came to it.
+    expect(places.at(-1)!.stop).toBe(8);
+    expect(places.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
+    expect(places.length, "pictures on the way as well").toBeGreaterThan(2);
+    expect(most(places), JSON.stringify(places)).toBeLessThanOrEqual(2);
+    await settledOn(page, await shotOf(page, REVIEW));
+  });
+}
 
 test("what the visitor does ends the move where it is, and it goes on once they are done", async ({ page }) => {
   framesOnly();
@@ -308,6 +328,35 @@ for (const [side, from, press, to] of [["before", 1.3, 1.32, LEGS], ["after", 1.
     await expect(page.locator(".stop-plate")).toBeVisible();
   });
 }
+
+test("Open plate between two stops, with the words still to come, has the page at the stop that is named from the press on", async ({ page }) => {
+  framesOnly();
+  await open(page, LEGS);
+  const words = await holdFetches(page, `**${CABINS}`);
+  await wheel(page, 0.7);
+  await expect.poll(async () => [(await climb(page)).at, words.asked()]).toEqual([2, 1]);
+  // On from there, and pressed by the page's own clock as it is being carried to the
+  // workbench, while the cabins are still what the names say.
+  const named = await page.evaluate(() => new Promise((done) => {
+    scrollTo(0, innerHeight * 2.35);
+    (function look() {
+      if (scrollY < innerHeight * 2.36) return void requestAnimationFrame(look);
+      const { stop } = document.body.dataset;
+      document.querySelector<HTMLElement>(".open-plate")!.click();
+      done(stop);
+    })();
+  }));
+  expect(named).toBe("cabins");
+  // Its words can take as long as they like, and longer than the page would have had to go.
+  const there = { at: 2, stop: "cabins", place: CABINS, words: LEGS, address: LEGS };
+  expect(await climb(page)).toMatchObject(there);
+  await page.waitForTimeout(1300);
+  expect(await climb(page)).toMatchObject(there);
+  await words.release();
+  await expect(page.locator(".stop-plate")).toBeFocused();
+  await expect(page.locator(".stop-plate")).toHaveAttribute("aria-labelledby", "level-cabins-heading");
+  expect(await climb(page)).toMatchObject({ at: 2, stop: "cabins", place: CABINS, words: CABINS, address: CABINS });
+});
 
 test("words that come late for a stop the visitor has left again are not put in place", async ({ page }) => {
   slow(300_000);
@@ -646,6 +695,54 @@ test.describe("with reduced motion", () => {
       }
     });
   }
+
+  test("a picture that comes while the last one is still fading is not hidden behind a sheet of paper that comes back", async ({ page }) => {
+    framesOnly();
+    await open(page, LEGS);
+    await page.waitForTimeout(500);
+    // Each fade takes ten times as long, so that the picture is there well within it.
+    await page.evaluate(() => {
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+        return animate.call(this, frames, { ...options, duration: (options.duration as number) * 10 });
+      } as typeof animate;
+      // At each frame, how opaque the copy of the last picture is that fades, and how much
+      // of what is seen is that, the paper, the new one and the last itself, which the stage
+      // keeps under its veil: a layer covers what is under it by as much as it is opaque.
+      const seen: { own: number; fading: number; paper: number; next: number; last: number }[] = [];
+      Object.assign(window, { seen });
+      const root = document.querySelector<HTMLElement>(".stage")!;
+      const last = root.querySelector<HTMLImageElement>("img.frame-picture")!.dataset.shot;
+      (function look() {
+        const depth = (el: Element) => Number(getComputedStyle(el).zIndex) || 0;
+        const layers = [...root.children].filter((el) => el.matches("img, .veil") && getComputedStyle(el).display !== "none")
+          .map((el, i) => ({ el, i })).sort((a, b) => depth(b.el) - depth(a.el) || b.i - a.i);
+        const share = { own: 0, fading: 0, paper: 0, next: 0, last: 0 };
+        let left = 1;
+        for (const { el } of layers) {
+          const opaque = Number(getComputedStyle(el).opacity), kind = el.matches(".veil") ? "paper" : (el as HTMLElement).dataset.shot !== last ? "next" : el.matches(".cut") ? "fading" : "last";
+          share[kind] += left * opaque;
+          if (kind === "fading") share.own = opaque;
+          left *= 1 - opaque;
+        }
+        seen.push(share);
+        requestAnimationFrame(look);
+      })();
+    });
+    // A stop whose picture is not fetched ahead.
+    await page.locator("#altimeter-rigging").click();
+    await settledOn(page, "mast");
+    await expect(page.locator(".stage > .cut")).toHaveCount(0);
+    const seen = await page.evaluate(() => (window as unknown as { seen: { own: number; fading: number; paper: number; next: number; last: number }[] }).seen);
+    const come = seen.findIndex(({ next }) => next > 0);
+    expect(seen[come].own, "the last one is still there as the next one comes").toBeGreaterThan(0.05);
+    // Nothing is ever over the one that fades, so what is under it comes through as it goes.
+    for (const { fading, own } of seen) expect(fading).toBeCloseTo(own, 3);
+    // The paper comes and goes once.
+    const top = seen.findIndex(({ paper }) => paper === Math.max(...seen.map(({ paper }) => paper)));
+    expect(seen.filter(({ paper }, i) => i > 0 && (i <= top ? paper < seen[i - 1].paper : paper > seen[i - 1].paper))).toEqual([]);
+    expect(seen.at(-1)).toEqual({ own: 0, fading: 0, paper: 0, next: 1, last: 0 });
+  });
 
   test("asked for between two stops, it has the page at its stop at once", async ({ page }) => {
     slow(300_000);

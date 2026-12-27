@@ -57,6 +57,26 @@ export const letGo = (page: Page) => page.evaluate(() => void document.body.disp
 /** Scrolls as a hand on a wheel does, in windows. */
 export const wheel = async (page: Page, windows: number) => page.mouse.wheel(0, Math.round(windows * page.viewportSize()!.height));
 
+/** Scrolls from the ground to a stop by the page's own clock, past one every 300 ms, and
+ * gives each stop that was put in the picture with its time, and when the scrolling ended. */
+export const swept = (page: Page, to: number) => page.evaluate((to) => new Promise<{ places: { stop: number; time: number }[]; stopped: number }>((done) => {
+  const rig = document.querySelector<TheRig>("the-rig")!, places: { stop: number; time: number }[] = [], start = performance.now();
+  let last = 0;
+  rig.on("change", () => {
+    const { place } = rig.state;
+    if (place.at === "climb" && place.station !== last) places.push({ stop: (last = place.station), time: performance.now() });
+  });
+  (function on() {
+    const at = Math.min(to, (performance.now() - start) / 300);
+    scrollTo(0, innerHeight * at);
+    if (at < to) return void requestAnimationFrame(on);
+    const stopped = performance.now();
+    setTimeout(() => done({ places, stopped }), 1500);
+  })();
+}), to);
+/** The most of them that fall within one second. */
+export const most = (places: { time: number }[]) => Math.max(...places.map(({ time }) => places.filter((other) => other.time >= time && other.time < time + 1000).length));
+
 /** Waits until the page is at rest at a stop, with its words. */
 export async function rests(page: Page, address: string) {
   await expect.poll(async () => { const { at, address, words, place } = await climb(page); return { at: Math.abs(at - Math.round(at)) < 0.201 ? Math.round(at) : at, address, words, place }; }, { timeout: isLive() ? 90_000 : 15_000 })

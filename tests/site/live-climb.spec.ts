@@ -3,8 +3,8 @@
 // goes with it". How the camera eases is held to its figures without a browser, in
 // src/scene/live/climb.test.mjs. This is that the page and the camera go together.
 import { expect, type Page } from "@playwright/test";
-import { BENCH, CABINS, climb, GROUND, hold, LEGS, letGo, MAST, open, rests, wheel } from "./climb.ts";
-import { settledOn, test } from "./helpers.ts";
+import { BENCH, CABINS, climb, GROUND, hold, LEGS, letGo, MAST, most, open, rests, REVIEW, swept, wheel } from "./climb.ts";
+import { settledOn, shotOf, test } from "./helpers.ts";
 import { rig, uncovered } from "./live.ts";
 
 const STEP = Math.PI / 36;
@@ -206,6 +206,19 @@ test.describe("with reduced motion", () => {
     expect((await noted(page)).filter(({ arrived, view }) => !arrived || view !== "cabins")).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { fades: number[] }).fades)).toEqual([120]);
     await letGo(page);
+  });
+
+  test("pictures take each other's place no more than twice in any second, and where the scrolling stops at once", async ({ page }) => {
+    await undrawn(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, GROUND);
+    await uncovered(page);
+    const { places, stopped } = await swept(page, 8);
+    expect(places.at(-1)!.stop).toBe(8);
+    expect(places.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
+    expect(places.length, "pictures on the way as well").toBeGreaterThan(2);
+    expect(most(places), JSON.stringify(places)).toBeLessThanOrEqual(2);
+    await settledOn(page, await shotOf(page, REVIEW));
   });
 });
 
