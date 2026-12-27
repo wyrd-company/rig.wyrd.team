@@ -204,11 +204,19 @@ test.describe("with a touch screen", () => {
     test.skip(browserName !== "chromium", "the finger is moved through the Chrome DevTools Protocol");
     await open(page, LEGS);
     const cdp = await page.context().newCDPSession(page);
+    // The browser goes on by itself for a while once a finger that scrolled is lifted, and
+    // says when that is over.
+    await page.evaluate(() => {
+      addEventListener("scroll", () => { document.body.dataset.scrolls = ""; });
+      addEventListener("scrollend", () => { delete document.body.dataset.scrolls; });
+    });
+    const still = () => expect(page.locator("body:not([data-scrolls])")).toBeAttached({ timeout: 30_000 });
     /** A finger on a clear spot of the picture, moved along these lengths. */
     async function swipe(...lengths: [number, number][]) {
       // From the legs' own place on the page.
       await page.evaluate(() => scrollTo(0, innerHeight));
       await settledOn(page, "legs");
+      await still();
       let [x, y] = await page.evaluate(() => {
         const { left, top, width, height } = document.querySelector(".stage canvas")!.getBoundingClientRect();
         for (let v = 0.8; v > 0.3; v -= 0.05) for (let u = 0.4; u < 0.7; u += 0.05) {
@@ -227,6 +235,7 @@ test.describe("with a touch screen", () => {
       }
       await send("touchEnd");
       await page.waitForTimeout(300);
+      await still();
       return { scrolled: await page.evaluate(() => scrollY - innerHeight), yaw: (await yaws(page)).state };
     }
     const up = await swipe([-15, -150]);
