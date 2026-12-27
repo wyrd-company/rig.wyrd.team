@@ -171,6 +171,17 @@ test("a production build reads and ships the chosen catalog's numbered wire fitt
   }
 });
 
+test("script off: a rack, a tool and a part of a leg have the five links up the mast, in a desk's window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const path of ["/parts/rack-plan-build-release/", "/parts/gh/", "/parts/nats/"]) {
+    await page.goto(path);
+    const links = page.locator(".altimeter a:visible");
+    expect(await links.evaluateAll((all) => all.map((el) => el.getAttribute("href"))), path)
+      .toEqual(["/", "/levels/legs-and-keel/", "/levels/cabins/", "/levels/workbench/", "/levels/rigging/"]);
+    await links.first().click({ trial: true });
+  }
+});
+
 test("script off: the five bench rack tags and the remaining parts are links", async ({ page }) => {
   // Drop invoker commands before parsing, even on a browser that implements them.
   await page.route("**/levels/workbench/", async route => {

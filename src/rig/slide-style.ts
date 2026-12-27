@@ -14,8 +14,9 @@ export type Pictured = { shot: string; focal: readonly [number, number]; mark: r
 
 export function slideStyle({ shot, focal, mark, clears }: Pictured) {
   const rack = shot.startsWith("rack");
-  // A rack has the altimeter's room, from the first paint.
-  const room = rack ? ".rig-site:not([data-round]) .altimeter{display:none}" : "";
+  // A rack has the altimeter's room from the first paint. Where no script runs, or it
+  // has failed, nothing else is there to go by, and the links stay.
+  const room = rack ? "@media(scripting:enabled){html:not(.rig-failed) .rig-site:not([data-round]) .altimeter{display:none}}" : "";
   if (!mark) return room;
   const at = (n: number) => String(+n.toFixed(4)).replace(/^0/, "");
   const picture = (own: string) => `.rig-site .frame>.still{${own}}`;

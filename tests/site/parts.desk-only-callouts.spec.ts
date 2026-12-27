@@ -144,6 +144,18 @@ test("a tool chosen from its rack changes the plate and leaves the picture, and 
   expect((await names(page)).marks).toEqual(before.marks);
 });
 
+test("a rack has the altimeter's room before its Rig is there, and gives it back where none will come", async ({ page }) => {
+  let fail = () => {};
+  const held = new Promise<void>((done) => { fail = done; });
+  await page.route(/\/_astro\/the-rig\.[^/]+\.js$/, async (route) => { await held; await route.abort(); });
+  await page.goto(PLANNING, { waitUntil: "commit" });
+  await expect(page.locator(".still img[data-frame-img]")).toBeVisible();
+  await expect(page.locator(".altimeter a:visible")).toHaveCount(0);
+  fail();
+  await expect(page.locator("html.rig-failed")).toBeAttached();
+  await expect(page.locator(".altimeter a:visible")).toHaveCount(5);
+});
+
 test("a tool opened from its address shows its rack, with its own name marked", async ({ page }) => {
   await open(page, "/parts/kanban-md/");
   const { named, marks } = await names(page);
