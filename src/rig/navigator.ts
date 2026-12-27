@@ -19,6 +19,8 @@ export type Entry = {
   more?: boolean;
 };
 export type Outcome = "shown" | "overtaken" | "offline" | "loading";
+/** A page's words, as they were fetched. What is shown is a copy. */
+type Words = { article: Element; title: string; overlays: Element[] };
 /** Where the page stands, for an entry to keep and to go back to. */
 export type Standing = {
   y: number;
@@ -49,7 +51,7 @@ export class Navigator {
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of
    * pages, not of state: history stays the only record of where to go. */
-  private pages = new Map<string, { article: Element; title: string; overlays: Element[] }>();
+  private pages = new Map<string, Words>();
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   /** Where the page is scrolled to. While its scrolling is the climb, a stop has the
    * page, and climb/by-scroll.ts puts its own here. A phone has this one. */
@@ -144,49 +146,67 @@ export class Navigator {
     return ++this.seq;
   }
 
-  /** `passed` is a stop that the visitor has come to by scrolling the page. The entry
-   * that is there is then of that stop, and nothing is told of words that cannot be had. */
-  async go(address: string, pop: Entry | null = null, passed: Place | null = null): Promise<Outcome> {
+  /** The words of an address, or what came of asking for them: another was asked for, or
+   * this was given up; there is no network; or the address has to be loaded in full, for an
+   * error, a page without words or words from another build. `held` says that words
+   * accepted before in this tab will do. */
+  async ask(url: URL, held = false): Promise<Words | "overtaken" | "offline" | "loading"> {
     const id = this.giveUp();
     this.counts.requests += 1;
     const { signal } = (this.controller = new AbortController());
+    let page = held ? this.pages.get(url.pathname) : undefined;
+    if (page) return page;
+    try {
+      const response = await fetch(url.pathname, { signal });
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const article = doc.querySelector<HTMLElement>("article[data-words]");
+      if (response.ok && article?.dataset.address === url.pathname && article.dataset.build === this.build)
+        page = { article, title: doc.title, overlays: stillOverlays(doc) };
+    } catch {
+      if (id === this.seq) return "offline";
+    }
+    if (id !== this.seq) return "overtaken";
+    if (!page) return "loading";
+    this.pages.set(url.pathname, page);
+    return page;
+  }
+
+  /** Puts words in place, and with them the state and the title. */
+  put(place: Place, { article, title, overlays }: Words, url: URL) {
+    this.shown = url.pathname;
+    this.tour.show(place, article.cloneNode(true) as Element, overlays);
+    this.placed(place);
+    document.title = title;
+  }
+
+  async go(address: string, pop: Entry | null = null): Promise<Outcome> {
     const url = new URL(address, location.href);
     if (!pop) this.save();
-
-    let page = pop || passed ? this.pages.get(url.pathname) : undefined;
-    if (!page) {
-      let html: string;
-      try {
-        const response = await fetch(url.pathname, { signal });
-        if (id !== this.seq) return "overtaken";
-        if (!response.ok) return this.fullLoad(url, pop, passed);
-        html = await response.text();
-      } catch {
-        // Another was asked for, or this one was given up: both take a number.
-        return id !== this.seq ? "overtaken" : passed ? "offline" : this.offline(url, pop);
-      }
-      if (id !== this.seq) return "overtaken";
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const article = doc.querySelector<HTMLElement>("article[data-words]");
-      if (!article || article.dataset.address !== url.pathname || article.dataset.build !== this.build) return this.fullLoad(url, pop, passed);
-      page = { article, title: doc.title, overlays: stillOverlays(doc) };
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title, overlays: page.overlays });
+    const page = await this.ask(url, !!pop);
+    if (page === "overtaken") return page;
+    if (page === "offline" && !pop) {
+      // Nothing is pushed, the visitor stays, and the status line says so with the link
+      // beside it.
+      this.tour.say(this.data.states.failed, { href: url.href, text: url.pathname });
+      return page;
+    }
+    if (typeof page === "string") {
+      // With Back and Forward the address has changed already, whatever keeps the words.
+      if (pop) location.replace(url.href);
+      else location.assign(url.href);
+      return "loading";
     }
 
     // Accepted: in one step, push, place, words, title and focus.
-    const place = passed ?? pop?.place ?? this.routes.placeFromAddress(url)!;
-    if (passed) history.replaceState({ ...history.state, place }, "", url.href);
-    else if (!pop) {
+    const place = pop?.place ?? this.routes.placeFromAddress(url)!;
+    if (!pop) {
       this.page.leaves?.();
       this.push({ place, scrollY: 0, focus: null, inside: true, steps: 0 }, url.href);
     }
-    this.shown = url.pathname;
-    if (!passed) this.tour.focus.leaves();
-    this.tour.show(place, page.article.cloneNode(true) as Element, page.overlays);
-    this.placed(place);
-    document.title = page.title;
+    this.tour.focus.leaves();
+    this.put(place, page, url);
     if (pop) this.restore(pop);
-    else if (!passed) {
+    else {
       if (place.at === "climb") this.page.y = 0;
       // On the desk the Rig flies there, at the top of the page. A phone goes on
       // to the words, which are under a picture that fills its window.
@@ -194,23 +214,6 @@ export class Navigator {
       this.scrollToStep(place);
     }
     return "shown";
-  }
-
-  /** No network: nothing is pushed, the visitor stays, the status line says
-   * so with the link beside it. */
-  private offline(url: URL, pop: Entry | null): Outcome {
-    if (pop) return this.fullLoad(url, pop); // the address has already changed; see findings
-    this.tour.say(this.data.states.failed, { href: url.href, text: url.pathname });
-    return "offline";
-  }
-
-  /** An error, a page without words, or words from another build: load the
-   * address in full. */
-  private fullLoad(url: URL, pop: Entry | null, passed?: Place | null): Outcome {
-    if (passed) return "offline";
-    if (pop) location.replace(url.href);
-    else location.assign(url.href);
-    return "loading";
   }
 
   private changeMore(open: boolean) {

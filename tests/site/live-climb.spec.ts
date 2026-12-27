@@ -9,13 +9,42 @@ import { rig, uncovered } from "./live.ts";
 
 const STEP = Math.PI / 36;
 
-/** Notes, at each picture, where the page and the camera are. */
-const note = (page: Page) => rig(page, (rig) => {
+/** Parts high and low on the Rig, whose places on the screen tell where the camera is. */
+const PARTS = ["openbao-vault", "menagerie-crane", "wyrwood", "boat", "landing-frame", "landing-merge"];
+/** Notes, at each picture, where the page and the camera are, and when that was. After
+ * the third picture of a flight the page is scrolled on by `then`, in windows: software
+ * draws so few of them that nothing outside the page is quick enough to do it. */
+const note = (page: Page, then = 0) => rig(page, (rig, { parts, then }) => {
   const { stage } = rig, pictures: unknown[] = ((window as unknown as { pictures: unknown[] }).pictures = []);
-  rig.on("picture", () => pictures.push({ at: scrollY / innerHeight, view: stage.view, flying: stage.flying, arrived: rig.host.picture.arrived, tags: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length, crane: stage.where("menagerie-crane") }));
-});
-type Picture = { at: number; view: string; flying: boolean; arrived: boolean; tags: number; crane: { x: number; y: number } | null };
+  let flown = 0;
+  rig.on("picture", () => {
+    pictures.push({
+      time: document.timeline.currentTime, at: scrollY / innerHeight, view: stage.view, flying: stage.flying, arrived: rig.host.picture.arrived,
+      tags: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length,
+      spots: parts.map((part) => { const fix = stage.where(part); return fix && [fix.x, fix.y]; }),
+    });
+    if (stage.flying && ++flown === 3 && then) setTimeout(() => scrollBy(0, innerHeight * then));
+  });
+}, { parts: PARTS, then });
+type Picture = { time: number; at: number; view: string; flying: boolean; arrived: boolean; tags: number; spots: ([number, number] | null)[] };
 const noted = (page: Page) => page.evaluate(() => (window as unknown as { pictures: Picture[] }).pictures);
+const median = (all: number[]) => all.toSorted((a, b) => a - b)[Math.floor(all.length / 2)];
+/** That the camera has no jump between the pictures `i` and `i + 1`, where something else
+ * takes it. Each part goes some way on the screen from picture to picture, and by the
+ * page's own clock none may go much faster there than just before and just after. */
+function noJump(pictures: Picture[], i: number, what: string) {
+  expect(i, `${what}: a picture on each side`).toBeGreaterThan(0);
+  expect(pictures.length, `${what}: a picture on each side`).toBeGreaterThan(i + 2);
+  const move = (from: number, part: number) => { const [a, b] = [pictures[from].spots[part], pictures[from + 1].spots[part]]; return a && b ? [b[0] - a[0], b[1] - a[1]] : null; };
+  const pace = (from: number, part: number) => { const by = move(from, part); return by && Math.hypot(...by) / (pictures[from + 1].time - pictures[from].time); };
+  const faster = PARTS.flatMap((_, part) => {
+    const [before, across, after] = [i - 1, i, i + 1].map((from) => pace(from, part));
+    return before === null || across === null || after === null ? [] : [across / (Math.max(before, after) + 0.02)];
+  });
+  expect(faster.length, `${what}: parts to go by`).toBeGreaterThan(2);
+  expect(median(faster), `${what}: ${faster.map((one) => one.toFixed(2))} times as fast across it`).toBeLessThan(2);
+  return { move };
+}
 const middle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
 
 test.beforeEach(() => test.setTimeout(300_000));
@@ -24,10 +53,17 @@ test("nothing flies on a scroll: the paint goes to the nearest stop, and the nam
   await open(page, LEGS);
   await uncovered(page);
   await note(page);
+  await rig(page, (rig) => {
+    const came: unknown[] = ((window as unknown as { came: unknown[] }).came = []);
+    rig.on("arrive", () => came.push({ time: document.timeline.currentTime, names: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length }));
+  });
   await wheel(page, 0.7);
   await rests(page, CABINS);
   await settledOn(page, "cabins");
   const pictures = await noted(page);
+  // They wait on nothing else: they are there in the frame in which the camera stands still.
+  const { time } = pictures.find(({ arrived }) => arrived)!;
+  expect(await page.evaluate(() => (window as unknown as { came: unknown[] }).came)).toEqual([{ time, names: 6 }]);
   expect(pictures.length).toBeGreaterThan(3);
   expect(pictures.filter(({ flying }) => flying)).toEqual([]);
   for (const { at, view } of pictures) if (Math.abs(at - 1.5) > 0.1) expect(view, String(at)).toBe(at < 1.5 ? "legs" : "cabins");
@@ -85,40 +121,51 @@ test("inside a stop's pause nothing is drawn, and a turned view stays turned unt
   expect(await rig(page, ({ state, stage }) => [state.yaw, stage.angle])).toEqual([0, 0]);
 });
 
-test("a scroll takes the camera from a flight, and the page goes on from the stop that was chosen", async ({ page }) => {
+test("a scroll takes the camera from a flight with no jump and no turn back, and the page goes on from the stop that was chosen", async ({ page }) => {
+  // As small as a desk's window can be, for as many pictures as there can be.
+  await page.setViewportSize({ width: 704, height: 510 });
   await open(page, GROUND);
   await uncovered(page);
+  await note(page, 0.7);
   await page.locator("#altimeter-workbench").click();
-  await expect.poll(() => rig(page, ({ stage }) => stage.flying), { timeout: 60_000 }).toBe(true);
-  expect((await climb(page)).at, "the page is there as the flight sets off").toBe(3);
-  await note(page);
-  await wheel(page, 0.7);
-  await expect.poll(() => rig(page, ({ stage }) => stage.flying)).toBe(false);
   await rests(page, MAST);
   await settledOn(page, "mast");
-  const pictures = await noted(page);
-  // No picture is far from the last: the crane goes by in steps.
-  const steps = pictures.slice(1).flatMap(({ crane }, i) => (crane && pictures[i].crane ? [Math.hypot(crane.x - pictures[i].crane!.x, crane.y - pictures[i].crane!.y)] : []));
-  expect(steps.length).toBeGreaterThan(2);
+  const pictures = await noted(page), last = pictures.findLastIndex(({ flying }) => flying);
+  expect(pictures[last].at, "the page is there as the flight sets off").toBe(3);
   // It is the page's from the scroll on, and no flight has it again.
-  const taken = pictures.findIndex(({ flying }) => !flying);
-  expect(pictures.slice(taken).filter(({ flying }) => flying)).toEqual([]);
+  expect(pictures.findIndex(({ flying }, i) => i > last && flying)).toBe(-1);
+  const { move } = noJump(pictures, last, "from the flight to the page");
+  // The parts go on the way they went.
+  const on = PARTS.flatMap((_, part) => { const [a, b] = [move(last - 1, part), move(last, part)]; return a && b ? [a[0] * b[0] + a[1] * b[1]] : []; });
+  expect(on.filter((one) => one > 0).length, String(on)).toBeGreaterThan(on.length / 2);
 });
 
-test("a stop chosen while the page is still moving is flown to from where the camera is", async ({ page }) => {
+test("a stop chosen while the page is moving is flown to from where the camera is, and a scroll after it has the camera again", async ({ page }) => {
+  await page.setViewportSize({ width: 704, height: 510 });
   await open(page, LEGS);
   await uncovered(page);
-  const pages: string[] = [];
-  page.on("request", (request) => { if (request.resourceType() === "fetch") pages.push(new URL(request.url()).pathname); });
+  // What was left of the push arrives after the choice, and counts as the visitor's.
+  await note(page, 0.3);
+  // The page moves by itself here, frame after frame, as it does after a push.
   await hold(page);
-  await page.evaluate(() => scrollTo(0, innerHeight * 2.4));
-  await page.waitForTimeout(800);
-  await rig(page, () => document.querySelector<HTMLElement>("#altimeter-ground")!.click());
+  await page.evaluate(() => {
+    const from = scrollY, start = performance.now();
+    (function on() {
+      if ((window as unknown as { chosen?: boolean }).chosen) return;
+      scrollTo(0, from + innerHeight * Math.min(2.4, (performance.now() - start) / 2500));
+      requestAnimationFrame(on);
+    })();
+  });
+  await expect.poll(async () => (await climb(page)).at, { timeout: 60_000, intervals: [30] }).toBeGreaterThan(2.3);
+  await rig(page, ({ navigator }) => { Object.assign(window, { chosen: true }); void navigator.go("/"); });
+  await expect.poll(async () => (await climb(page)).address, { timeout: 60_000 }).toBe(GROUND);
   await letGo(page);
-  await expect.poll(() => rig(page, ({ stage }) => stage.view), { timeout: 60_000 }).toBe("ground");
-  await rests(page, GROUND);
-  await settledOn(page, "ground");
-  expect((await climb(page)).at).toBe(0);
+  await rests(page, LEGS);
+  await settledOn(page, "legs");
+  const pictures = await noted(page), first = pictures.findIndex(({ flying }) => flying), last = pictures.findLastIndex(({ flying }) => flying);
+  expect(pictures[first - 1].at, "the page had come a good way").toBeGreaterThan(2);
+  noJump(pictures, first - 1, "from the page to the flight");
+  noJump(pictures, last, "from the flight to the page");
 });
 
 test.describe("with reduced motion", () => {

@@ -18,6 +18,7 @@ import type { LiveStage } from "../../../scene/live/contracts.ts";
 import type { Outcome } from "../../navigator.ts";
 import type { Rig } from "../view.ts";
 import { climbScroll } from "./scroll.ts";
+import { cuts } from "./cuts.ts";
 import { NOT_DESK } from "./stop-plate.ts";
 import { STILL, nearest, pauses } from "./values.ts";
 import style from "./climb.css?inline";
@@ -58,6 +59,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   const scroll = climbScroll(STOPS.length - 1, {
     moved(visitor) {
       const { at } = scroll;
+      if (visitor) drop();
       if (visitor && choice && choice.from !== null && Math.abs(at - choice.from) >= GIVES_UP) {
         choice = null;
         navigator.giveUp();
@@ -101,25 +103,41 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   // --- the words -------------------------------------------------------------
 
   const has = (stop: number) => rig.words?.dataset.address === addressOf(stop);
+  /** The words that are on their way for the stop that the page rests at. */
   let asked: { stop: number; words: Promise<Outcome> } | null = null;
+  /** The page goes on, and what was asked for where it rested is not to come any more. */
+  function drop() {
+    if (!asked) return;
+    asked = null;
+    navigator.giveUp();
+  }
   /** The address, the title and the words become the nearest stop's, all together. */
   function follow(): Promise<Outcome> {
     if (has(near)) return Promise.resolve("shown");
     if (asked?.stop === near) return asked.words;
-    const control = document.activeElement?.closest(".open-plate, .stop-plate") ?? null;
-    const words = navigator.go(addressOf(near), null, place()).then((outcome) => {
-      if (asked === mine) asked = null;
-      // The focus stays on what it was on. The names' own is focus.ts's.
-      if (outcome === "shown" && control && !control.isConnected) rig.words!.querySelector<HTMLElement>(".open-plate")!.focus({ preventScroll: true });
-      return outcome;
+    const url = new URL(addressOf(near), location.href);
+    const words = navigator.ask(url, true).then((page): Outcome => {
+      if (asked !== mine) return "overtaken";
+      asked = null;
+      if (typeof page === "string") return page === "overtaken" ? page : "offline";
+      // Whatever has the focus now keeps it. The control goes with the old words, and is
+      // the same one in the new. The names' own is focus.ts's.
+      const control = !!document.activeElement?.closest(".open-plate, .stop-plate"), to = place();
+      navigator.name(to);
+      navigator.put(to, page, url);
+      if (control) rig.words!.querySelector<HTMLElement>(".open-plate")!.focus({ preventScroll: true });
+      return "shown";
     });
     const mine = (asked = { stop: near, words });
     return words;
   }
 
+  /** The words whose names say another stop than their own. */
+  let borrowed: HTMLElement | null = null;
   /** Says the nearest stop at the bottom left, from the Rig's own data, until its words
    * are there. The control under them is still that of the words that are. */
   function name() {
+    borrowed = has(near) ? null : rig.words;
     const names = rig.words?.querySelector(".names"), { name, stack, sentence } = data.places[STOPS[near]];
     if (names) {
       const heading = names.querySelector("h1")!, line = document.createElement("span"), dot = document.createElement("span");
@@ -140,8 +158,8 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   // --- what the visitor chooses ----------------------------------------------
 
   const { go } = navigator;
-  navigator.go = async (address, pop = null, by = null) => {
-    if (by) return go.call(navigator, address, pop, by);
+  navigator.go = async (address, pop = null) => {
+    asked = null;
     const mine = (choice = { from: pop ? null : scroll.at });
     try {
       return await go.call(navigator, address, pop);
@@ -164,22 +182,35 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   /** The state has changed, or what draws it. The page goes with it. */
   function settle() {
     const { state } = rig, climbs = state.place.at === "climb" && !NOT_DESK.matches;
+    if (scroll.on && NOT_DESK.matches && state.place.at === "climb") return narrows();
     if (climbs !== scroll.on || state.place !== before) {
       before = state.place;
+      // A page that is made as long as the climb is at its top, whoever came to the stop.
+      const stands = !scroll.on || !passed.has(state.place);
       scroll.turn(climbs);
-      if (state.place.at === "climb" && !passed.has(state.place)) {
+      if (state.place.at === "climb" && stands) {
         clearTimeout(later);
         near = said = state.place.station;
         // It is told by the focus, and can be told again when the page comes back to it.
         told.textContent = "";
         scroll.stand(near);
         scroll.again();
-        if (!has(near)) name();
+        if (!has(near) || borrowed === rig.words) name();
       }
     }
     // What was a journey is at its end.
     if (state.reducedMotion && !reducedMotion && scroll.on) scroll.rest();
     ({ reducedMotion } = state);
+  }
+  /** The window is a phone's now, whose page has no climb. What was still to follow the
+   * page never will, so all of it goes back to the stop whose words are there. */
+  function narrows() {
+    drop();
+    clearTimeout(later);
+    scroll.turn(false);
+    const station = STOPS.findIndex((_, stop) => has(stop)), { place } = rig.state;
+    if (station < 0 || (place.at === "climb" && place.station === station && near === station && borrowed !== rig.words)) return;
+    rig.change({ type: "go", place: { at: "climb", station } });
   }
   rig.on("change", settle);
   rig.on("stage", () => {
@@ -188,13 +219,14 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   });
   NOT_DESK.addEventListener("change", settle);
   settle();
+  cuts(rig);
 
   /** The visitor has chosen the stop that is shown: the page and the view go to where it
    * has them. */
-  function returns(place: Place) {
-    choice = null;
+  function returns() {
+    choice = asked = null;
     navigator.giveUp();
-    rig.change({ type: "go", place });
+    rig.change({ type: "go", place: { at: "climb", station: near } });
   }
 
   return {
@@ -212,6 +244,6 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     returns,
     /** The visitor opens the words of the stop that is named. Between two stops the page
      * would be carried away from them, so that stop has it. */
-    opens() { if (scroll.on && !pauses(scroll.at)) returns({ at: "climb", station: near }); },
+    opens() { if (scroll.on && !pauses(scroll.at)) returns(); },
   };
 }

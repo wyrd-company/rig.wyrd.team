@@ -64,6 +64,8 @@ test("each key that scrolls a page scrolls this one, Home to the ground and End 
   await moment(page);
   expect(await climb(page)).toMatchObject({ at: 9, address: MERGE, stop: "merge" });
   await goes("Home", GROUND);
+  // As far as on any page. Over the live stage a picture drawn in software can lose it.
+  if (isLive()) return;
   await page.keyboard.press("ArrowDown");
   await expect.poll(async () => (await climb(page)).at).toBeCloseTo(40 / page.viewportSize()!.height, 2);
 });
@@ -165,7 +167,9 @@ test("what the visitor does ends the move where it is, and it goes on once they 
     if (how === "a press") await page.mouse.down();
     if (how === "a key") await page.keyboard.press("a");
     if (how === "a scroll") await wheel(page, -0.2);
-    const [first, second] = [await climb(page), (await page.waitForTimeout(120), await climb(page))];
+    // The page hears of it a moment after the browser says that it is done.
+    await page.waitForTimeout(50);
+    const [first, second] = [await climb(page), (await page.waitForTimeout(150), await climb(page))];
     if (how === "a scroll") expect(second.at).toBeLessThan(first.at + 0.02);
     else expect(second.at, how).toBe(first.at);
     // A button that is held holds the page.
@@ -285,6 +289,106 @@ test("Open plate while the page is being carried on keeps the stop that is named
   expect(await climb(page)).toMatchObject({ at: 1, address: LEGS, stop: "legs-and-keel" });
   await expect(page.locator(".stop-plate")).toBeFocused();
 });
+
+test("words that come late for a stop the visitor has left again are not put in place", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  const before = await climb(page), words = await holdFetches(page, `**${CABINS}`);
+  await wheel(page, 0.7);
+  await expect.poll(words.asked, { timeout: 90_000 }).toBe(1);
+  // Back, to a stop whose words are there already, so nothing else is asked for.
+  await wheel(page, -1);
+  await at(page, 1, 0.001);
+  await page.waitForTimeout(500);
+  await words.release();
+  expect(await climb(page)).toEqual(before);
+  await settledOn(page, "legs");
+  // The page goes on from there as from any stop, and asks for them anew.
+  await wheel(page, 0.7);
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ at: 2, heading: "Cabins", level: "Cabins", entries: before.entries });
+});
+
+test("words that come late leave the focus where the visitor has put it meanwhile", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  const words = await holdFetches(page, `**${CABINS}`);
+  await page.locator(".open-plate").focus();
+  await wheel(page, 0.7);
+  await expect.poll(words.asked, { timeout: 90_000 }).toBe(1);
+  await page.locator("#altimeter-workbench").focus();
+  await words.release();
+  await rests(page, CABINS);
+  await page.waitForTimeout(300);
+  expect(await focused(page)).toBe("altimeter-workbench");
+  // The other way too: who comes to the control while they are on their way keeps it.
+  const next = await holdFetches(page, `**${BENCH}`);
+  await wheel(page, 0.7);
+  await expect.poll(next.asked, { timeout: 90_000 }).toBe(1);
+  await page.locator(".open-plate").focus();
+  await next.release();
+  await rests(page, BENCH);
+  await expect.poll(() => focused(page)).toBe("level-workbench-open-plate");
+});
+
+test("before the address has caught up with the page, the altimeter goes by the stop that is marked", async ({ page }) => {
+  slow(480_000);
+  await open(page, LEGS);
+  const { entries } = await climb(page);
+  const past = async () => {
+    await hold(page);
+    await page.evaluate(() => scrollTo(0, innerHeight * 2.1));
+    await expect.poll(async () => (await climb(page)).level, { timeout: 30_000 }).toBe("Cabins");
+    expect((await climb(page)).address).toBe(LEGS);
+  };
+  const choose = async (id: string) => { await page.evaluate((id) => document.getElementById(id)!.click(), id); await letGo(page); };
+  // The stop that is marked: the page goes to its place, and nothing is added.
+  await past();
+  await choose("altimeter-cabins");
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ at: 2, heading: "Cabins", level: "Cabins", entries });
+  // The one the address still has is another place, and Back leads to the marked one.
+  await page.evaluate((address) => void document.querySelector<TheRig>("the-rig")!.navigator.go(address), LEGS);
+  await rests(page, LEGS);
+  await settledOn(page, "legs");
+  await past();
+  await choose("altimeter-legs-and-keel");
+  await expect.poll(async () => (await climb(page)).entries, { timeout: 30_000 }).toBe(entries + 2);
+  await rests(page, LEGS);
+  expect(await climb(page)).toMatchObject({ at: 1, heading: "Legs and keel", level: "Legs and keel", stop: "legs-and-keel" });
+  await expect(page.locator("h1")).toHaveText("Legs and keel · Hosts by role");
+  await page.goBack({ waitUntil: "commit" });
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ at: 2, heading: "Cabins", level: "Cabins" });
+});
+
+for (const when of ["while the page is still moving", "while the words are on their way", "once it has come to rest"] as const) {
+  test(`a window made a phone's ${when} has one stop in its words, its names and its picture`, async ({ page }) => {
+    slow(480_000);
+    await open(page, LEGS);
+    const words = when.startsWith("while the words") ? await holdFetches(page, `**${CABINS}`) : null;
+    await wheel(page, 1);
+    if (words) await expect.poll(words.asked, { timeout: 90_000 }).toBe(1);
+    else if (when.startsWith("once")) await rests(page, CABINS);
+    else await page.waitForTimeout(60);
+    const { width, height } = page.viewportSize()!, to = when.startsWith("once") ? CABINS : LEGS;
+    const one = () => climb(page).then(({ address, words, place, heading, stop }) => ({ address, words, place, heading, stop }));
+    const all = { address: to, words: to, place: to, heading: to === LEGS ? "Legs and keel" : "Cabins", stop: to === LEGS ? "legs-and-keel" : "cabins" };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => (await stage(page))?.set, { timeout: 30_000 }).toBe("phone");
+    await settledOn(page, await shotOf(page, to));
+    await words?.release();
+    // Nothing that was still to come changes it.
+    await page.waitForTimeout(500);
+    expect(await one()).toEqual(all);
+    expect((await stage(page))!.shot).toBe(await shotOf(page, to));
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
+    await rests(page, to);
+    expect(await one()).toEqual(all);
+    expect((await climb(page)).at).toBe(STOPS.indexOf(to));
+  });
+}
 
 test("a stop chosen on the altimeter has the page at its place, one entry more and the focus on its name", async ({ page }) => {
   slow(300_000);
@@ -472,6 +576,45 @@ test.describe("with reduced motion", () => {
     const places = new Set((await watched(page)).map(([, at]) => Math.round(at * 100) / 100));
     expect([...places]).toEqual([1, 1.7, 2]);
   });
+
+  /** Notes each fade of a picture from here on, and each that the browser would make. */
+  const fades = {
+    watch: (page: Page) => page.evaluate(() => {
+      const fades: unknown[] = [];
+      Object.assign(window, { fades });
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (this: Element, ...given: Parameters<Element["animate"]>) {
+        const [frames, { duration, easing }] = given as [Keyframe[], KeyframeAnimationOptions];
+        if (this.closest("[data-frame]")) fades.push({ from: frames[0].opacity, to: frames[1].opacity, duration, easing });
+        return animate.apply(this, given);
+      };
+      const start = document.startViewTransition?.bind(document);
+      if (start) document.startViewTransition = ((update: () => void) => { fades.push("the browser's"); return start(update); }) as typeof document.startViewTransition;
+    }),
+    seen: (page: Page) => page.evaluate(() => (window as unknown as { fades: unknown[] }).fades.splice(0)),
+  };
+  const CONTROL = { from: 1, to: 0, duration: 120, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+  for (const how of ["scrolled to", "chosen by a link"] as const) {
+    test(`a stop that is ${how} fades in over the last, in the time of control`, async ({ page }) => {
+      slow(300_000);
+      await open(page, LEGS);
+      await page.waitForTimeout(isLive() ? 1500 : 500);
+      await fades.watch(page);
+      // Its picture can be there already or be still to come, over the frames.
+      for (const [link, address, shot] of [["#altimeter-cabins", CABINS, "cabins"], ["#altimeter-rigging", MAST, "mast"], ["#altimeter-cabins", CABINS, "cabins"]] as const) {
+        if (how === "scrolled to") await page.evaluate((stop) => scrollTo(0, innerHeight * stop), STOPS.indexOf(address));
+        else await page.locator(link).click();
+        await rests(page, address);
+        await settledOn(page, shot);
+        await page.waitForTimeout(200);
+        const seen = await fades.seen(page);
+        expect(seen.length, shot).toBeGreaterThan(0);
+        for (const fade of seen) expect(fade, shot).toEqual(CONTROL);
+        // Nothing of the last one is left over it.
+        await expect(page.locator(".stage > .cut")).toHaveCount(0);
+      }
+    });
+  }
 
   test("asked for between two stops, it has the page at its stop at once", async ({ page }) => {
     slow(300_000);

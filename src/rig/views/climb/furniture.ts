@@ -80,9 +80,12 @@ function furniture(rig: Rig) {
     if (!link || !plain(event)) return;
     const { place } = rig.state;
     if (link === climb && place.at !== "climb") rig.navigator.close();
-    else if (place.at === "climb" && (link === climb || link.pathname === location.pathname)) {
+    else if (place.at === "climb") {
+      // The stop that is marked, which the address can still be behind. Any other is the
+      // navigator's to go to, also the one that the address still has.
+      if (link.pathname !== data.places[scrolled!.stop].address) return;
       plate.close();
-      scrolled!.returns({ at: "climb", station: STOPS.findIndex((stop) => data.places[stop].address === link.pathname) });
+      scrolled!.returns();
     } else if (link.pathname === location.pathname && place.at !== "wire") rig.change({ type: "turn", yaw: 0 });
     else return;
     event.preventDefault();
