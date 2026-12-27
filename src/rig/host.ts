@@ -24,6 +24,9 @@ export type Running = {
 };
 export type Stages = {
   frames(container: HTMLElement, set: FrameSet): Stage;
+  /** The frames' desk set, with what only a desk has, which is fetched with it. The
+   * stand-ins have nothing of their own there. */
+  deskFrames?(container: HTMLElement): Promise<Stage>;
   /** Throws where the browser cannot draw it. The page's own picture stands in
    * its place until it appears, laid out in `box`. `lost` is called if its
    * context goes later, and `drew` after each picture. Once `unwanted` is

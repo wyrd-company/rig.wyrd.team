@@ -86,12 +86,14 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
       dispatchEvent(new Event("rig:drawn"));
       if (reads) await wordsLeft(signal);
     }
+    const choice = next ? "live" : "frames-desk";
+    next ??= { stage: (await stages.deskFrames?.(container)) ?? stages.frames(container, "desk") };
     if (signal.aborted) {
-      next?.stage.dispose();
+      next.stage.dispose();
       return null;
     }
     if (!told) why = "saving";
     told = true;
-    return { choice: next ? "live" : "frames-desk", why, next: next ?? { stage: stages.frames(container, "desk") }, given };
+    return { choice, why, next, given };
   };
 }

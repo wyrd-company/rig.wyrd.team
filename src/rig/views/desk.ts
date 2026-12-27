@@ -4,6 +4,7 @@
 
 import type { Place, Routes } from "../routes.ts";
 import { fixFrom, type Fitted } from "../frame-fit.ts";
+import { FramesStage, type FramesData, type Over } from "../frames-stage.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import { carriersOf, type PartInfo } from "../shots.ts";
 import { keptIn } from "../kept.ts";
@@ -12,7 +13,6 @@ import { Callouts } from "./callouts.ts";
 import { clear, DeskCallouts, downward, inOrder, stand, touches } from "./desk-callouts.ts";
 import type { Layer } from "./layer.ts";
 import { plateView } from "./plate.ts";
-import type { Over } from "../frames-stage.ts";
 import { placeTags } from "./tool-tags.ts";
 import { shotOf, type Rig, type View } from "./view.ts";
 // Inline, so that it comes with this chunk. A plain import is put in every page.
@@ -75,6 +75,12 @@ let made: ReturnType<typeof make> | null = null;
 /** What only a desk has, for as long as the page is open. It is asked for before a
  * desk's stage is made, so that the names are there as the visitor arrives. */
 export const desk = (rig: Rig) => (made ??= make(rig));
+
+/** The frames stage as a desk has it. */
+export function deskFrames(rig: Rig, container: HTMLElement) {
+  const { routes, over } = desk(rig);
+  return new FramesStage(container, "desk", rig.data as unknown as FramesData, routes, rig.data.states.drawing, over);
+}
 
 function make(rig: Rig) {
   const sheet = new CSSStyleSheet();
