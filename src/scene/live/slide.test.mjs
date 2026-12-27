@@ -114,3 +114,19 @@ test("from the manifest, whose levels are apart, one picture under reduced motio
   show({ ...chosen, place: at("/parts/pipx/") });
   assert.equal(stands(rig.box), there);
 });
+
+test("another window has its picture in place at once, also just after the page has opened", t => {
+  const rig = live(t), { stage, show } = rig, part = () => ({ place: at("/parts/key-operator/") });
+  stage.resize(beside);
+  show(part());
+  // The Rig goes from the page's own picture to the place itself, which is the same
+  // view, and needs no more than a picture or two for that.
+  show(part());
+  const smaller = wholeBox({ width: 819, height: 560 }), box = { ...smaller, clear: { ...smaller.clear, right: 409.5 } };
+  stage.resize(box);
+  const at0 = stands(rig.box);
+  const { arrived } = show();
+  assert.ok(arrived);
+  for (let i = 0; i < 40; i++) show();
+  assert.equal(at0, stands(rig.box));
+});

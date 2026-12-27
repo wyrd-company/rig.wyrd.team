@@ -5,7 +5,6 @@
 
 import type { Choice, Running, Stages, Why } from "./host.ts";
 import type { Box } from "./stage.ts";
-import { desk as own } from "./views/desk.ts";
 import desk from "./desk.css?inline";
 
 const style = new CSSStyleSheet();
@@ -93,6 +92,6 @@ export function deskStart(stages: Stages, container: HTMLElement, saves: boolean
     }
     if (!told) why = "saving";
     told = true;
-    return { choice: next ? "live" : "frames-desk", why, next: next ?? { stage: stages.frames(container, "desk", own) }, given };
+    return { choice: next ? "live" : "frames-desk", why, next: next ?? { stage: stages.frames(container, "desk") }, given };
   };
 }

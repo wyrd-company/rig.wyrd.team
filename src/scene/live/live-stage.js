@@ -268,6 +268,9 @@ export function createLiveStage(canvas, parts, {
     }
     pulse.resized();
     if (place) keeps = kept(place);
+    // Another window has its picture where it is to stand at once. What it was moved
+    // from there was of the last one.
+    if (resized && !flights.flying) left = null;
     // The next picture is of another place. The last one stays where it is.
     if (!resized && movesOver()) return size;
     slid = aim();
