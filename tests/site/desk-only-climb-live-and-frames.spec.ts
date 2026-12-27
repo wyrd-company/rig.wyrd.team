@@ -162,14 +162,15 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
   // One page of words, and over the frames one picture and the one after it.
   expect(pages).toEqual([BENCH]);
   if (isLive()) return;
-  // On a busy machine the page can stand still at a stop on the way, and then its picture is
-  // asked for, as it should be. How long it was there is no more than from frame to frame.
-  const seen = await watched(page), stayed = (stop: string) => {
+  // On a busy machine the page can stand still at a stop on the way. Then its picture is
+  // shown, as it should be, and the one after it is fetched ahead. How long it was there is
+  // no more than from frame to frame.
+  const seen = await watched(page), stayed = ["legs-and-keel", "cabins"].map((stop) => {
     const from = seen.findIndex(([, , at]) => at === stop), to = seen.findIndex(([, , at], i) => i > from && at !== stop);
     return from < 0 ? 0 : seen[to][0] - seen[from - 1][0];
-  };
-  for (const [shot, stop] of [["legs", "legs-and-keel"], ["cabins", "cabins"]])
-    if (pictures.includes(shot)) expect(stayed(stop), `${shot} was asked for`).toBeGreaterThanOrEqual(150);
+  });
+  const passed = pictures.filter((shot) => ["legs", "cabins"].includes(shot));
+  if (Math.max(...stayed) < 150) expect(passed).toEqual([]);
 });
 
 for (const motion of ["no-preference", "reduce"] as const) {
