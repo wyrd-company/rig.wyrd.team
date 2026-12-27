@@ -76,10 +76,10 @@ let made: ReturnType<typeof make> | null = null;
  * desk's stage is made, so that the names are there as the visitor arrives. */
 export const desk = (rig: Rig) => (made ??= make(rig));
 
-/** The frames stage as a desk has it. */
-export function deskFrames(rig: Rig, container: HTMLElement) {
+/** Makes the frames stage as a desk has it. */
+export function deskFrames(rig: Rig) {
   const { routes, over } = desk(rig);
-  return new FramesStage(container, "desk", rig.data as unknown as FramesData, routes, rig.data.states.drawing, over);
+  return (container: HTMLElement) => new FramesStage(container, "desk", rig.data as unknown as FramesData, routes, rig.data.states.drawing, over);
 }
 
 function make(rig: Rig) {

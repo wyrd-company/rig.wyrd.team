@@ -102,7 +102,7 @@ export class TheRig extends HTMLElement implements Rig {
     const { data, routes } = this;
     return {
       frames: (container, set) => new FramesStage(container, set, data as unknown as FramesData, routes, data.states.drawing),
-      deskFrames: async (container) => (await import("./views/desk.ts")).deskFrames(this, container),
+      desk: async () => (await import("./views/desk.ts")).deskFrames(this),
       live: async (...given) => (await import("./live.ts")).siteStage(this, ...given),
     };
   }
