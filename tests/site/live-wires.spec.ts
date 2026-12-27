@@ -20,12 +20,21 @@ const settled = (page: Page, step: number, named = true) => expect.poll(() => tr
 /** Keeps each step that is lit from here on, in the panel and in the picture. */
 const follow = (page: Page) => page.evaluate(() => {
   const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
-  document.querySelector("the-rig")!.addEventListener("rig:picture", () => {
+  const look = () => {
     const now = `${document.querySelector(".panel li[aria-current=step]")?.id ?? "none"} ${document.querySelector(".callouts > .step-marker.filled")?.id ?? "none"}`;
     if (seen.at(-1) !== now) seen.push(now);
-  });
+  };
+  // What is lit changes between the pictures too, and once for the panel and the mark.
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributeFilter: ["aria-current", "class"] });
+  look();
 });
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+/** Every step of a wire of five has been lit, in order, and its mark with it. The marks
+ * come with the picture in which the camera arrives, which can be after the first. */
+const everyStep = async (page: Page) => {
+  const all = [1, 2, 3, 4, 5].map((step) => `step-${step} marker-step-${step}`), lit = (await seen(page)).filter((now) => now.startsWith("step"));
+  expect(lit[0] === "step-1 none" ? lit.slice(1) : lit).toEqual(all);
+};
 const legend = (page: Page, wire: string) => page.locator(`.legend [data-wire="${wire}"]`);
 
 test("a wire chosen in the legend: the pulse sets off once the camera is there, and goes to its end once", async ({ page }) => {
@@ -36,13 +45,7 @@ test("a wire chosen in the legend: the pulse sets off once the camera is there, 
   await shown(page, EVENTS);
   await expect.poll(() => focused(page)).toBe("wire-events-heading");
   await settled(page, 5, false);
-  // Software draws few pictures of a run, so it can pass two steps between them.
-  // The marks come with the picture in which the camera arrives.
-  const lit = (await seen(page)).filter((now) => now.startsWith("step")).map((now) => now.match(/^step-(\d) (?:none|marker-step-(\d))$/)!);
-  const order = lit.map(([, step]) => Number(step));
-  expect(order).toEqual([...new Set(order)].sort());
-  expect(order.length).toBeGreaterThan(1);
-  for (const [now, step, mark] of lit.slice(1)) expect(mark, now).toBe(step);
+  await everyStep(page);
   expect(await entries(page), "one entry for the wire, and none for its steps").toBe(before + 1);
   // It stays, and nothing more is drawn.
   const still = await rig(page, (rig) => new Promise<number>((done) => {
@@ -74,15 +77,19 @@ test("a step chosen while the pulse runs has it, and the view stays where the vi
 
 test("the same wire chosen again runs from the first step, and closing leaves the wire", async ({ page }) => {
   await open(page, CABINS);
+  await follow(page);
   await legend(page, "skills").click();
   await shown(page, "/wires/skills/");
   await settled(page, 5, false);
+  // Its last two steps are at one place on the cable, but for a hair.
+  await everyStep(page);
   // Where the address names no step the history has as many entries as before.
   const length = await entries(page);
   await follow(page);
   await legend(page, "skills").click();
   await expect.poll(async () => (await seen(page)).join(), SLOW).toContain("step-1 marker-step-1");
   await settled(page, 5, false);
+  expect((await seen(page)).slice(-5)).toEqual([1, 2, 3, 4, 5].map((step) => `step-${step} marker-step-${step}`));
   expect(await entries(page)).toBe(length);
   await page.locator("#wire-skills-s-3").click();
   await settled(page, 3);

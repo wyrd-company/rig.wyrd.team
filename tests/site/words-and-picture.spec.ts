@@ -263,7 +263,7 @@ test("a step on a wire fills its marker on the same picture, with no veil", asyn
   const markers = page.locator(".callouts .step-marker");
   await expect(markers).toHaveCount(5);
   // Over the live stage the pulse fills them, one after another.
-  if (!isLive()) await expect(page.locator(".callouts .step-marker.filled")).toHaveCount(0);
+  expect(await page.locator(".callouts .step-marker.filled").count()).toBeLessThanOrEqual(isLive() ? 1 : 0);
   const n = 4;
   await page.locator(`#wire-events-s-${n}`).click();
   await expect(page).toHaveURL(new RegExp(`/wires/events/#step-${n}$`));

@@ -35,8 +35,10 @@ function labelOutsideViewport(link: HTMLElement) {
 }
 
 export class Navigator {
-  private seq = 0;
-  private controller: AbortController | null = null;
+  /** The number of the latest choice, and what lets go of its page. A choice that
+   * asks for no page takes a number too, and lets go. */
+  seq = 0;
+  controller: AbortController | null = null;
   /** The path whose words are shown now. */
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of

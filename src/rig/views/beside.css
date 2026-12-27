@@ -3,8 +3,8 @@
 .said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (width > 700px) and (not ((orientation: landscape) and (height <= 500px))) {
-  /* A wire: the way from step to step, at the head of the steps. */
-  .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  /* A wire: the way from step to step, in sight at the head of the steps. */
+  .step-through { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 8px 0; position: sticky; top: 0; z-index: 1; background: var(--bp-surface); }
   .step-through button {
     min-height: 44px; padding: 0 12px; cursor: pointer; background: transparent; color: inherit;
     border: 1.5px solid currentColor; font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em;
@@ -20,8 +20,18 @@
     position: sticky; top: 0; z-index: 1;
     box-shadow: 0 0 0 8px var(--paper), 100px 0 0 8px var(--paper), 200px 0 0 8px var(--paper), 300px 0 0 8px var(--paper), 400px 0 0 8px var(--paper);
   }
-  .panel .step-list .steps > li { scroll-margin-top: 68px; }
 
+  /* What has the focus, and the step that is chosen, stay clear of what is at the
+     panel's head. */
+  .panel:has(.step-through, .play-steps:not([hidden])) { scroll-padding-top: 60px; }
+  .panel .steps > li { scroll-margin-top: 8px; }
+
+  /* The current step alone is marked. A browser keeps the step of the address the
+     page was opened at as its target for as long as nothing loads another. */
+  .panel .steps > li:target:not([aria-current="step"]) {
+    background: none; border-color: transparent;
+    .step-number { background: none; color: inherit; border-color: currentColor; }
+  }
 }
 @media (width <= 700px), (orientation: landscape) and (height <= 500px) { .step-through { display: none; } }
 

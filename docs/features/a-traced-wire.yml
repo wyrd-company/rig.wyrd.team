@@ -325,6 +325,7 @@ rules:
           - given: a wire that has just been chosen, with no step in its address
           - when: the camera has come to rest
           - then: the pulse sets off from step 1, and lights each step in the panel, and fills its marker in the picture, as it gets there
+          - and: the step before goes out, so that one step is lit at a time, and none on the way is left out
           - and: at the last step it stays, and nothing starts again by itself
           - and: neither the address nor the history changes while it runs
           - but: the panel scrolls to keep the lit step in sight only until the visitor has scrolled it themselves

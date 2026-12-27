@@ -2,7 +2,7 @@
 // over the frames, as docs/features/a-traced-wire.yml and the-workspace-opens.yml
 // say.
 import { expect, type Page } from "@playwright/test";
-import { cuts, focused, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+import { cuts, focused, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 import { PORTS } from "../../src/rig/views/workspace/ports.ts";
 import { cabinPorts } from "../../src/scene/routes.js";
 
@@ -15,9 +15,21 @@ async function open(page: Page, address: string) {
 }
 const lit = (page: Page) => page.locator(".panel li[aria-current=step]").evaluateAll((all) => all.map((li) => li.id).join());
 const filled = (page: Page) => page.locator(".callouts > .step-marker.filled").evaluateAll((all) => all.map((mark) => mark.id).join());
+/** The steps that look lit in the panel, by their row, its edge or their number. */
+const marked = (page: Page) => page.locator(".panel ol.steps > li").evaluateAll((all) => {
+  const looks = all.map((li) => {
+    const row = getComputedStyle(li), number = getComputedStyle(li.querySelector(".step-number")!);
+    return [row.backgroundColor, row.borderLeftColor, number.backgroundColor, number.color, number.borderTopColor];
+  });
+  // Most steps look one way, and what differs in anything from that is marked. Of two or
+  // three there can be no most: a row that is not marked has nothing behind it.
+  const plain = looks.find(([row]) => row === "rgba(0, 0, 0, 0)");
+  return looks.flatMap((look, i) => (String(look) === String(plain) ? [] : [i + 1]));
+});
 const chosen = async (page: Page, step: number) => {
   await expect.poll(() => lit(page)).toBe(`step-${step}`);
   await expect.poll(() => filled(page)).toBe(`marker-step-${step}`);
+  expect(await marked(page)).toEqual([step]);
   expect(new URL(page.url()).hash).toBe(`#step-${step}`);
 };
 
@@ -47,6 +59,57 @@ test("a step is chosen from its neighbour, and the ends keep the focus", async (
   await expect(page.locator(".panel .said")).toHaveText(`3 ${title} ${line}`);
   await previous.click();
   await chosen(page, 2);
+  // The wire again, where the page was opened at a step of it. Over the frames none is lit.
+  await page.locator('.legend [data-wire="telemetry"]').click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await expect.poll(() => lit(page)).toBe("");
+  expect(await marked(page)).toEqual([]);
+});
+
+test("Previous step and Next step stay in sight with the focus, and so does the step they choose", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 580 });
+  await open(page, "/wires/events/#step-1");
+  /** How far the control with the focus and the chosen step are inside what is seen
+   * of the panel: the step under the controls. */
+  const inside = () => page.evaluate(() => {
+    const panel = document.querySelector(".panel")!, top = panel.getBoundingClientRect().top + panel.clientTop, foot = top + panel.clientHeight;
+    const box = (of: Element) => of.getBoundingClientRect(), control = box(document.activeElement!), step = box(document.querySelector(".panel li[aria-current=step]")!);
+    const at = document.elementFromPoint(control.left + control.width / 2, control.top + control.height / 2);
+    return { control: Math.round(Math.min(control.top - top, foot - control.bottom)), step: Math.round(Math.min(step.top - box(document.querySelector(".step-through")!).bottom, foot - step.bottom)), over: at?.id };
+  });
+  const through = async (id: string, steps: number[]) => {
+    await page.locator(id).focus();
+    for (const step of steps) {
+      await page.keyboard.press("Enter");
+      await chosen(page, step);
+      const { control, step: room, over } = await inside();
+      expect.soft(control, `${id} at step ${step}`).toBeGreaterThanOrEqual(0);
+      expect.soft(over, `nothing is on it at step ${step}`).toBe(id.slice(1));
+      expect.soft(room, `step ${step} is whole`).toBeGreaterThanOrEqual(-1);
+    }
+    expect(await focused(page)).toBe(id.slice(1));
+  };
+  await through("#wire-events-next-step", [2, 3, 4, 5]);
+  await through("#wire-events-previous-step", [4, 3, 2, 1]);
+  // Tab goes back up the steps, and none it comes to is under the controls.
+  await page.locator("#wire-events-s-5").focus();
+  for (const step of [4, 3, 2, 1]) {
+    while ((await focused(page)) !== `wire-events-s-${step}`) await page.keyboard.press("Shift+Tab");
+    const [link, controls] = await page.evaluate(() => [document.activeElement!.getBoundingClientRect().top, document.querySelector(".step-through")!.getBoundingClientRect().bottom]);
+    expect.soft(link, `the link of step ${step}`).toBeGreaterThanOrEqual(controls - 1);
+  }
+});
+
+test("the same wire again wins over a page that is still arriving", async ({ page }) => {
+  await open(page, "/wires/events/");
+  const pages = await holdFetches(page, "**/parts/**"), length = await page.evaluate(() => history.length);
+  await page.locator("#wire-events-n-nats-trunk").click();
+  await expect.poll(pages.asked).toBe(1);
+  await page.locator('.legend [data-wire="events"]').click();
+  await pages.release();
+  expect(new URL(page.url()).pathname).toBe("/wires/events/");
+  await expect(page.locator("#wire-events-heading")).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(length);
 });
 
 test("Tab goes through a wire's panel in order, each step with its part while it is lit, and not through the marks", async ({ page }) => {
