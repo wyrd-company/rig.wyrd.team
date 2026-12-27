@@ -29,7 +29,6 @@ const marked = (page: Page) => page.locator(".panel ol.steps > li").evaluateAll(
 const chosen = async (page: Page, step: number) => {
   await expect.poll(() => lit(page)).toBe(`step-${step}`);
   await expect.poll(() => filled(page)).toBe(`marker-step-${step}`);
-  expect(await marked(page)).toEqual([step]);
   expect(new URL(page.url()).hash).toBe(`#step-${step}`);
 };
 
@@ -45,12 +44,15 @@ test("a step is chosen from its neighbour, and the ends keep the focus", async (
   await next.focus();
   await page.keyboard.press("Enter");
   await chosen(page, 2);
+  expect(await marked(page)).toEqual([2]);
   await expect(previous).toHaveAttribute("aria-disabled", "false");
   await page.keyboard.press("Enter");
   await chosen(page, 3);
+  expect(await marked(page)).toEqual([3]);
   await expect(next).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Enter");
   await chosen(page, 3);
+  expect(await marked(page)).toEqual([3]);
   expect(await focused(page)).toBe("wire-telemetry-next-step");
   expect(await page.evaluate(() => history.length)).toBe(length + 2);
   expect((await stage(page))!.wanted).toBe(view);
@@ -59,6 +61,7 @@ test("a step is chosen from its neighbour, and the ends keep the focus", async (
   await expect(page.locator(".panel .said")).toHaveText(`3 ${title} ${line}`);
   await previous.click();
   await chosen(page, 2);
+  expect(await marked(page)).toEqual([2]);
   // The wire again, where the page was opened at a step of it. Over the frames none is lit.
   await page.locator('.legend [data-wire="telemetry"]').click();
   await expect.poll(() => new URL(page.url()).hash).toBe("");
