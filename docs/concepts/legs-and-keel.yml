@@ -43,8 +43,9 @@ properties:
     owners of what runs: Ansible for host configuration and core services,
     Arcane for sandbox Compose projects, Menagerie for the workspaces.
   owner-marks: >-
-    A stencilled mark on each part of levels 01 and 02 naming which of the
-    three owners manages it.
+    Three stencilled signs on a board under the keel, one for each owner of
+    what runs: a ring for Ansible, a triangle for Arcane and a square for
+    Menagerie.
   openbao-vault: >-
     OpenBao, a brass sphere slung under the keel: key-value secrets,
     certificate issuance and Transit signing. It hangs from the keel and from

@@ -68,8 +68,8 @@ The rest of the Rig is built against the bodies that are there. A finished body 
 
 Two more things to look at, which no test says:
 
-- **The line drawing.** Everything modelled is also drawn in line where the part is out of focus. Look at the part's largest view in line. If it has filled in to a dark patch, take detail away.
-- **The shadow.** A body with more than about 600 triangles gives a simple `shadow()` of its own, with the same outline.
+- **The line drawing.** Everything modelled is also drawn in line where the part is out of focus. Look at the largest view in line in which most of the part is seen. If it has filled in to a dark patch, take detail away.
+- **The shadow.** A body with more than about 600 triangles gives a simple `shadow()` of its own, with the same outline. **Where a view focuses one piece of a body by itself, that piece of its shadow names the same joint**, in `userData.casts`, so that it casts as strongly as the piece is in focus. The four landmarks on the bench deck do, with `hardware`, and the masthead light, with `light`. Only the piece that is focused by itself names one: the rest casts with the body. A name that the body does not have, or that takes no focus of its own, fails the build. A simple shadow stays fixed to the body's frame, so it does not follow a joint that moves, as `shadow?` in `docs/technical-designs/the-scene.yml` says.
 
 ## Shapes more than one level uses
 
@@ -105,7 +105,7 @@ An allowance is a limit and not a target. A part that passes at half of it is fi
 
 The pull request carries one table with a row for each part and a column for each of the six checks, and the finish table's output beside it. The table gives the measured ones: curves, faces, triangles. The executor marks the others and says for each in a few words what makes it pass. The design lead then scores the same table from the pictures.
 
-The pictures, for each part: its nearest painted view and its largest view in line, before and after, in each set. For a group, one more, filled in black. **And the ground stop and the level's own stop, whole, before and after, in each set.** A part is finished up close and is mostly seen from far off. What was pale there stays pale, what was lit stays lit, and what could be told from its neighbours still can.
+The pictures, for each part: its nearest painted view, and **the largest view in line in which most of the part is seen**, before and after, in each set. The largest box is not enough: it can be a part that is nearly all behind another, and such a picture does not show whether its lines are whole. One picture may serve several parts that stand together. Where no view in line shows most of a part, give the one that shows the most, and say so. For a group, one more, filled in black. **And the ground stop and the level's own stop, whole, before and after, in each set.** A part is finished up close and is mostly seen from far off. What was pale there stays pale, what was lit stays lit, and what could be told from its neighbours still can.
 
 A part passes when all six do. A part that cannot pass one says which and why, and goes back to the design lead. It is not passed with a note.
 
