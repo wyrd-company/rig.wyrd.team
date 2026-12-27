@@ -93,8 +93,9 @@ test("the same wire chosen again runs from the first step, and closing leaves th
   expect(await entries(page)).toBe(length);
   await page.locator("#wire-skills-s-3").click();
   await settled(page, 3);
+  await follow(page);
   await legend(page, "skills").click();
-  await expect.poll(async () => (await traced(page)).pulse, SLOW).toBe(1);
+  await expect.poll(async () => (await seen(page)).join(), SLOW).toContain("step-1 marker-step-1");
   await settled(page, 5, false);
   expect(await entries(page), "a step, and the wire again").toBe(length + 2);
   // Back goes through them, and runs nothing.
@@ -194,16 +195,25 @@ test("the panel keeps the lit step in sight until the visitor scrolls it", async
     return [step.top >= top - 1, step.bottom <= top + panel.clientHeight + 1, scrollY];
   });
   expect(await inSight()).toEqual([true, true, 0]);
+  // Scrolled as its first step is lit, whenever this browser gets to that.
+  await page.evaluate(() => {
+    const panel = document.querySelector(".panel")!;
+    new MutationObserver((_, watch) => {
+      if (!panel.querySelector("#step-1[aria-current]")) return;
+      watch.disconnect();
+      panel.scrollTop = 5;
+      panel.setAttribute("data-scrolled", "");
+    }).observe(panel, { subtree: true, attributeFilter: ["aria-current"] });
+  });
   await legend(page, "events").click();
-  await expect.poll(async () => (await traced(page)).pulse, SLOW).toBe(1);
-  await page.locator(".panel").evaluate((panel) => { panel.scrollTop = 5; });
+  await expect(page.locator(".panel")).toHaveAttribute("data-scrolled", "", SLOW);
   await settled(page, 5, false);
   expect(await page.locator(".panel").evaluate((panel) => panel.scrollTop)).toBe(5);
 });
 
 test("a window that changes while the pulse runs: it goes on, and the marks are on their fittings at once", async ({ page }) => {
   await open(page, "/wires/credentials/");
-  await expect.poll(async () => (await traced(page)).pulse, SLOW).toBe(1);
+  await expect.poll(async () => (await traced(page)).pulse, { ...SLOW, intervals: [50] }).toBe(1);
   await follow(page);
   await page.setViewportSize({ width: 1180, height: 760 });
   // The page keeps a scroll bar's room.
