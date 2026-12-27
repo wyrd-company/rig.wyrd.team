@@ -59,6 +59,8 @@ export function createLiveStage(canvas, parts, {
   const climb = climbCamera(scene.views, station => viewOf({ at: "climb", station }, set));
   // The stops that the page has come to by scrolling. None is a choice.
   const passed = new WeakSet();
+  // Whether the last choice is a cut that this fades itself.
+  let fades = false;
   let set, box, reduced = false;
   // The place and the turn the last state asked for, and the view shown for it.
   let place, asked = 0, goal;
@@ -94,10 +96,11 @@ export function createLiveStage(canvas, parts, {
   function aim() {
     if (!climb.leads) return keeping(keeps, goal);
     // Between two stops it is between where the two have it.
-    const [from, to, t] = climb.span, [a, b] = [from, t ? to : from].map(station => {
+    const [from, to, t] = climb.span, at = station => {
       const stop = { at: "climb", station };
       return keeping(kept(stop), viewOf(stop, set));
-    });
+    };
+    const a = at(from), b = t ? at(to) : a;
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
   }
   /** The same for a view, and what is to be kept in sight there. */
@@ -204,7 +207,7 @@ export function createLiveStage(canvas, parts, {
         pulse.stop();
       }
     }
-    let moved = false;
+    let moved = fades = false;
     if (passed.has(state.place)) {
       place = state.place;
       pass(viewOf(place, set));
@@ -218,6 +221,12 @@ export function createLiveStage(canvas, parts, {
       climb.stand(place.at === "climb" ? place.station : null, goal === view);
       if (goal) moved = go(view);
       else stand(view);
+      // A page that scrolls from stop to stop fades each cut between them in one way,
+      // however the visitor comes there, and whatever the browser can do by itself.
+      if (moved && reduced && inPage && climb.leads && fade) {
+        keep(CUT);
+        fades = true;
+      }
     }
     if (state.yaw !== asked) {
       asked = state.yaw;
@@ -365,6 +374,7 @@ export function createLiveStage(canvas, parts, {
     },
     get view() { return goal; },
     get flying() { return flights.flying; },
+    get fades() { return fades; },
     get yaw() { return turn.target; },
     get turned() { return turn.yaw !== 0; },
     get angle() { return turn.drawn; },

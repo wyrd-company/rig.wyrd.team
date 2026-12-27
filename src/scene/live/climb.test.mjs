@@ -226,3 +226,52 @@ test("where a part is open the page's place moves nothing", t => {
   assert.equal(rig.frame().settled, true);
   assert.equal(rig.pose.camera, "Own");
 });
+
+/** That a way has no jump in it: no step is much longer than both of its neighbours. */
+function smooth(steps, what) {
+  for (const [i, step] of steps.entries()) {
+    const beside = Math.max(steps[i - 1] ?? 0, steps[i + 1] ?? 0);
+    assert.ok(step <= beside * 1.8 + 0.4, `${what}: a step of ${step.toFixed(2)} at ${i}, beside ${beside.toFixed(2)}`);
+  }
+}
+
+test("the page takes the camera from a flight while it goes on moving, and a stop is chosen while it does: no jump, and no turn back", t => {
+  for (const flown of [3, 30, 60]) {
+    const rig = live(t, 1), steps = [], heights = [];
+    let last = rig.orbit;
+    const frame = () => {
+      rig.frame();
+      steps.push(apart(last, rig.orbit));
+      last = rig.orbit;
+      heights.push(last.target.y);
+    };
+    // Up to the workbench, and before it is there the page scrolls on, frame after frame.
+    rig.choose(3);
+    for (let i = 0; i < flown; i++) frame();
+    const taken = steps.length;
+    for (let i = 1; i <= 50; i++) {
+      rig.stage.climb.to(3 + i / 50);
+      assert.equal(rig.stage.flying, false);
+      frame();
+    }
+    // Down to the legs, chosen while it is still scrolling.
+    rig.choose(1);
+    const chosen = steps.length;
+    assert.equal(rig.stage.flying, true);
+    for (let i = 0; i < 20; i++) frame();
+    // What was left of the scroll comes after it, and the page is then near the legs.
+    for (let i = 1; i <= 6; i++) {
+      rig.stage.climb.to(1 + i / 100);
+      frame();
+    }
+    assert.equal(rig.stage.flying, false);
+    for (let i = 0; i < 120; i++) frame();
+    smooth(steps, `taken after ${flown}`);
+    // Up all the way until the choice, and down all the way from it.
+    const turns = (from, to, way) => heights.slice(from, to).flatMap((height, i, all) => (i && (height - all[i - 1]) * way < -1e-6 ? [from + i] : []));
+    assert.deepEqual(turns(0, chosen, 1), [], `up, taken at ${taken} after ${flown}`);
+    assert.deepEqual(turns(chosen, heights.length, -1), [], `down, after ${flown}`);
+    near(rig.orbit, view(1));
+    assert.equal(rig.pose.camera, "legs");
+  }
+});

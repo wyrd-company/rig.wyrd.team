@@ -5,8 +5,5 @@
 .rig-site[data-climbs] { position: fixed; inset: 0; }
 /* For a screen reader alone. */
 .stop-said { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
-/* In a window about twice as wide as high there is no place for the picture that keeps
-   both the sentence clear and what the stop names, and the plate alone has it: see
-   PLATED in slide.ts. A page has this for its own stop from the first. */
-@media (aspect-ratio > 2) { .rig-site[data-stop="cabins"] .sentence-short { display: none; } }
-@media (aspect-ratio > 1.94) { .rig-site[data-stop="merge"] .sentence-short { display: none; } }
+/* The last picture, or the veil that came over it, as it fades: see cuts.ts. */
+.stage > .cut { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; z-index: 3; pointer-events: none; }

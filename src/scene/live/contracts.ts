@@ -51,6 +51,9 @@ export interface LiveStage extends Stage {
   /** The view the picture is at, or on its way to. */
   readonly view: string;
   readonly flying: boolean;
+  /** With reduced motion, whether the place that was last taken in is a cut that the
+   * stage fades by itself, so that the page has not to. */
+  readonly fades: boolean;
   /** The turn the view is at, or on its way to, for the state's `yaw`. */
   readonly yaw: number;
   /** Whether the picture is away from its authored view now. */
