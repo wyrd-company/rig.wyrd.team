@@ -103,12 +103,14 @@ test("between two stops the page is carried on in nine tenths of a second, gentl
   expect(waited).toBeLessThan(260);
   expect(took).toBeGreaterThan(840);
   expect(took).toBeLessThan(980);
-  // It goes one way, and its first and last steps are shorter than those in the middle.
-  const steps = carried.slice(1, there + 1).map(([, at], i) => at - carried[i][1]), third = Math.floor(steps.length / 3);
-  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-  const mean = (all: number[]) => all.reduce((sum, step) => sum + step, 0) / all.length;
-  expect(mean(steps.slice(0, third))).toBeLessThan(mean(steps.slice(third, 2 * third)) * 0.75);
-  expect(mean(steps.slice(-third))).toBeLessThan(mean(steps.slice(third, 2 * third)) * 0.75);
+  // It goes one way, and less far in its first and last third than in the middle, by the
+  // page's clock and not by its frames, which a busy machine leaves out.
+  const from = still.at(-1)![0], way = [still.at(-1)!, ...carried.slice(0, there + 1)];
+  for (const [k, [, at]] of way.entries()) expect(at).toBeGreaterThanOrEqual(way[k - 1]?.[1] ?? 0);
+  const where = (share: number) => { const time = from + took * share, k = Math.max(1, way.findIndex(([now]) => now >= time)), [a, b] = [way[k - 1], way[k]]; return a[1] + (b[1] - a[1]) * (time - a[0]) / (b[0] - a[0]); };
+  const [first, middle, last] = [0, 1, 2].map((third) => where((third + 1) / 3) - where(third / 3));
+  expect(first).toBeLessThan(middle * 0.75);
+  expect(last).toBeLessThan(middle * 0.75);
 });
 
 test("a visitor is not taken back to the stop they left, unless they turned back toward it", async ({ page }) => {
@@ -158,6 +160,9 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
 test("what the visitor does ends the move where it is, and it goes on once they are done", async ({ page }) => {
   framesOnly();
   await open(page, LEGS);
+  await watch(page);
+  // When the page itself hears of what was done.
+  await page.evaluate(() => { for (const what of ["pointerdown", "keydown", "wheel"]) document.addEventListener(what, () => Object.assign(window, { heard: performance.now() }), { capture: true, passive: true }); });
   const part = async () => {
     await page.evaluate(() => scrollTo(0, innerHeight * 1.45));
     await expect.poll(async () => (await climb(page)).at).toBeGreaterThan(1.5);
@@ -167,15 +172,16 @@ test("what the visitor does ends the move where it is, and it goes on once they 
     if (how === "a press") await page.mouse.down();
     if (how === "a key") await page.keyboard.press("a");
     if (how === "a scroll") await wheel(page, -0.2);
-    // The page hears of it a moment after the browser says that it is done.
-    await page.waitForTimeout(50);
-    const [first, second] = [await climb(page), (await page.waitForTimeout(150), await climb(page))];
-    if (how === "a scroll") expect(second.at).toBeLessThan(first.at + 0.02);
-    else expect(second.at, how).toBe(first.at);
+    await page.waitForTimeout(200);
+    // From two frames after that, and until it has been still for as long as it has to be.
+    const heard = await page.evaluate(() => (window as unknown as { heard: number }).heard), seen = await watched(page);
+    const before = seen.findLast(([now]) => now < heard)![1], places = new Set(seen.filter(([now]) => now > heard + 34 && now < heard + 140).map(([, at]) => at)), [place] = places;
+    expect([...places], how).toHaveLength(1);
+    expect(Math.abs(place - before - (how === "a scroll" ? -0.2 : 0)), how).toBeLessThan(0.03);
     // A button that is held holds the page.
     if (how === "a press") {
       await page.waitForTimeout(600);
-      expect((await climb(page)).at).toBe(second.at);
+      expect((await climb(page)).at).toBeCloseTo(place, 3);
       await page.mouse.up();
     }
     await rests(page, how === "a scroll" ? LEGS : CABINS);
