@@ -272,6 +272,7 @@ rules:
           - when: the visitor chooses `Open plate`
           - then: the stop's words open where a part's plate does, with its close control, and begin with the full sentence
           - and: the camera does not move, and the callouts the plate covers are hidden until it closes
+          - but: where the page is between two stops, the one that is named keeps it. The page is put at that stop's place at once, the camera follows it there, and the plate stays open
           - and: the page still scrolls, and passing to another stop closes it
           - and: Escape or `Close plate` closes it and returns focus to the control that opened it
           - and: neither changes the address or the history
