@@ -14,6 +14,7 @@
 // where there is no Chrome. Its times decide nothing.
 import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import { watchFrames } from "./frame-times.mjs";
 
 const args = process.argv.slice(2);
 const after = (flag, otherwise) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : otherwise);
@@ -24,21 +25,6 @@ const browser = await chromium.launch(software
   ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }
   : { channel: "chrome", headless: false });
 
-/** The time from one picture of the Rig to the next, for as long as they come one after
- * another: a frame in which nothing was drawn starts anew. */
-function watch() {
-  const rig = document.querySelector("the-rig"), seen = (window.seen = { times: [], hidden: document.hidden });
-  let drew = false, last = null;
-  rig.addEventListener("rig:picture", () => { drew = true; });
-  document.addEventListener("visibilitychange", () => { seen.hidden = true; });
-  (function look(now) {
-    // What was drawn since the last frame was asked for in that one.
-    if (drew && last !== null) seen.times.push(now - last);
-    last = drew ? now : null;
-    drew = false;
-    requestAnimationFrame(look);
-  })(performance.now());
-}
 const arrived = (page, stop) => page.waitForFunction((stop) => {
   const { host, stage, state } = document.querySelector("the-rig");
   return stage.kind === "live" && host.picture.arrived && state.place.station === stop && scrollY === stop * innerHeight;
@@ -65,10 +51,10 @@ for (let run = 1; run <= Number(after("--runs", 1)); run++) {
       order: document.querySelector("the-rig").routes.climb.map((address) => Object.values(data.places).find((place) => place.address === address).name),
     };
   });
-  await page.evaluate(watch);
+  await page.evaluate(watchFrames);
   const cdp = await context.newCDPSession(page), legs = [];
   for (let stop = 1; stop < told.order.length; stop++) {
-    await page.evaluate(() => { window.seen.times.length = 0; });
+    await page.evaluate(() => window.seen.start());
     const far = stop * height - (await page.evaluate(() => scrollY));
     await cdp.send("Input.synthesizeScrollGesture", { x: width * 0.6, y: height * 0.4, yDistance: -far, speed: Math.round(far / pace), gestureSourceType: "mouse" });
     await arrived(page, stop).catch(async (error) => { throw Error(`The page did not come to rest at ${told.order[stop]}: it is at ${await page.evaluate(() => scrollY / innerHeight)}`, { cause: error }); });
