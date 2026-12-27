@@ -38,7 +38,7 @@ export function route(rig: Rig, own: Pin) {
   // The first stage of the page has it run. Another in its place does not.
   // Nor does the first that a window has as it becomes a desk's.
   let staged = false;
-  let runs: Place | null = !("stages" in (rig as unknown as HTMLElement).dataset) && opened?.type !== "back_forward" ? place : null;
+  let runs: Place | null = !reducedMotion && !("stages" in (rig as unknown as HTMLElement).dataset) && opened?.type !== "back_forward" ? place : null;
   // The wire that is shown, by its own address, runs again. That is a step within it,
   // and adds nothing to the history where the address names no step.
   document.addEventListener("click", (event) => {
@@ -59,13 +59,15 @@ export function route(rig: Rig, own: Pin) {
   function went() {
     const was = place, turned = yaw, moved = !reducedMotion;
     ({ place, yaw, reducedMotion } = rig.state);
-    // With reduced motion no pulse has come to a step, and one is lit once chosen.
+    // With reduced motion no pulse has come to a step, and one is lit once chosen. It
+    // ends a run, and motion that is allowed again finds the pulse at rest.
+    if (reducedMotion) runs = null;
     if (place === was) return void (moved && reducedMotion && wireOf(place) && only(stepOf(place)));
     const chosen = again || pushes() !== before, within = wireOf(place) !== null && wireOf(place) === wireOf(was);
     before = pushes();
     again = false;
-    if (chosen) runs = place;
     // The navigator names the place it starts at, which the Rig had already.
+    if (chosen && !reducedMotion) runs = place;
     else runs = runs === was && same(place, was) ? place : null;
     if (!wireOf(place)) return void only(null);
     if (!runs) liveOf(rig)?.wire.rest(place);

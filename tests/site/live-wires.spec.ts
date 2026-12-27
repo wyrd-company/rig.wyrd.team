@@ -155,6 +155,25 @@ test("with reduced motion no pulse travels and no step is lit until one is chose
   await rig(page, () => new Promise((done) => setTimeout(done, 1500)));
   const none = { lit: "", filled: "", pulse: null, hash: "", state: null };
   expect(await traced(page)).toEqual(none);
+  // Motion that is allowed finds the pulse at the wire's end, and that step alone is lit:
+  // here, where none has run, and after a run to the end.
+  const allowed = async () => {
+    await follow(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await settled(page, 5, false);
+    await rig(page, () => new Promise((done) => setTimeout(done, 1000)));
+    await settled(page, 5, false);
+    expect((await seen(page)).filter((now) => /step-[1-4]/.test(now))).toEqual([]);
+  };
+  await allowed();
+  await legend(page, "events").click();
+  await expect.poll(async () => (await traced(page)).pulse, SLOW).toBe(1);
+  await settled(page, 5, false);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => traced(page), SLOW).toEqual(none);
+  await allowed();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => traced(page), SLOW).toEqual(none);
   await page.locator("#wire-events-next-step").click();
   await settled(page, 1);
   await page.locator("#wire-events-s-4").click();
