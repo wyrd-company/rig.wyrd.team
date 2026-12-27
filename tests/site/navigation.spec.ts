@@ -4,6 +4,7 @@
 // the words and the picture always agree. The navigation spike's own suite,
 // tests/navigation.spec.ts, has the rows that need no stage.
 import { expect, type Page } from "@playwright/test";
+import { site } from "../../src/rig/routes.ts";
 import { focused, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const LEVEL = "/levels/cabins/", WIRE = "/wires/events/", PART = "/parts/cabin/";
@@ -77,10 +78,10 @@ test("Close on a part opened from its address goes to its level", async ({ page 
   expect(await focused(page)).toBe("level-cabins-heading");
 });
 
-test("a stop opens at the top of its page, with the Rig in the window, and the focus on its name", async ({ page }) => {
-  const atTop = async (address: string, heading: string) => {
+test("a stop opens at its own place on the page, with the Rig in the window, and the focus on its name", async ({ page }) => {
+  const atPlace = async (address: string, heading: string) => {
     await shown(page, address);
-    expect(await visit(page)).toMatchObject({ scrollY: 0, focus: heading, panel: false });
+    expect(await visit(page)).toMatchObject({ scrollY: site.climb.indexOf(address) * page.viewportSize()!.height, focus: heading, panel: false });
     const { height } = page.viewportSize()!, picture = (await page.locator("[data-frame]").boundingBox())!;
     expect(picture.y).toBeGreaterThanOrEqual(0);
     expect(picture.y + Math.min(picture.height, height * 0.8)).toBeLessThanOrEqual(height);
@@ -89,13 +90,13 @@ test("a stop opens at the top of its page, with the Rig in the window, and the f
   await open(page, LEVEL);
   await openWords(page);
   await page.locator("#level-cabins-n-up").click();
-  await atTop("/levels/workbench/", "level-workbench-heading");
+  await atPlace("/levels/workbench/", "level-workbench-heading");
   // A plate that was opened at its own address, closed in both ways.
   for (const close of ["Escape", "Close"]) {
     await open(page, PART);
     if (close === "Escape") await page.keyboard.press("Escape");
     else await page.locator("#rig-close").click();
-    await atTop(LEVEL, "level-cabins-heading");
+    await atPlace(LEVEL, "level-cabins-heading");
   }
 });
 

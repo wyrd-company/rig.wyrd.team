@@ -156,6 +156,8 @@ test.describe("the furniture that comes late undoes nothing that the visitor did
     return file;
   }
   const taken = (page: Page) => page.locator("body[data-round]").waitFor({ state: "attached" });
+  /** From when it is taken over the page stands at its own stop's place, the cabins'. */
+  const place = (page: Page) => page.evaluate(() => (document.body.hasAttribute("data-round") ? 2 * innerHeight : 0));
   const down = async (page: Page) => {
     await control(page).focus();
     await page.keyboard.press("Enter");
@@ -164,7 +166,7 @@ test.describe("the furniture that comes late undoes nothing that the visitor did
   const up = async (page: Page) => {
     await page.mouse.move(300, 300);
     await page.mouse.wheel(0, -3000);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(async () => (await page.evaluate(() => scrollY)) - (await place(page))).toBe(0);
   };
   const select = (page: Page, selector: string) => page.evaluate((selector) => {
     getSelection()!.selectAllChildren(document.querySelector(selector)!);
@@ -209,7 +211,7 @@ test.describe("the furniture that comes late undoes nothing that the visitor did
       await down(page);
       await up(page);
       await page.locator(`#${id}`).evaluate((el) => el.focus({ preventScroll: true }));
-      const where = () => page.evaluate(() => [scrollY, ...["h1", ".legend", ".altimeter", "[data-frame]"].flatMap((one) => { const { x, y } = document.querySelector(one)!.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; })]);
+      const where = async () => [(await page.evaluate(() => scrollY)) - (await place(page)), ...await page.evaluate(() => [...["h1", ".legend", ".altimeter", "[data-frame]"].flatMap((one) => { const { x, y } = document.querySelector(one)!.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; })])];
       const before = await where();
       await page.evaluate(() => {
         const seen: string[] = [];
@@ -334,7 +336,7 @@ test("Open plate opens the rest of a stop's words at the right, and Escape or Cl
   await page.locator(".skip").focus();
   await page.keyboard.press("Enter");
   await expect(plate(page)).toBeFocused();
-  expect(await page.evaluate(() => [scrollY, location.hash])).toEqual([0, ""]);
+  expect(await page.evaluate(() => [scrollY / innerHeight, location.hash])).toEqual([2, ""]);
   await plate(page).locator("#level-cabins-n-up").click();
   await shown(page, "/levels/workbench/");
   await expect(plate(page)).toBeHidden();
@@ -350,7 +352,7 @@ test("text that is only in the closed plate can be found by the browser, which o
   await page.goto(`${CABINS}#:~:text=Sockets%20for%20Caddy`);
   await expect(plate(page)).toBeVisible();
   await expect(control(page)).toHaveAttribute("aria-expanded", "true");
-  expect(await page.evaluate(() => [scrollY, document.querySelector("the-rig")!.hasAttribute("data-ready")])).toEqual([0, true]);
+  expect(await page.evaluate(() => [scrollY / innerHeight, document.querySelector("the-rig")!.hasAttribute("data-ready")])).toEqual([2, true]);
 });
 
 test("Back to a link in a stop's plate opens the plate, with the focus on the link", async ({ page }) => {
@@ -409,7 +411,7 @@ test("Back to a link far down a plate brings it into sight in the plate, and the
   await page.goBack({ waitUntil: "commit" });
   await shown(page, CABINS);
   await inHand(page, "level-cabins-n-up");
-  expect(await page.evaluate(() => [scrollY, document.querySelector(".stop-plate")!.scrollTop > 0])).toEqual([0, true]);
+  expect(await page.evaluate(() => [scrollY / innerHeight, document.querySelector(".stop-plate")!.scrollTop > 0])).toEqual([2, true]);
 });
 
 for (const [id, to] of [["altimeter-workbench", "/levels/workbench/"], ["legend-events", "/wires/events/"], ["mode-manifest", "/manifest/"]] as const) {
@@ -581,7 +583,7 @@ test("a link far down the words that has the focus on a phone is in sight in the
     await page.setViewportSize({ width: 1024, height: 640 });
     await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
     await inHand(page, id);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.evaluate(() => scrollY / innerHeight)).toBe(2);
   }
 });
 

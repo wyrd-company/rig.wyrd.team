@@ -403,7 +403,8 @@ proposed-design:
       part's plate. Following that link is an ordinary selection, and
       Back returns to the wire at that step.
     - **From the workspace into a wire.** Each of the six wires' places at the open container, a socket, the roots, the loose end or a unit inside, is a link to its wire at the step that stands there: `/wires/events/#step-4`. Which step that is, each wire's route names outright, as `the-scene` gives them; it is not worked out from what the workspace carries, since credentials and events each have two steps there and the concept names one. Back returns to the container.
-    - **Scrolling the climb** replaces the current entry's address as each
+    - **Scrolling the climb** replaces the current entry's address, with the
+      title and the words, once the page is still at a stop, and not as each
       stop is passed. It never pushes.
     - **Fetching ahead.** Over the live stage the pages of the callouts
       in view are fetched when the browser is idle. Over the frames stage

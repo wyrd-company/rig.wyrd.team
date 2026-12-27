@@ -1,0 +1,468 @@
+// The climb by scroll, over both of the desk's stages: docs/features/the-climb.yml. How
+// far the page goes, where it comes to rest, and what says where the visitor is. What the
+// camera does on the way is the live stage's alone, in live-climb.spec.ts.
+import { expect, type Page } from "@playwright/test";
+import type { TheRig } from "../../src/rig/the-rig.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, open, rests, STOPS, watch, watched, wheel } from "./climb.ts";
+import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
+
+const PART = "/parts/cabin/", WIRE = "/wires/events/";
+/** How long the live stage may take, drawn in software. */
+const slow = (ms: number) => { if (isLive()) test.setTimeout(ms); };
+/** Longer than the page has to be still for, and shorter than it takes to be carried on. */
+const moment = (page: Page) => page.waitForTimeout(400);
+
+test("the page is ten windows long with the Rig in the window, and opens at its own stop", async ({ page }) => {
+  slow(300_000);
+  // The first scroll or flight would be on its way as the page is ready.
+  await page.addInitScript(() => {
+    const went: number[] = [];
+    Object.assign(window, { went });
+    addEventListener("scroll", () => went.push(scrollY));
+  });
+  await open(page, BENCH);
+  expect(await climb(page)).toMatchObject({ at: 3, long: 10, address: BENCH, place: BENCH, heading: "Workbench", level: "Workbench", stop: "workbench" });
+  expect(await page.evaluate(() => new Set((window as unknown as { went: number[] }).went).size), "it did not scroll on the way").toBeLessThanOrEqual(1);
+  const { width, height } = page.viewportSize()!;
+  expect(await page.locator("[data-frame]").boundingBox()).toMatchObject({ x: 0, y: 0, width, height });
+  await expect(page.locator(".stop-plate")).toBeHidden();
+  // Each stop has a place, at equal steps, and the ground's is the top.
+  for (const [i, address] of STOPS.entries()) {
+    if (isLive() && i % 3) continue;
+    await page.evaluate((address) => void document.querySelector<TheRig>("the-rig")!.navigator.go(address), address);
+    await shown(page, address);
+    expect(await climb(page)).toMatchObject({ at: i, long: 10 });
+  }
+});
+
+test("down the page is up the Rig: the next stop from the workbench is the rigging, and up the page the cabins", async ({ page }) => {
+  slow(300_000);
+  await open(page, BENCH);
+  const { entries } = await climb(page);
+  await wheel(page, 0.7);
+  await rests(page, MAST);
+  await wheel(page, -1.7);
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ entries, title: "Cabins · Workspaces — The Rig", heading: "Cabins", headings: 1, level: "Cabins", stop: "cabins" });
+});
+
+test("each key that scrolls a page scrolls this one, Home to the ground and End to Merge", async ({ page }) => {
+  slow(480_000);
+  await open(page, CABINS);
+  const goes = async (key: string, to: string) => { await page.keyboard.press(key); await rests(page, to); };
+  await goes("PageDown", BENCH);
+  await goes("PageUp", CABINS);
+  await goes("Space", BENCH);
+  await goes("Shift+Space", CABINS);
+  await goes("End", MERGE);
+  // There is nothing further.
+  await wheel(page, 0.5);
+  await moment(page);
+  expect(await climb(page)).toMatchObject({ at: 9, address: MERGE, stop: "merge" });
+  await goes("Home", GROUND);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => (await climb(page)).at).toBeCloseTo(40 / page.viewportSize()!.height, 2);
+});
+
+test("inside a stop's pause the page stays where it is, and slow movements add up until they lead on", async ({ page }) => {
+  slow(300_000);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await open(page, CABINS);
+  await wheel(page, 0.125);
+  await page.waitForTimeout(1500);
+  expect(await climb(page)).toMatchObject({ at: 2.125, address: CABINS });
+  await wheel(page, 0.125);
+  await rests(page, BENCH);
+  expect((await climb(page)).at).toBe(3);
+  // Five presses of an arrow, however slowly they come.
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("ArrowUp");
+    await page.waitForTimeout(500);
+  }
+  await rests(page, CABINS);
+});
+
+test("between two stops the page is carried on in nine tenths of a second, gently, once it is still", async ({ page }) => {
+  // In real time, which software that draws the Rig has none of.
+  framesOnly();
+  await open(page, LEGS);
+  await watch(page);
+  await page.evaluate(() => scrollTo(0, innerHeight * 1.4));
+  await rests(page, CABINS);
+  const seen = (await watched(page)).filter(([, at]) => at !== 1);
+  const still = seen.filter(([, at]) => at === 1.4), carried = seen.filter(([, at]) => at > 1.4), there = carried.findIndex(([, at]) => at === 2);
+  const waited = still.at(-1)![0] - still[0][0], took = carried[there][0] - still.at(-1)![0];
+  expect(waited).toBeGreaterThan(120);
+  expect(waited).toBeLessThan(260);
+  expect(took).toBeGreaterThan(840);
+  expect(took).toBeLessThan(980);
+  // It goes one way, and its first and last steps are shorter than those in the middle.
+  const steps = carried.slice(1, there + 1).map(([, at], i) => at - carried[i][1]), third = Math.floor(steps.length / 3);
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+  const mean = (all: number[]) => all.reduce((sum, step) => sum + step, 0) / all.length;
+  expect(mean(steps.slice(0, third))).toBeLessThan(mean(steps.slice(third, 2 * third)) * 0.75);
+  expect(mean(steps.slice(-third))).toBeLessThan(mean(steps.slice(third, 2 * third)) * 0.75);
+});
+
+test("a visitor is not taken back to the stop they left, unless they turned back toward it", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  // It is nearer to the legs, and they are on their way up.
+  await wheel(page, 0.3);
+  await rests(page, CABINS);
+  // They go up and turn back before it is still.
+  await wheel(page, 0.4);
+  await page.waitForTimeout(100);
+  await wheel(page, -0.12);
+  await rests(page, CABINS);
+  await page.waitForTimeout(500);
+  expect((await climb(page)).at).toBe(2);
+});
+
+test("a quick scroll passes stops, and is carried to the one that is nearest to where it rests", async ({ page }) => {
+  slow(300_000);
+  const pictures: string[] = [], pages: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (/\.desk\..*\.webp$/.test(url)) pictures.push(/frames\/([^.]+)/.exec(url)![1]);
+    if (request.resourceType() === "fetch" && /\/(levels|landings)\//.test(url)) pages.push(new URL(url).pathname);
+  });
+  await open(page, GROUND);
+  await page.waitForTimeout(500);
+  pictures.length = 0;
+  const { entries } = await climb(page);
+  await watch(page);
+  // A push whose momentum lasts, in the steps a trackpad sends. A browser that draws the
+  // Rig in software is still for too long between two of them.
+  for (const step of isLive() ? [3.25] : [0.2, 0.5, 0.7, 0.7, 0.5, 0.3, 0.2, 0.1, 0.05]) {
+    await wheel(page, step);
+    await page.waitForTimeout(16);
+  }
+  await rests(page, BENCH);
+  expect(await climb(page)).toMatchObject({ at: 3, entries });
+  // One page of words, and over the frames one picture and the one after it.
+  expect(pages).toEqual([BENCH]);
+  if (!isLive()) expect(pictures.filter((shot) => ["legs", "cabins"].includes(shot))).toEqual([]);
+});
+
+test("what the visitor does ends the move where it is, and it goes on once they are done", async ({ page }) => {
+  framesOnly();
+  await open(page, LEGS);
+  const part = async () => {
+    await page.evaluate(() => scrollTo(0, innerHeight * 1.45));
+    await expect.poll(async () => (await climb(page)).at).toBeGreaterThan(1.5);
+  };
+  for (const how of ["a press", "a key", "a scroll"] as const) {
+    await part();
+    if (how === "a press") await page.mouse.down();
+    if (how === "a key") await page.keyboard.press("a");
+    if (how === "a scroll") await wheel(page, -0.2);
+    const [first, second] = [await climb(page), (await page.waitForTimeout(120), await climb(page))];
+    if (how === "a scroll") expect(second.at).toBeLessThan(first.at + 0.02);
+    else expect(second.at, how).toBe(first.at);
+    // A button that is held holds the page.
+    if (how === "a press") {
+      await page.waitForTimeout(600);
+      expect((await climb(page)).at).toBe(second.at);
+      await page.mouse.up();
+    }
+    await rests(page, how === "a scroll" ? LEGS : CABINS);
+    if (how === "a scroll") continue;
+    await page.evaluate(() => document.querySelector<TheRig>("the-rig")!.navigator.go("/levels/legs-and-keel/"));
+    await rests(page, LEGS);
+  }
+});
+
+test("the names change half way, and the address, the title and the words together once the page is still", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  const before = await climb(page);
+  // A finger that is down keeps the page from being carried on.
+  await hold(page);
+  await page.evaluate(() => scrollTo(0, Math.ceil(innerHeight * 1.5) - 2));
+  await moment(page);
+  expect(await climb(page)).toMatchObject({ stop: "legs-and-keel", heading: "Legs and keel", level: "Legs and keel", address: LEGS });
+  await page.evaluate(() => scrollTo(0, Math.ceil(innerHeight * 1.5)));
+  await expect.poll(async () => (await climb(page)).stop, { timeout: 30_000 }).toBe("cabins");
+  await expect(page.locator(".names .stack-name")).toHaveText("· Workspaces");
+  await expect(page.locator("h1")).toHaveText("Cabins · Workspaces");
+  expect(await page.locator(".sentence-short").textContent()).toBe(await page.evaluate(() => document.querySelector<TheRig>("the-rig")!.data.places.cabins.sentence));
+  expect(await climb(page)).toMatchObject({ heading: "Cabins", headings: 1, level: "Cabins", address: LEGS, title: before.title, words: LEGS });
+  await page.evaluate(() => {
+    const told: string[] = [];
+    Object.assign(window, { told });
+    const say = () => told.push([location.pathname, document.title, document.querySelector<HTMLElement>("article[data-words]")!.dataset.address].join(" "));
+    new MutationObserver(say).observe(document.querySelector("title")!, { childList: true });
+  });
+  await letGo(page);
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ title: "Cabins · Workspaces — The Rig", entries: before.entries, kept: 2 });
+  expect(await page.evaluate(() => (window as unknown as { told: string[] }).told), "once, all three").toEqual([`${CABINS} Cabins · Workspaces — The Rig ${CABINS}`]);
+});
+
+test("the focus stays where it was, and a stop is announced once, where the page rests", async ({ page }) => {
+  slow(300_000);
+  await open(page, GROUND);
+  await page.locator("#altimeter-cabins").focus();
+  await page.evaluate(() => {
+    const said: string[] = [], region = document.querySelector(".stop-said")!;
+    Object.assign(window, { said });
+    new MutationObserver(() => said.push(region.textContent!)).observe(region, { childList: true });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  await wheel(page, 1.7);
+  await rests(page, CABINS);
+  expect(await focused(page)).toBe("altimeter-cabins");
+  await expect.poll(said).toEqual(["Cabins"]);
+  // In the names, the focus says it.
+  await page.locator(".open-plate").focus();
+  await wheel(page, 1);
+  await rests(page, BENCH);
+  await expect.poll(() => focused(page)).toBe("level-workbench-open-plate");
+  await page.locator("h1").focus();
+  await wheel(page, 1);
+  await rests(page, MAST);
+  await expect.poll(() => focused(page)).toBe("level-rigging-heading");
+  expect(await said()).toEqual(["Cabins"]);
+});
+
+test("where the words cannot be had everything else is the nearest stop's, and they are asked for again", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  let refused = true, asked = 0;
+  await page.route(`**${CABINS}`, (route) => { if (route.request().resourceType() === "fetch") asked++; return refused && route.request().resourceType() === "fetch" ? route.abort() : route.continue(); });
+  const before = await climb(page);
+  await wheel(page, 0.7);
+  await at(page, 2, 0);
+  await expect.poll(() => asked, { timeout: 60_000 }).toBe(1);
+  await settledOn(page, "cabins");
+  expect(await climb(page)).toEqual({ ...before, at: 2, place: CABINS, heading: "Cabins", level: "Cabins", stop: "cabins" });
+  await expect(page.locator("#callout-new-cabin")).toBeVisible();
+  await expect(page.locator(".rig-status:not(:empty)")).toHaveCount(isLive() ? 0 : 1);
+  await expect(page.locator(".rig-status a")).toHaveCount(0);
+  // A small movement, and the page comes to rest again.
+  await wheel(page, 0.05);
+  await expect.poll(() => asked, { timeout: 60_000 }).toBe(2);
+  // The page they are in is loaded in full.
+  await page.evaluate(() => { document.title = "the page that was"; });
+  await page.locator(".open-plate").click();
+  await expect(page).toHaveURL(new RegExp(`${CABINS}$`));
+  await expect(page).toHaveTitle(/Cabins/);
+  refused = false;
+});
+
+test("Open plate while a stop's words are on their way opens them as they come", async ({ page }) => {
+  slow(300_000);
+  await open(page, LEGS);
+  const words = await holdFetches(page, `**${CABINS}`);
+  await wheel(page, 0.7);
+  await expect.poll(words.asked, { timeout: 90_000 }).toBe(1);
+  await page.locator(".open-plate").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".stop-plate")).toBeHidden();
+  await words.release();
+  await expect(page.locator(".stop-plate")).toBeVisible();
+  await expect(page.locator(".stop-plate")).toHaveAttribute("aria-labelledby", "level-cabins-heading");
+});
+
+test("a stop chosen on the altimeter has the page at its place, one entry more and the focus on its name", async ({ page }) => {
+  slow(300_000);
+  await open(page, GROUND);
+  const { entries } = await climb(page);
+  await page.locator("#altimeter-workbench").click();
+  await rests(page, BENCH);
+  expect(await climb(page)).toMatchObject({ at: 3, entries: entries + 1 });
+  expect(await focused(page)).toBe("level-workbench-heading");
+  // The stop that is shown, with the page a little way off its place.
+  await wheel(page, 0.15);
+  await at(page, 3.15);
+  await page.locator("#altimeter-workbench").click();
+  await at(page, 3, 0);
+  expect(await climb(page)).toMatchObject({ address: BENCH, entries: entries + 1 });
+});
+
+for (const [what, selector, moves] of [["a stop", "#altimeter-rigging", [0.04, 0.03]], ["a part", "#callout-cabin", [0.06]], ["a wire", "#legend-events", [0.06]], ["the manifest", "#mode-manifest", [0.06]]] as const) {
+  test(`a scroll gives up ${what} that was chosen and has not come, and a slip does not`, async ({ page }) => {
+    slow(300_000);
+    await open(page, CABINS);
+    const to = (await page.locator(selector).getAttribute("href"))!, before = await climb(page);
+    const words = await holdFetches(page, `**${to}`);
+    await page.locator(selector).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(words.asked, { timeout: 60_000 }).toBe(1);
+    for (const move of moves) {
+      await wheel(page, move);
+      await page.waitForTimeout(isLive() ? 500 : 300);
+    }
+    await words.release();
+    expect(await climb(page)).toEqual({ ...before, at: expect.closeTo(2 + moves.reduce((sum, move) => sum + move, 0), 2) });
+    await expect(page.locator(".panel")).toBeHidden();
+    await expect(page.locator(".rig-status a")).toHaveCount(0);
+    // Less than that is what was left of an earlier push.
+    await page.unroute(`**${to}`);
+    const again = await holdFetches(page, `**${to}`);
+    await page.locator(selector).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(again.asked, { timeout: 60_000 }).toBe(1);
+    await wheel(page, 0.03);
+    await page.waitForTimeout(300);
+    await again.release();
+    await shown(page, to);
+    expect(await page.evaluate(() => history.length)).toBe(before.entries + 1);
+  });
+}
+
+test("Back and Forward return to the stop that was left, also where the page was still to be carried on to it", async ({ page }) => {
+  slow(480_000);
+  await open(page, CABINS);
+  // Held between two stops, with the workbench the one it would go to.
+  await hold(page);
+  await page.evaluate(() => scrollTo(0, innerHeight * 2.7));
+  await expect.poll(async () => (await climb(page)).stop).toBe("workbench");
+  const { entries } = await climb(page);
+  await page.evaluate(() => document.querySelector<HTMLElement>("#altimeter-legs-and-keel")!.click());
+  await letGo(page);
+  await rests(page, LEGS);
+  expect(await climb(page)).toMatchObject({ at: 1, entries: entries + 1 });
+  await page.goBack({ waitUntil: "commit" });
+  await rests(page, BENCH);
+  expect((await climb(page)).at).toBe(3);
+  await page.goForward({ waitUntil: "commit" });
+  await rests(page, LEGS);
+  expect((await climb(page)).at).toBe(1);
+});
+
+test("while a part is open the page does not scroll, and closing it has the stop's place again", async ({ page }) => {
+  slow(480_000);
+  await open(page, CABINS);
+  await wheel(page, 0.1);
+  await at(page, 2.1);
+  for (const close of ["Escape", "Back"]) {
+    await page.locator("#callout-cabin").focus();
+    await page.keyboard.press("Enter");
+    await shown(page, PART);
+    await settledOn(page, await shotOf(page, PART));
+    expect(await climb(page)).toMatchObject({ at: 0, long: 1 });
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width * 0.3, height * 0.5);
+    await wheel(page, 0.5);
+    // The plate scrolls where it is longer than its room, and moves nothing past its end.
+    await page.mouse.move(width - 100, height / 2);
+    for (let i = 0; i < 4; i++) await wheel(page, 2);
+    await moment(page);
+    expect(await climb(page)).toMatchObject({ at: 0, long: 1, address: PART });
+    if (close === "Escape") await page.keyboard.press("Escape");
+    else await page.goBack({ waitUntil: "commit" });
+    await rests(page, CABINS);
+    expect(await climb(page)).toMatchObject({ at: 2, long: 10 });
+    await expect.poll(() => focused(page), { timeout: 90_000 }).toBe("callout-cabin");
+  }
+});
+
+test("a part opened at its own address closes to its level, with the page at that stop's place", async ({ page }) => {
+  slow(300_000);
+  await page.goto(PART);
+  await page.locator("body[data-round]").waitFor({ state: "attached", timeout: 90_000 });
+  await page.locator("#rig-close").click();
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ at: 2, long: 10 });
+});
+
+test("another window has the page at the same place among the stops", async ({ page }) => {
+  slow(300_000);
+  await open(page, BENCH);
+  await wheel(page, 0.1);
+  await at(page, 3.1);
+  const { at: place } = await climb(page), { width } = page.viewportSize()!;
+  for (const height of [640, 1000]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => { const now = await climb(page); return [Math.abs(now.at - place) < 0.003, now.long, now.address, now.place]; }).toEqual([true, 10, BENCH, BENCH]);
+  }
+  // A phone's page is as long as its words, and opens at its top.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await stage(page))?.set).toBe("phone");
+  expect((await climb(page)).at).toBe(0);
+  await expect(page.locator("body[data-climbs]")).toHaveCount(0);
+  await page.setViewportSize({ width, height: 700 });
+  await expect.poll(async () => (await stage(page))?.set, { timeout: 90_000 }).toBe("desk");
+  await rests(page, BENCH);
+  expect(await climb(page)).toMatchObject({ at: 3, long: 10 });
+});
+
+test("a reload comes back to the stop, though its page is another one until the Rig is there", async ({ page }) => {
+  slow(300_000);
+  await open(page, GROUND);
+  await wheel(page, 1.7);
+  await rests(page, CABINS);
+  await page.waitForTimeout(300);
+  await page.reload();
+  await ready(page);
+  await rests(page, CABINS);
+  expect(await climb(page)).toMatchObject({ at: 2, long: 10 });
+});
+
+test("a plate that is open stays open inside the stop's pause, and closes as the page passes to another", async ({ page }) => {
+  slow(300_000);
+  await open(page, CABINS);
+  await openWords(page);
+  await expect(page.locator(".stop-plate")).toBeFocused();
+  await wheel(page, 0.1);
+  await moment(page);
+  await expect(page.locator(".stop-plate")).toBeVisible();
+  await wheel(page, 0.7);
+  await expect(page.locator(".stop-plate")).toBeHidden();
+  await rests(page, BENCH);
+  await expect(page.locator(".stop-plate")).toBeHidden();
+  await expect.poll(() => focused(page)).toBe("level-workbench-open-plate");
+  // The links in it lead on.
+  await openWords(page);
+  await page.locator("#level-workbench-n-up").click();
+  await rests(page, MAST);
+  await expect(page.locator(".stop-plate")).toBeHidden();
+  expect(await focused(page)).toBe("level-rigging-heading");
+});
+
+test("Climb, chosen on the climb, brings the page to the stop that is shown and adds nothing", async ({ page }) => {
+  slow(300_000);
+  await open(page, FRAME);
+  const before = await climb(page);
+  await wheel(page, 0.15);
+  await at(page, 5.15);
+  await page.locator("#mode-climb").click();
+  await at(page, 5, 0);
+  expect(await climb(page)).toEqual(before);
+});
+
+test.describe("with reduced motion", () => {
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+
+  test("a page that rests between two stops is moved in one go, and the callouts are there wherever it rests", async ({ page }) => {
+    slow(300_000);
+    await open(page, LEGS);
+    await watch(page);
+    await hold(page);
+    await page.evaluate(() => scrollTo(0, innerHeight * 1.7));
+    await settledOn(page, "cabins");
+    // It rests there for as long as the button is held.
+    await expect(page.locator("#callout-new-cabin")).toBeVisible();
+    expect((await climb(page)).at).toBeCloseTo(1.7, 2);
+    await letGo(page);
+    await rests(page, CABINS);
+    const places = new Set((await watched(page)).map(([, at]) => Math.round(at * 100) / 100));
+    expect([...places]).toEqual([1, 1.7, 2]);
+  });
+
+  test("asked for between two stops, it has the page at its stop at once", async ({ page }) => {
+    slow(300_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(page, LEGS);
+    await hold(page);
+    await page.evaluate(() => scrollTo(0, innerHeight * 1.4));
+    await page.waitForTimeout(500);
+    await letGo(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await at(page, 2, 0);
+    await rests(page, CABINS);
+    await settledOn(page, "cabins");
+  });
+});

@@ -42,7 +42,11 @@ function keepSelected(change: (ends: Node[]) => void) {
 
 type Plate = { el: HTMLElement; trigger: HTMLAnchorElement; undo(): void };
 
-export function stopPlate(rig: Rig) {
+/** The words of the stop that is shown can be still to come, where the page was scrolled
+ * to it. `here` says that they are there, and `come` does something once they are. */
+type Words = { readonly here: boolean; come(then: () => void): void };
+
+export function stopPlate(rig: Rig, coming: Words) {
   /** The plate made of the words that are shown, or null where they have none. */
   let plate: Plate | null = null;
   /** Whether there has been none yet. */
@@ -57,6 +61,7 @@ export function stopPlate(rig: Rig) {
     cover();
   }
   function open() {
+    if (!coming.here) return coming.come(open);
     show(true);
     plate!.el.scrollTop = 0;
     plate!.el.focus({ preventScroll: true });
@@ -65,6 +70,12 @@ export function stopPlate(rig: Rig) {
     if (!isOpen()) return;
     plate!.trigger.focus({ preventScroll: true });
     show(false);
+  }
+  /** The visitor has scrolled to another stop. The focus stays where it is, but in the
+   * plate there is none to have. */
+  function leave() {
+    if (plate?.el.contains(document.activeElement)) close();
+    else show(false);
   }
 
   /** Takes the words, but for the names, into a plate. */
@@ -168,5 +179,5 @@ export function stopPlate(rig: Rig) {
     else return;
     event.preventDefault();
   }, true);
-  return { close };
+  return { close, leave };
 }

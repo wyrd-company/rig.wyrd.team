@@ -199,6 +199,7 @@ export function createLiveStage(canvas, parts, {
       container.motion(reduced, stepOf(goal) && container.player.step);
       if (reduced) {
         flights.stop();
+        if (climb.leads) climb.stand(climb.nearest);
         turn.stand(turn.target);
         pulse.stop();
       }

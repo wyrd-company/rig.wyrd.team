@@ -1,0 +1,12 @@
+/* While the page's scrolling is the climb it is as long as that, which scroll.ts says of
+   the root, and all of the page stays in the window. It is held there whole: what stands
+   over what in it is then as it is at a part, where the page does not scroll. A phone
+   does not fetch this. */
+.rig-site[data-climbs] { position: fixed; inset: 0; }
+/* For a screen reader alone. */
+.stop-said { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
+/* In a window about twice as wide as high there is no place for the picture that keeps
+   both the sentence clear and what the stop names, and the plate alone has it: see
+   PLATED in slide.ts. A page has this for its own stop from the first. */
+@media (aspect-ratio > 2) { .rig-site[data-stop="cabins"] .sentence-short { display: none; } }
+@media (aspect-ratio > 1.94) { .rig-site[data-stop="merge"] .sentence-short { display: none; } }

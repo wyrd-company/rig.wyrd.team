@@ -47,6 +47,8 @@ export function climbCamera(views, viewAt) {
   const self = {
     /** Whether the page has the camera, and not a flight or a place beside the climb. */
     get leads() { return at !== null; },
+    /** The stop the page is nearest to. */
+    get nearest() { return nearest(to); },
     get moving() { return self.leads && (at !== to || !!hand); },
     /** Whether the camera is being handed over from a flight, and how far that is. */
     get handed() { return !!hand; },
@@ -57,11 +59,17 @@ export function climbCamera(views, viewAt) {
       at = to = stop;
       if (!handed) hand = null;
     },
-    /** The page is at a place. False where that asks for no other picture. */
-    goes(place, instant) {
+    /** The page is at a place. False where that asks for no other picture. `cuts` is for
+     * a visitor with reduced motion: the camera is at the nearest stop and nowhere else,
+     * and what asks for its picture is that the paint goes there. */
+    goes(place, cuts) {
+      if (cuts) {
+        self.stand(nearest(place));
+        return false;
+      }
       const still = !hand && at === to && together(at, place);
       to = place;
-      if (still || instant) at = to;
+      if (still) at = to;
       return !still;
     },
     /** Takes the camera from an orbit it is at, in `left` seconds or a little longer. */

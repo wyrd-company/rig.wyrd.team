@@ -203,12 +203,12 @@ test.describe("with a touch screen", () => {
   test("a finger that sets off up scrolls the page, and one that sets off sideways turns the view, until it is lifted", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "the finger is moved through the Chrome DevTools Protocol");
     await open(page, LEGS);
-    // A stop's page is one window high until the climb makes it ten.
-    await page.addStyleTag({ content: "body { min-height: 300vh }" });
     const cdp = await page.context().newCDPSession(page);
     /** A finger on a clear spot of the picture, moved along these lengths. */
     async function swipe(...lengths: [number, number][]) {
-      await page.evaluate(() => scrollTo(0, 0));
+      // From the legs' own place on the page.
+      await page.evaluate(() => scrollTo(0, innerHeight));
+      await settledOn(page, "legs");
       let [x, y] = await page.evaluate(() => {
         const { left, top, width, height } = document.querySelector(".stage canvas")!.getBoundingClientRect();
         for (let v = 0.8; v > 0.3; v -= 0.05) for (let u = 0.4; u < 0.7; u += 0.05) {
@@ -227,7 +227,7 @@ test.describe("with a touch screen", () => {
       }
       await send("touchEnd");
       await page.waitForTimeout(300);
-      return { scrolled: await page.evaluate(() => scrollY), yaw: (await yaws(page)).state };
+      return { scrolled: await page.evaluate(() => scrollY - innerHeight), yaw: (await yaws(page)).state };
     }
     const up = await swipe([-15, -150]);
     expect(up.scrolled).toBeGreaterThan(80);
