@@ -121,10 +121,12 @@ export function downward(names: HTMLElement[]) {
   const at = new Map(names.map((el) => [el, el.getBoundingClientRect()]));
   inOrder(names.sort((a, b) => at.get(a)!.top - at.get(b)!.top || at.get(a)!.left - at.get(b)!.left));
 }
-/** Puts elements that stand side by side in this order, where they are not. */
+/** Puts elements that stand side by side in this order, where they are not. One that
+ * has the focus would lose it on the way, so it stays and the others go round it. */
 export function inOrder(els: HTMLElement[]) {
   if (els.every((el, i) => !i || els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
-  for (const el of els) el.parentElement!.append(el);
+  const held = els.findIndex((el) => el === document.activeElement);
+  els.forEach((el, i) => { if (i < held) els[held].before(el); else if (i > held) el.parentElement!.append(el); });
 }
 
 /** How far a name may stand from its place, in picture widths: a long one, and
