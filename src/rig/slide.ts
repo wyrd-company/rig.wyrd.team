@@ -43,8 +43,9 @@ export const named = ({ kind, also_on }: { kind: string; also_on?: string[] }) =
 // narrow for its height leaves out some of the picture, and which part of it that is may
 // be chosen: docs/features/the-climb.yml, "a-window-narrow-for-its-height",
 // "a-window-wide-for-its-height" and "wider-or-lower-than-that". The figures are read
-// from the pictures, and tests/site/desk-only-climb-fit-live-and-frames.spec.ts holds them to what
-// the live Rig shows there.
+// from the pictures, and tests/site/desk-only-climb-fit-live-and-frames.spec.ts holds them
+// to what the live Rig shows there. rig.css has the same sum for the page's own picture,
+// before any stage is there, and that spec holds the two together.
 
 /** What is in focus at a stop and has the words, or the altimeter, beside it or under it.
  * `words` and `marks` are the nearest edge of what is beside the one and the other, as
@@ -53,16 +54,16 @@ export const named = ({ kind, also_on }: { kind: string; also_on?: string[] }) =
  * has to stay above the words, and are asked about in a wide one. */
 type InFocus = { words?: number; marks?: number; top?: number; foot?: number };
 const FOCUS: readonly InFocus[] = [
-  { words: 0.434 }, // the ground: leg 01's foot
-  { words: 0.284 }, // leg 01's foot
+  { words: 0.43 }, // the ground: leg 01's foot
+  { words: 0.28 }, // leg 01's foot
   { top: 0.17, foot: 0.76 }, // the crane, and the overlay deck
-  { words: 0.303 }, // the bench deck's rail
-  { words: 0.366 }, // the lowest lantern line
+  { words: 0.3 }, // the bench deck's rail
+  { words: 0.36 }, // the lowest lantern line
   { top: 0.35, foot: 0.83 }, // Frame: the figure's head, and the locker
   { top: 0.36, foot: 0.54 }, // Own: the figure's head, and the lantern on the left
-  { words: 0.259 }, // Prove: the lifeboats
-  { words: 0.341 }, // Review: the plumb line
-  { marks: 0.206, top: 0.07, foot: 0.69 }, // Merge: the pennants, and the masthead light
+  { words: 0.25 }, // Prove: the lifeboats
+  { words: 0.34 }, // Review: the plumb line
+  { marks: 0.2, top: 0.07, foot: 0.69 }, // Merge: the pennants, and the masthead light
 ];
 /** How wide a stop's words are in a window from 1280 wide and in a narrower one, as
  * rig.css has them. */
@@ -95,27 +96,15 @@ export function clearOf(stop: number, { x, y, w, h, left, right, top, bottom }: 
   }
   return { x: clamp(over, wide - w, 0) - x, y: clamp(down, high - h, 0) - y };
 }
-/** The same as the style of the page's own picture, of which rig.css has where `fit`
- * puts it. The build writes it for the one page, as slide-style.ts does a part's: a phone
- * is sent it too, so it is as short as it can be. */
-export function clearStyle(stop: number, slug: string, [across, up]: readonly [number, number]) {
-  const { words, marks, top, foot } = FOCUS[stop], by = (n: number) => String(n).replace(/^0/, "");
-  let own = "", then = "";
-  if (top !== undefined && foot !== undefined) {
-    // Where what has to stay in is this high up, `fit` has the picture higher than that in
-    // every window. It is then moved down as far as that needs, and there is room for the
-    // sentence wherever it is shown.
-    const high = up - top > 0.5, [name, over] = HIGH[stop], sentence = high ? 0 : over;
-    const shape = PLATED[stop], low = `@media(height<700px)${shape ? `,(aspect-ratio>${shape})` : ""}`;
-    const edge = "100cqh - var(--h)", inside = `${INSIDE}px - var(--h)*${by(top)}`;
-    const clear = `100cqh - var(--view-end) - 24px*var(--rows) - ${name + ROOM}px${sentence ? " - var(--k)" : ""} - var(--h)*${by(foot)}`;
-    // Its own edge comes last. There it never does: no window is so low.
-    own = high ? `top:min(0px,max(${edge},${inside}),${clear});` : `top:min(0px,max(${edge},min(max(50cqh - var(--h)*${by(up)},${inside}),${clear})));`;
-    if (sentence) own = `--k:${sentence}px;${own}`;
-    if (sentence || shape) then = `${low}{${sentence ? ".rig-site .frame>.still{--k:0px}" : ""}${shape ? `.rig-site[data-stop=${slug}] .sentence-short{display:none}` : ""}}`;
-  }
-  const beside = (edge: number | undefined, width: string) => (edge === undefined ? "" : `,var(--view-side) + ${width} - var(--w)*${by(edge)}`);
-  if (words !== undefined || marks !== undefined)
-    own += `@media(width>=1024px){left:min(0px,max(100cqw - var(--w),50cqw - var(--w)*${by(across)}${beside(words, `var(--words) + ${ROOM}px`)}${beside(marks, `${MARKS + ROOM}px`)}))}`;
-  return `.rig-site .frame>.still{${own}}${then}`;
+
+/** The stops whose figures are in rig.css by their name. Their own page would be longer for
+ * them, and a phone fetches that at each stop, where it has the style from the first. */
+const IN_STYLE = [1, 2, 6, 9];
+/** What the style of the page's own picture is told of it, in the page itself: the middle
+ * that `fit` goes by, and of a stop what it is to be clear of. What rig.css takes for
+ * granted is left out. `stop` is null for a page that is no stop's. */
+export function pictureStyle([x, y]: readonly [number, number], stop: number | null) {
+  const { words, top, foot } = stop === null || IN_STYLE.includes(stop) ? {} : FOCUS[stop];
+  return Object.entries({ x: x === 0.5 ? undefined : x, y: y === 0.48 ? undefined : y, e: words, t: top, v: foot })
+    .flatMap(([name, value]) => (value === undefined ? [] : `--${name}:${String(value).replace(/^0/, "")}`)).join(";") || undefined;
 }
