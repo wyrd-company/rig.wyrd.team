@@ -162,10 +162,9 @@ test.describe("with a touch screen", () => {
     await send("touchStart");
     for (let i = 0; i < 20; i++) { y -= 14; await send("touchMove"); await page.waitForTimeout(16); }
     await expect(page.locator("#callout-openbao-vault")).toHaveCount(0, { timeout: 60_000 });
-    // The last of its movements can still be on its way.
-    await page.waitForTimeout(500);
-    const { at } = await climb(page);
-    expect(at).toBeGreaterThan(1.2);
+    // Software can be a second behind the last of its movements.
+    let at = 0;
+    await expect.poll(async () => { const was = at; ({ at } = await climb(page)); return at > 1.2 && at === was; }, { timeout: 30_000, intervals: [1500] }).toBe(true);
     await page.waitForTimeout(800);
     expect((await climb(page)).at).toBe(at);
     await send("touchEnd");

@@ -123,9 +123,8 @@ test("a visitor is not taken back to the stop they left, unless they turned back
   await wheel(page, -0.12);
   await at(page, 2.28);
   await letGo(page);
+  await at(page, 2, 0);
   await rests(page, CABINS);
-  await page.waitForTimeout(500);
-  expect((await climb(page)).at).toBe(2);
 });
 
 test("a quick scroll passes stops, and is carried to the one that is nearest to where it rests", async ({ page }) => {
