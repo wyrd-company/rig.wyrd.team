@@ -11,6 +11,7 @@ import { fit } from "./frame-fit.ts";
 import type { Fitted, FrameSet } from "./frame-fit.ts";
 import { savesData } from "./frames-stage.ts";
 import type { deskStart } from "./desk-start.ts";
+import type { desk } from "./views/desk.ts";
 
 export type Choice = "reading" | "frames-phone" | "live" | "frames-desk";
 export type Why = "start" | "window" | "refused" | "lost" | "saving" | "asked";
@@ -23,7 +24,8 @@ export type Running = {
   appear?(): void;
 };
 export type Stages = {
-  frames(container: HTMLElement, set: FrameSet): Stage;
+  /** `own` is what only a desk has: desk-start.ts brings it. */
+  frames(container: HTMLElement, set: FrameSet, own?: typeof desk): Stage;
   /** Throws where the browser cannot draw it. The page's own picture stands in
    * its place until it appears, laid out in `box`. `lost` is called if its
    * context goes later, and `drew` after each picture. Once `unwanted` is
