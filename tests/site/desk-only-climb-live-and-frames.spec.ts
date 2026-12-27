@@ -285,14 +285,29 @@ test("Open plate while a stop's words are on their way opens them as they come",
   await expect(page.locator(".stop-plate")).toHaveAttribute("aria-labelledby", "level-cabins-heading");
 });
 
-test("Open plate while the page is being carried on keeps the stop that is named, and its plate open", async ({ page }) => {
-  framesOnly();
-  await open(page, LEGS);
-  await page.locator(".open-plate").focus();
-  await page.evaluate(() => scrollTo(0, innerHeight * 1.3));
-  await expect.poll(async () => (await climb(page)).at).toBeGreaterThan(1.32);
-  await page.keyboard.press("Enter");
-  expect(await climb(page)).toMatchObject({ at: 1, stop: "legs-and-keel" });
+for (const [side, from, press, to] of [["before", 1.3, 1.32, LEGS], ["after", 1.3, 1.6, CABINS]] as const) {
+  test(`Open plate while the page is being carried on, ${side} the middle, keeps the stop that is named, and its plate open`, async ({ page }) => {
+    framesOnly();
+    await open(page, LEGS);
+    const name = to === LEGS ? "legs-and-keel" : "cabins";
+    // Pressed by the page's own clock, in the frame in which it has come so far.
+    await page.evaluate(({ from, press }) => new Promise<void>((done) => {
+      scrollTo(0, innerHeight * from);
+      (function look() {
+        if (scrollY < innerHeight * press) return void requestAnimationFrame(look);
+        document.querySelector<HTMLElement>(".open-plate")!.click();
+        done();
+      })();
+    }), { from, press });
+    await expect(page.locator(".stop-plate")).toBeFocused();
+    await expect(page.locator(".stop-plate")).toHaveAttribute("aria-labelledby", `level-${name}-heading`);
+    const there = { at: STOPS.indexOf(to), address: to, stop: name };
+    expect(await climb(page)).toMatchObject(there);
+    await page.waitForTimeout(1200);
+    expect(await climb(page)).toMatchObject(there);
+    await expect(page.locator(".stop-plate")).toBeVisible();
+  });
+}
   await page.waitForTimeout(1200);
   expect(await climb(page)).toMatchObject({ at: 1, address: LEGS, stop: "legs-and-keel" });
   await expect(page.locator(".stop-plate")).toBeFocused();
