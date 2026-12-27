@@ -15,6 +15,7 @@ import { placeFoot } from "./foot.ts";
 import type { Layer } from "./layer.ts";
 import { plateView } from "./plate.ts";
 import { placeTags } from "./tool-tags.ts";
+import { wide } from "./wide.ts";
 import { shotOf, type Rig, type View } from "./view.ts";
 // Inline, so that it comes with this chunk. A plain import is put in every page.
 import style from "./desk.css?inline";
@@ -88,6 +89,7 @@ function make(rig: Rig) {
   sheet.replaceSync(style);
   document.adoptedStyleSheets.push(sheet);
   Callouts.desk = new DeskCallouts(rig);
+  wide(rig);
   const { data, routes } = rig, parts = data.parts as unknown as Record<string, PartInfo>;
   const address = (part: string) => routes.addressOf({ part, kind: parts[part].kind });
   const live = () => (rig.stage?.kind === "live" ? (rig.stage as unknown as LiveStage) : null);
