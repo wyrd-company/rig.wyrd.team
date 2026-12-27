@@ -43,6 +43,10 @@ const KNOWN = [
   '.rig-site:is([data-stop="cabins"], [data-stop="frame"], [data-stop="merge"]) .names',
   '.rig-site:is([data-stop="cabins"], [data-stop="frame"], [data-stop="merge"]) .names h1',
   '.rig-site .words:is([data-type="part"], [data-type="wire"]) :is(.plate, header) > .kicker',
+  // The plate as a column, for the steps before its rows: it is round the pictures, and none shows for what is round it.
+  ".rig-site .plate:has(> .step-list)",
+  // The room of the control that plays the steps, before it comes: a button, with no picture in it.
+  "html:not(.rig-failed) .rig-site .play-steps[hidden]",
 ];
 
 /** A selector as a minifier has it: no space at a `>` or a comma, one for any other

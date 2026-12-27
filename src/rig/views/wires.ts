@@ -13,8 +13,7 @@ export const wire: MakeView = ({ routes }) => ({
       const { wire, n } = stepOf(mark)!;
       const a = layer.tag(`marker-step-${n}`, () => newPin("a", "marker step-marker", String(n)));
       // Reuse the focused link even if the next picture shows another wire.
-      const href = routes.addressOf({ wire }, `step-${n}`);
-      if (a.getAttribute("href") !== href) a.href = href;
+      a.href = routes.addressOf({ wire }, `step-${n}`);
       a.setAttribute("aria-label", `Step ${n}: ${label}`);
       a.classList.toggle("filled", filled);
       return a;

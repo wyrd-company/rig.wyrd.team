@@ -54,11 +54,11 @@ export class Tour {
   readonly foot: HTMLElement;
   /** Where the keyboard's focus is, through every change of the page. */
   readonly focus = new Focus(() => this.heading());
-  private layer: Layer;
+  readonly layer: Layer;
   private callouts: Callouts;
-  private markers: Markers;
+  readonly markers: Markers;
   private more: More;
-  private views: { ground: View; climb: View; plate: View; workspace: View; wire: View; manifest: View };
+  readonly views: { ground: View; climb: View; plate: View; workspace: View; wire: View; manifest: View };
   /** The view shown, or null until the first words are. */
   private view: View | null = null;
   /** The view and the words it was told of, with what ends them. */

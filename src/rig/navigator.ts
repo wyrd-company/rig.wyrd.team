@@ -140,7 +140,8 @@ export class Navigator {
 
   // --- go -------------------------------------------------------------------
 
-  /** Gives up what was asked for last: a page of it that comes later is dropped. */
+  /** Gives up what was asked for last: a page of it that comes later is dropped. A choice
+   * that asks for no page does so too. */
   giveUp() {
     this.controller?.abort();
     return ++this.seq;
@@ -275,7 +276,8 @@ export class Navigator {
 
   // --- a step is a fragment -------------------------------------------------
 
-  private step(url: URL) {
+  /** Goes to an address of the thing that is shown. */
+  step(url: URL) {
     const place = this.routes.placeFromAddress(url)!;
     // A step is a navigation like any other: it takes a number, so a page
     // still arriving for an earlier selection is dropped when it lands.

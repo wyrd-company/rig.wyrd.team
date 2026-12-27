@@ -35,6 +35,10 @@ export function newPin<K extends "a" | "span">(tag: K, className: string, ...tex
 export type Marks = { names: readonly string[]; filled: number | null };
 
 export class Markers {
+  /** How discs and their names are placed. beside.ts has them keep clear of what
+   * stands over a desk's picture. */
+  place = placeMarkers;
+  name = placeNames;
   private previousNames = new Map<string, NamePlace>();
 
   constructor(private layer: Layer, private data: RigData) {}
@@ -60,8 +64,8 @@ export class Markers {
     // Finish all DOM writes before reading the intrinsic sizes.
     const sizes = visible.map(m => ({ ...m, pin: m.el.getBoundingClientRect(),
       text: m.caption.getBoundingClientRect() }));
-    const positions = placeMarkers(sizes, area);
-    const labels = placeNames(positions.map(p => p.pin), sizes, area,
+    const positions = this.place(sizes, area);
+    const labels = this.name(positions.map(p => p.pin), sizes, area,
       sheetMoving ? visible.map(m => this.previousNames.get(m.el.id) ?? null) : []);
     this.previousNames.clear();
     visible.forEach(({ el, caption, x, y }, i) => {

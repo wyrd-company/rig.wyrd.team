@@ -34,8 +34,6 @@ export class StepPlayer {
     document.addEventListener("keydown", this.reach, true);
   }
 
-  get playing() { return this.mode === "playing"; }
-
   private reach = (event: Event) => {
     this.spent = false;
     if (this.mode !== "playing") return;

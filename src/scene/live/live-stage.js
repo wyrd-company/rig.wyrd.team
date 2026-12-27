@@ -18,6 +18,7 @@ import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
 import { namePlaces, watched } from "./places.js";
 import { wirePulse } from "./pulse.js";
+import { stepPlaces, stepSpots } from "./route.js";
 import { keyTurn, viewTurn } from "./turn.js";
 
 /** How a cut is faded: `control` of DESIGN.md. */
@@ -29,6 +30,8 @@ export const lettering = () =>
 
 const subjects = Object.fromEntries(Object.entries(CLOSE_VIEWS)
   .map(([set, views]) => [set, new Map(Object.entries(views).map(([slug, view]) => [view, slug]))]));
+/** The wire a view traces, or null. */
+const wireOf = view => view?.startsWith("wire-") ? view.slice("wire-".length) : null;
 // A part's view can want the container as an earlier step left it.
 const emptied = view => !stepOf(view) && geometryForShot(view).container.step < INSIDE;
 
@@ -53,7 +56,8 @@ export function createLiveStage(canvas, parts, {
 }) {
   const built = watched(scene), drawing = createScene(canvas, parts, built.scene);
   const fade = canvas.after ? pictureFade(canvas, FADE) : null;
-  const flights = cameraFlights(scene.views), container = containerView(), pulse = wirePulse();
+  const flights = cameraFlights(scene.views), container = containerView();
+  const pulse = wirePulse({ stops: () => stepPlaces(scene.routes.get(wireOf(goal)), built.copies, scene.points) });
   const turn = viewTurn({ bound: yaw => boundYaw(scene.views, set, goal, yaw), reduced: () => reduced });
   const geometryTo = motionPlayer();
   const climb = climbCamera(scene.views, station => viewOf({ at: "climb", station }, set));
@@ -64,6 +68,9 @@ export function createLiveStage(canvas, parts, {
   let set, box, reduced = false;
   // The place and the turn the last state asked for, and the view shown for it.
   let place, asked = 0, goal;
+  // The step that was picked to play, until the state names it, and the place
+  // that the visitor has come back to.
+  let picked = 0, back;
   let elapsed = 0, focusSeconds = 0.6;
   // Since one step's picture began to fade over another's.
   let crossSeconds = FADE;
@@ -116,6 +123,10 @@ export function createLiveStage(canvas, parts, {
   const names = namePlaces({
     drawing, copies: built.copies, views: scene.views, parts,
     carrier: () => subjects[set].get(goal),
+    step(name) {
+      const [wire, n] = name.split("/");
+      return n && wire === wireOf(goal) ? stepSpots(scene.routes.get(wire), built.copies, scene.points)[n - 1] : null;
+    },
     turned: () => turn.moving || turn.drawn !== 0,
   });
   // Keep the picture that is showing, to fade it over the one drawn next.
@@ -152,7 +163,8 @@ export function createLiveStage(canvas, parts, {
     }
     if (step && before) {
       cross();
-      container.player.hold(step);
+      // The picture is another one, and nothing of the last has still to move.
+      geometryTo.from(container.open(step));
       goal = view;
       flights.stop();
       turn.stand();
@@ -204,7 +216,7 @@ export function createLiveStage(canvas, parts, {
         flights.stop();
         if (climb.leads) climb.stand(climb.nearest);
         turn.stand(turn.target);
-        pulse.stop();
+        pulse.rest();
       }
     }
     let moved = fades = false;
@@ -219,13 +231,19 @@ export function createLiveStage(canvas, parts, {
       // The camera can be on its way to the stop that is chosen, or a little way off.
       if (goal === view && away && !reduced) climb.take(flights.orbit(set, turn.drawn), 0, 0);
       climb.stand(place.at === "climb" ? place.station : null, goal === view);
-      if (goal) moved = go(view);
-      else stand(view);
+      if (!goal) stand(view);
+      // A step that was picked plays already, and this is its name.
+      else if (!picked || stepOf(view) !== picked) moved = go(view);
+      picked = 0;
       // A page that scrolls from stop to stop fades each cut between them in one way,
       // however the visitor comes there, and whatever the browser can do by itself.
       if (moved && reduced && inPage && climb.leads && fade) {
         keep(CUT);
         fades = true;
+      }
+      if (place.at === "wire") {
+        pulse.goes(place.step);
+        if (place === back || reduced) pulse.rest();
       }
     }
     if (state.yaw !== asked) {
@@ -296,7 +314,7 @@ export function createLiveStage(canvas, parts, {
       || (!!step && (mode === "playing" || (mode === "held" && crossSeconds < FADE)));
     // What can go on moving once the visitor is there.
     const moving = coming || turn.moving || reading || (!reduced && focusSeconds < 0.6) || (!!step && container.moving)
-      || (next.pulse != null && next.pulse < 1);
+      || (next.pulse != null && pulse.moving);
     turn.hand();
     if (arrival) stage.onturn?.();
     // Between two stops nobody has arrived, and the camera can be still there. Nor has
@@ -326,11 +344,14 @@ export function createLiveStage(canvas, parts, {
     // The next picture is of another place. The last one stays where it is.
     if (!resized && movesOver()) return size;
     slid = aim();
-    // A running pulse needs the new camera on the next tick. Redrawing the
-    // old pose here would put the bead back on a possibly hidden stretch.
-    size = drawing.resize(framed(), bufferCap, !pulse.launched);
+    // A running pulse needs the new camera's pace. Redrawing the old pose would
+    // put the bead back on a possibly hidden stretch, so it is measured again. In
+    // another frame set it is the next tick's, which has that set's camera.
+    const { running } = pulse;
+    size = drawing.resize(framed(), bufferCap, !running);
+    if (running && drawn.set === set) drawing.drawPose(drawn, drawnFocus, pulse.place(drawn, 0, true));
     // The picture stands elsewhere, and the page asks where its names are at once.
-    if (drawn && !pulse.launched) names.drew(drawn, framed(), box);
+    if (drawn) names.drew(drawn, framed(), box);
     return size;
   }
 
@@ -405,16 +426,30 @@ export function createLiveStage(canvas, parts, {
       press: control(player => player.press()),
       pause: control(player => player.pause()),
       stand: control((player, still) => player.stand(still)),
-      recorded(value) { place = value; },
+      recorded(value) {
+        place = value;
+        picked = 0;
+      },
       pick(step) {
         if (!stepOf(goal)) return;
+        picked = step;
         container.player.pick(step);
         goal = containerShot(step);
         flights.stop();
         straighten();
       },
     },
-    where: part => names.where(part),
+    wire: {
+      get step() { return wireOf(goal) ? pulse.step : null; },
+      rest(value) {
+        back = value;
+        if (value === place) pulse.rest();
+      },
+    },
+    where(part) {
+      const [carrier, fitting] = part.split(".");
+      return fitting ? names.fitting(carrier, fitting) : names.where(part);
+    },
     painted: part => names.painted(part),
     get covered() { return names.changes; },
     partAt: (x, y) => drawing.partAt(x, y),
