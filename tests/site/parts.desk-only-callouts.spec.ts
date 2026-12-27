@@ -2,7 +2,7 @@
 // view: docs/features/a-leg-or-a-rack.yml, over the live stage and the pictures.
 import { expect } from "@playwright/test";
 import { cuts, focused, isLive, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
-import { fills, LEG, names, PLANNING, RACKS, touching } from "./parts.ts";
+import { fills, LEG, names, noRoom, PLANNING, RACKS, touching } from "./parts.ts";
 import type { Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
 
@@ -96,8 +96,8 @@ for (const [width, height] of [[701, 501], [701, 800], [1024, 640], [1280, 800],
         };
       });
       expect.soft(touching(boxes).filter((pair) => !/^round .* and round /.test(pair)), address).toEqual([]);
-      // From 1024 up every part in the picture has its name on it.
-      if (width >= 1024) expect.soft(unnamed, address).toEqual([]);
+      // Every part in the picture has its name on it, but for those with no room.
+      expect.soft(unnamed, address).toEqual(noRoom(width, height, address));
     }
   });
 }

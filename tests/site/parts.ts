@@ -47,3 +47,13 @@ export const names = (page: Page) => page.evaluate(() => {
 /** The pairs of boxes that touch. */
 export const touching = (boxes: { slug: string; box: Named["box"] }[]) => boxes.flatMap(({ slug, box: a }, i) =>
   boxes.slice(i + 1).filter(({ box: b }) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]).map((other) => `${slug} and ${other.slug}`));
+
+/** The parts of a stop that have no room for their name on a desk's picture, in the
+ * order of its list. Only a narrow window has some, and one more while the page says
+ * something: that line stands on the picture there. The stop's plate lists them. */
+const NO_ROOM: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  "701x501": { "/landings/own/": ["lantern-task-ownership"] },
+  "701x501, told": { "/landings/own/": ["operators-and-agents", "lantern-task-ownership"] },
+};
+export const noRoom = (width: number, height: number, address: string, told = false): readonly string[] =>
+  NO_ROOM[`${width}x${height}${told ? ", told" : ""}`]?.[address] ?? [];

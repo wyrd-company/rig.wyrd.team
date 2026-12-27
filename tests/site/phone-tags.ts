@@ -4,6 +4,7 @@ import { site } from "../../src/rig/routes.ts";
 import type { RigData } from "../../src/rig/tour.ts";
 import { phoneCallouts } from "../../src/scene/views/phone-callouts.ts";
 import { overflow } from "./bench-parts.ts";
+import { noRoom } from "./parts.ts";
 import { cuts, isLive, phoneOverflow, ready, setOf, settledOn, test } from "./helpers.ts";
 
 async function visitData(page: Page) {
@@ -164,10 +165,15 @@ export function testTagSpacing(viewports: readonly (readonly [number, number])[]
         const boxes = await links.evaluateAll(els => els.map(el => ({
           id: el.id, href: el.getAttribute("href"), name: el.textContent, ...el.getBoundingClientRect().toJSON(),
         })));
-        // Under 1024 a desk's window can have no room for a name beside what stands
-        // round the picture. The plate lists the part then.
-        if (set === "desk" && width < 1024) expect.soft(expected.map(c => c.address), address).toEqual(expect.arrayContaining(boxes.map(b => b.href)));
-        else expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.map(c => c.address).sort());
+        // A narrow desk's window can have no room for a name beside what stands round the
+        // picture. Which those are is known, and the plate that the stop opens has them.
+        const without = set === "desk" && staged ? noRoom(width, height, address, await page.locator(".rig-status:visible:not(:empty)").count() > 0) : [];
+        expect.soft(boxes.map(b => b.href).sort(), address).toEqual(expected.filter(c => !without.includes(c.part)).map(c => c.address).sort());
+        if (without.length) {
+          await page.locator(".open-plate:visible").click();
+          const plate = page.locator(".stop-plate:visible");
+          for (const part of without) await expect.soft(plate.locator(`[data-callout-list] a[href="/parts/${part}/"]`), address).toBeVisible();
+        }
         if (set === "phone") expect.soft(boxes.length, address).toBeLessThanOrEqual(5);
         const bench = slug === "workbench" && (width === 1280 || (width === 390 && height === 844));
         const figureOnDesk = set === "desk" && ["frame", "own", "prove", "merge"].includes(slug);
