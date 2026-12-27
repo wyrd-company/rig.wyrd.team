@@ -264,7 +264,8 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   // what was painted behind it. One wash over that mask gives a stack of
   // overlapping slings exactly the same tint as one sling.
   // WebGL may grant the canvas a drawing buffer without the requested stencil.
-  const canWash = hairlineContext && contourInk && gl.getContextAttributes()?.stencil;
+  const granted = gl.getContextAttributes();
+  const canWash = hairlineContext && contourInk && granted?.stencil && granted.alpha;
   // Preserve the subject in bit 2. Bits 0–1 record the closest context
   // face. A carrier crossing the subject therefore reads 6 instead of 2.
   const subject = 4;
@@ -277,12 +278,21 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     stencilZPass: T.ReplaceStencilOp,
   }) : null;
   const mask = faceMask(1), carrierMask = faceMask(2);
+  // The canvas's alpha holds what is left of the picture under the subject's
+  // ink, from the time that ink is drawn until it is printed. So what tints or
+  // paints the canvas in between leaves alpha as it is.
+  const keepAlpha = {
+    blending: T.CustomBlending,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneFactor,
+  };
   // Replay only the carrier at the winning depth. Consume its mark so
   // even coincident triangles blend just once. Mark 6 stays for the wash.
   const carrierPaint = canWash ? new T.RawShaderMaterial({
     ...paint,
     defines: { ...defines, CARRIER_PAINT: 1 },
     transparent: true,
+    ...keepAlpha,
     forceSinglePass: true,
     depthFunc: T.EqualDepth,
     depthWrite: false,
@@ -323,6 +333,7 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
   const tint = (ref, bits) => canWash ? new T.MeshBasicMaterial({
     opacity: 0.08,
     transparent: true,
+    ...keepAlpha,
     depthTest: false,
     depthWrite: false,
     stencilWrite: true,
@@ -346,6 +357,30 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
     stencilFuncMask: subject,
     stencilRef: subject,
   }) : null;
+  // The subject's ink is tested against the depth of focused bodies alone, before
+  // the context writes its own, so that what is pale does not hide it. Drawn
+  // into the colour there it would take the tint of a pale thing behind it. So
+  // only what it covers is kept, and one pass prints it once the tint is on.
+  const subjectInk = canWash ? new T.RawShaderMaterial({
+    ...strokeMaterialOptions,
+    blending: T.CustomBlending,
+    blendSrc: T.ZeroFactor,
+    blendDst: T.OneFactor,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneMinusSrcAlphaFactor,
+  }) : null;
+  const print = canWash ? new T.MeshBasicMaterial({
+    color: rgb("primary").convertSRGBToLinear(),
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: T.CustomBlending,
+    blendSrc: T.OneMinusDstAlphaFactor,
+    blendDst: T.DstAlphaFactor,
+    blendSrcAlpha: T.OneFactor,
+    blendDstAlpha: T.ZeroFactor,
+  }) : null;
+  const contextInk = [strokeMaterial, carrierInk, crossingInk];
   let contextBodies = batches.objects, carriers = new Set();
   const frustum = new T.Frustum(),
     view = new T.Matrix4();
@@ -460,6 +495,34 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       mat.uniformsNeedUpdate = true;
       const drawWash = canWash && !weights[0] && !blueprint;
       const drawCarriers = drawWash && carriers.size > 0;
+      let lineCount = 0;
+      if (contourInk) {
+        cam.updateMatrixWorld();
+        frustum.setFromProjectionMatrix(
+          view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+        );
+        lines.updateMatrixWorld();
+        for (const stroke of batches.strokes) {
+          const carrier = drawCarriers && carriers.has(stroke.userData.owner);
+          if (stroke.userData.rope && !carrier) stroke.visible = false;
+          if (!stroke.visible || !frustum.intersectsObject(stroke)) continue;
+          // Two disjoint stencil tests split an edge at the subject's
+          // silhouette, including the half of a rim outside its face.
+          if (carrier && !stroke.geometry.groups.length) {
+            stroke.geometry.addGroup(0, 6, 0);
+            stroke.geometry.addGroup(0, 6, 1);
+          }
+          stroke.material = carrier ? [carrierInk, crossingInk]
+            : drawWash && bodyMask[stroke.userData.owner] ? subjectInk : strokeMaterial;
+          stroke.geometry.userData.select(
+            stroke.matrixWorld,
+            cam,
+            width,
+            height,
+          );
+          lineCount += stroke.geometry.instanceCount;
+        }
+      }
       mat.stencilWrite = drawCarriers;
       mat.stencilRef = subject;
       mat.stencilZPass = T.ReplaceStencilOp;
@@ -469,7 +532,21 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
           const carrier = drawCarriers && carriers.has(mesh.geometry.attributes.owner.getX(0));
           mesh.material = carrier ? carrierMask : mask;
         }
+      if (drawWash) {
+        mask.visible = carrierMask.visible = false;
+        renderer.render(scene, cam);
+        if (measure) record("paint");
+        subjectInk.visible = true;
+        for (const material of contextInk) material.visible = false;
+        renderer.render(lines, cam);
+        subjectInk.visible = false;
+        for (const material of contextInk) material.visible = true;
+        if (measure) record("ink");
+        mask.visible = carrierMask.visible = true;
+        mat.visible = false;
+      }
       renderer.render(scene, cam);
+      mat.visible = true;
       mat.stencilWrite = false;
       if (drawWash) {
         if (drawCarriers) {
@@ -486,34 +563,12 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
           quad.material = crossingWash;
           renderer.render(pass, screen);
         }
+        quad.material = print;
+        renderer.render(pass, screen);
         quad.material = shader;
       }
       if (measure) record("paint");
-      let lineCount = 0;
       if (contourInk) {
-        frustum.setFromProjectionMatrix(
-          view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-        );
-        lines.updateMatrixWorld();
-        for (const stroke of batches.strokes) {
-          const carrier = drawCarriers && carriers.has(stroke.userData.owner);
-          if (stroke.userData.rope && !carrier) stroke.visible = false;
-          if (!stroke.visible || !frustum.intersectsObject(stroke)) continue;
-          // Two disjoint stencil tests split an edge at the subject's
-          // silhouette, including the half of a rim outside its face.
-          if (carrier && !stroke.geometry.groups.length) {
-            stroke.geometry.addGroup(0, 6, 0);
-            stroke.geometry.addGroup(0, 6, 1);
-          }
-          stroke.material = carrier ? [carrierInk, crossingInk] : strokeMaterial;
-          stroke.geometry.userData.select(
-            stroke.matrixWorld,
-            cam,
-            width,
-            height,
-          );
-          lineCount += stroke.geometry.instanceCount;
-        }
         renderer.render(lines, cam);
       } else {
         renderer.setRenderTarget(null);
@@ -541,6 +596,8 @@ export function makeRenderer(canvas, batches, renderer, contourInk, { hairlineCo
       shadowMaterial?.dispose();
       carrierInk?.dispose();
       crossingInk?.dispose();
+      subjectInk?.dispose();
+      print?.dispose();
       carrierMask?.dispose();
       carrierPaint?.dispose();
       for (const copy of copies.values()) copy.geometry.dispose();
