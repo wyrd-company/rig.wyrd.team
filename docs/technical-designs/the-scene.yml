@@ -93,7 +93,7 @@ proposed-design:
   state: |
     ```ts
     type Place =
-      | { at: "climb"; station: number }               // 0 the ground, 1 to 4 the levels, 5 to 9 the landings; fractional between
+      | { at: "climb"; station: number }               // 0 the ground, 1 to 4 the levels, 5 to 9 the landings; whole, and between two stops the nearer
       | { at: "part"; part: string; step: number | null }
       | { at: "wire"; wire: string; step: number | null }
       | { at: "manifest"; filter: string };
@@ -106,7 +106,7 @@ proposed-design:
     };
 
     type TourEvent =
-      | { type: "go"; place: Place }             // a place chosen, or scrolled to
+      | { type: "go"; place: Place }             // a place chosen, or a stop scrolled to
       | { type: "turn"; yaw: number }            // the view turned, or brought back with 0
       | { type: "walk" }                         // the Rig walks on into the night
       | { type: "stand-still" }
@@ -127,8 +127,9 @@ proposed-design:
     a page is open: the state takes it at once, and a Rig that was walking
     stands still. A place holds no memory of where the
     visitor came from: the browser's history is that record, and the
-    navigator in `content-and-pages` reads it. Scroll position maps to
-    `station` on the climb's pages and nowhere else.
+    navigator in `content-and-pages` reads it.
+
+    On the climb's pages, and nowhere else, the scroll position chooses `station`. It is the nearer stop, by the rule in `docs/features/the-climb.yml`, and scrolling changes the state only when another stop becomes the nearer. **How far the page is between two stops is not in the state.** It goes straight to the live stage, for the camera alone. A change of state lays out the names and measures the page, which costs too much to do for every picture while the page scrolls.
   the-pose: |
     ```ts
     type Pose = {
@@ -154,7 +155,7 @@ proposed-design:
     function poseOf(state: State, eased: Eased): Pose;
     ```
 
-    A pose is a plain value with no clock in it. The live stage keeps the eased quantities, advances them by the frame's time, and draws `poseOf(state, eased)`. The frame renderer builds poses directly: the container at its third step is `container: { step: 3 }`, and a flight's seventh frame is `camera: { from, to, t: 7 / 23 }`. Both go through the same `drawPose`, so a frame cannot differ from what the live stage would show at that moment. Reduced motion changes how the eased values move, not what a pose can say.
+    A pose is a plain value with no clock in it. The live stage keeps the eased quantities, advances them by the frame's time, and draws `poseOf(state, eased)`. The camera's place between two stops of the climb is one of them: it follows the page's place, as `state` says, and the state has only the nearer stop. The frame renderer builds poses directly: the container at its third step is `container: { step: 3 }`, and a flight's seventh frame is `camera: { from, to, t: 7 / 23 }`. Both go through the same `drawPose`, so a frame cannot differ from what the live stage would show at that moment. Reduced motion changes how the eased values move, not what a pose can say.
 
     The frame renderer, clearance sweep and live tour share the geometry paths in `src/scene/motion-paths.js`. The ground walk plays one stride cycle. The container lowers and raises its side between step 12 and step 11, and plays its steps. The manifest pulls the levels apart. Only one geometric path plays at a time. Before switching paths, finish or retrace the current one to the common planted, closed, assembled pose, in which the container is at step 12. Retracing follows the same path faster than the outward motion. Words and the camera respond as soon as the visitor acts. During a retrace only the latest destination is pursued, so several rapid selections return to rest once. Camera-only flights may overlap any geometry motion. This deliberately changes the proof tour, which held an arbitrary gait phase and eased the cabinet and level separation independently after an interruption.
 
