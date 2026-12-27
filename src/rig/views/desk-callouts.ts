@@ -7,6 +7,7 @@ import type { Fitted } from "../frame-fit.ts";
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import type { Seen } from "../stage.ts";
 import type { Callouts } from "./callouts.ts";
+import { placeFoot } from "./foot.ts";
 import type { Rig } from "./view.ts";
 
 // Offsets in picture widths from the measured fitting to open space.
@@ -71,16 +72,16 @@ export const touches = (a: DOMRect, b: DOMRect) =>
 /** Where what stands round the picture is, in the layer's own pixels, and the controls
  * at its foot. Where the view `turns` there is room left for the one that comes then: a
  * name that stood there would go with the turn. */
-export function clear(root: HTMLElement, area: Fitted, turns: boolean) {
-  const { x, y, width } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
+export function clear(rig: Rig, root: HTMLElement, area: Fitted, turns: boolean) {
+  const { x, y } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
   const boxOf = (el: Element) => { const box = el.getBoundingClientRect(); return new DOMRect(box.x - x, box.y - y, box.width, box.height); };
   // The status line stands on the picture in a narrow window, and only while it
   // says something.
   const boxes = [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map(boxOf);
   // The tour puts the foot there once the names are laid out. The controls are measured
   // as they stand with the one that is to come, in one row or in two.
-  const foot = document.querySelector<HTMLElement>(".foot")!, reset = foot.querySelector<HTMLElement>("#rig-reset");
-  Object.assign(foot.style, { left: `${area.left}px`, right: `${width - area.right}px` });
+  placeFoot(rig, area);
+  const { foot } = rig, reset = foot.querySelector<HTMLElement>("#rig-reset");
   const comes = turns && !!reset?.hidden;
   if (comes) reset.hidden = false;
   const row = [...foot.querySelectorAll(".picture-button")].filter(there).map(boxOf);
@@ -148,7 +149,7 @@ export class DeskCallouts {
     const { layer } = callouts, all = callouts.at(stop), { stage: running } = this.rig;
     const turned = running?.kind === "live" && !!(running as unknown as LiveStage).angle && this.standing.size + this.upright.size > 0;
     if (!turned) for (const kept of [this.standing, this.upright]) kept.clear();
-    const occupied = clear(layer.root, area, false);
+    const occupied = clear(this.rig, layer.root, area, false);
     // In a turn a name stays where it is to its part, whatever comes under it. It
     // goes only where it would come over another, or over what stands round.
     const touched = [...occupied];

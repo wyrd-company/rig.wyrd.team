@@ -3,7 +3,7 @@
 // Over both stages. Only the live one turns, and so has Reset view.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { cuts, isLive, ready, settledOn, shotOf, test } from "./helpers.ts";
+import { cuts, isLive, ready, settledOn, shotOf, shown, test } from "./helpers.ts";
 import { LEG, names, PLANNING } from "./parts.ts";
 
 type Box = { what: string; left: number; top: number; right: number; bottom: number };
@@ -84,22 +84,109 @@ for (const [width, height] of [[701, 501], [701, 800], [900, 560], [960, 640], [
   });
 }
 
-for (const [width, height] of [[701, 501], [960, 640], [1280, 800]] as const) {
-  test(`at ${width} by ${height} Reset view is beside a stop's plate, and not under it`, async ({ page }) => {
+/** What is wrong with the controls and their open list as they stand: past an edge of
+ * what is clear, on something else, or not what a press at its middle or at the end of a
+ * line comes to. */
+const wrong = (page: Page, controls: string[], width: number) => page.evaluate(([controls, width]) => {
+  const { host } = document.querySelector<TheRig>("the-rig")!, found: string[] = [];
+  if (innerWidth !== width || !host.picture.arrived || Math.abs(host.box().width - document.querySelector(".callouts")!.clientWidth) > 1) return ["not there yet"];
+  const there = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].filter((el) => el.getClientRects().length && el.offsetWidth);
+  const name = (el: Element) => el.id || el.className || el.textContent, at = (el: Element) => el.getBoundingClientRect();
+  const plate = Math.min(...there(".panel, .stop-plate").map((el) => at(el).left));
+  const own = there(".foot button"), list = there("#rig-more-list"), round = there("[data-keep-clear]"), names = there(".callouts > a");
+  if (own.map(name).join() !== controls.join()) found.push(`the controls are ${own.map(name)}`);
+  const hit = (el: Element, x: number, y: number, what: string) => { if (!el.contains(document.elementFromPoint(x, y))) found.push(`${what} is under ${name(document.elementFromPoint(x, y) ?? document.body)}`); };
+  for (const el of [...own, ...list]) {
+    const { left, right, top, bottom } = at(el);
+    if (left < 0 || right > plate || top < 0) found.push(`${name(el)} from ${Math.round(left)} to ${Math.round(right)}, and the plate is at ${Math.round(plate)}`);
+    for (const other of [...round.filter((other) => !list.includes(el) || other.matches(".legend")), ...(list.includes(el) ? [] : names)]) {
+      const box = at(other);
+      if (left < box.right && box.left < right && top < box.bottom && box.top < bottom) found.push(`${name(el)} on ${name(other)}`);
+    }
+  }
+  for (const el of own) hit(el, (at(el).left + at(el).right) / 2, (at(el).top + at(el).bottom) / 2, name(el));
+  for (const link of list[0]?.querySelectorAll("a") ?? []) {
+    link.scrollIntoView({ block: "nearest" });
+    const range = document.createRange();
+    range.selectNodeContents(link);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    for (const x of [left + 1, right - 1]) hit(link, x, (top + bottom) / 2, link.textContent!);
+  }
+  return found;
+}, [controls, width] as const);
+/** Goes there as a link of the page does. */
+async function follow(page: Page, address: string) {
+  await page.evaluate((address) => void document.querySelector<TheRig>("the-rig")!.navigator.go(address), address);
+  await shown(page, address);
+  await settledOn(page, await shotOf(page, address));
+}
+/** Every width from the least that a desk has to where nothing changes any more. */
+const WIDTHS = [...[720, 800, 880, 936], ...Array.from({ length: 24 }, (_, i) => 940 + 16 * i)];
+
+// The legend beside a plate keeps the columns that it had at the last stop, so what stands
+// beside it has more room or less by the way that the visitor came.
+for (const stop of ["/levels/cabins/", "/levels/workbench/", "/landings/merge/"]) {
+  test(`from ${stop} a rack's controls and their list are whole in a window of any width`, async ({ page }) => {
+    await cuts(page);
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await open(page, stop);
+    // The manifest first: it has the legend as the stop had it.
+    await page.locator('[data-mode="manifest"]').click();
+    await shown(page, "/manifest/");
+    await follow(page, PLANNING);
+    await turned(page);
+    await page.locator("#rig-more").click();
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect.soft.poll(() => wrong(page, isLive() ? ["rig-more", "rig-reset"] : ["rig-more"], width), { message: `${width} wide`, timeout: isLive() ? 15_000 : 4_000 }).toEqual([]);
+    }
+  });
+}
+
+test("a press on More from Cabins and the manifest opens the list, and a tool in it", async ({ page }) => {
+  await cuts(page);
+  for (const width of [960, 1024]) {
+    await page.setViewportSize({ width, height: 640 });
+    await open(page, "/levels/cabins/");
+    await page.locator('[data-mode="manifest"]').click();
+    await shown(page, "/manifest/");
+    await follow(page, PLANNING);
+    // The browser's own fade is over the page for a moment.
+    await expect.poll(() => wrong(page, ["rig-more"], width)).toEqual([]);
+    const { x, y, width: across, height } = (await page.locator("#rig-more").boundingBox())!;
+    await page.mouse.click(x + across / 2, y + height / 2);
+    await expect(page.locator("#rig-more-list")).toBeVisible();
+    expect(await page.evaluate(() => location.pathname)).toBe(PLANNING);
+    const range = await page.locator("#rig-more-gh-vault-agent-app-token").evaluate((el) => {
+      el.scrollIntoView({ block: "nearest" });
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const { right, top, bottom } = range.getBoundingClientRect();
+      return { x: right - 2, y: (top + bottom) / 2 };
+    });
+    await page.mouse.click(range.x, range.y);
+    await shown(page, "/parts/gh-vault-agent-app-token/");
+  }
+});
+
+for (const address of ["/", "/levels/cabins/", "/levels/workbench/", "/landings/frame/", "/landings/own/", "/landings/merge/"]) {
+  test(`Reset view is beside the open plate of ${address}, and not under it, in a window of any width`, async ({ page }) => {
     test.skip(!isLive(), "only the live stage turns");
     await cuts(page);
-    await page.setViewportSize({ width, height });
-    for (const address of ["/", "/levels/cabins/", "/levels/workbench/", "/landings/own/"]) {
-      await open(page, address);
-      await page.locator(".open-plate:visible").click();
-      await expect(page.locator(".stop-plate:visible")).toBeVisible();
-      await turned(page);
-      const { controls, names: named, round, plate } = await there(page);
-      expect(controls.map(({ what }) => what), address).toEqual(["rig-reset"]);
-      expect.soft(controls[0].right, address).toBeLessThanOrEqual(plate);
-      expect.soft([...round, ...named].filter((other) => meets(controls[0], other)).map(({ what }) => what), address).toEqual([]);
-      await page.locator("#rig-reset").click();
-      await expect(page.locator("#rig-reset")).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await open(page, address);
+    await page.locator(".open-plate:visible").click();
+    await expect(page.locator(".stop-plate:visible")).toBeVisible();
+    await turned(page);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect.soft.poll(() => wrong(page, ["rig-reset"], width), { message: `${width} wide`, timeout: 15_000 }).toEqual([]);
     }
+    for (const [width, height] of [[701, 501], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect.soft.poll(() => wrong(page, ["rig-reset"], width), { message: `${width} by ${height}`, timeout: 15_000 }).toEqual([]);
+    }
+    await page.locator("#rig-reset").click();
+    await expect(page.locator("#rig-reset")).toBeHidden();
   });
 }

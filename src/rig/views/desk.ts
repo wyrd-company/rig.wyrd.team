@@ -11,6 +11,7 @@ import { keptIn } from "../kept.ts";
 import { slideFor, type Kept } from "../slide.ts";
 import { Callouts } from "./callouts.ts";
 import { clear, DeskCallouts, downward, inOrder, stand, touches } from "./desk-callouts.ts";
+import { placeFoot } from "./foot.ts";
 import type { Layer } from "./layer.ts";
 import { plateView } from "./plate.ts";
 import { placeTags } from "./tool-tags.ts";
@@ -192,7 +193,7 @@ function make(rig: Rig) {
     const seen = tags.filter(({ fix }) => fix.seen === "seen");
     const sizes = seen.map(({ el, fix: { x, y, away, width } }) => ({ x, y, away, covers: width, width: el.offsetWidth, height: el.offsetHeight }));
     // Turned far enough, a tool can come under what stands round the picture.
-    const occupied = clear(layer.root, area, !!live()), free = ({ x, y, width }: { x: number; y: number; width: number }, height: number) =>
+    const occupied = clear(rig, layer.root, area, !!live()), free = ({ x, y, width }: { x: number; y: number; width: number }, height: number) =>
       !occupied.some((other) => touches(new DOMRect(x - width / 2, y - height / 2, width, height), other));
     const placed = new Map(placeTags(sizes, area).map((at, i) => [seen[i].slug, at && free(at, sizes[i].height) ? at : null]));
     return tags.filter(({ el, slug }) => {
@@ -214,7 +215,7 @@ function make(rig: Rig) {
   function pods(layer: Layer, area: Fitted, own: string[]) {
     const turned = !!live()?.angle, places = spots[carrier!] ?? {};
     if (!turned) standing = new Map();
-    const occupied = clear(layer.root, area, !!live()), here: string[] = [];
+    const occupied = clear(rig, layer.root, area, !!live()), here: string[] = [];
     const bodyAt = (slug: string, { x, y }: { x: number; y: number }) => {
       const [across, up] = TANKS[slug] ?? BODY;
       return new DOMRect(x - across * area.w, y - up * area.w, 2 * across * area.w, 2 * up * area.w);
@@ -288,15 +289,12 @@ function make(rig: Rig) {
       rig.layout();
     }
   });
-  // A stop's name stands on the legend, and in a narrow window the controls on that.
-  const measured = new ResizeObserver((all) => {
-    const height = Math.max(0, ...all.map(({ target }) => (target as HTMLElement).offsetHeight));
-    rig.foot.style.setProperty("--named", `${height && height + 4}px`);
-    rig.layout();
-  });
+  // The controls find their place again as anything that bounds it changes, and the
+  // names keep clear of it.
+  const measured = new ResizeObserver(() => { if (rig.stage?.set === "desk" && placeFoot(rig)) rig.layout(); });
   const measure = () => {
     measured.disconnect();
-    for (const el of document.querySelectorAll(".rig-site .names")) measured.observe(el);
+    for (const el of [rig.foot, ...rig.foot.querySelectorAll("button"), ...document.querySelectorAll(".legend, .names, .panel, .stop-plate")]) measured.observe(el);
   };
   rig.on("change", measure);
   measure();
