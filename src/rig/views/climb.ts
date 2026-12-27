@@ -12,10 +12,10 @@ function furnish(rig: Rig) {
   // The navigation spike's pages have none of it.
   if (!document.body.classList.contains("rig-site")) return;
   const narrow = matchMedia("(max-width: 700px), (orientation: landscape) and (max-height: 500px)");
-  const at = location.pathname, until = new AbortController();
-  // Until it keeps them, what leads away has its page loaded.
   const come = (widened?: Event) => {
     if (narrow.matches) return;
+    // Until it keeps them, what leads away has its page loaded.
+    const at = location.pathname, until = new AbortController();
     narrow.removeEventListener("change", come);
     rig.on("change", () => { if (location.pathname !== at) location.reload(); }, until.signal);
     void import("./climb/coming.ts").then(({ coming }) => coming(rig, !!widened, until), () => {});

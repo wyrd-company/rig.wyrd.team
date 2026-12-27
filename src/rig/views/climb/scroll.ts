@@ -48,7 +48,8 @@ export function climbScroll(last: number, { moved, rests, waits, reduced }: Hear
   const measure = () => (root.scrollHeight - root.clientHeight) / last;
   function put(place: number) {
     at = place;
-    scrollTo({ top: size * (DIRECTION > 0 ? place : last - place), behavior: "instant" });
+    const top = size * (DIRECTION > 0 ? place : last - place);
+    if (Math.abs(top - scrollY) >= 0.5) scrollTo({ top, behavior: "instant" });
     // As the browser has it, which can round it.
     y = scrollY;
   }
