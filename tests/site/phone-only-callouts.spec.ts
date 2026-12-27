@@ -1,5 +1,5 @@
 import { checkPhoneTags, tagViewports, testTagSpacing } from "./phone-tags.ts";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ready, settledOn, test } from "./helpers.ts";
 import { racks, overflow } from "./bench-parts.ts";
 
@@ -13,6 +13,13 @@ const fullRackNames = [
   "Shell, data and infrastructure",
   "Workspace commands",
 ];
+
+/** The desk's racks have their full names, or the short one where that would cover
+ * something. */
+async function deskNames(page: Page) {
+  for (const [i, rack] of racks.entries())
+    await expect(page.locator(`#callout-${rack}`)).toHaveText(new RegExp(`^(${fullRackNames[i]}|${shortRackNames[i]})$`));
+}
 
 test("the bench shows its five phone tags and keeps all other parts in its keyboard disclosure", async ({ page }) => {
   await page.goto("/levels/cabins/");
@@ -68,8 +75,8 @@ test("the bench shows its five phone tags and keeps all other parts in its keybo
   await expect(sheet).toBeHidden();
   await expect(button).toBeHidden();
   await expect(tags).toHaveCount(7);
-  expect(await ids()).toEqual([...racks, "boat", "beholder"]);
-  expect(await texts()).toEqual([...fullRackNames, "Boat", "Beholder"]);
+  expect((await ids()).sort()).toEqual([...racks, "boat", "beholder"].sort());
+  await deskNames(page);
   await page.setViewportSize({ width: 390, height: 844 });
   // During the resize five of the desk tags can still be visible.
   await expect.poll(texts).toEqual(shortRackNames);
@@ -291,7 +298,7 @@ test("resizing across the phone width swaps short and full bench names on reused
   // callout anchors instead of tearing them down while veiled.
   await page.evaluate(() => {
     type StageLike = { set: string; decoded: Map<string, unknown>; dispose(): void };
-    type RigLike = HTMLElement & { host: { stage: StageLike; stages: { frames: (c: HTMLElement, s: string) => StageLike } } };
+    type RigLike = HTMLElement & { host: { stage: StageLike; stages: { frames: (c: HTMLElement, s: string) => StageLike; desk: () => Promise<(c: HTMLElement) => StageLike> } } };
     const rig = document.querySelector<RigLike>("the-rig")!;
     const cache = new Map<string, Map<string, unknown>>();
     const wrap = (stage: StageLike) => {
@@ -305,8 +312,12 @@ test("resizing across the phone width swaps short and full bench names on reused
       return stage;
     };
     wrap(rig.host.stage);
-    const { stages } = rig.host, make = stages.frames;
-    stages.frames = (container, set) => wrap(make(container, set));
+    const { stages } = rig.host, { frames, desk } = stages;
+    stages.frames = (container, set) => wrap(frames(container, set));
+    stages.desk = async () => {
+      const make = await desk();
+      return (container) => wrap(make(container));
+    };
   });
   // Warm the desk bench frame once so both sets are decoded before checking reuse.
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -317,7 +328,7 @@ test("resizing across the phone width swaps short and full bench names on reused
     (window as unknown as { __benchAnchors?: (Element | null)[] }).__benchAnchors =
       rackIds.map(id => document.getElementById(`callout-${id}`));
   }, racks);
-  expect(await tags.evaluateAll(els => els.slice(0, 5).map(el => el.textContent))).toEqual(fullRackNames);
+  await deskNames(page);
   // Resize to phone: the five rack anchors must be the exact same DOM nodes with short names.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(tags).toHaveCount(5);
@@ -339,7 +350,8 @@ test("resizing across the phone width swaps short and full bench names on reused
       return { sameNode: el !== null && el === saved[i], text: el?.textContent ?? null };
     });
   }, racks);
-  expect(deskReuse).toEqual(fullRackNames.map(text => ({ sameNode: true, text })));
+  expect(deskReuse.map(({ sameNode }) => sameNode)).toEqual(racks.map(() => true));
+  await deskNames(page);
 });
 
 test("Own shows its three in-frame phone tags and keeps its two off-frame lanterns in its disclosure", async ({ page }) => {
@@ -363,12 +375,12 @@ test("Own shows its three in-frame phone tags and keeps its two off-frame lanter
   await expect(sheet).toBeHidden();
   await expect(button).toBeHidden();
   await expect(tags).toHaveCount(5);
-  expect(await ids()).toEqual([
-    "operators-and-agents",
+  expect((await ids()).sort()).toEqual([
+    "lantern-epic-orchestration",
+    "lantern-epic-planning",
     "lantern-task-authoring",
     "lantern-task-ownership",
-    "lantern-epic-planning",
-    "lantern-epic-orchestration",
+    "operators-and-agents",
   ]);
   // Navigating between landings updates the shared figure tag's tooltip caption.
   await page.setViewportSize({ width: 390, height: 844 });

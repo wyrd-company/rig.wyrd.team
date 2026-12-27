@@ -29,13 +29,17 @@ for (let from = 0; from < list.length; from += AT_ONCE) {
       if (kind !== "landing") {
         // The container's own view is of nothing else, and has no mark.
         const marked = [...marks, ...named.filter(({ current }) => current).map(({ slug }) => slug)];
-        if (slug !== CABIN) expect.soft(marked, slug).toContain(slug);
+        if (slug !== CABIN) expect.soft(marked.filter((mark) => mark === slug), `${slug} is marked once`).toHaveLength(1);
         const at = await page.evaluate((slug) => {
           const el = document.getElementById(`name-${slug}`)?.getClientRects().length ? document.getElementById(`name-${slug}`) : document.getElementById(`marker-${slug}`);
           const box = el?.getBoundingClientRect();
           return box ? (box.left + box.right) / 2 : null;
         }, slug);
         if (at !== null) expect.soft(at, slug).toBeLessThanOrEqual(plate);
+        // The picture slides until its marker is on it. A light can be past the
+        // horizon's end, and a rack's own marker past the rack's.
+        const off = await page.locator(`.callouts > .marker[data-mark="${slug}"][data-seen="off"]`).count();
+        if (kind !== "light" && kind !== "rack") expect.soft(off, `${slug} is cut off by its plate`).toBe(0);
         await expect(page.locator(".panel h1")).toBeFocused();
       }
       await page.goBack();

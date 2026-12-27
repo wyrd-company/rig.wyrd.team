@@ -42,7 +42,7 @@ async function names(t, carrier, drawn) {
       now += 1000 / 60;
       yaw = at;
       moving = !still;
-      return places.drew({ set: "desk", camera: CLOSE_VIEWS.desk[carrier], yaw }, box);
+      return places.drew({ set: "desk", camera: CLOSE_VIEWS.desk[carrier], yaw }, box, box);
     },
   };
 }

@@ -5,8 +5,9 @@
 import type { LiveStage } from "../../scene/live/contracts.ts";
 import type { Fitted } from "../frame-fit.ts";
 import type { Fix } from "../stage.ts";
-import { clear, nearest } from "./callouts.ts";
+import { clear, nearest } from "./desk-callouts.ts";
 import type { Layer } from "./layer.ts";
+import { Markers } from "./markers.ts";
 import type { Rig } from "./view.ts";
 import style from "./beside.css?inline";
 
@@ -15,6 +16,13 @@ import style from "./beside.css?inline";
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(style);
 document.adoptedStyleSheets.push(sheet);
+
+// What stands round the view, and what the page says while it says it.
+Markers.over = (root) => {
+  const { x, y } = root.getBoundingClientRect();
+  return [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].map((el) => el.getBoundingClientRect())
+    .filter(({ width }) => width).map((box) => new DOMRect(box.x - x, box.y - y, box.width, box.height));
+};
 
 /** The live stage, where it is the one that runs. */
 export const liveOf = ({ stage }: Rig) => (stage?.kind === "live" ? (stage as unknown as LiveStage) : null);
@@ -38,13 +46,7 @@ export function besides(rig: Rig, layer: Layer) {
     // where they stood themselves.
     for (const { el } of names) delete el.dataset.keepClear;
     if (!turned) standing.clear();
-    const { x, y } = layer.root.getBoundingClientRect();
-    const occupied = [...clear(layer.root, area, !!liveOf(rig)), ...taken];
-    // The controls at the foot, where they stand now.
-    for (const control of rig.foot.children) {
-      const box = control.getBoundingClientRect();
-      if (box.width) occupied.push(new DOMRect(box.x - x, box.y - y, box.width, box.height));
-    }
+    const occupied = [...clear(rig, layer.root, area, !!liveOf(rig)), ...taken];
     for (const { el, fix, spot } of names) {
       const at = standing.get(el.id), width = el.offsetWidth, height = el.offsetHeight;
       let box: DOMRect | null = null;

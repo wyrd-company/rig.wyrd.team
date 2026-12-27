@@ -30,6 +30,9 @@ export type FramesData = {
   shots: Record<string, Record<FrameSet, [string, string[], number | null]>>;
 };
 
+/** Moves a picture that `placed` has the place of, with its record, for `place`. */
+export type Over = (place: Place, record: FrameRecord, placed: Fitted) => void;
+
 type Loaded = { key: string; img: HTMLImageElement; record: FrameRecord };
 
 const isStep = (key: string | undefined) => !!key?.startsWith("container-step-");
@@ -87,6 +90,7 @@ export class FramesStage implements Stage {
   private controller: AbortController | null = null;
   private box: Box = { width: 0, height: 0, clear: { top: 0, right: 0, bottom: 0, left: 0 } };
   private placed: Fitted | null = null;
+  private at: Place | null = null;
   /** Decoded pictures, at most three: the one shown, the one before, and one fetched ahead. */
   private decoded = new Map<string, Loaded>();
   private pending = new Map<string, { task: Promise<Loaded>; signal?: AbortSignal }>();
@@ -103,6 +107,8 @@ export class FramesStage implements Stage {
     private data: FramesData,
     private routes: Routes,
     private veilText: string,
+    /** Moves a desk's picture over for the part that a place keeps in sight. */
+    private over?: Over,
   ) {
     this.root = document.createElement("div");
     this.root.className = "stage frames-stage";
@@ -136,7 +142,11 @@ export class FramesStage implements Stage {
       return this.shown();
     }
     const [shot] = entry;
-    if (shot === this.wanted) return this.shown();
+    this.at = state.place;
+    if (shot === this.wanted) {
+      this.place();
+      return this.shown();
+    }
     this.wanted = shot;
     const n = ++this.version;
     this.controller?.abort();
@@ -277,6 +287,7 @@ export class FramesStage implements Stage {
   private place() {
     if (!this.current || !this.box.width) return;
     const p = (this.placed = fit(this.current.record, this.box));
+    this.over?.(this.at!, this.current.record, p);
     Object.assign(this.current.img.style, {
       width: `${p.w}px`,
       height: `${p.h}px`,

@@ -61,7 +61,7 @@ test("in a turn a step goes with its fitting, and the scene is asked for it ten 
   });
   const box = wholeBox({ width: 1280, height: 800 }), show = () => {
     now += 1000 / 60;
-    places.drew({ set: "desk", camera: "wire-credentials", yaw }, box);
+    places.drew({ set: "desk", camera: "wire-credentials", yaw }, box, box);
     return places.where("credentials/2");
   };
   show();

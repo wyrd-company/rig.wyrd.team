@@ -22,12 +22,6 @@
   }
   .panel .step-list .steps > li { scroll-margin-top: 68px; }
 
-  /* What stands the agents still has no room beside the legend in a narrow
-     window, and stands above it. */
-  #rig-stand { white-space: nowrap; }
-  @media (width < 1280px) {
-    .rig-site .foot:has(> #rig-stand:not([hidden])) { bottom: calc(var(--view-end) + 24px * var(--rows) + 8px); padding-left: var(--view-side); }
-  }
 }
 @media (width <= 700px), (orientation: landscape) and (height <= 500px) { .step-through { display: none; } }
 
