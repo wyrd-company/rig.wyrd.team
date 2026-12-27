@@ -266,3 +266,20 @@ test("a row or none is the container's alone: the column is back when it is left
   await shown(page, CABINS);
   await expect(page.locator(".altimeter")).toBeVisible();
 });
+
+test("nothing in the container's plate moves as the Rig comes", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(/\/_astro\/the-rig\./, async (route) => { await held; await route.continue().catch(() => {}); });
+  await page.goto(CONTAINER);
+  await page.evaluate(() => document.fonts.ready);
+  const tops = () => page.evaluate(() => Object.fromEntries([".sentence", "#step-1", "#step-12", ".rows"].map((of) => [of, Math.round(document.querySelector(`.plate ${of}`)!.getBoundingClientRect().top)])));
+  const before = await tops();
+  release();
+  await ready(page);
+  await settledOn(page, "container-step-12");
+  // With reduced motion there is nothing to play, and no room is kept for it.
+  const after = await tops(), off = Object.fromEntries(Object.entries(after).map(([of, top]) => [of, top - before[of]]));
+  console.log(`moved: ${JSON.stringify(off)}`);
+  for (const [of, by] of Object.entries(off)) expect.soft(Math.abs(by), of).toBeLessThan(2);
+});
