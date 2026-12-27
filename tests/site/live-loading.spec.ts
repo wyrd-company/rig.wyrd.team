@@ -198,7 +198,8 @@ for (const [does, { go, leave }] of Object.entries(inTheWords))
     await ready(page);
     await settledOn(page, "cabins");
     expect(await words!.evaluate((el) => el.isConnected)).toBe(true);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // The cabins' own place on the climb.
+    expect(await page.evaluate(() => scrollY / innerHeight)).toBe(2);
   });
 
 test("the keyboard on a control over the picture holds nothing back, and stays there", async ({ page }) => {
@@ -276,7 +277,8 @@ test("a stop's page loaded again under a reader goes back to where they were, an
   await page.evaluate(() => scrollTo(0, 0));
   await ready(page);
   await settledOn(page, "cabins");
-  expect(await at()).toBe(0);
+  // The cabins' own place on the climb.
+  expect(await at()).toBe(2 * page.viewportSize()!.height);
 });
 
 test("a page loaded again goes back to its place before the Rig's script has come, and stays where it is then moved to", async ({ page }) => {

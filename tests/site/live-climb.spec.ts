@@ -162,6 +162,8 @@ test.describe("with a touch screen", () => {
     await send("touchStart");
     for (let i = 0; i < 20; i++) { y -= 14; await send("touchMove"); await page.waitForTimeout(16); }
     await expect(page.locator("#callout-openbao-vault")).toHaveCount(0, { timeout: 60_000 });
+    // The last of its movements can still be on its way.
+    await page.waitForTimeout(500);
     const { at } = await climb(page);
     expect(at).toBeGreaterThan(1.2);
     await page.waitForTimeout(800);

@@ -115,10 +115,14 @@ test("a visitor is not taken back to the stop they left, unless they turned back
   // It is nearer to the legs, and they are on their way up.
   await wheel(page, 0.3);
   await rests(page, CABINS);
-  // They go up and turn back before it is still.
+  // They go up and turn back before it is still: a button that is held keeps it from being
+  // carried on meanwhile, however long the pictures take.
+  await hold(page);
   await wheel(page, 0.4);
-  await page.waitForTimeout(100);
+  await at(page, 2.4);
   await wheel(page, -0.12);
+  await at(page, 2.28);
+  await letGo(page);
   await rests(page, CABINS);
   await page.waitForTimeout(500);
   expect((await climb(page)).at).toBe(2);

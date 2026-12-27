@@ -78,8 +78,9 @@ for (const { on, at, control, made, ...gives } of WALKS) {
     const isName = /^(callout|marker)-/.test(control);
     if (control === "level-cabins-n-up") await openWords(page);
     await page.locator(`#${control}`).focus();
-    // As far from the picture as the page goes: what comes back does not scroll it.
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    // As far from its place as the page goes with the visitor still there, which at a stop
+    // is its pause: what comes back does not scroll it.
+    await page.evaluate(() => (document.body.hasAttribute("data-climbs") ? scrollBy(0, innerHeight * 0.15) : scrollTo(0, document.documentElement.scrollHeight)));
     let now = "c";
     /** Makes a change, and looks at all that was given the focus on the way, and
      * at what the entry holds. `after` was given it on another page. */
