@@ -1,0 +1,47 @@
+name: Verify the site
+description: Check that the live site serves the release tag at /version.txt, HTML at /, and HTTP 404 for missing pages.
+
+inputs:
+  environment:
+    description: The deployed environment, as wrangler.json names it.
+    required: true
+  tag:
+    description: The tag of the deployed release.
+    required: true
+  version-id:
+    description: The active Cloudflare Worker version ID.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Verify live site
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        TAG: ${{ inputs.tag }}
+        VERSION: ${{ inputs.version-id }}
+      run: |
+        set -euo pipefail
+        site="https://$(jq -er --arg env "$ENVIRONMENT" '.env[$env].routes[0].pattern' wrangler.json)"
+        work="$(mktemp -d)"
+        trap 'rm -rf "$work"' EXIT
+
+        # A first deployment can wait several minutes for DNS and TLS.
+        for ((attempt = 1; ; attempt++)); do
+          served="$(curl -fsS --max-time 10 "$site/version.txt" || true)"
+          [[ "$served" == "$TAG" ]] && break
+          echo "Attempt $attempt: $site serves '${served:-none}', expected '$TAG' (Cloudflare version $VERSION)" >&2
+          ((attempt < 30)) || exit 1
+          sleep 10
+        done
+
+        curl -fsS --max-time 20 "$site/" -o "$work/home"
+        grep -qi '<html' "$work/home" || { echo "$site/ is not an HTML page" >&2; exit 1; }
+
+        status="$(curl -sS --max-time 20 "$site/missing-$TAG/" -o /dev/null -w '%{http_code}')"
+        if [[ "$status" != 404 ]]; then
+          echo "$site answered a missing page with HTTP $status instead of 404" >&2
+          exit 1
+        fi
+        echo "$site serves $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
