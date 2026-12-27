@@ -68,25 +68,26 @@ const ROOM = 1.99;
 export const touches = (a: DOMRect, b: DOMRect) =>
   a.left < b.right + ROOM && b.left < a.right + ROOM && a.top < b.bottom + ROOM && b.top < a.bottom + ROOM;
 
-/** How wide the control is that brings a turned view back, with the gap beside it. */
-const RESET = 144;
-/** Where what stands round the picture is, in the layer's own pixels, and the row
- * of controls in the middle of its foot. Where the view `turns` there is room left
- * for the one that comes then: a name that stood there would go with the turn. */
+/** Where what stands round the picture is, in the layer's own pixels, and the controls
+ * at its foot. Where the view `turns` there is room left for the one that comes then: a
+ * name that stood there would go with the turn. */
 export function clear(root: HTMLElement, area: Fitted, turns: boolean) {
-  const { x, y } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
+  const { x, y, width } = root.getBoundingClientRect(), there = (el: Element) => el.getClientRects().length > 0;
+  const boxOf = (el: Element) => { const box = el.getBoundingClientRect(); return new DOMRect(box.x - x, box.y - y, box.width, box.height); };
   // The status line stands on the picture in a narrow window, and only while it
   // says something.
-  const boxes = [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map((el) => {
-    const box = el.getBoundingClientRect();
-    return new DOMRect(box.x - x, box.y - y, box.width, box.height);
-  });
-  // The tour puts the row there once the names are laid out.
-  const row = [...document.querySelectorAll<HTMLElement>(".foot .picture-button")].filter(there);
-  const width = row.reduce((sum, el) => sum + el.offsetWidth + 8, turns && !row.some((el) => el.id === "rig-reset") ? RESET : 0);
-  if (width) {
-    const { paddingLeft, bottom } = getComputedStyle(document.querySelector(".foot")!);
-    boxes.push(new DOMRect((area.left + parseFloat(paddingLeft) + area.right - width) / 2, area.bottom - parseFloat(bottom) - 44, width, 44));
+  const boxes = [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter(there).map(boxOf);
+  // The tour puts the foot there once the names are laid out. The controls are measured
+  // as they stand with the one that is to come, in one row or in two.
+  const foot = document.querySelector<HTMLElement>(".foot")!, reset = foot.querySelector<HTMLElement>("#rig-reset");
+  Object.assign(foot.style, { left: `${area.left}px`, right: `${width - area.right}px` });
+  const comes = turns && !!reset?.hidden;
+  if (comes) reset.hidden = false;
+  const row = [...foot.querySelectorAll(".picture-button")].filter(there).map(boxOf);
+  if (comes) reset.hidden = true;
+  if (row.length) {
+    const left = Math.min(...row.map((box) => box.left)), top = Math.min(...row.map((box) => box.top));
+    boxes.push(new DOMRect(left, top, Math.max(...row.map((box) => box.right)) - left, Math.max(...row.map((box) => box.bottom)) - top));
   }
   return boxes;
 }

@@ -288,6 +288,18 @@ function make(rig: Rig) {
       rig.layout();
     }
   });
+  // A stop's name stands on the legend, and in a narrow window the controls on that.
+  const measured = new ResizeObserver((all) => {
+    const height = Math.max(0, ...all.map(({ target }) => (target as HTMLElement).offsetHeight));
+    rig.foot.style.setProperty("--named", `${height && height + 4}px`);
+    rig.layout();
+  });
+  const measure = () => {
+    measured.disconnect();
+    for (const el of document.querySelectorAll(".rig-site .names")) measured.observe(el);
+  };
+  rig.on("change", measure);
+  measure();
   // Names keep clear of what the page says while it says it.
   new ResizeObserver(() => rig.layout()).observe(document.querySelector(".rig-status")!);
   look();

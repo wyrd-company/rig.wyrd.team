@@ -17,16 +17,37 @@
 /* A rack takes all the width that its plate leaves. */
 html.rig-rack .altimeter { display: none; }
 
+/* The controls stand in the middle of what the words leave of the foot, as desk.css
+   of the page has it, and never under a plate. A part's page has the legend there and
+   no words. */
+.rig-site .foot { --from: calc(var(--view-side) + var(--words)); --to: 0px; --up: var(--view-end); --told: 0px; bottom: var(--up); padding: 0 var(--to) 0 var(--from); }
+.rig-site:has(.stop-plate:not([hidden])) .foot { --to: var(--plate); }
+@media (width < 1024px) { .rig-site:has(.panel:not([hidden])) .foot { --from: calc(var(--view-side) + 180px); } }
+/* What the page says stands at the top of the picture there, and the list ends under it. */
+@media (width < 1024px) { .rig-site:has(.rig-status:not(:empty)) .foot { --told: calc(var(--status, 62px) + 4px); } }
+/* In a narrow window a plate leaves no room beside the legend, and they stand on it,
+   or on the stop's name where that is there: --named is its height, from desk.ts. */
+@media (width < 940px) {
+  .rig-site:has(:is(.panel, .stop-plate):not([hidden])) .foot { --from: var(--view-side); --to: 12px; --up: calc(var(--view-end) + 24px * var(--rows) + 8px + var(--named, 0px)); justify-content: flex-end; }
+  .rig-site:has(.stop-plate:not([hidden])) .foot { --to: calc(var(--plate) + 12px); }
+}
+/* These two have wide words. */
+@media (width < 1040px) {
+  .rig-site:is([data-stop="cabins"], [data-stop="frame"]):has(.stop-plate:not([hidden])) .foot { --from: var(--view-side); --to: calc(var(--plate) + 12px); --up: calc(var(--view-end) + 24px * var(--rows) + 8px + var(--named, 0px)); justify-content: flex-end; }
+}
+.foot:has(#rig-more[aria-expanded="true"]) { z-index: 11; }
+
 .picture-button {
-  min-height: 44px; padding: 0 12px; cursor: pointer;
+  min-height: 44px; white-space: nowrap; padding: 0 12px; cursor: pointer;
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink);
   font: 700 14px/1.2 var(--mono); letter-spacing: 0.07em; text-transform: uppercase;
 }
 .picture-button[hidden], .picture-more[hidden] { display: none; }
-.picture-more { position: relative; }
+/* Over the controls, and as they are inside what is clear. */
 .picture-more ul {
-  position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50%;
-  max-height: 50vh; overflow-y: auto; margin: 0; padding: 4px 12px; list-style: none;
+  position: absolute; bottom: calc(100% + 8px); left: var(--from); right: var(--to);
+  width: max-content; max-width: calc(100% - var(--from) - var(--to)); margin-inline: auto;
+  max-height: min(50vh, calc(100vh - 100% - var(--up) - var(--plate-top) - var(--told) - 16px)); overflow-y: auto; margin-block: 0; padding: 4px 12px; list-style: none;
   background: var(--paper); border: 1.5px solid var(--ink); white-space: nowrap;
 }
 .picture-more a { display: flex; align-items: center; min-height: 32px; }
