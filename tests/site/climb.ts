@@ -122,8 +122,8 @@ export async function successive(page: Page) {
   for (const [what, after] of Object.entries(came)) expect(after, `${what}: ${all}`).toBeLessThan(300);
   expect(most(pictures), all).toBeLessThanOrEqual(2);
   expect(pictures.at(-1)!.stop, all).toBe(3);
-  // It comes a second after the first of them, and not later.
-  expect(pictures.at(-1)!.time - pictures[0].time, all).toBeLessThan(1150);
+  // It comes a second after the first of them, and not much later.
+  expect(pictures.at(-1)!.time - pictures[0].time, all).toBeLessThan(1250);
   await settledOn(page, await shotOf(page, BENCH));
   await rests(page, BENCH);
 }

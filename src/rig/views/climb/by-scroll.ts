@@ -31,11 +31,12 @@ export const STOPS: readonly string[] = ["ground", ...LEVELS, ...LANDINGS];
 /** How far the page may still move, in windows of scrolling, before what was chosen is
  * given up. Less is taken for what was left of an earlier push. */
 const GIVES_UP = 0.05 - 1e-9;
-/** In how many milliseconds nothing may flash three times, as DESIGN.md says. A picture that
- * takes another's place can be a flash: a dark one, the veil's paper and a dark one again.
- * So there are two at most in that time, and one while the visitor scrolls: the other is
- * for where they stop, whose picture is not to wait. */
-const SECOND = 1000;
+/** In how many milliseconds nothing may flash three times: the second of DESIGN.md, and a
+ * few frames, since a picture is seen some time after it is asked for. A picture that takes
+ * another's place can be a flash: a dark one, the veil's paper and a dark one again. So
+ * there are two at most in that time, and one while the visitor scrolls: the other is for
+ * where they stop, whose picture is not to wait. */
+const SECOND = 1050;
 
 type Hears = {
   /** Another stop is the nearest one now. */
