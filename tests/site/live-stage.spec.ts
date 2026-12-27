@@ -63,13 +63,18 @@ test("the scene is given the parts list, in the list's own order", async ({ page
     expect(parts[slug]).toEqual(JSON.parse(JSON.stringify({ name, kind, level, on: on ?? null, also_on, on_unknown })));
 });
 
-test("each of the desk's views is live, with its names where the page's own picture has them", async ({ page }) => {
+test("each of the desk's views is live, with its names where the page's own picture has them", async ({ page, context }) => {
   // A cut to each is a picture or two, and a flight is many.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, LEVEL);
   const { shots, frames, places, parts } = await rig(page, ({ data }) => ({ shots: data.shots!, frames: data.frames!, places: data.places, parts: data.parts }));
   const one = new Map(Object.entries(shots).filter(([address]) => !address.includes("#")).map(([address, { desk }]) => [desk[0], address]));
   expect(one.size).toBeGreaterThan(25);
+  // The same pages before their Rig, in a window of the same size: the browser has laid
+  // each one's own picture out from its style, and nothing here asks the live stage.
+  const before = await context.newPage();
+  await before.setViewportSize(page.viewportSize()!);
+  await hold(before, /\/_astro\/the-rig\.[^/]+\.js$/);
   for (const [shot, address] of one) {
     await rig(page, ({ navigator }, address) => void navigator.go(address), address);
     await shown(page, address);
@@ -82,16 +87,17 @@ test("each of the desk's views is live, with its names where the page's own pict
       fixes: names.map((name) => stage.where(name)),
       standing: [...document.querySelectorAll<HTMLElement>('.callouts > [id^="callout-"], .callouts > .marker, .callouts > [id^="name-"][aria-current]:not([hidden])')].map((el) => el.dataset.mark ?? el.id.replace(/^(callout|name)-/, "")),
     }), names);
-    const placed = fit(record, box);
-    let want = names.map((name) => fixFrom(record.parts[name], placed));
-    // A part's picture is moved over for its marker, and the whole of it as one.
-    // slide.desk-only-callouts.spec.ts has where to.
-    const first = names.indexOf(marks[0]);
-    if (address.startsWith("/parts/") && first >= 0) {
-      placed.x += fixes[first]!.x - want[first].x;
-      placed.y += fixes[first]!.y - want[first].y;
-      want = names.map((name) => fixFrom(record.parts[name], placed));
-    }
+    await before.goto(address, { waitUntil: "domcontentloaded" });
+    // The legend stays as the last stop had it, and a picture can keep clear of it.
+    const stop = await page.evaluate(() => document.body.dataset.stop);
+    const still = await before.evaluate((stop) => {
+      if (stop) document.body.dataset.stop = stop;
+      const [own, frame] = ["[data-frame] > .still", "[data-frame]"].map((at) => document.querySelector(at)!.getBoundingClientRect());
+      return { x: own.left - frame.left, y: own.top - frame.top, w: own.width, h: own.height };
+    }, stop);
+    // The edges are those of what is clear.
+    const placed = { ...fit(record, box), ...still };
+    const want = names.map((name) => fixFrom(record.parts[name], placed));
     for (const [i, name] of names.entries()) {
       // The build holds each to be seen, or outside the picture. How many pixels
       // of a thin part a window of this size has is not what is asked here.
