@@ -3,6 +3,9 @@ This is a Astro website repo.
 Skills can be found in `.agents/skills`
 
 Discover additional skills by running `npx skills list -g`. Use relevant skills (front-end design, astro, tailwind, favicon, etc.).
+
+What a page may weigh is held by the build, in `scripts/check-weight.mjs`. What a phone downloads may not grow: compare your build with the one you started from, page by page with `node scripts/check-weight.mjs <dist> --against <other dist>` and over a whole visit with `node scripts/phone-visit.mjs <dist> --against <other dist>`.
+
 ## What is public
 
 This repository is public. It describes the system: how Wyrd develops software, with its tools, skills, workflow and architecture in general terms. It does not describe our deployment of the system.
