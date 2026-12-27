@@ -50,6 +50,15 @@ function noJump(pictures: Picture[], i: number, what: string) {
   expect(median(faster), `${what}: ${faster.map((one) => one.toFixed(2))} times as fast across it`).toBeLessThan(1.6);
   return { move };
 }
+/** Where a flight is over: the last picture of the first of them. From the next one on the
+ * camera is the page's, and no flight has it again. */
+function landed(pictures: Picture[]) {
+  const first = pictures.findIndex(({ flying }) => flying), after = pictures.findIndex(({ flying }, i) => i > first && !flying);
+  expect(first, "a flight").toBeGreaterThan(-1);
+  expect(after, "pictures after it").toBeGreaterThan(first);
+  expect(pictures.slice(after).filter(({ flying }) => flying), "a flight that goes on after the page has had the camera").toEqual([]);
+  return { first, last: after - 1 };
+}
 const middle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
 
 test.beforeEach(() => test.setTimeout(300_000));
@@ -135,11 +144,9 @@ test("a scroll takes the camera from a flight with no jump and no turn back, and
   await page.locator("#altimeter-workbench").click();
   await rests(page, MAST);
   await settledOn(page, "mast");
-  const pictures = await noted(page), last = pictures.findLastIndex(({ flying }) => flying);
-  expect(last, "a flight of many pictures").toBeGreaterThan(8);
+  const pictures = await noted(page), { first, last } = landed(pictures);
+  expect(last - first, "a flight of many pictures").toBeGreaterThan(8);
   expect(pictures[last].at, "the page is there as the flight sets off").toBe(3);
-  // It is the page's from the scroll on, and no flight has it again.
-  expect(pictures.findIndex(({ flying }, i) => i > last && flying)).toBe(-1);
   const { move } = noJump(pictures, last, "from the flight to the page");
   // The parts go on the way they went.
   const on = PARTS.flatMap((_, part) => { const [a, b] = [move(last - 1, part), move(last, part)]; return a && b ? [a[0] * b[0] + a[1] * b[1]] : []; });
@@ -168,7 +175,7 @@ test("a stop chosen while the page is moving is flown to from where the camera i
   await letGo(page);
   await rests(page, LEGS);
   await settledOn(page, "legs");
-  const pictures = await noted(page), first = pictures.findIndex(({ flying }) => flying), last = pictures.findLastIndex(({ flying }) => flying);
+  const pictures = await noted(page), { first, last } = landed(pictures);
   expect(pictures[first - 1].at, "the page had come a good way").toBeGreaterThan(2);
   noJump(pictures, first - 1, "from the page to the flight");
   noJump(pictures, last, "from the flight to the page");
