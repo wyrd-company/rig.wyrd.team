@@ -334,7 +334,9 @@ for (const [opened, named] of [[`${CONTAINER}#step-1`, true], [CONTAINER, false]
   test(`Back while the sequence is in step 1, to the container ${named ? "at that step" : "as it opened"}: it is held there, and nothing plays on`, async ({ page }) => {
     await open(page, opened);
     await page.locator("#part-new-cabin-s-6").click();
-    await settledOn(page, "container-step-6");
+    // A picked step plays, from within the click, and Play would pause it. What the stage
+    // says of its last picture can be from before the click. Its player's mode cannot.
+    await expect.poll(() => container(page), { timeout: 60_000 }).toEqual(heldAt(6));
     // The browser's own Back is no press on the page. It is pressed in the task
     // that starts the play, which begins with step 1.
     await rig(page, ({ stage }) => new Promise<void>((done, failed) => {
