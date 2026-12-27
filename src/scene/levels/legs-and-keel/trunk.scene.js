@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import { buildLoop, trunkHeight } from "./trunk.js";
+import { buildLoop, loopShadow, trunkHeight } from "./trunk.js";
 import { defaultBodies } from "../../defaults.js";
 import { surveyed } from "../../fittings.js";
 
@@ -13,6 +13,7 @@ export default function install({ include, defineBody, placePart }) {
     build({ frame, joint }) {
       buildLoop(frame, joint);
     },
+    shadow: ({ frame }) => loopShadow(frame),
   });
   placePart("nats-trunk", surveyed(0, trunkHeight, 0));
 }

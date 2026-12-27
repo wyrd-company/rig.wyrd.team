@@ -813,9 +813,9 @@ plates:
     kind: structure
     kicker: "Level 01 · Stencils"
     name: "Owner marks"
-    sentence: "Stencilled marks on parts of levels 01 and 02 showing whether Ansible, Arcane or Menagerie owns what runs there."
+    sentence: "Three stencilled signs for who owns what runs: a ring for Ansible, a triangle for Arcane, a square for Menagerie."
     what_it_is: "Three owners: Ansible for core services, Arcane for sandboxes and Menagerie for workspaces."
-    carried_by: "Stencilled across parts on levels 01 and 02."
+    carried_by: "Stencilled on a board under the keel."
     source_repo:
       - "Homelab · 819ab74"
     source: "docs/foundation/homelab.md#hosts-and-workloads"
