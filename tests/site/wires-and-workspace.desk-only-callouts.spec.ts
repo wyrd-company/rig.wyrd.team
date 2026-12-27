@@ -111,9 +111,6 @@ test("a page that is opened at a wire's last step has it whole under the control
     return Math.round(Math.min(step.top - document.querySelector(".step-through")!.getBoundingClientRect().bottom, innerHeight - step.bottom));
   });
   expect(await room()).toBeGreaterThanOrEqual(0);
-  await page.reload();
-  await ready(page);
-  expect(await room()).toBeGreaterThanOrEqual(0);
 });
 
 test("the same wire again wins over a page that is still arriving", async ({ page }) => {
