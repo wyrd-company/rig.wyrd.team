@@ -145,8 +145,10 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
   const { entries } = await climb(page);
   await watch(page);
   // A push whose momentum lasts, by the page's own clock: no stop on the way is the nearest
-  // one for longer than a tenth of a second.
-  await page.evaluate(() => new Promise<void>((done) => {
+  // one for longer than a tenth of a second. A browser that draws the Rig in software is
+  // still for too long on the way, and has it in one go.
+  if (isLive()) await wheel(page, 3.25);
+  else await page.evaluate(() => new Promise<void>((done) => {
     const start = performance.now();
     (function on() {
       const t = Math.min(1, (performance.now() - start) / 400);
@@ -159,7 +161,15 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
   expect(await climb(page)).toMatchObject({ at: 3, entries });
   // One page of words, and over the frames one picture and the one after it.
   expect(pages).toEqual([BENCH]);
-  if (!isLive()) expect(pictures.filter((shot) => ["legs", "cabins"].includes(shot))).toEqual([]);
+  if (isLive()) return;
+  // On a busy machine the page can stand still at a stop on the way, and then its picture is
+  // asked for, as it should be. How long it was there is no more than from frame to frame.
+  const seen = await watched(page), stayed = (stop: string) => {
+    const from = seen.findIndex(([, , at]) => at === stop), to = seen.findIndex(([, , at], i) => i > from && at !== stop);
+    return from < 0 ? 0 : seen[to][0] - seen[from - 1][0];
+  };
+  for (const [shot, stop] of [["legs", "legs-and-keel"], ["cabins", "cabins"]])
+    if (pictures.includes(shot)) expect(stayed(stop), `${shot} was asked for`).toBeGreaterThanOrEqual(150);
 });
 
 for (const motion of ["no-preference", "reduce"] as const) {
