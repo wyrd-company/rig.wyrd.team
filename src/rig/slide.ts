@@ -47,10 +47,10 @@ export const named = ({ kind, also_on }: { kind: string; also_on?: string[] }) =
 // the live Rig shows there.
 
 /** What is in focus at a stop and has the words, or the altimeter, beside it or under it.
- * `words` and `marks` are its nearest edge across the picture, as fractions of its width,
- * and are asked about in a window that is narrow for its height. `top` and `foot`
- * are how far down is what has to stay in the picture, and what has to stay above the
- * words. They are asked about in a wide one. */
+ * `words` and `marks` are the nearest edge of what is beside the one and the other, as
+ * fractions of the picture's width, and are asked about in a window that is narrow for its
+ * height. `top` and `foot` are how far down is what has to stay in the picture, and what
+ * has to stay above the words, and are asked about in a wide one. */
 type InFocus = { words?: number; marks?: number; top?: number; foot?: number };
 const FOCUS: readonly InFocus[] = [
   { words: 0.434 }, // the ground: leg 01's foot
@@ -62,7 +62,7 @@ const FOCUS: readonly InFocus[] = [
   { top: 0.36, foot: 0.54 }, // Own: the figure's head, and the lantern on the left
   { words: 0.259 }, // Prove: the lifeboats
   { words: 0.341 }, // Review: the plumb line
-  { words: 0.419, marks: 0.341, top: 0.07, foot: 0.69 }, // Merge: the mast's foot, the pennants and the masthead light
+  { marks: 0.206, top: 0.07, foot: 0.69 }, // Merge: the pennants, and the masthead light
 ];
 /** How wide a stop's words are in a window from 1280 wide and in a narrower one, as
  * rig.css has them. */
@@ -107,14 +107,15 @@ export function clearStyle(stop: number, slug: string, [across, up]: readonly [n
     // sentence wherever it is shown.
     const high = up - top > 0.5, [name, over] = HIGH[stop], sentence = high ? 0 : over;
     const shape = PLATED[stop], low = `@media(height<700px)${shape ? `,(aspect-ratio>${shape})` : ""}`;
-    const placed = high ? "" : `50cqh - var(--h)*${by(up)},`;
-    // The picture's foot is always further down than what has to stay above the words.
-    own = `top:min(0px,max(100cqh - var(--h),${placed}${INSIDE}px - var(--h)*${by(top)}),100cqh - var(--view-end) - 24px*var(--rows) - ${name + ROOM}px${sentence ? " - var(--k)" : ""} - var(--h)*${by(foot)});`;
+    const edge = "100cqh - var(--h)", inside = `${INSIDE}px - var(--h)*${by(top)}`;
+    const clear = `100cqh - var(--view-end) - 24px*var(--rows) - ${name + ROOM}px${sentence ? " - var(--k)" : ""} - var(--h)*${by(foot)}`;
+    // Its own edge comes last. There it never does: no window is so low.
+    own = high ? `top:min(0px,max(${edge},${inside}),${clear});` : `top:min(0px,max(${edge},min(max(50cqh - var(--h)*${by(up)},${inside}),${clear})));`;
     if (sentence) own = `--k:${sentence}px;${own}`;
     if (sentence || shape) then = `${low}{${sentence ? ".rig-site .frame>.still{--k:0px}" : ""}${shape ? `.rig-site[data-stop=${slug}] .sentence-short{display:none}` : ""}}`;
   }
   const beside = (edge: number | undefined, width: string) => (edge === undefined ? "" : `,var(--view-side) + ${width} - var(--w)*${by(edge)}`);
-  if (words !== undefined)
+  if (words !== undefined || marks !== undefined)
     own += `@media(width>=1024px){left:min(0px,max(100cqw - var(--w),50cqw - var(--w)*${by(across)}${beside(words, `var(--words) + ${ROOM}px`)}${beside(marks, `${MARKS + ROOM}px`)}))}`;
   return `.rig-site .frame>.still{${own}}${then}`;
 }
