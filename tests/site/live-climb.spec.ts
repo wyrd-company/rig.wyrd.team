@@ -3,7 +3,8 @@
 // goes with it". How the camera eases is held to its figures without a browser, in
 // src/scene/live/climb.test.mjs. This is that the page and the camera go together.
 import { expect, type Page } from "@playwright/test";
-import { BENCH, CABINS, climb, GROUND, hold, LEGS, letGo, MAST, most, open, rests, REVIEW, scrolled, successive, wheel } from "./climb.ts";
+import type { TheRig } from "../../src/rig/the-rig.ts";
+import { BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, most, named, namedAtRest, open, rests, REVIEW, scrolled, successive, wheel } from "./climb.ts";
 import { settledOn, shotOf, test } from "./helpers.ts";
 import { rig, uncovered } from "./live.ts";
 
@@ -212,6 +213,39 @@ test.describe("with reduced motion", () => {
     await undrawn(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await successive(page);
+  });
+
+  test("the parts are named while the page is at rest and not as it goes by", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await namedAtRest(page);
+  });
+
+  test("the names of a stop's parts point at them from the first, and never where they were in the last picture", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, FRAME);
+    await uncovered(page);
+    await expect.poll(async () => Object.keys(await named(page)).length).toBeGreaterThan(2);
+    const there = await named(page);
+    await page.evaluate(() => scrollTo(0, innerHeight * 4));
+    await rests(page, MAST);
+    await settledOn(page, "mast");
+    // In one go, so that the page is at rest as the picture is asked for. From when the
+    // place is Frame: until then the rigging's names stand, and one part is named at both.
+    const seen = await page.evaluate(() => new Promise<Record<string, number[]>[]>((done) => {
+      const seen: Record<string, number[]>[] = [], start = performance.now(), rig = document.querySelector<TheRig>("the-rig")!;
+      scrollTo(0, innerHeight * 5);
+      (function look() {
+        const { place } = rig.state;
+        if (place.at === "climb" && place.station === 5) seen.push(Object.fromEntries([...document.querySelectorAll(".callouts:not([data-veiled]) > .callout")].map((el) => {
+          const { x, y } = el.getBoundingClientRect();
+          return [el.id, [Math.round(x), Math.round(y)]];
+        })));
+        if (performance.now() - start < 6000) requestAnimationFrame(look);
+        else done(seen);
+      })();
+    }));
+    expect(Object.keys(seen.at(-1)!).length, "named in the end").toBeGreaterThan(2);
+    for (const names of seen) for (const [id, at] of Object.entries(names)) if (id in there) expect(at, id).toEqual(there[id]);
   });
 
   test("pictures take each other's place no more than twice in any second, and where the scrolling stops at once", async ({ page }) => {

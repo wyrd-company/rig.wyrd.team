@@ -7,7 +7,8 @@
 //   altimeter and the names at the bottom left say it at once. Where one picture takes
 //   the place of another, as over the frames stage and with reduced motion, the state is
 //   told once it has been the nearest for a moment, so that a quick scroll asks for one
-//   picture. The picture alone can come later than that, so that nothing flashes.
+//   picture. The picture alone can come later than that, so that nothing flashes. There
+//   the names of the parts are on it only while the page is at rest.
 // - The address, the title and the words are the navigator's, and follow once the page
 //   is still.
 //
@@ -23,6 +24,7 @@ import { climbScroll } from "./scroll.ts";
 import { cuts } from "./cuts.ts";
 import { NOT_DESK } from "./stop-plate.ts";
 import type { Stage } from "../../stage.ts";
+import type { TheRig } from "../../the-rig.ts";
 import { STILL, nearest, pauses } from "./values.ts";
 import style from "./climb.css?inline";
 
@@ -79,6 +81,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       }
       if (!swaps() && live()!.climb.to(at)) rig.draw();
       if (rig.state.yaw && !pauses(at)) rig.change({ type: "turn", yaw: 0 });
+      if (!pauses(at) || nearest(at) !== near) still(false);
       if (nearest(at) === near) return;
       near = nearest(at);
       name();
@@ -90,6 +93,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     rests() {
       scrolls = false;
       pass();
+      still(true);
       if (said !== near) {
         said = near;
         // Who has the focus in the names is told by that.
@@ -97,6 +101,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       }
       void follow();
     },
+    stays: () => still(true),
     waits: () => !!choice,
     reduced: () => rig.state.reducedMotion,
   });
@@ -142,6 +147,23 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   function holds(stage: Stage) {
     const show = stage.show.bind(stage);
     stage.show = (state, seconds) => (held() ? { arrived: false, settled: false } : show(state, seconds));
+  }
+
+  /** Whether the page is at rest, at the stop or wherever it is kept. It is until it is
+   * scrolled out of the stop's pause. */
+  let rested = true;
+  /** The names of the parts come as it rests and leave as it goes on, where one picture
+   * takes another's place: coming with each that goes by they would flash, and name what the
+   * heading does not. Where a camera goes between two they leave with it. */
+  function still(now: boolean) {
+    if (rested === now) return;
+    rested = now;
+    if (swaps()) rig.layout();
+  }
+  const { views } = (rig as unknown as TheRig).tour;
+  for (const view of [views.ground, views.climb]) {
+    const { stop } = view;
+    view.stop = (place) => (scroll.on && !rested && swaps() ? null : stop!(place));
   }
 
   // --- the words -------------------------------------------------------------
@@ -249,6 +271,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
         told.textContent = "";
         scroll.stand(near);
         scroll.again();
+        still(true);
         if (!has(near) || borrowed === rig.words) name();
       }
     }

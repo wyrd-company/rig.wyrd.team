@@ -3,7 +3,7 @@
 // camera does on the way is the live stage's alone, in live-climb.spec.ts.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, open, rests, REVIEW, scrolled, STOPS, successive, watch, watched, wheel } from "./climb.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, namedAtRest, open, rests, REVIEW, scrolled, STOPS, successive, watch, watched, wheel } from "./climb.ts";
 import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
@@ -193,6 +193,12 @@ for (const motion of ["no-preference", "reduce"] as const) {
     framesOnly();
     await page.emulateMedia({ reducedMotion: motion });
     await successive(page);
+  });
+
+  test(`the parts are named while the page is at rest and not as it goes by (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await namedAtRest(page);
   });
 }
 

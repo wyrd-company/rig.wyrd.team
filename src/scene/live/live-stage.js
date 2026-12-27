@@ -224,8 +224,12 @@ export function createLiveStage(canvas, parts, {
     }
     let moved = fades = false;
     if (passed.has(state.place)) {
+      const was = goal;
       place = state.place;
       pass(pictured());
+      // Without a journey nobody is there until the new picture is, and the names wait for
+      // it: they would stand where their parts were in the last one.
+      moved = fades = reduced && (goal !== was || goal !== viewOf(place, set));
     } else if (state.place !== place) {
       if (goal) setsOff();
       place = state.place;

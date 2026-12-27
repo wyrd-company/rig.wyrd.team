@@ -447,6 +447,16 @@ rules:
           - and: a page that comes to rest between two stops is moved to its stop in one go
           - and: passing the middle between two stops cross-fades from the one picture to the other, over the time `DESIGN.md` gives `control`
           - and: the nearest stop's callouts are there whenever the page is at rest, wherever it rests
+      no-more-than-two-pictures-in-a-second:
+        description: Over the frames stage, and with reduced motion, one whole picture takes another's place. With the paper that can come between them each can be a flash, as `docs/features/the-workspace-opens.yml` counts them, and fewer than three are allowed in a second.
+        steps:
+          - given: the frames stage, or a visitor who has asked for reduced motion
+          - when: the visitor scrolls on past several stops
+          - then: one picture at most takes another's place in a second, and it is that of the nearest stop
+          - and: the names, the sentence and the altimeter do not wait for it
+          - and: where the visitor stops, that stop's picture comes once the page has been still for 0.15 seconds
+          - but: where two have changed within the last second it waits until that is no longer so, and the address, the title and the words do not wait with it
+          - and: the stop's callouts come with its picture once the page is at rest, and leave as the page is scrolled out of the pause
       a-link-cuts:
         steps:
           - given: a visitor who has asked for reduced motion

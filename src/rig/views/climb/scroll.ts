@@ -23,6 +23,8 @@ type Hears = {
   moved(visitor: boolean): void;
   /** It has been still for a moment. It is on a stop, or as good as there. */
   rests(): void;
+  /** It has been still for a moment and is kept where it is for now, as by a finger. */
+  stays(): void;
   /** Whether it is to stay where it is for now. `again` is called when it may go on. */
   waits(): boolean;
   reduced(): boolean;
@@ -31,7 +33,7 @@ type Hears = {
 export type Scroll = ReturnType<typeof climbScroll>;
 
 /** `last` is the highest stop. */
-export function climbScroll(last: number, { moved, rests, waits, reduced }: Hears) {
+export function climbScroll(last: number, { moved, rests, stays, waits, reduced }: Hears) {
   const { documentElement: root, body } = document;
   let on = false;
   /** The pixels from one stop to the next, and where the page was last put or found. */
@@ -81,7 +83,8 @@ export function climbScroll(last: number, { moved, rests, waits, reduced }: Hear
   }
 
   function rest() {
-    if (look() || fingers || pressed || waits()) return;
+    if (look()) return;
+    if (fingers || pressed || waits()) return stays();
     const to = bound();
     stop();
     if (pauses(at)) {
