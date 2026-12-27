@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Intentional CLI
+        uses: ./.github/actions/intentional-release/install
+      - name: Check Intentional configuration and release model
+        run: |
+          if [ -n "$(git tag --list)" ]; then
+            intentional check
+          else
+            clone="$(mktemp -d)"
+            trap 'rm -rf "$clone"' EXIT
+            git clone --quiet --no-local . "$clone"
+            git -C "$clone" config user.name "ci"
+            git -C "$clone" config user.email "ci@example.invalid"
+            (cd "$clone" && intentional tag --baseline >/dev/null && intentional check)
+          fi
+      - name: Check Rig content and registry
+        run: node scripts/check-rig.mjs
+      - name: Install Chromium for scene tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run scene tests
+        run: node --test "src/scene/**/*.test.mjs"

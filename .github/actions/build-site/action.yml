@@ -1,0 +1,41 @@
+name: Build the site
+description: Fetch accepted frames, build and test the Rig site into dist/, and write dist/version.txt.
+
+inputs:
+  environment:
+    description: Deployment environment name.
+    required: true
+  tag:
+    description: The tag of the release being built.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+      with:
+        node-version: "22"
+        package-manager-cache: false
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: Fetch accepted frames
+      shell: bash
+      run: pnpm frames:fetch
+    - name: Build the site strictly from a clean commit
+      shell: bash
+      run: pnpm build:deploy
+    - name: Install Chromium for the site suite
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Run the site suite against dist
+      shell: bash
+      env:
+        RIG_DIST: dist
+      run: pnpm test
+    - name: Stamp release version for live verification
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: printf '%s\n' "$TAG" > dist/version.txt

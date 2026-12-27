@@ -1,0 +1,20 @@
+$schema: https://intentional.foo/schemas/0.2/config
+contract: contract-2
+settings:
+  internal-dependency-bump: patch
+discovery:
+  managed-paths:
+    - detector: npm-package
+      path: package.json
+      release-unit: rig-wyrd-team
+release-units:
+  rig-wyrd-team:
+    path: .
+    projections:
+      - adapter: npm
+        file: package.json
+        mode: committed
+    tags:
+      primary:
+        role: primary
+        template: '{version}'

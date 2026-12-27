@@ -18,10 +18,6 @@ The initializer derives the site name from the Git origin, prepares the package 
 
 ## Deployment configuration
 
-Set the `DEPLOY_TARGET` repository variable to `cf_pages` or `gh_pages`. Leaving it unset skips deployment.
+This site deploys to Cloudflare Workers Static Assets through Intentional Release (`release-chain@0.6.0`) using `wrangler.json`, `.github/actions/build-site`, and `.github/actions/verify-site`.
 
-Cloudflare Pages deployments require these repository secrets:
-
-- `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_PROJECT_ID`
-- `CLOUDFLARE_PAGES_API_TOKEN`
+Before the first live release, create the `staging` and `production` GitHub environments with the `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable, allow release tags in both environments, and configure the accepted frames store used by `pnpm frames:fetch`.
