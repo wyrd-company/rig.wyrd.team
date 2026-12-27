@@ -71,6 +71,14 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     near(masked.crossingStroke.width, 0.75, 0.10, "crossing width");
     near(masked.crossingStroke.strength, 0.32, 0.025, "crossing ink");
   });
+  await t.test("a focused line is whole behind what is pale, and hidden behind what is painted", () => {
+    for (const name of ["behindContext", "behindCarrier"]) {
+      near(masked[name].width, 1.5, 0.1, name + " width");
+      near(masked[name].strength, 1, 0.025, name + " ink");
+    }
+    assert.equal(masked.behindFocus.strength, 0, "behind a focused face");
+    assert.equal(masked.contextBehind.strength, 0, "an unfocused line behind an unfocused face");
+  });
   await t.test("one face and two overlapping faces each tint the backdrop once", () => {
     color(masked.context.far, tint(masked.painted.paper), "one face");
     color(masked.context.overlap, tint(masked.painted.paper), "overlapping faces");
@@ -98,6 +106,20 @@ test("assembled hairlines in the WebGL drawing buffer", async t => {
     assert.ok(error(tint(sky)) < error(sky), "phone boom must be closer to tinted sky than bare sky");
     color(boom, tint(sky), "phone boom");
   });
+  const cases = ["desk", "phone"].flatMap(set => [
+    { key: "part-seek", set, subject: "seek-light", part: "seek-light" },
+    { key: "bench", set, part: "rack-evidence-publishing" },
+  ]);
+  const behind = await page.evaluate(async ([parts, cases]) => {
+    const { sampleInkBehind } = await import("/tests/scene/ink-behind.browser.mjs");
+    return sampleInkBehind(parts, cases);
+  }, [readSceneParts(), cases]);
+  for (const { key, set, line, pale, lost } of behind) {
+    await t.test(`what is pale takes no ink from the line of ${key} on ${set}`, () => {
+      assert.ok(line > 500 && pale > 50, `${line} pixels of line, ${pale} of them by something pale`);
+      assert.equal(lost, 0, "pixels of ink lost");
+    });
+  }
   const desk = await browser.newPage();
   await desk.route("**/fixture", route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
   await desk.goto(page.url());

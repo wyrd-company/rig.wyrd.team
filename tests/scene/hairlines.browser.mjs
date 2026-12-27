@@ -72,8 +72,8 @@ export function sampleFaces(stencil) {
     // Compare the same straight edge with ink on and off. At DPR 4 even
     // the hairline has a fully covered pixel. Integrating coverage measures
     // width independently of ink strength and subpixel alignment.
-    function profile(focus, carriers) {
-      const strip = () => pixels(gl, 48 * dpr, 48 * dpr, 8 * dpr);
+    function profile(focus, carriers, left = 48) {
+      const strip = () => pixels(gl, left * dpr, 48 * dpr, 8 * dpr);
       for (const stroke of batches.strokes) stroke.visible = false;
       draw(focus, carriers);
       const bare = strip();
@@ -83,7 +83,7 @@ export function sampleFaces(stencil) {
       for (let i = 0; i < bare.length; i += 4)
         coverage.push((bare[i] - inked[i]) / (bare[i] - inkRed));
       const strength = Math.max(...coverage);
-      return { strength, width: coverage.reduce((a, b) => a + b, 0) / (strength * dpr) };
+      return { strength, width: !strength ? 0 : coverage.reduce((a, b) => a + b, 0) / (strength * dpr) };
     }
     const far = [batches.index.names.indexOf("far")];
     const near = [batches.index.names.indexOf("near")];
@@ -110,6 +110,9 @@ export function sampleFaces(stencil) {
       bits: gl.getParameter(gl.STENCIL_BITS),
       painted: draw(null), nearFocused: draw(["paper", "near"]), context: draw(["paper"]),
       focusedStroke: profile(null), contextStroke: profile(["paper"]),
+      // The far square's right rim stands behind the near one.
+      behindContext: profile(["paper", "far"], [], 72), behindCarrier: profile(["far"], near, 72),
+      behindFocus: profile(["paper", "far", "near"], [], 72), contextBehind: profile(["paper"], [], 72),
     };
   } finally {
     look.dispose();
