@@ -23,8 +23,8 @@ test("no page and no stylesheet holds the desk's style, and a phone does not fet
 test("a part's page has only the style that its own marker needs", () => {
   const styles = readdirSync(join(siteDist, "parts")).flatMap((part) => {
     const page = join(siteDist, "parts", part, "index.html"), html = existsSync(page) ? readFileSync(page, "utf8") : "";
-    const [, own] = html.match(/<style>((?:@media\(scripting:enabled\)\{html[^}]*\}\})?\.rig-site \.frame>\.still\{--r:.*?)<\/style>/s) ?? [];
-    return own ? [{ part, own, down: Number(own.match(/--v:calc\(var\(--h\)\*([\d.]+)\)/)![1]) }] : [];
+    const [, own] = html.match(/<style>(?:@media\(scripting:enabled\)\{html[^}]*\}\})?(\.rig-site \.frame>\.still\{.*?)<\/style>/s) ?? [];
+    return own ? [{ part, own, down: Number(own.match(/- var\(--h\)\*([\d.]+),0px\)/)?.[1]) }] : [];
   });
   expect(styles.length).toBeGreaterThan(150);
   for (const { part, own, down } of styles) {
@@ -33,7 +33,8 @@ test("a part's page has only the style that its own marker needs", () => {
     expect.soft(own.split("sign(").length - 1, part).toBe(Number(marks) + Number(wires));
     if (marks) expect.soft(down, part).toBeLessThan(0.41);
     if (wires) expect.soft(down, part).toBeGreaterThan(0.65);
-    expect.soft(own.length, part).toBeLessThan(marks ? 760 : wires ? 620 : 520);
+    // As long as each kind is, and no more.
+    expect.soft(own.length, part).toBeLessThan(marks ? 520 : wires ? 445 : 290);
   }
   expect(styles.filter(({ own }) => own.includes("sign(")).length).toBeGreaterThan(20);
 });

@@ -25,22 +25,28 @@ export function slideStyle({ shot, focal, mark, clears }: Pictured) {
   // has failed, nothing else is there to go by, and the links stay.
   const room = rack ? "@media(scripting:enabled){html:not(.rig-failed) .rig-site:not([data-round]) .altimeter{display:none}}" : "";
   if (!mark) return room;
-  const at = (n: number) => String(+n.toFixed(4)).replace(/^0/, "");
+  const at = (n: number) => String(+n.toFixed(4)).replace(/^(-?)0\./, "$1."), [across, down] = mark;
   const picture = (own: string) => `.rig-site .frame>.still{${own}}`;
-  // --r is what the plate leaves, --u and --v are the marker in the picture.
-  const names = `--r:calc(100cqw - var(--covered));--u:calc(var(--w)*${at(mark[0])});--v:calc(var(--h)*${at(mark[1])});`;
-  const top = `top:clamp(100cqh - var(--h),clamp(48px - var(--v),50cqh - var(--h)*${at(focal[1])},100cqh - 48px - var(--v)),0px)`;
-  const left = (from: string) => `left:clamp(var(--r) - var(--w),clamp(${from} - var(--u),var(--r)/2 - var(--w)*${at(focal[0])},var(--r) - 48px - var(--u)),0px);`;
-  // Level with it where the marker is under its top and over its foot: `sign` is 1 there
-  // and is not above 0 elsewhere. The sizes are kept.ts's, 12 pixels more all round.
-  const beside = (level: string, width: string) => left(`min(max(48px,sign(${level})*(var(--view-side) + ${width})),var(--r) - 48px)`);
-  if (clears && !rack && mark[1] < BESIDE_MARKS) {
+  // The marker is where the picture alone would have it, but no nearer than 48 pixels to
+  // an edge of what the plate leaves, and the picture goes with it as far as its own edges
+  // let it. That room is always over 96 pixels, so the two limits do not cross. It is
+  // written out each time and in one form down and across: compressed, that is less than a
+  // name for it.
+  const top = `top:clamp(100cqh - var(--h),min(100cqh - 48px,max(48px,50cqh + var(--h)*${at(down - focal[1])})) - var(--h)*${at(down)},0px)`;
+  const own = (beside = "") => `left:clamp(100cqw - var(--covered) - var(--w),min(100cqw - var(--covered) - 48px,max(48px,50cqw - var(--covered)/2 + var(--w)*${at(across - focal[0])}${beside})) - var(--w)*${at(across)},0px);${top}`;
+  // Level with what is beside it where the marker is under its top and over its foot:
+  // `sign` is 1 there and is not above 0 elsewhere. The picture is as high as the window
+  // where this counts. The sizes are kept.ts's, 12 pixels more all round.
+  const beside = (under: string, over: string, width: string) => `,sign(min(${under},${over}))*(var(--view-side) + ${width})`;
+  if (clears && !rack && down < BESIDE_MARKS) {
     // --a to --b is the altimeter, and --s is how wide it is.
-    const sizes = (from: number, to: number, wide: number) => `--a:${from}px;--b:${to}px;--s:${wide}px`;
-    return room + picture(`${names}${sizes(4, 180, 252)};${beside("min(var(--v) - var(--plate-top) + var(--a),var(--plate-top) + var(--b) - var(--v))", "var(--s)")}${top}`)
+    const sizes = (from: number, to: number, wide: number) => `--a:${from}px;--b:${to}px;--s:${wide}px`, level = `100cqh*${at(down)}`;
+    return room + picture(`${sizes(4, 180, 252)};${own(beside(`${level} - var(--plate-top) + var(--a)`, `var(--plate-top) + var(--b) - ${level}`, "var(--s)"))}`)
       + `@media(height<640px){${picture(sizes(12, 132, 180))}}`;
   }
-  if (clears && mark[1] > BESIDE_WIRES)
-    return room + picture(`${names}${beside("min(var(--v) - 100cqh + var(--view-end) + 24px*var(--rows) + 12px,100cqh - var(--view-end) + 12px - var(--v))", "60px + 124px*var(--columns)")}${top}`);
-  return room + picture(`${names}${left("48px")}${top}`);
+  if (clears && down > BESIDE_WIRES) {
+    const level = `100cqh*${at(1 - down)}`;
+    return room + picture(own(beside(`var(--view-end) + 24px*var(--rows) + 12px - ${level}`, `${level} + 12px - var(--view-end)`, "60px + 124px*var(--columns)")));
+  }
+  return room + picture(own());
 }
