@@ -211,6 +211,7 @@ rules:
           - given: a turned view
           - when: it is not at its authored angle
           - then: the control `Reset view` stands at the foot of the picture, in the middle of what the plate leaves
+          - and: where the plate leaves too little room beside the legend, as in every window under 940 pixels, it stands at the right instead, above the legend or above the stop's name
           - and: pressing it brings the authored view back in 0.4 seconds, and the control goes
   - rule: With reduced motion, over frames and on a phone
     scenarios:
