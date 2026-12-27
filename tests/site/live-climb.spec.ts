@@ -11,9 +11,14 @@ const STEP = Math.PI / 36;
 
 /** Parts high and low on the Rig, whose places on the screen tell where the camera is. */
 const PARTS = ["openbao-vault", "menagerie-crane", "wyrwood", "boat", "landing-frame", "landing-merge"];
-/** Notes, at each picture, where the page and the camera are, and when that was. After
- * the third picture of a flight the page is scrolled on by `then`, in windows: software
- * draws so few of them that nothing outside the page is quick enough to do it. */
+/** Has nothing drawn. Where the camera and each part are is worked out all the same, and
+ * there are dozens of pictures to a flight, by the page's own clock, where software draws
+ * a handful. To be called before the page is opened. */
+const undrawn = (page: Page) => page.addInitScript(() => {
+  for (const draw of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const) WebGL2RenderingContext.prototype[draw] = () => {};
+});
+/** Notes, at each picture, where the page and the camera are, and when that was. At the
+ * twelfth picture of a flight the page is scrolled on by `then`, in windows. */
 const note = (page: Page, then = 0) => rig(page, (rig, { parts, then }) => {
   const { stage } = rig, pictures: unknown[] = ((window as unknown as { pictures: unknown[] }).pictures = []);
   let flown = 0;
@@ -23,7 +28,7 @@ const note = (page: Page, then = 0) => rig(page, (rig, { parts, then }) => {
       tags: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length,
       spots: parts.map((part) => { const fix = stage.where(part); return fix && [fix.x, fix.y]; }),
     });
-    if (stage.flying && ++flown === 3 && then) setTimeout(() => scrollBy(0, innerHeight * then));
+    if (stage.flying && ++flown === 12 && then) setTimeout(() => scrollBy(0, innerHeight * then));
   });
 }, { parts: PARTS, then });
 type Picture = { time: number; at: number; view: string; flying: boolean; arrived: boolean; tags: number; spots: ([number, number] | null)[] };
@@ -42,7 +47,7 @@ function noJump(pictures: Picture[], i: number, what: string) {
     return before === null || across === null || after === null ? [] : [across / (Math.max(before, after) + 0.02)];
   });
   expect(faster.length, `${what}: parts to go by`).toBeGreaterThan(2);
-  expect(median(faster), `${what}: ${faster.map((one) => one.toFixed(2))} times as fast across it`).toBeLessThan(2);
+  expect(median(faster), `${what}: ${faster.map((one) => one.toFixed(2))} times as fast across it`).toBeLessThan(1.6);
   return { move };
 }
 const middle = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
@@ -122,8 +127,7 @@ test("inside a stop's pause nothing is drawn, and a turned view stays turned unt
 });
 
 test("a scroll takes the camera from a flight with no jump and no turn back, and the page goes on from the stop that was chosen", async ({ page }) => {
-  // As small as a desk's window can be, for as many pictures as there can be.
-  await page.setViewportSize({ width: 704, height: 510 });
+  await undrawn(page);
   await open(page, GROUND);
   await uncovered(page);
   // A little further than the workbench, so that the camera has to go about as fast on.
@@ -132,6 +136,7 @@ test("a scroll takes the camera from a flight with no jump and no turn back, and
   await rests(page, MAST);
   await settledOn(page, "mast");
   const pictures = await noted(page), last = pictures.findLastIndex(({ flying }) => flying);
+  expect(last, "a flight of many pictures").toBeGreaterThan(8);
   expect(pictures[last].at, "the page is there as the flight sets off").toBe(3);
   // It is the page's from the scroll on, and no flight has it again.
   expect(pictures.findIndex(({ flying }, i) => i > last && flying)).toBe(-1);
@@ -142,7 +147,7 @@ test("a scroll takes the camera from a flight with no jump and no turn back, and
 });
 
 test("a stop chosen while the page is moving is flown to from where the camera is, and a scroll after it has the camera again", async ({ page }) => {
-  await page.setViewportSize({ width: 704, height: 510 });
+  await undrawn(page);
   await open(page, LEGS);
   await uncovered(page);
   // What was left of the push arrives after the choice, and counts as the visitor's.
