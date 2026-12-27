@@ -8,8 +8,9 @@ export function pictureFade(canvas, seconds) {
   let animation = null;
   return {
     /** Call in the same task as the draw of the picture to keep. A canvas may
-     * be cleared once the browser has shown it. */
-    hold() {
+     * be cleared once the browser has shown it. A cut has a time and a curve of its
+     * own. */
+    hold(how = { seconds, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }) {
       const kept = document.createElement("canvas"), copy = kept.getContext("2d");
       kept.width = canvas.width;
       kept.height = canvas.height;
@@ -23,7 +24,7 @@ export function pictureFade(canvas, seconds) {
       over.height = kept.height;
       ink.drawImage(kept, 0, 0);
       animation?.cancel();
-      animation = over.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+      animation = over.animate([{ opacity: 1 }, { opacity: 0 }], { duration: how.seconds * 1000, easing: how.easing });
       // From this frame, which is where the sequence counts the fade from. Left
       // to itself it starts when the browser is ready, a frame or more later.
       animation.startTime = document.timeline.currentTime;

@@ -11,13 +11,17 @@ import { FADE, INSIDE } from "../levels/cabins/player.js";
 import { indexPoints } from "../../proof/benchmark.js";
 import { fit, wholeBox } from "../../rig/frame-fit.ts";
 import { CLOSE_VIEWS, containerShot } from "../../rig/shots.ts";
-import { slideFor } from "../../rig/slide.ts";
+import { clearOf, slideFor } from "../../rig/slide.ts";
+import { climbCamera } from "./climb.js";
 import { besideList, containerView, stepOf } from "./container.js";
 import { cameraFlights } from "./flights.js";
 import { pictureFade } from "./picture-fade.js";
 import { namePlaces, watched } from "./places.js";
 import { wirePulse } from "./pulse.js";
 import { keyTurn, viewTurn } from "./turn.js";
+
+/** How a cut is faded: `control` of DESIGN.md. */
+const CUT = { seconds: 0.12, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 /** The lettering is engraved as the scene is built. Wait for this first. */
 export const lettering = () =>
@@ -52,6 +56,9 @@ export function createLiveStage(canvas, parts, {
   const flights = cameraFlights(scene.views), container = containerView(), pulse = wirePulse();
   const turn = viewTurn({ bound: yaw => boundYaw(scene.views, set, goal, yaw), reduced: () => reduced });
   const geometryTo = motionPlayer();
+  const climb = climbCamera(scene.views, station => viewOf({ at: "climb", station }, set));
+  // The stops that the page has come to by scrolling. None is a choice.
+  const passed = new WeakSet();
   let set, box, reduced = false;
   // The place and the turn the last state asked for, and the view shown for it.
   let place, asked = 0, goal;
@@ -65,7 +72,7 @@ export function createLiveStage(canvas, parts, {
   let left = null, since = 0, slid = { x: 0, y: 0 }, size;
   // What the place keeps in sight, asked again in another box.
   let keeps = null;
-  const share = () => flights.flying ? flights.share : reduced ? 1 : ease("flight", Math.min(1, since / 0.4));
+  const share = () => flights.flying ? flights.share : climb.handed ? climb.share : reduced ? 1 : ease("flight", Math.min(1, since / 0.4));
 
   // A page that opens a panel beside the picture gives it less room, or more, as
   // the picture sets off. It moves over along the flight, and does not jump.
@@ -85,10 +92,21 @@ export function createLiveStage(canvas, parts, {
   const movesOver = () => !!left && (left.slid.x !== slid.x || left.slid.y !== slid.y || Object.keys(left.clear).some(edge => left.clear[edge] !== box.clear[edge]));
   /** How far the picture is to be slid where it comes to stand. */
   function aim() {
-    const at = set === "desk" && keeps ? names.standing(keeps.part, goal, box) : null;
-    if (!at) return { x: 0, y: 0 };
-    const { focal } = scene.views.get(goal).desk;
-    return slideFor(at, fit({ width: 1920, height: 1200, focal }, box), keeps.round);
+    if (!climb.leads) return keeping(keeps, goal);
+    // Between two stops it is between where the two have it.
+    const [from, to, t] = climb.span, [a, b] = [from, t ? to : from].map(station => {
+      const stop = { at: "climb", station };
+      return keeping(kept(stop), viewOf(stop, set));
+    });
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+  /** The same for a view, and what is to be kept in sight there. */
+  function keeping(keeps, view) {
+    if (set !== "desk" || !keeps) return { x: 0, y: 0 };
+    const { focal } = scene.views.get(view).desk, placed = fit({ width: 1920, height: 1200, focal }, box);
+    if ("stop" in keeps) return clearOf(keeps.stop, placed);
+    const at = names.standing(keeps.part, view, box);
+    return at ? slideFor(at, placed, keeps.round) : { x: 0, y: 0 };
   }
   const framed = () => container.beside && set === "desk"
     ? besideList(box, covers(!!stepOf(goal)), container.beside) : room();
@@ -98,10 +116,10 @@ export function createLiveStage(canvas, parts, {
     turned: () => turn.moving || turn.drawn !== 0,
   });
   // Keep the picture that is showing, to fade it over the one drawn next.
-  function keep() {
+  function keep(how) {
     if (!drawn || !fade) return;
     drawing.drawPose(drawn, drawnFocus);
-    fade.hold();
+    fade.hold(how);
   }
   /** The next picture is of another step. */
   function cross() {
@@ -155,8 +173,27 @@ export function createLiveStage(canvas, parts, {
     return true;
   }
 
+  /** The page has come to be nearest to another stop. The paint moves to what is in
+   * focus there, and the camera goes on after the page. */
+  function pass(view) {
+    if (view === goal) return;
+    // Without a journey there is a cut, which is faded as a control changes.
+    if (reduced) keep(CUT);
+    goal = view;
+    elapsed = focusSeconds = 0;
+  }
+  /** What is on screen, for the picture to set off from without a jump. */
+  function setsOff() {
+    // Without the slide in it.
+    const by = slide();
+    left = { clear: over(room().clear, { x: -by.x, y: -by.y }), slid: by };
+    since = 0;
+  }
+
   function take(state) {
     if (state.reducedMotion !== reduced) {
+      // The camera is at a stop from here on, and may be on its way between two.
+      if (!reduced && climb.leads && flights.camera !== goal) keep(CUT);
       reduced = state.reducedMotion;
       // The sequence has the step. The view can still be the one before it.
       container.motion(reduced, stepOf(goal) && container.player.step);
@@ -167,16 +204,17 @@ export function createLiveStage(canvas, parts, {
       }
     }
     let moved = false;
-    if (state.place !== place) {
-      if (goal) {
-        // What is on screen, without the slide in it.
-        const by = slide();
-        left = { clear: over(room().clear, { x: -by.x, y: -by.y }), slid: by };
-        since = 0;
-      }
+    if (passed.has(state.place)) {
+      place = state.place;
+      pass(viewOf(place, set));
+    } else if (state.place !== place) {
+      if (goal) setsOff();
       place = state.place;
       keeps = kept(place);
-      const view = viewOf(place, set);
+      const view = viewOf(place, set), away = climb.leads && !flights.flying && flights.camera !== goal;
+      // The camera can be on its way to the stop that is chosen, or a little way off.
+      if (goal === view && away && !reduced) climb.take(flights.orbit(set, turn.drawn), 0, 0);
+      climb.stand(place.at === "climb" ? place.station : null, goal === view);
       if (goal) moved = go(view);
       else stand(view);
     }
@@ -197,6 +235,7 @@ export function createLiveStage(canvas, parts, {
     const arrival = flights.advance(goal, dtSeconds, sinceDrawn);
     if (arrival !== null) turn.stand(arrival);
     turn.advance();
+    if (climb.leads && !flights.flying) flights.camera = reduced ? goal : climb.advance(set, dtSeconds, turn.yaw);
     since += dtSeconds;
     const step = stepOf(goal), before = slid;
     slid = aim();
@@ -250,7 +289,10 @@ export function createLiveStage(canvas, parts, {
       || (next.pulse != null && next.pulse < 1);
     turn.hand();
     if (arrival) stage.onturn?.();
-    return { arrived: !coming, settled: !moving, stats };
+    // Between two stops nobody has arrived, and the camera can be still there. Nor has
+    // anybody at a stop that it is passing.
+    const { moving: travels } = climb, between = climb.leads && flights.camera !== goal;
+    return { arrived: !coming && !travels && !between, settled: !moving && !travels, stats };
   }
 
   function resize(value) {
@@ -332,6 +374,18 @@ export function createLiveStage(canvas, parts, {
       return true;
     },
     get pose() { return drawn && { container: drawn.container }; },
+    climb: {
+      passes(value) { passed.add(value); },
+      to(station) {
+        if (!climb.leads) return false;
+        if (flights.flying) {
+          setsOff();
+          const { from, left: seconds, speed } = flights.handOver(set);
+          climb.take(from, seconds, speed);
+        }
+        return climb.goes(station, reduced);
+      },
+    },
     container: {
       get step() { return container.player.step; },
       get mode() { return container.player.mode; },
