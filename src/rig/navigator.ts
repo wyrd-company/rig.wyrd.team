@@ -35,8 +35,10 @@ function labelOutsideViewport(link: HTMLElement) {
 }
 
 export class Navigator {
-  private seq = 0;
-  private controller: AbortController | null = null;
+  /** The number of the latest choice, and what lets go of its page. A choice that
+   * asks for no page takes a number too, and lets go. */
+  seq = 0;
+  controller: AbortController | null = null;
   /** The path whose words are shown now. */
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of
@@ -272,7 +274,8 @@ export class Navigator {
 
   // --- a step is a fragment -------------------------------------------------
 
-  private step(url: URL) {
+  /** Goes to an address of the thing that is shown. */
+  step(url: URL) {
     const place = this.placeFromAddress(url)!;
     // A step is a navigation like any other: it takes a number, so a page
     // still arriving for an earlier selection is dropped when it lands.

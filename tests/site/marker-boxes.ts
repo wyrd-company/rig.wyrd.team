@@ -71,9 +71,11 @@ function measure(layer: Element) {
       leader: leader instanceof HTMLElement && leader.matches(".picture-leader") && visible(leader) ? line(leader) : null,
     };
   });
+  // What stands over the picture on the desk. A page to read has none of it there.
+  const over = staged ? [...document.querySelectorAll("[data-keep-clear], .rig-status:not(:empty)")].filter((el) => el.getClientRects().length).map(box) : [];
   const rig = document.querySelector<import("../../src/rig/the-rig.ts").TheRig>("the-rig") as unknown as { host?: { stage?: { over?: { kept?: { round: Bounds[] } | null } } } } | null;
   const round = rig?.host?.stage?.over?.kept?.round ?? [];
-  return { bounds: { ...bounds, right, bottom }, picture, pins, round };
+  return { bounds: { ...bounds, right, bottom }, picture, pins, round, over };
 }
 
 type Side = "right" | "left" | "above" | "below";
@@ -81,7 +83,7 @@ type History = Map<string, Side>;
 const sides: Side[] = ["right", "left", "above", "below"];
 
 function check(read: ReturnType<typeof measure>, record: FrameRecord, names: string[], staged: boolean, chosen: string | null, previous?: History, of: string | null = null) {
-  const { bounds, picture, pins, round } = read;
+  const { bounds, picture, pins, round, over } = read;
   const problems: string[] = [], history: History = new Map();
   const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
   const placed = { left: 0, right: width, top: 0, bottom: height,
@@ -117,7 +119,7 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
   }
   const expected = names.filter(name => !staged || fixFrom(record.parts[name], placed).seen !== "covered");
   if (JSON.stringify(pins.map(p => p.name)) !== JSON.stringify(expected)) problems.push("marker membership differs from the frame record");
-  const obstacles = pins.map(m => m.pin);
+  const obstacles = [...pins.map(m => m.pin), ...over.filter(b => !apart(b, bounds as Box, 0))];
   for (const m of [...pins].sort((a, b) => Number(b.name === chosen) - Number(a.name === chosen))) {
     const { name, pin, label, leader } = m;
     const centre = { x: pin.left + pin.width / 2, y: pin.top + pin.height / 2 };
@@ -140,6 +142,7 @@ function check(read: ReturnType<typeof measure>, record: FrameRecord, names: str
     }
     if (!inside(pin)) problems.push(name + " marker outside uncovered picture");
     if (pins.some(p => p !== m && !apart(p.pin, pin, 7.95))) problems.push(name + " violates 8px marker clearance");
+    if (over.some(b => !apart(b, pin, 3.95))) problems.push(name + " marker stands under what is round the view");
     if (step && (m.numeral !== step || m.chosen !== (name === chosen))) problems.push(name + " has the wrong numeral or selection");
     const eligible = !step || name === chosen || edge;
     if (!eligible && label) problems.push(name + " unchosen non-edge step shows a name");

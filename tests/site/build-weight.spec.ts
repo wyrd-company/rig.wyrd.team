@@ -101,6 +101,15 @@ test("the steps' pictures count unless the built style is one that is known to h
     "shown again by an animation": `${real}@keyframes come{to{display:block}}`,
     "shown again by what a scope says itself": `${real}@scope (.still-small){display:block!important}`,
   })) expect(wrong(css).join(), `they are ${which}`).toContain("before the Rig can be used, over 1000000");
+  // The two of the container's own that display something near them, and what an
+  // edit could make of each: that is another rule, and nobody has looked at it.
+  for (const [rule, ...edits] of [
+    [".rig-site .plate:has(>.step-list)", ".rig-site .plate:has(.step-list)", ".rig-site .plate:has(>.step-list) div", ".rig-site .plate:has(>.step-list)>*", ".plate:has(>.step-list)", ".rig-site :has(>.step-list)"],
+    ["html:not(.rig-failed) .rig-site .play-steps[hidden]", "html:not(.rig-failed) .rig-site .play-steps[hidden]~*", "html:not(.rig-failed) .rig-site [hidden]", "html:not(.rig-failed) .rig-site .play-steps", "html .rig-site .play-steps[hidden]"],
+  ]) {
+    expect(wrong(`${real}${rule}{display:flex}`), `${rule} is known`).toEqual([]);
+    for (const edit of edits) expect(wrong(`${real}${edit}{display:flex}`).join(), `${edit} is not`).toContain("over 1000000");
+  }
   // Next to the rule, and not it. Each but the last few is a style that some desk
   // reads otherwise. Those are the same, and are refused since nobody has said so.
   for (const near of [
