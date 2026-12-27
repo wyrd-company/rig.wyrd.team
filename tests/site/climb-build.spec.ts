@@ -12,7 +12,9 @@ test("a stop's page carries nothing of where a desk has its picture but a few nu
     const html = readFileSync(join(siteDist, address, "index.html"), "utf8");
     // The rule is in the style that every page shares.
     expect([...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].filter(([, css]) => /\.frame\s*>\s*\.still\s*\{/.test(css)), address).toEqual([]);
-    // They take no more room than the two that every page had before there was a climb.
-    expect((/<figure[^>]*?( style="[^"]*")?>/.exec(html)?.[1] ?? "").length, address).toBeLessThanOrEqual(' style="--focal-x:0.5;--focal-y:0.48"'.length);
+    // What it has is the picture's middle, and at most two places to keep clear of.
+    const own = /<figure[^>]*?(?: style="([^"]*)")?>/.exec(html)?.[1];
+    if (own) for (const one of own.split(";")) expect(one, address).toMatch(/^--(fit-[xyw]|t|v):\.\d+$/);
+    expect(own?.split(";").length ?? 0, address).toBeLessThanOrEqual(3);
   }
 });
