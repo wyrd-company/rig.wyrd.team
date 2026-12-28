@@ -334,7 +334,12 @@ proposed-design:
       picture it is showing at once and swaps the new one in when it has
       decoded, as `frames` describes. So the words never wait on a
       picture, and an old picture is never left standing as the new
-      destination's. Where the picture cannot be shown the words stay,
+      destination's.
+      A stop of the climb that the page is scrolled to on the desk is
+      the one exception. There the old picture stays, without tags,
+      until its own has come, and for a second at most once the page is
+      at rest. `docs/features/the-climb.yml` has the rule.
+      Where the picture cannot be shown the words stay,
       the stage stays veiled, and the status line says so with a link
       that loads the address in full.
     - **Focus** goes to the words' heading when they commit. At a stop on

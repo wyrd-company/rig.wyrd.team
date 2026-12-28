@@ -455,6 +455,9 @@ rules:
           - then: one picture at most takes another's place in a second, and it is that of the nearest stop
           - and: the names, the sentence and the altimeter do not wait for it
           - and: where the visitor stops, that stop's picture comes once the page has been still for 0.15 seconds
+          - and: a picture that comes late has its second from when it is seen, unless the visitor stops at another stop before that
+          - and: over the frames stage the last picture stays where it is, without its callouts, while the next one is on its way
+          - but: where the page is at rest and the picture has not come within a second, there is paper in its place, which says so
           - but: where two have changed within the last second it waits until that is no longer so, and the address, the title and the words do not wait with it
           - and: the stop's callouts come with its picture once the page is at rest, and leave as the page is scrolled out of the pause
       a-link-cuts:
