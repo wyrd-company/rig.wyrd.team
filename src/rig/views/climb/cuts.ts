@@ -1,14 +1,9 @@
-// How one stop's picture gives way to the next over the desk's pictures. Their stage takes
-// the old one away at once, for a sheet of paper until the new one is there, and it is a
-// phone's as well, which is to stay as it is. So what it does is seen here, before the
-// browser draws again.
-//
-// - A stop that the page is scrolled to has the last picture until its own is there.
-//   Otherwise a picture that came late would be under paper again a moment after it came.
-// - With reduced motion one picture fades to the next, over the time DESIGN.md gives
-//   `control`: docs/features/the-climb.yml, "With reduced motion the stops change without a
-//   journey". The live stage fades its own. A copy of what was seen is faded out over what
-//   has come.
+// With reduced motion one stop's picture fades to the next, over the time DESIGN.md gives
+// `control`: docs/features/the-climb.yml, "With reduced motion the stops change without a
+// journey". The live stage fades its own. This is for the desk's pictures, whose stage
+// takes the old one away at once and is a phone's as well, which is to stay as it is. So
+// what it takes away is seen here, before the browser draws again, and a copy of that is
+// faded out over what has come, from where it stood. It decides nothing: pictures.ts does.
 
 import type { FramesStage } from "../../frames-stage.ts";
 import type { Rig } from "../view.ts";
@@ -16,13 +11,11 @@ import type { Rig } from "../view.ts";
 const CUT: KeyframeAnimationOptions = { duration: 120, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 const isPicture = (node: Node | null): node is HTMLImageElement => node instanceof HTMLImageElement && node.matches(".frame-picture");
 
-/** `keeps` says whether the last picture is to stay until the next is there. */
-export function cuts(rig: Rig, keeps: () => boolean) {
+export function cuts(rig: Rig) {
   const root = () => (rig.stage as unknown as FramesStage).root, veil = () => root().querySelector<HTMLElement>(".veil")!;
   /** Whether the page's own picture is seen, which can be of the stop that is to come. */
   const own = () => document.querySelector<HTMLElement>("img[data-frame-img]")?.style.visibility === "visible";
-  /** Whether the paper is there, and whether it is what the visitor sees. A picture can be
-   * over it. */
+  /** Whether the paper is there, and whether it is what the visitor sees. */
   let there = false, bare = false;
   const seen = new MutationObserver((records) => {
     if (rig.stage?.kind !== "frames") return;
@@ -30,20 +23,16 @@ export function cuts(rig: Rig, keeps: () => boolean) {
     there = !veil().hidden;
     // The picture that the paper has just come over.
     const under = there && !was.there ? root().querySelector<HTMLElement>("img.frame-picture") : null;
-    under?.classList.toggle("kept", keeps() && !own());
-    bare = there && !own() && !root().querySelector(".kept");
+    bare = there && !own();
     // What was seen until now, and is not any more.
-    const last = under ? (under.matches(".kept") ? null : under)
-      : gone && (!was.there || gone.matches(".kept")) ? gone
-      : was.bare && !there ? veil() : null;
-    gone?.classList.remove("kept");
+    const last = under ?? (was.there ? null : gone) ?? (was.bare && !there ? veil() : null);
     if (last) fades(last);
   });
   function fades(last: HTMLElement) {
     if (!rig.state.reducedMotion || rig.state.place.at !== "climb") return;
     const over = last.cloneNode(true) as HTMLElement;
     over.hidden = false;
-    over.classList.remove("frame-picture", "kept");
+    over.classList.remove("frame-picture");
     over.classList.add("cut");
     // Under what is fading already: the visitor sees that over this one. On top of it, a
     // veil would come back whole for a moment as its picture came soon after it.
@@ -60,12 +49,4 @@ export function cuts(rig: Rig, keeps: () => boolean) {
   }
   rig.on("stage", watch);
   watch();
-  /** Has the paper after all, and what it says, where the picture takes long. */
-  return function paper() {
-    const kept = rig.stage?.kind === "frames" ? root().querySelector<HTMLElement>(".kept") : null;
-    if (!kept) return;
-    kept.classList.remove("kept");
-    bare = true;
-    fades(kept);
-  };
 }

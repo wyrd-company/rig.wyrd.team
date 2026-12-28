@@ -3,7 +3,8 @@
 // camera does on the way is the live stage's alone, in live-climb.spec.ts.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, long, MAST, MERGE, namedAtRest, never, open, rests, REVIEW, slowly, STOPS, successive, sweeps, watch, watched, wheel } from "./climb.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, namedAtRest, open, rests, REVIEW, rules, STOPS, successive, sweeps, wanderer, watch, watched, wheel } from "./climb.ts";
+import type { Late, Step } from "./climb-rules.ts";
 import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
@@ -199,29 +200,88 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await successive(page, [2, 3, 4], ms);
   });
 
-  test(`with every picture 450 ms on its way none is covered again as it comes (${motion})`, async ({ page }) => {
-    framesOnly();
-    await page.emulateMedia({ reducedMotion: motion });
-    await slowly(page);
-  });
+  // Each is held to every rule of climb-rules.ts on the way, in a window where the stops have
+  // their pictures in different places.
+  test.describe(`a visitor whose pictures are late (${motion})`, () => {
+    test.use({ viewport: { width: 1024, height: 900 }, contextOptions: { reducedMotion: motion } });
+    test.beforeEach(framesOnly);
+    const all = (ms: number): Late => Array(10).fill(ms), but = (late: Record<number, number | null>): Late => all(0).map((ms, stop) => (stop in late ? late[stop] : ms));
+    const each = (stops: readonly number[], wait: number): Step[] => stops.flatMap((to) => [{ to, in: 0 }, { wait }]);
 
-  test(`where a picture takes long the last one stays for a second, and then there is paper (${motion})`, async ({ page }) => {
-    framesOnly();
-    await page.emulateMedia({ reducedMotion: motion });
-    await long(page);
-  });
+    for (const [stops, slow] of [[[2, 4, 2, 3], 4], [[3, 2, 3, 4], 2]] as const)
+      test(`back at a picture that never left, by ${stops}, has the next at once`, async ({ page }) => {
+        const { changes, said } = await rules(page, 0, each(stops, 250).slice(0, -1), but({ [slow]: 800 }));
+        expect(changes.map(({ stop }) => stop), said).toEqual([stops[0], stops[3]]);
+        expect(changes[1].after, said).toBeLessThan(400);
+      });
 
-  test(`no third picture comes within one second, however late they are and however the page is scrolled (${motion})`, async ({ page }) => {
-    framesOnly();
-    await page.emulateMedia({ reducedMotion: motion });
-    test.setTimeout(60_000);
-    await never(page, motion === "reduce" ? 7 : 11);
+    test("the last picture stays where it was until the next is there, and fades from there", async ({ page }) => {
+      const { changes, papers, moments, said } = await rules(page, 3, [{ to: 2, in: 0 }], but({ 2: 750 }));
+      expect(changes.map(({ stop }) => stop), said).toEqual([2]);
+      expect(changes[0].after, said).toBeGreaterThan(750);
+      expect(papers, said).toEqual([]);
+      expect(new Set(moments.filter(({ picture }) => picture === 3).map(({ stands }) => stands)).size, "one place").toBe(1);
+    });
+
+    for (const [what, to] of [["between two stops", 2.76], ["at one", 3]] as const)
+      test(`a long scroll that ends ${what} has no paper before a second at rest`, async ({ page }) => {
+        const { papers, changes, said } = await rules(page, 0, [{ to: 2.56, in: 0 }, { to, in: 1200 }], but({ 3: 1700 }));
+        expect(changes.at(-1)!.stop, said).toBe(3);
+        for (const after of papers) expect(after, said).toBeGreaterThan(to === 3 ? 1100 : 2000);
+      });
+
+    test("a scroll that ends between two stops, with every picture late, is carried on without paper", async ({ page }) => {
+      const { changes, papers, said } = await rules(page, 1, [{ to: 2.6, in: 700 }], all(900));
+      expect(changes.at(-1)!.stop, said).toBe(3);
+      expect(papers, said).toEqual([]);
+    });
+
+    // With 480 ms a picture comes once the page has gone on, and may be given up for the right
+    // one. With 800 it comes while the page is there.
+    for (const wait of [480, 800]) test(`four stops, one every ${wait} ms, with every picture 450 ms on its way: none is covered as it comes`, async ({ page }) => {
+      const { changes, papers, said } = await rules(page, 5, each([4, 3, 2, 1], wait), all(450));
+      expect(papers, said).toEqual([]);
+      if (wait === 800) expect(changes.map(({ stop }) => stop), said).toEqual([4, 3, 2, 1]);
+      expect(changes.at(-1)!.stop, said).toBe(1);
+      // Each stands until the next is there, which takes that long.
+      for (const [i, { after }] of changes.entries()) if (i) expect(after - changes[i - 1].after, said).toBeGreaterThan(400);
+    });
+
+    test("one that takes long has paper after a second at rest, and comes", async ({ page }) => {
+      const { changes, papers, said } = await rules(page, 0, [{ to: 3, in: 0 }], but({ 3: 2400 }));
+      expect(papers.length, said).toBe(1);
+      expect(changes.map(({ stop }) => stop), said).toEqual([3]);
+    });
+
+    test("one that fails is told of at once, has paper after its second, and is left behind", async ({ page }) => {
+      const { changes, papers, moments, said } = await rules(page, 1, [{ to: 4, in: 0 }, { wait: 2200 }, { to: 5, in: 0 }], but({ 4: null }));
+      const told = moments.find(({ failed }) => failed === 4), left = moments.findLast(({ moved }) => moved)!.time;
+      expect(told, said).toBeDefined();
+      expect(told!.paper, "before there is paper").toBe(false);
+      expect(papers.length, said).toBe(1);
+      expect(changes.map(({ stop }) => stop), said).toEqual([5]);
+      expect(moments.filter(({ time, failed }) => time > left + 900 && failed !== null), said).toEqual([]);
+    });
   });
 
   test(`the parts are named while the page is at rest and not as it goes by (${motion})`, async ({ page }) => {
     framesOnly();
     await page.emulateMedia({ reducedMotion: motion });
     await namedAtRest(page);
+  });
+}
+
+// CLIMB_SEEDS has it try more of them, and CLIMB_SEED one that failed.
+const { CLIMB_SEED: one, CLIMB_SEEDS: many } = process.env;
+for (let seed = Number(one) || 1; seed <= (Number(one) || Number(many) || 12); seed++) {
+  const viewport = seed % 2 ? { width: 1024, height: 900 } : { width: 1280, height: 800 }, reducedMotion = seed % 4 < 2 ? "reduce" : "no-preference";
+  test.describe(`a visitor who scrolls as they like, seed ${seed}`, () => {
+    test.use({ viewport, contextOptions: { reducedMotion } });
+    test(`has each picture by every rule, however late it is (${viewport.width} × ${viewport.height}, ${reducedMotion})`, async ({ page }) => {
+      framesOnly();
+      test.setTimeout(60_000);
+      await wanderer(page, seed);
+    });
   });
 }
 

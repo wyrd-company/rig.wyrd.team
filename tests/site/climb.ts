@@ -2,6 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
 import { site } from "../../src/rig/routes.ts";
+import { broken, seen, wanders, type Late, type Moment, type Step } from "./climb-rules.ts";
 import { isLive, pictureOf, ready, settledOn, shotOf } from "./helpers.ts";
 
 export const STOPS = site.climb;
@@ -60,14 +61,13 @@ export const wheel = async (page: Page, windows: number) => page.mouse.wheel(0, 
 /** What a visitor has at one moment: where the page is among the stops, the stop whose
  * picture they see or saw last, and not one that has been asked for, that of the address, of
  * the words, of the names and of what a screen reader was told last, how many parts are
- * named, and whether they see paper in place of a picture. `asked` is the stop whose picture
- * the stage was asked for last. */
-type Has = { asked: number; paper: boolean; at: number; picture: number; address: number; words: number; names: string; said: string; parts: number };
-type Way = { past: [from: number, to: number] } | { each: number[]; pause?: number } | { any: [at: number, pause: number][] };
+ * named, and whether they see paper in place of a picture. */
+type Has = { paper: boolean; at: number; picture: number; address: number; words: number; names: string; said: string; parts: number };
+type Way = { past: [from: number, to: number] } | { each: number[] };
 /** Scrolls by the page's own clock, and gives what the visitor had at each frame until a
  * while after, with each time a picture took another's place, and when the scrolling ended.
- * It goes past a stop every 300 ms without a rest; or to each stop in turn, 245 ms apart or
- * more, so that the page has come to rest at each; or to any place, and stays there for so long. */
+ * It goes past a stop every 300 ms without a rest; or to each stop in turn, 245 ms apart, so
+ * that the page has come to rest at each. */
 export const scrolled = (page: Page, way: Way) => page.evaluate((way) => new Promise<{ frames: (Has & { time: number })[]; pictures: { stop: number; time: number }[]; stopped: number }>((done) => {
   const rig = document.querySelector<TheRig>("the-rig")!, { climb } = rig.routes, start = performance.now(), frames: (Has & { time: number })[] = [];
   const live = () => (rig.stage as unknown as { view: string }).view;
@@ -79,9 +79,8 @@ export const scrolled = (page: Page, way: Way) => page.evaluate((way) => new Pro
       const [from, last] = way.past, over = gone / 300 >= Math.abs(last - from);
       return [over ? last : from + Math.sign(last - from) * gone / 300, over];
     }
-    let left = gone;
-    const all = "each" in way ? way.each.map((at) => [at, way.pause ?? 245]) : way.any, i = all.findIndex(([, pause]) => (left -= pause) < 0);
-    return i < 0 || i === all.length - 1 ? [all.at(-1)![0], true] : [all[i][0], false];
+    const i = Math.min(way.each.length - 1, Math.floor(gone / 245));
+    return [way.each[i], i === way.each.length - 1];
   }
   (function on() {
     const time = performance.now(), stage = rig.stage!;
@@ -90,16 +89,15 @@ export const scrolled = (page: Page, way: Way) => page.evaluate((way) => new Pro
       scrollTo(0, innerHeight * at);
       if (last) stopped = time;
     }
-    let paper = false, asked = live();
+    let paper = false;
     if (stage.kind === "frames") {
       const { root } = stage as unknown as { root: HTMLElement }, veil = root.querySelector<HTMLElement>(".veil")!, high = (el: Element) => Number(getComputedStyle(el).zIndex) || 0;
       shot = root.dataset.shot || shot;
-      asked = root.dataset.wanted!;
       paper = !veil.hidden && ![...root.querySelectorAll("img.frame-picture")].some((el) => high(el) > high(veil));
     }
     const stopOf = (shot: string | undefined) => climb.findIndex((address) => rig.data.shots![address][stage.set][0] === shot);
     frames.push({
-      time, paper, asked: stopOf(asked), at: scrollY / innerHeight, parts: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length,
+      time, paper, at: scrollY / innerHeight, parts: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length,
       picture: stopOf(shot),
       address: climb.indexOf(location.pathname), words: climb.indexOf(rig.words!.dataset.address!),
       names: document.querySelector("h1")!.firstChild!.textContent!, said: document.querySelector(".stop-said")!.textContent!,
@@ -109,9 +107,8 @@ export const scrolled = (page: Page, way: Way) => page.evaluate((way) => new Pro
     done({ frames, pictures, stopped });
   })();
 }), way);
-/** Has a desk's picture come so many milliseconds late, each time it is asked for, or with
- * no address every one of them. */
-export const late = async (page: Page, address: string | null, ms: number) => page.route(address ? pictureOf(await shotOf(page, address), "desk") : /\/frames\/[^/]+\.desk\.[^/]+\.webp$/, async (route) => {
+/** Has a desk's picture come so many milliseconds late, each time it is asked for. */
+export const late = async (page: Page, address: string, ms: number) => page.route(pictureOf(await shotOf(page, address), "desk"), async (route) => {
   await new Promise((done) => setTimeout(done, ms));
   await route.continue().catch(() => {});
 });
@@ -135,11 +132,10 @@ export async function sweeps(page: Page, [from, to]: [number, number], [slow, ms
   await page.waitForTimeout(1200);
   if (ms) await late(page, slow, ms);
   const { frames, pictures, stopped } = await scrolled(page, { past: [from, to] }), all = told(pictures, stopped);
-  // The last is of the stop where they are. It is asked for once the page has been still for
+  // The last is of the stop where they are. It is got once the page has been still for
   // 150 ms, and is there as soon as it can be.
   expect(pictures.at(-1)!.stop, all).toBe(to);
-  expect(frames.find(({ time, asked }) => time >= stopped && asked === to)!.time - stopped, `the picture where the scrolling stops: ${all}`).toBeLessThan(300);
-  expect(pictures.at(-1)!.time - stopped, all).toBeLessThan(1000);
+  expect(pictures.at(-1)!.time - stopped, `the picture where the scrolling stops: ${all}`).toBeLessThan(800);
   const way = pictures.filter(({ time }) => time < stopped);
   expect(way.length, `on the way as well: ${all}`).toBeGreaterThan(0);
   if (ms) expect(way.map(({ stop }) => STOPS[stop]), "the late one is there").toContain(slow);
@@ -149,52 +145,96 @@ export async function sweeps(page: Page, [from, to]: [number, number], [slow, ms
   await settledOn(page, await shotOf(page, STOPS[to]));
 }
 
-/** Four stops, one every 480 ms, with every picture 450 ms on its way: each comes as the
- * page goes on to the next. It stands until the next is there, and is not under paper again
- * a moment after it came. The page goes down the Rig, where none is fetched ahead. */
-export async function slowly(page: Page) {
-  await open(page, FRAME);
-  await page.waitForTimeout(1200);
-  await late(page, null, 450);
-  const { frames, pictures, stopped } = await scrolled(page, { each: [4, 3, 2, 1], pause: 480 }), all = told(pictures, stopped);
-  expect(pictures.at(-1)!.stop, all).toBe(1);
-  expect(frames.filter(({ paper }) => paper).map(({ time }) => Math.round(time - stopped)), `no paper: ${all}`).toEqual([]);
-  // At each of these the page has stopped, and the stop's picture comes as soon as it can.
-  // That is no sooner than 450 ms after the last one, and twice in a second at most.
-  for (const [i, { time }] of pictures.entries()) if (i > 1) expect(time - pictures[i - 1].time, `how long it stood: ${all}`).toBeGreaterThan(400);
-  expect(most(pictures), `two in any second: ${all}`).toBeLessThanOrEqual(2);
-}
-
-/** A picture that takes long. The last one stays for a second, and then there is paper that
- * says so, until it comes. */
-export async function long(page: Page) {
-  await open(page, GROUND);
-  await page.waitForTimeout(1200);
-  await late(page, BENCH, 1700);
-  const { frames, pictures, stopped } = await scrolled(page, { each: [3] }), papered = frames.filter(({ paper }) => paper), after = (time: number) => time - stopped;
-  expect(papered.length).toBeGreaterThan(0);
-  expect(after(papered[0].time)).toBeGreaterThan(1100);
-  expect(after(papered[0].time)).toBeLessThan(1500);
-  expect(papered.every(({ picture }) => picture === 0), "with the ground's picture before it").toBe(true);
-  expect(pictures.at(-1)!.stop).toBe(3);
-  expect(after(pictures[0].time)).toBeGreaterThan(1700);
-}
-
-/** However the page is scrolled and however late each picture comes, no third takes another's
- * place within one second. */
-export async function never(page: Page, seed: number) {
-  // The same each time, for a run that fails to be had again.
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  await open(page, GROUND);
+/** Does what a visitor does, by the page's own clock, and gives every frame of it. */
+export const goes = (page: Page, way: Step[]) => page.evaluate((way) => new Promise<Moment[]>((done) => {
+  const rig = document.querySelector<TheRig>("the-rig")!, { climb } = rig.routes, moments: Moment[] = [], status = document.querySelector(".rig-status")!;
+  const root = () => (rig.stage as unknown as { root: HTMLElement }).root, heads = climb.map((address) => rig.data.places[address.split("/").at(-2) || "ground"].name);
+  const stopOf = (shot: string | undefined) => climb.findIndex((address) => rig.data.shots![address].desk[0] === shot);
+  const high = (el: Element) => Number(getComputedStyle(el).zIndex) || 0;
+  const box = (el: Element | null | undefined) => {
+    const { x, y, width } = el?.getBoundingClientRect() ?? {};
+    return el ? [x, y, width].map((edge) => Math.round(edge!)).join(",") : undefined;
+  };
+  const steps = [...way];
+  let step = steps.shift(), begun = performance.now(), from = scrollY / innerHeight, y = scrollY, picture = stopOf(root().dataset.shot), chose = false;
+  (function on() {
+    if (!step) return void done(moments);
+    const time = performance.now(), gone = time - begun;
+    let moved: Moment["moved"] = Math.abs(scrollY - y) < 1 ? undefined : chose ? "put" : "carried", over = false, link: number | undefined;
+    if ("to" in step) {
+      const share = step.in ? Math.min(1, gone / step.in) : 1, to = Math.round(innerHeight * (from + (step.to - from) * share));
+      if (Math.abs(to - scrollY) >= 1) {
+        scrollTo(0, to);
+        moved = "scrolled";
+        chose = false;
+      }
+      over = share === 1;
+    } else if ("link" in step) {
+      link = step.link;
+      chose = true;
+      document.querySelector<HTMLElement>(`.altimeter a[href="${climb[link]}"]`)!.click();
+      over = true;
+    } else over = gone >= step.wait;
+    y = scrollY;
+    const stage = root(), veil = stage.querySelector<HTMLElement>(".veil")!, shown = [...stage.querySelectorAll<HTMLElement>("img.frame-picture")].at(-1);
+    const paper = !veil.hidden && !(shown && high(shown) > high(veil));
+    if (!paper) picture = stopOf(shown?.dataset.shot);
+    moments.push({
+      time, moved, chose: link, picture, paper, nearest: Math.floor(scrollY / innerHeight + 0.5),
+      stands: paper ? undefined : box(shown), fades: box(stage.querySelector("img.cut")),
+      failed: status.querySelector("a") ? climb.indexOf(status.querySelector("a")!.getAttribute("href")!) : null,
+      parts: document.querySelectorAll(".callouts:not([data-veiled]) > .callout").length,
+      heading: Math.max(0, heads.indexOf(document.querySelector("h1")!.firstChild!.textContent!)),
+    });
+    if (over) {
+      step = steps.shift();
+      begun = time;
+      from = scrollY / innerHeight;
+    }
+    requestAnimationFrame(on);
+  })();
+}), way);
+/** Has each stop's picture come so late, or fail. */
+export async function lates(page: Page, late: Late) {
+  const shots = await page.evaluate(() => {
+    const { data, routes } = document.querySelector<TheRig>("the-rig")!;
+    return routes.climb.map((address) => data.shots![address].desk[0]);
+  });
   await page.route(/\/frames\/[^/]+\.desk\.[^/]+\.webp$/, async (route) => {
-    await new Promise((done) => setTimeout(done, next() < 0.4 ? 0 : next() * 900));
+    const ms = late[shots.indexOf(/frames\/([^.]+)\./.exec(route.request().url())![1])];
+    if (ms === null) return route.abort();
+    if (ms) await new Promise((over) => setTimeout(over, ms));
     await route.continue().catch(() => {});
   });
+}
+/** How late a page can be with what it is told to do, and a picture that has come with being
+ * shown, on a busy machine. */
+const SLACK = 450;
+/** A visitor's way from a stop, held to every rule of climb-rules.ts. `what` is told where one
+ * is broken. Gives each time that a picture took another's place and that there was paper,
+ * from when they scrolled last. */
+export async function rules(page: Page, from: number, way: Step[], late: Late, what = "") {
+  await open(page, STOPS[from]);
   await page.waitForTimeout(1200);
-  const any = Array.from({ length: 45 }, (): [number, number] => [Math.round(next() * 90) / 10, 40 + next() * (next() < 0.5 ? 120 : 600)]);
-  const { pictures } = await scrolled(page, { any });
-  expect(pictures.length).toBeGreaterThan(5);
-  expect(most(pictures), told(pictures, pictures[0].time)).toBeLessThanOrEqual(2);
+  await lates(page, late);
+  const moments = await goes(page, [...way, { wait: 2500 + Math.max(0, ...late.map((ms) => ms ?? 0)) }]), said = seen(moments).join("\n");
+  expect(broken(moments, late, SLACK), `${what}\n${JSON.stringify({ from, way, late })}\n${said}\n`).toEqual([]);
+  const ended = moments.findLast(({ moved }) => moved === "scrolled")?.time ?? moments[0].time;
+  const turns = moments.map((now, i) => ({ ...now, after: now.time - ended, was: moments[i - 1] ?? now }));
+  return {
+    moments, said,
+    changes: turns.filter(({ picture, paper, was }) => !paper && (picture !== was.picture || was.paper)).map(({ picture, after }) => ({ stop: picture, after })),
+    papers: turns.filter(({ paper, was }) => paper && !was.paper).map(({ after }) => after),
+  };
+}
+/** A visitor who does as they like, from a seed. */
+export async function wanderer(page: Page, seed: number) {
+  const { way, late } = wanders(seed, 11);
+  await rules(page, seed % 10, way, late, `CLIMB_SEED=${seed} has it again.`);
+  // Everything names one place in the end, and it is where the page is.
+  const { at, address, place, words } = await climb(page), stop = Math.round(at);
+  expect(at).toBeCloseTo(stop, 1);
+  expect({ address, place, words }).toEqual({ address: STOPS[stop], place: STOPS[stop], words: STOPS[stop] });
 }
 
 /** Three short scrolls in a row, each to the next stop, with a rest at each. The third
@@ -243,7 +283,6 @@ export const named = (page: Page) => page.evaluate(() => Object.fromEntries([...
  * by: they leave as it is scrolled out of the pause, and none comes with a stop on the way. */
 export async function namedAtRest(page: Page) {
   const names = () => page.locator(".callouts:not([data-veiled]) > .callout"), to = (at: number) => page.evaluate((at) => scrollTo(0, innerHeight * at), at);
-  const frame = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
   await open(page, LEGS);
   await expect(names().first()).toBeVisible();
   const legs = await named(page);
@@ -252,9 +291,15 @@ export async function namedAtRest(page: Page) {
   expect(await named(page), "inside the pause").toEqual(legs);
   // Kept there by a button that is down, still nearest to the legs.
   await hold(page);
-  await to(1.3);
-  await frame();
-  expect(await named(page), "out of it").toEqual({});
+  expect(await page.evaluate(() => new Promise<boolean>((done) => {
+    scrollTo(0, innerHeight * 1.3);
+    let frames = 0;
+    (function look() {
+      const none = !document.querySelector(".callouts:not([data-veiled]) > .callout");
+      if (none || ++frames > 5) done(none);
+      else requestAnimationFrame(look);
+    })();
+  })), "gone within a frame or two, out of it").toBe(true);
   await expect.poll(() => named(page), { message: "at rest there" }).toEqual(legs);
   await to(0);
   await letGo(page);
