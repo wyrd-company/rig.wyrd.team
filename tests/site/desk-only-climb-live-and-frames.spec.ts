@@ -210,6 +210,9 @@ for (const motion of ["no-preference", "reduce"] as const) {
 
     for (const [stops, slow] of [[[2, 4, 2, 3], 4], [[3, 2, 3, 4], 2]] as const)
       test(`back at a picture that never left, by ${stops}, has the next at once`, async ({ page }) => {
+        // In this window the stops have their pictures in nearly one place, so that a wait
+        // is all that can be wrong here.
+        await page.setViewportSize({ width: 1280, height: 800 });
         const { changes, said } = await rules(page, 0, each(stops, 250).slice(0, -1), but({ [slow]: 800 }));
         expect(changes.map(({ stop }) => stop), said).toEqual([stops[0], stops[3]]);
         expect(changes[1].after, said).toBeLessThan(400);
