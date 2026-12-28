@@ -43,8 +43,8 @@ export function frameLoop(stage, state, shown = () => {}) {
         arrived = false;
       }
       // Under reduced motion the camera cuts, and the browser fades between
-      // the two pictures as DESIGN.md says.
-      if (!moved || !state().reducedMotion || !document.startViewTransition) return wake();
+      // the two pictures as DESIGN.md says, where the stage does not.
+      if (!moved || !state().reducedMotion || stage.fades || !document.startViewTransition) return wake();
       const transition = document.startViewTransition(() => { if (!stopped) draw(0, null); });
       // A newer cut can supersede a fade before its first frame, and a busy
       // browser can give up on one. Either way only the fade is lost: the

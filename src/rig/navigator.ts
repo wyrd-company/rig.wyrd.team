@@ -6,6 +6,7 @@
 import type { Place, Routes } from "./routes.ts";
 import { LEVELS, spike } from "./routes.ts";
 import type { Tour, RigData } from "./tour.ts";
+import { stepIn } from "./views/view.ts";
 
 export type Entry = {
   place: Place;
@@ -18,9 +19,18 @@ export type Entry = {
   more?: boolean;
 };
 export type Outcome = "shown" | "overtaken" | "offline" | "loading";
+/** A page's words, as they were fetched. What is shown is a copy. */
+type Words = { article: Element; title: string; overlays: Element[] };
+/** Where the page stands, for an entry to keep and to go back to. */
+export type Standing = {
+  y: number;
+  /** The visitor goes to another place, and the entry that is there is left. */
+  leaves?(): void;
+};
 
-const isEntry = (v: unknown): v is Entry =>
-  !!v && typeof v === "object" && "place" in v && "scrollY" in v && "inside" in v;
+const isEntry = (v: unknown): v is Entry => !!(v as Entry | null)?.place;
+/** The entry that is there, or null where it is not the Rig's. */
+const present = () => (isEntry(history.state) ? history.state : null);
 
 function stillOverlays(doc: Document) {
   return [...doc.querySelectorAll("[data-frame] > [data-still] > :is(style, .marks, .phone-still-tags)")];
@@ -31,48 +41,42 @@ function labelOutsideViewport(link: HTMLElement) {
   const label = document.createRange();
   label.selectNodeContents(link);
   const { top, bottom } = label.getBoundingClientRect();
-  return top < 0 || bottom > window.innerHeight;
+  return top < 0 || bottom > innerHeight;
 }
 
 export class Navigator {
-  /** The number of the latest choice, and what lets go of its page. A choice that
-   * asks for no page takes a number too, and lets go. */
-  seq = 0;
-  controller: AbortController | null = null;
+  private seq = 0;
+  private controller: AbortController | null = null;
   /** The path whose words are shown now. */
   private shown = "";
   /** Words already accepted in this tab, for Back and Forward. A cache of
    * pages, not of state: history stays the only record of where to go. */
-  private pages = new Map<string, { article: Element; title: string; overlays: Element[] }>();
-  private saveTimer = 0;
+  private pages = new Map<string, Words>();
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Where the page is scrolled to. While its scrolling is the climb, a stop has the
+   * page, and climb/by-scroll.ts puts its own here. A phone has this one. */
+  page: Standing = { get y() { return scrollY; }, set y(y) { scrollTo(0, y); } };
   /** Requests started and pushes made, for the suite to read. */
-  readonly counts = { requests: 0, pushes: 0, fullLoads: 0 };
-  private placeFromAddress: Routes["placeFromAddress"];
-  private addressFromPlace: Routes["addressFromPlace"];
-  private addressOf: Routes["addressOf"];
+  readonly counts = { requests: 0, pushes: 0 };
 
   constructor(
     private tour: Tour,
     private data: RigData,
     private build: string,
     private placed: (place: Place) => void,
-    routes: Routes = spike,
-  ) {
-    this.placeFromAddress = routes.placeFromAddress;
-    this.addressFromPlace = routes.addressFromPlace;
-    this.addressOf = routes.addressOf;
-  }
+    private routes: Routes = spike,
+  ) {}
 
   start() {
     history.scrollRestoration = "manual";
     const url = new URL(location.href);
-    const place = this.placeFromAddress(url);
+    const place = this.routes.placeFromAddress(url);
     if (!place) return;
     // load.ts has scrolled there. The visitor can have scrolled on since.
-    const kept = isEntry(history.state) ? { ...history.state, scrollY: window.scrollY } : null;
+    const was = present(), kept = was && { ...was, scrollY: this.page.y };
     const entry: Entry = kept
       ? { ...kept, place }
-      : { place, scrollY: window.scrollY, focus: null, inside: false };
+      : { place, scrollY: this.page.y, focus: null, inside: false };
     history.replaceState(entry, "", url.href);
 
     const article = document.querySelector("article[data-words]");
@@ -88,17 +92,19 @@ export class Navigator {
     if (kept && this.tour.focus.moved) {
       // A visitor who has moved since the page began to load stays there, and
       // More does not open again over them.
-      window.scrollTo(0, kept.scrollY);
+      this.page.y = kept.scrollY;
       history.replaceState({ ...entry, more: false }, "", url.href);
     } else if (kept) this.restore(kept);
     this.save();
 
     document.addEventListener("click", this.onClick);
-    window.addEventListener("popstate", this.onPop);
-    window.addEventListener("scroll", this.onScroll, { passive: true });
-    document.addEventListener("focusin", this.onFocus);
-    document.addEventListener("focusout", this.onFocus);
-    window.addEventListener("pagehide", () => this.save());
+    addEventListener("popstate", this.onPop);
+    const save = () => this.save();
+    addEventListener("scroll", () => {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = setTimeout(save, 120);
+    }, { passive: true });
+    for (const what of ["focusin", "focusout", "pagehide"]) addEventListener(what, save);
     this.tour.onMore = open => this.changeMore(open);
     this.tour.onClose = () => this.close();
   }
@@ -112,7 +118,7 @@ export class Navigator {
     if (a.target && a.target !== "_self") return;
     const url = new URL(a.href);
     if (url.origin !== location.origin) return;
-    if (!this.placeFromAddress(url)) return; // a note, or anything else: the browser's
+    if (!this.routes.placeFromAddress(url)) return; // a note, or anything else: the browser's
     e.preventDefault();
     if (url.pathname === this.shown && url.hash) this.step(url);
     else void this.go(url.href);
@@ -125,97 +131,95 @@ export class Navigator {
    * words are still to come, and then it keeps its own. */
   private save() {
     clearTimeout(this.saveTimer);
-    if (!isEntry(history.state) || location.pathname !== this.shown) return;
-    const focus = this.tour.focus.name;
-    const next = { ...history.state, scrollY: window.scrollY, focus };
-    if (next.scrollY !== history.state.scrollY || next.focus !== history.state.focus)
+    const entry = present();
+    if (!entry || location.pathname !== this.shown) return;
+    const next = { ...entry, scrollY: this.page.y, focus: this.tour.focus.name };
+    if (next.scrollY !== entry.scrollY || next.focus !== entry.focus)
       history.replaceState(next, "", location.href);
   }
-  private onScroll = () => {
-    clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => this.save(), 120);
-  };
-  private onFocus = () => this.save();
 
   // --- go -------------------------------------------------------------------
 
-  async go(address: string, pop: Entry | null = null): Promise<Outcome> {
-    const id = ++this.seq;
-    this.counts.requests += 1;
+  /** Gives up what was asked for last: a page of it that comes later is dropped. A choice
+   * that asks for no page does so too. */
+  giveUp() {
     this.controller?.abort();
-    const controller = (this.controller = new AbortController());
+    return ++this.seq;
+  }
+
+  /** The words of an address, or what came of asking for them: another was asked for, or
+   * this was given up; there is no network; or the address has to be loaded in full, for an
+   * error, a page without words or words from another build. `held` says that words
+   * accepted before in this tab will do. */
+  async ask(url: URL, held = false): Promise<Words | "overtaken" | "offline" | "loading"> {
+    const id = this.giveUp();
+    this.counts.requests += 1;
+    const { signal } = (this.controller = new AbortController());
+    let page = held ? this.pages.get(url.pathname) : undefined;
+    if (page) return page;
+    try {
+      const response = await fetch(url.pathname, { signal });
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const article = doc.querySelector<HTMLElement>("article[data-words]");
+      if (response.ok && article?.dataset.address === url.pathname && article.dataset.build === this.build)
+        page = { article, title: doc.title, overlays: stillOverlays(doc) };
+    } catch {
+      if (id === this.seq) return "offline";
+    }
+    if (id !== this.seq) return "overtaken";
+    if (!page) return "loading";
+    this.pages.set(url.pathname, page);
+    return page;
+  }
+
+  /** Puts words in place, and with them the state and the title. */
+  put(place: Place, { article, title, overlays }: Words, url: URL) {
+    this.shown = url.pathname;
+    this.tour.show(place, article.cloneNode(true) as Element, overlays);
+    this.placed(place);
+    document.title = title;
+  }
+
+  async go(address: string, pop: Entry | null = null): Promise<Outcome> {
     const url = new URL(address, location.href);
     if (!pop) this.save();
-
-    let page = pop ? this.pages.get(url.pathname) : undefined;
-    if (!page) {
-      let response: Response;
-      try {
-        response = await fetch(url.pathname, { signal: controller.signal, headers: { accept: "text/html" } });
-      } catch (err) {
-        if (id !== this.seq || (err as Error).name === "AbortError") return "overtaken";
-        return this.offline(url, pop);
-      }
-      if (id !== this.seq) return "overtaken";
-      if (!response.ok) return this.fullLoad(url, pop);
-      let html: string;
-      try {
-        html = await response.text();
-      } catch (err) {
-        if (id !== this.seq || (err as Error).name === "AbortError") return "overtaken";
-        return this.offline(url, pop);
-      }
-      if (id !== this.seq) return "overtaken";
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const article = doc.querySelector<HTMLElement>("article[data-words]");
-      if (!article || article.dataset.address !== url.pathname) return this.fullLoad(url, pop);
-      if (article.dataset.build !== this.build) return this.fullLoad(url, pop);
-      page = { article, title: doc.title, overlays: stillOverlays(doc) };
-      this.pages.set(url.pathname, { article: article.cloneNode(true) as Element, title: doc.title, overlays: page.overlays });
+    const page = await this.ask(url, !!pop);
+    if (page === "overtaken") return page;
+    if (page === "offline" && !pop) {
+      // Nothing is pushed, the visitor stays, and the status line says so with the link
+      // beside it.
+      this.tour.say(this.data.states.failed, { href: url.href, text: url.pathname });
+      return page;
+    }
+    if (typeof page === "string") {
+      // With Back and Forward the address has changed already, whatever keeps the words.
+      if (pop) location.replace(url.href);
+      else location.assign(url.href);
+      return "loading";
     }
 
     // Accepted: in one step, push, place, words, title and focus.
-    const place = pop?.place ?? this.placeFromAddress(url)!;
+    const place = pop?.place ?? this.routes.placeFromAddress(url)!;
     if (!pop) {
-      history.pushState({ place, scrollY: 0, focus: null, inside: true, steps: 0 } satisfies Entry, "", url.href);
-      this.counts.pushes += 1;
+      this.page.leaves?.();
+      this.push({ place, scrollY: 0, focus: null, inside: true, steps: 0 }, url.href);
     }
-    this.shown = url.pathname;
     this.tour.focus.leaves();
-    this.tour.show(place, page.article.cloneNode(true) as Element, page.overlays);
-    this.placed(place);
-    document.title = page.title;
+    this.put(place, page, url);
     if (pop) this.restore(pop);
     else {
-      if (place.at === "climb") window.scrollTo(0, 0);
+      if (place.at === "climb") this.page.y = 0;
       // On the desk the Rig flies there, at the top of the page. A phone goes on
       // to the words, which are under a picture that fills its window.
       this.tour.focus.goes(null, place.at === "climb" && !this.tour.onDesk);
-      if (place.at !== "climb" && place.step) this.scrollToStep(place.step);
+      this.scrollToStep(place);
     }
     return "shown";
   }
 
-  /** No network: nothing is pushed, the visitor stays, the status line says
-   * so with the link beside it. */
-  private offline(url: URL, pop: Entry | null): Outcome {
-    if (pop) return this.fullLoad(url, pop); // the address has already changed; see findings
-    this.tour.say(this.data.states.failed, { href: url.href, text: url.pathname });
-    return "offline";
-  }
-
-  /** An error, a page without words, or words from another build: load the
-   * address in full. */
-  private fullLoad(url: URL, pop: Entry | null): Outcome {
-    this.counts.fullLoads += 1;
-    if (pop) location.replace(url.href);
-    else location.assign(url.href);
-    return "loading";
-  }
-
   private changeMore(open: boolean) {
-    const entry = history.state;
-    if (!isEntry(entry)) return;
+    const entry = present();
+    if (!entry) return;
     if (!open) {
       if (entry.more) history.back();
       return;
@@ -233,8 +237,7 @@ export class Navigator {
     // on the new entry and the invoker on the entry that Back will restore.
     const sheet = { ...history.state, more: true };
     history.replaceState(previous, "", location.href);
-    history.pushState(sheet, "", location.href);
-    this.counts.pushes += 1;
+    this.push(sheet, location.href);
   }
 
   // --- Back and Forward ----------------------------------------------------
@@ -242,16 +245,15 @@ export class Navigator {
   private onPop = (e: PopStateEvent) => {
     clearTimeout(this.saveTimer); // a pending write would land on the new entry
     const url = new URL(location.href);
-    const place = this.placeFromAddress(url);
+    const place = this.routes.placeFromAddress(url);
     if (!place) return void location.reload();
     const entry: Entry = isEntry(e.state)
       ? e.state
-      : { place, scrollY: window.scrollY, focus: null, inside: true };
+      : { place, scrollY: this.page.y, focus: null, inside: true };
     if (!isEntry(e.state)) history.replaceState(entry, "", url.href);
     if (url.pathname === this.shown) {
       // A step, or the same words: nothing to fetch.
-      this.seq += 1;
-      this.controller?.abort();
+      this.giveUp();
       this.tour.focus.leaves();
       this.tour.light(entry.place);
       this.placed(entry.place);
@@ -264,7 +266,7 @@ export class Navigator {
   /** Returns an entry's scroll position and its focus. */
   private restore(entry: Entry) {
     this.tour.setMore(Boolean(entry.more));
-    window.scrollTo(0, entry.scrollY);
+    this.page.y = entry.scrollY;
     this.tour.focus.goes(entry.focus);
     // A keyboard click can save the entry before the browser scrolls to the focused link.
     const target = document.activeElement as HTMLElement | null;
@@ -276,57 +278,54 @@ export class Navigator {
 
   /** Goes to an address of the thing that is shown. */
   step(url: URL) {
-    const place = this.placeFromAddress(url)!;
+    const place = this.routes.placeFromAddress(url)!;
     // A step is a navigation like any other: it takes a number, so a page
     // still arriving for an earlier selection is dropped when it lands.
-    this.seq += 1;
-    this.controller?.abort();
+    this.giveUp();
     this.save();
-    const from = isEntry(history.state) ? history.state : null;
+    const from = present();
     // The step has the focus where the visitor chose it.
     this.tour.focus.here();
-    history.pushState({
-      place, scrollY: window.scrollY, focus: this.tour.focus.name,
+    this.push({
+      place, scrollY: this.page.y, focus: this.tour.focus.name,
       inside: from?.inside ?? false, steps: (from?.steps ?? 0) + 1,
-    } satisfies Entry, "", url.href);
-    this.counts.pushes += 1;
+    }, url.href);
     this.tour.light(place);
     this.placed(place);
-    if (place.at !== "climb" && place.step) this.scrollToStep(place.step);
+    this.scrollToStep(place);
   }
 
-  private scrollToStep(step: number) {
-    this.tour.current()?.querySelector(`#step-${step}`)?.scrollIntoView({ block: "nearest" });
+  private scrollToStep(place: Place) {
+    const step = stepIn(place);
+    if (step) this.tour.current()?.querySelector(`#step-${step}`)?.scrollIntoView({ block: "nearest" });
   }
 
   /** The sequence stopped in a step without the visitor choosing it: the entry
    * that is there names the step, and none is added. */
   nameStep(step: number) {
-    const entry = isEntry(history.state) ? history.state : null;
-    if (!entry || entry.place.at !== "part") return;
-    const place = { ...entry.place, step };
-    history.replaceState({ ...entry, place }, "", this.addressFromPlace(place));
+    const entry = present();
+    if (entry?.place.at === "part") this.name({ ...entry.place, step });
+  }
+  private push(entry: Entry, address: string) {
+    history.pushState(entry, "", address);
+    this.counts.pushes += 1;
+  }
+  /** The entry that is there names this place from here on. */
+  name(place: Place) {
+    history.replaceState({ ...history.state, place }, "", this.routes.addressFromPlace(place));
   }
 
   // --- Close ----------------------------------------------------------------
 
   close() {
-    const entry = isEntry(history.state) ? history.state : null;
+    const entry = present();
     // Close leaves the thing, not its last step: back past every step taken
     // within this address to the entry the visitor came from.
     if (entry?.inside) return history.go(-((entry.steps ?? 0) + 1));
-    void this.go(this.defaultFor(entry?.place ?? this.placeFromAddress(new URL(location.href))!));
-  }
-
-  /** Where Close goes for an address opened directly: a part's level, the
-   * ground for a wire and the manifest. */
-  private defaultFor(place: Place): string {
-    if (place.at === "part") {
-      const level = this.data.parts[place.part]?.level;
-      const i = ["01", "02", "03", "04"].indexOf(level ?? "");
-      return i >= 0 ? this.addressOf({ level: LEVELS[i] }) : this.addressOf({ ground: true });
-    }
-    if (place.at === "climb") return this.addressFromPlace(place);
-    return this.addressOf({ ground: true });
+    // An address opened directly closes to a part's level, and to the ground for a wire
+    // and the manifest. "01" is the first level. What stands on the horizon has none.
+    const place = entry?.place ?? this.routes.placeFromAddress(new URL(location.href))!;
+    const level = place.at === "part" && LEVELS[Number(this.data.parts[place.part]?.level) - 1];
+    void this.go(place.at === "climb" ? this.routes.addressFromPlace(place) : this.routes.addressOf(level ? { level } : { ground: true }));
   }
 }

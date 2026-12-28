@@ -288,7 +288,12 @@ proposed-design:
       which the build computed and the data file carries, the same
       result the page was built with. When the place changes
       it veils the picture it is showing at once, so an old picture is
-      never left standing as the new place's. It fetches the picture and
+      never left standing as the new place's.
+      A stop of the climb that the page is scrolled to on the desk is
+      the one exception. There the old picture stays, without tags,
+      until its own has come, and for a second at most once the page is
+      at rest. `docs/features/the-climb.yml` has the rule.
+      It fetches the picture and
       its record, decodes the picture, and only then swaps both together,
       so a tag is never laid over the picture before or after its own.
       `arrived` and `settled` are both false from the request until the swap, and the tour

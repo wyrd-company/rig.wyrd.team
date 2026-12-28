@@ -1,0 +1,9 @@
+/* While the page's scrolling is the climb it is as long as that, which scroll.ts says of
+   the root, and all of the page stays in the window. It is held there whole: what stands
+   over what in it is then as it is at a part, where the page does not scroll. A phone
+   does not fetch this. */
+.rig-site[data-climbs] { position: fixed; inset: 0; }
+/* For a screen reader alone. */
+.stop-said { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
+/* The last picture, or the veil that came over it, as it fades: see cuts.ts. */
+.stage > .cut { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; z-index: 3; pointer-events: none; }

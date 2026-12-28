@@ -51,8 +51,7 @@ export function route(rig: Rig, own: Pin) {
     if (location.hash) return navigator.step(new URL(link.href));
     // It is a choice all the same, and a page still on its way for an earlier one is
     // dropped when it lands.
-    navigator.seq += 1;
-    navigator.controller?.abort();
+    navigator.giveUp();
     rig.change({ type: "go", place: { at: "wire", wire, step: null } });
   }, true);
 

@@ -1,6 +1,6 @@
 import type { Stage, State } from "../../rig/stage.ts";
 import type { Place } from "../../rig/routes.ts";
-import type { Kept } from "../../rig/slide.ts";
+import type { Keeps } from "../../rig/slide.ts";
 import type { Box, Fix, FrameSet } from "../../rig/frame-fit.ts";
 import type { FrameStats, PartsList, Pose, SceneStage } from "../contracts.ts";
 
@@ -15,7 +15,7 @@ export type LiveOptions = {
   createScene(canvas: HTMLCanvasElement, parts: PartsList, scene: Definitions): SceneStage;
   scene: Definitions;
   viewOf(place: Place, set: FrameSet): string;
-  kept?(place: Place): Kept | null;
+  kept?(place: Place): Keeps | null;
   setFor?(box: Box): FrameSet;
   pace?(): Pace;
   covers?(open: boolean): number;
@@ -51,6 +51,9 @@ export interface LiveStage extends Stage {
   /** The view the picture is at, or on its way to. */
   readonly view: string;
   readonly flying: boolean;
+  /** With reduced motion, whether the place that was last taken in is a cut that the
+   * stage fades by itself, so that the page has not to. */
+  readonly fades: boolean;
   /** The turn the view is at, or on its way to, for the state's `yaw`. */
   readonly yaw: number;
   /** Whether the picture is away from its authored view now. */
@@ -65,6 +68,19 @@ export interface LiveStage extends Stage {
    * `Pose`: it leaves out what the scene fills in, and its camera can be an
    * orbit that no view names. */
   readonly pose: Pick<Pose, "container"> | null;
+  /** The climb by scroll, for a page whose scrolling it is. Neither is a choice, and
+   * nothing flies for them. */
+  readonly climb: {
+    /** The page is at this place, in stops from the ground with a fraction between two.
+     * The camera goes after it, from a flight under way as from a stop. Nothing where a
+     * place beside the climb is shown. False where the picture stays as it is. */
+    to(station: number): boolean;
+    /** The page is about to put this place in the state, as the stop it is nearest to
+     * now. Any other place is a choice of the visitor's. With reduced motion the picture is
+     * of the stop that `to` was given, which can come after the state's: until then nobody
+     * has arrived. */
+    passes(place: Place): void;
+  };
   /** The visitor has turned the view on the canvas, or a flight has gone back
    * to a view they had turned. The state's `yaw` is then the stage's. */
   onturn: (() => void) | null;

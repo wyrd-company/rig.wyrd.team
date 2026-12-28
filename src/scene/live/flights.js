@@ -1,7 +1,7 @@
 // The camera on its way between places: docs/features/moving-between-places.yml,
 // "A flight's time follows how far the picture travels" and "An interrupted
 // move never snaps". The time, the curve and the retrace are camera.js's.
-import { advanceFlight, ease, startFlight } from "../camera.js";
+import { advanceFlight, cameraOrbit, ease, startFlight } from "../camera.js";
 
 // Keep raw intervals so a sustained change in rendering speed can become
 // the new cadence. The first draw after a choice may be a partial frame.
@@ -34,6 +34,17 @@ export function cameraFlights(views) {
     /** Sets off for a view from where the camera is, turned by `yaw`. */
     leave(set, goal, pace, yaw) { flight = startFlight(views, set, camera, goal, pace, flight, yaw); },
     stop() { flight = null; },
+    /** Where the camera is, turned by `yaw`. */
+    orbit: (set, yaw) => cameraOrbit(views, set, camera, yaw),
+    /** Ends a flight part of the way, for something else to have the camera from
+     * here on: where it is, the seconds it still had to fly, and how fast it goes, as
+     * the share of what was left that it would fly in a second. */
+    handOver(set) {
+      const { start, end, elapsed, duration, curve } = flight, at = time => ease(curve, start + (end - start) * Math.min(1, time / duration));
+      const step = duration / 1000, speed = (at(elapsed + step) - at(elapsed)) / step / (at(duration) - at(elapsed) || 1);
+      flight = null;
+      return { from: cameraOrbit(views, set, camera), left: duration - elapsed, speed };
+    },
     /** Moves the camera on. Gives the turn it arrives at on the picture that
      * ends a flight, and null on any other. */
     advance(goal, seconds, sinceDrawn) {

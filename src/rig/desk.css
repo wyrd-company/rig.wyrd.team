@@ -5,6 +5,37 @@
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
   .rig-site[data-round] .page { padding: 0; }
   .rig-site[data-round] :is(.frame, .bar, .altimeter, .legend, .names) { position: fixed; }
+  /* --- The plates that script makes: a part's, a wire's route, the manifest, and a
+     stop's own words once they are opened. Each of these rules is in rig.css as well, for
+     the words that stand in the page before the Rig is there, and is the same here. */
+  .rig-site:is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) { --beside: var(--plate); }
+  @media (width < 940px) {
+    .rig-site:is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) {
+      --words: calc(100vw - var(--plate) - 2 * var(--view-side)); --columns: 2; --rows: 3;
+    }
+    .rig-site[data-stop="cabins"]:has(.stop-plate:not([hidden])) .names { display: block; }
+    .rig-site[data-stop="cabins"]:has(.stop-plate:not([hidden])) .open-plate { margin-top: 6px; }
+  }
+  @media (width < 940px) and (height < 700px) {
+    .rig-site:is(:has(:is(.panel, .stop-plate):not([hidden])), :has(.read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"]))) {
+      .rig-status { left: var(--view-side); max-width: calc(100% - var(--beside) - 2 * var(--view-side)); }
+      &:has(.rig-status:not(:empty)) .altimeter { --said: calc(var(--status, 62px) + 4px); flex-flow: column-reverse wrap; column-gap: 12px; height: 72px; }
+      /* The title gives way for as long as the line is there. */
+      &[data-stop="ground"]:has(.rig-status:not(:empty)) { --title: 36px; --hint: 0px; .names h1 { width: auto; } }
+    }
+  }
+  .rig-site :is(.panel, .stop-plate:not([hidden])), .rig-site .read:has(> .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) {
+    position: absolute; inset: 0 0 0 auto; width: var(--plate); max-width: none; z-index: 20; overflow: auto; overscroll-behavior: contain;
+    padding: 0 var(--view-side) 28px 28px; border: 0 solid var(--paper); border-top-width: var(--plate-top); background: var(--paper);
+    /* The paper's edge. A border here would be cut at a slant by the one above. */
+    box-shadow: -1.5px 0 0 var(--ink);
+  }
+  .rig-site :is(.panel[data-type="wire"], .read:has(> .words[data-type="wire"])) { background: var(--bp-surface); color: var(--bp-on); border-color: var(--bp-surface); box-shadow: -1.5px 0 0 var(--bp-on); }
+  .rig-site :is(.panel, .read > .words:is([data-type="part"], [data-type="wire"], [data-type="manifest"])) h1, .rig-site .words h2:not(.label) {
+    font: 800 28px/1.1 var(--display); letter-spacing: -0.01em; hyphens: auto; overflow-wrap: break-word;
+  }
+  .rig-site :is(.panel-close, .play-steps, .words strong) { font: 700 14px/1.2 var(--mono); letter-spacing: 0.04em; }
+
   .rig-site :is(.panel, .stop-plate:not([hidden])) { position: fixed; }
   .rig-site .panel[hidden] { display: none; }
   /* The control that closes it stands on the kicker's line, and over the

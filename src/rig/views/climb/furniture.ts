@@ -1,14 +1,14 @@
 // What stands round the view on the desk: the modes, the altimeter, the wire
 // legend and a stop's own words. Page.astro makes them and rig.css puts them
 // where they stand, before this runs. This keeps them up to date as the visitor
-// goes from place to place, over either stage, and opens the rest of a stop's
-// words as a plate.
+// goes from place to place, over either stage, opens the rest of a stop's words as a
+// plate, and gives the page's scrolling to the climb.
 
 import { LANDINGS, LEVELS } from "../../routes.ts";
 import type { Rig } from "../view.ts";
+import { climbByScroll, STOPS } from "./by-scroll.ts";
 import { NOT_DESK, plain, stopPlate } from "./stop-plate.ts";
 
-const STOPS: readonly string[] = ["ground", ...LEVELS, ...LANDINGS];
 const LEVEL_OF: Record<string, string> = { "01": LEVELS[0], "02": LEVELS[1], "03": LEVELS[2], "04": LEVELS[3] };
 
 /** Takes the furniture over once there is a stage, and not from under a visitor
@@ -40,11 +40,12 @@ function furniture(rig: Rig) {
 
   function follow() {
     const { place } = rig.state;
-    const stop = place.at === "climb" ? STOPS[Math.round(place.station)] : null;
+    // On the climb it is the page that says so, and the state can come after it.
+    const stop = place.at === "climb" ? scrolled?.stop ?? STOPS[place.station] : null;
     if (stop) {
       // It stays the one behind a part, a wire or the manifest that is opened.
       body.dataset.stop = stop;
-      climb.href = routes.addressFromPlace(place);
+      climb.href = data.places[stop].address;
     }
     // A part is on the climb: Climb closes it.
     mark(modes, "mode", place.at === "part" ? "climb" : place.at);
@@ -53,12 +54,18 @@ function furniture(rig: Rig) {
       : stop && (LANDINGS as readonly string[]).includes(stop) ? "rigging" : stop);
   }
 
-  const plate = stopPlate(rig);
+  let scrolled: ReturnType<typeof climbByScroll> | null = null;
+  const plate = stopPlate(rig, {
+    get here() { return !scrolled || scrolled.told; },
+    come: (then) => scrolled!.words(then),
+    opens: () => scrolled?.opens(),
+  });
+  // From here on the rest of a stop's words are in its plate, and all of the page is
+  // fixed to the window. What it is still long for is the climb.
+  body.dataset.round = "";
+  scrolled = climbByScroll(rig, { comes() { plate.leave(); follow(); } });
   rig.on("change", follow);
   follow();
-  // From here on the rest of a stop's words are in its plate, and the page is as
-  // high as the window.
-  body.dataset.round = "";
   // In a narrow window the altimeter moves down by the height of the status line,
   // and what is on the picture keeps clear of the altimeter.
   const status = document.querySelector<HTMLElement>(".rig-status")!;
@@ -73,10 +80,14 @@ function furniture(rig: Rig) {
     if (!link || !plain(event)) return;
     const { place } = rig.state;
     if (link === climb && place.at !== "climb") rig.navigator.close();
-    else if (link.pathname === location.pathname && place.at !== "wire") {
+    else if (place.at === "climb") {
+      // The stop that is marked, which the address can still be behind. Any other is the
+      // navigator's to go to, also the one that the address still has.
+      if (link.pathname !== data.places[scrolled!.stop].address) return;
       plate.close();
-      rig.change({ type: "turn", yaw: 0 });
-    } else return;
+      scrolled!.returns();
+    } else if (link.pathname === location.pathname && place.at !== "wire") rig.change({ type: "turn", yaw: 0 });
+    else return;
     event.preventDefault();
   }, true);
 }
