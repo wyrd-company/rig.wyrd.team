@@ -3,7 +3,7 @@
 // camera does on the way is the live stage's alone, in live-climb.spec.ts.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, MERGE, most, namedAtRest, open, rests, REVIEW, scrolled, STOPS, successive, watch, watched, wheel } from "./climb.ts";
+import { at, BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, long, MAST, MERGE, namedAtRest, never, open, rests, REVIEW, slowly, STOPS, successive, sweeps, watch, watched, wheel } from "./climb.ts";
 import { focused, framesOnly, holdFetches, isLive, openWords, ready, settledOn, shotOf, shown, stage, test } from "./helpers.ts";
 
 const PART = "/parts/cabin/", WIRE = "/wires/events/";
@@ -174,25 +174,48 @@ test("a quick scroll passes stops, and is carried to the one that is nearest to 
 });
 
 for (const motion of ["no-preference", "reduce"] as const) {
-  test(`pictures take each other's place no more than twice in any second, and where the scrolling stops at once (${motion})`, async ({ page }) => {
+  test(`pictures take each other's place once in a second on the way, and where the scrolling stops at once (${motion})`, async ({ page }) => {
     framesOnly();
     await page.emulateMedia({ reducedMotion: motion });
-    await open(page, GROUND);
-    const { pictures, stopped } = await scrolled(page, "past", 8);
-    // The last is of the stop where they are, a moment after they came to it.
-    expect(pictures.at(-1)!.stop).toBe(8);
-    expect(pictures.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
-    expect(pictures.length, "pictures on the way as well").toBeGreaterThan(2);
-    expect(most(pictures), JSON.stringify(pictures)).toBeLessThanOrEqual(2);
-    await settledOn(page, await shotOf(page, REVIEW));
+    await sweeps(page, [0, 8]);
   });
-}
 
-for (const motion of ["no-preference", "reduce"] as const) {
+  // Down the page's way none is fetched ahead.
+  test(`one that is late on the way counts from when it is there (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await sweeps(page, [9, 1], [REVIEW, 600]);
+  });
+
   test(`after three short scrolls in a row the address and the words are the third stop's at once, and its picture is not a third in one second (${motion})`, async ({ page }) => {
     framesOnly();
     await page.emulateMedia({ reducedMotion: motion });
-    await successive(page);
+    await successive(page, [1, 2, 3]);
+  });
+
+  for (const ms of [150, 600, 1500]) test(`nor is it where the first picture is ${ms} ms late (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await successive(page, [2, 3, 4], ms);
+  });
+
+  test(`with every picture 450 ms on its way none is covered again as it comes (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await slowly(page);
+  });
+
+  test(`where a picture takes long the last one stays for a second, and then there is paper (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    await long(page);
+  });
+
+  test(`no third picture comes within one second, however late they are and however the page is scrolled (${motion})`, async ({ page }) => {
+    framesOnly();
+    await page.emulateMedia({ reducedMotion: motion });
+    test.setTimeout(60_000);
+    await never(page, motion === "reduce" ? 7 : 11);
   });
 
   test(`the parts are named while the page is at rest and not as it goes by (${motion})`, async ({ page }) => {

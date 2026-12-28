@@ -25,6 +25,7 @@ import { cuts } from "./cuts.ts";
 import { NOT_DESK } from "./stop-plate.ts";
 import type { Stage } from "../../stage.ts";
 import type { TheRig } from "../../the-rig.ts";
+import type { FramesStage } from "../../frames-stage.ts";
 import { STILL, nearest, pauses } from "./values.ts";
 import style from "./climb.css?inline";
 
@@ -34,10 +35,11 @@ export const STOPS: readonly string[] = ["ground", ...LEVELS, ...LANDINGS];
  * given up. Less is taken for what was left of an earlier push. */
 const GIVES_UP = 0.05 - 1e-9;
 /** In how many milliseconds nothing may flash three times: the second of DESIGN.md, and a
- * few frames, since a picture is seen some time after it is asked for. A picture that takes
+ * few frames, since what is put in the page is seen some time after. A picture that takes
  * another's place can be a flash: a dark one, the veil's paper and a dark one again. So
  * there are two at most in that time, and one while the visitor scrolls: the other is for
- * where they stop, whose picture is not to wait. */
+ * where they stop, whose picture is not to wait. It is counted from when each was there,
+ * and not from when it was asked for, which can be long before. */
 const SECOND = 1050;
 
 type Hears = {
@@ -75,6 +77,7 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       const stopped = scrolls && !visitor;
       scrolls = visitor;
       if (stopped) pass();
+      if (scrolls) clearTimeout(bare);
       if (visitor && choice && choice.from !== null && Math.abs(at - choice.from) >= GIVES_UP) {
         choice = null;
         navigator.giveUp();
@@ -101,7 +104,11 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
       }
       void follow();
     },
-    stays: () => still(true),
+    stays() {
+      scrolls = false;
+      pass();
+      still(true);
+    },
     waits: () => !!choice,
     reduced: () => rig.state.reducedMotion,
   });
@@ -114,11 +121,24 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   }
   /** Whether one picture takes another's place here, with no camera to go between them. */
   const swaps = () => !live() || rig.state.reducedMotion;
-  /** The stop that the picture is of, or -1 where it is of no stop's. */
-  let pictured = -1;
-  /** When the last two pictures came, and whether the visitor scrolls. */
-  let changes = [-SECOND, -SECOND], scrolls = false;
-  const comesNow = () => { changes = [changes[1], performance.now()]; };
+  /** The stop whose picture was asked for last, or -1 where it is of no stop's, and when
+   * that was. Whatever was still on its way then never comes. */
+  let pictured = -1, asks = -Infinity;
+  let scrolls = false;
+  /** While the page goes on, and for a second after it has asked for a picture, the last one
+   * stays until that is there. Then there is paper, which says so. */
+  const paper = cuts(rig, () => passed.has(rig.state.place));
+  let bare = 0;
+  /** When the live stage's last two views were drawn, and the last of them. */
+  let drawn = [-Infinity, -Infinity], view: string | undefined;
+  rig.on("picture", () => {
+    const stage = live();
+    if (!stage || stage.view === view) return;
+    view = stage.view;
+    drawn = [drawn[1], performance.now()];
+  });
+  /** When the last picture took another's place, or with 2 the one before it. */
+  const came = (last: 1 | 2) => (live() ? drawn.at(-last)! : (rig.stage as unknown as FramesStage | null)?.log.at(-last)?.at ?? -Infinity);
   /** Whether the state is at a stop whose picture has still to wait. Nobody waits for one
    * that they have chosen. */
   const held = () => {
@@ -131,16 +151,21 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     clearTimeout(later);
     const now = rig.state.place;
     if (now.at !== "climb") return;
-    const wait = swaps() ? changes[scrolls ? 1 : 0] + SECOND - performance.now() : 0;
+    // While the visitor scrolls one that is on its way has that long to come, and then its
+    // second. Where they stop it is given up for the right one. This looks again after the
+    // wait, as another can have come in the meantime.
+    const since = scrolls ? Math.max(came(1), asks) : came(2), wait = swaps() ? since + SECOND - performance.now() : 0;
     const waits = near !== pictured && wait > 0, comes = near !== pictured && !waits;
     if (waits) later = window.setTimeout(pass, wait);
     if (comes) {
       pictured = near;
-      comesNow();
+      asks = performance.now();
       live()?.climb.to(swaps() ? near : scroll.at);
     }
     if (now.station !== near) rig.change({ type: "go", place: place() });
     else if (comes) live() ? rig.draw() : rig.stage?.show(rig.state, 0);
+    clearTimeout(bare);
+    if (!scrolls) bare = window.setTimeout(paper, asks + SECOND - performance.now());
   }
   /** The desk's pictures stay as they are while one is held, and the names of the parts are
    * away, as while a picture is on its way. The live stage does the same by itself. */
@@ -254,10 +279,11 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
     if (scroll.on && NOT_DESK.matches && state.place.at === "climb") return narrows();
     if (climbs !== scroll.on || state.place !== before) {
       const is = state.place, stop = is.at === "climb" ? is.station : -1;
-      // What is chosen is in the picture at once, and counts for those after it.
+      // The picture of what is chosen is asked for at once.
       if (!passed.has(is)) {
         clearTimeout(later);
-        if (before && pictured !== stop) comesNow();
+        paper();
+        if (before && pictured !== stop) asks = performance.now();
         pictured = stop;
       }
       before = is;
@@ -306,7 +332,6 @@ export function climbByScroll(rig: Rig, { comes }: Hears) {
   NOT_DESK.addEventListener("change", settle);
   staged();
   settle();
-  cuts(rig);
 
   /** The visitor has chosen the stop that is shown: the page and the view go to where it
    * has them. */

@@ -5,5 +5,7 @@
 .rig-site[data-climbs] { position: fixed; inset: 0; }
 /* For a screen reader alone. */
 .stop-said { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; margin: 0; overflow: hidden; }
-/* The last picture, or the veil that came over it, as it fades: see cuts.ts. */
+/* The last picture, over the veil until the next one is there, and what was seen last as it
+   fades: see cuts.ts. */
+.stage > .kept { z-index: 2; }
 .stage > .cut { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; z-index: 3; pointer-events: none; }

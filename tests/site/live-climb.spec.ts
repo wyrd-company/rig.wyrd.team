@@ -4,8 +4,8 @@
 // src/scene/live/climb.test.mjs. This is that the page and the camera go together.
 import { expect, type Page } from "@playwright/test";
 import type { TheRig } from "../../src/rig/the-rig.ts";
-import { BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, most, named, namedAtRest, open, rests, REVIEW, scrolled, successive, wheel } from "./climb.ts";
-import { settledOn, shotOf, test } from "./helpers.ts";
+import { BENCH, CABINS, climb, FRAME, GROUND, hold, LEGS, letGo, MAST, named, namedAtRest, open, rests, successive, sweeps, wheel } from "./climb.ts";
+import { settledOn, test } from "./helpers.ts";
 import { rig, uncovered } from "./live.ts";
 
 const STEP = Math.PI / 36;
@@ -212,7 +212,7 @@ test.describe("with reduced motion", () => {
   test("after three short scrolls in a row the address and the words are the third stop's at once, and its picture is not a third in one second", async ({ page }) => {
     await undrawn(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await successive(page);
+    await successive(page, [1, 2, 3]);
   });
 
   test("the parts are named while the page is at rest and not as it goes by", async ({ page }) => {
@@ -248,18 +248,10 @@ test.describe("with reduced motion", () => {
     for (const names of seen) for (const [id, at] of Object.entries(names)) if (id in there) expect(at, id).toEqual(there[id]);
   });
 
-  test("pictures take each other's place no more than twice in any second, and where the scrolling stops at once", async ({ page }) => {
+  test("pictures take each other's place once in a second on the way, and where the scrolling stops at once", async ({ page }) => {
     await undrawn(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, GROUND);
-    await uncovered(page);
-    const { pictures, stopped } = await scrolled(page, "past", 8);
-    // The last is of the stop where they are, a moment after they came to it.
-    expect(pictures.at(-1)!.stop).toBe(8);
-    expect(pictures.at(-1)!.time - stopped, "the picture where the scrolling stops").toBeLessThan(500);
-    expect(pictures.length, "pictures on the way as well").toBeGreaterThan(2);
-    expect(most(pictures), JSON.stringify(pictures)).toBeLessThanOrEqual(2);
-    await settledOn(page, await shotOf(page, REVIEW));
+    await sweeps(page, [0, 8]);
   });
 });
 
