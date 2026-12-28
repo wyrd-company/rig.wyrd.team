@@ -113,6 +113,9 @@ test("a level, a part, a wire and a step, then Back and Forward through all of t
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`${next}$`));
     await settledOn(page, await shotOf(page, next));
+    // Over the live stage the wire's pulse goes on from there, once, and lights each step as
+    // it comes to it. It is at its end once the last is lit, where Back finds it as well.
+    if (next === WIRE && isLive()) await expect(page.locator(`article[data-address="${WIRE}"] ol.steps > li`).last()).toHaveAttribute("aria-current", "step", { timeout: 90_000 });
   }
   been.push(await visit(page));
   expect(been.map(({ address }) => address)).toEqual(["/", LEVEL, PART, WIRE, `${WIRE}#step-3`]);
