@@ -192,8 +192,9 @@ export class FramesStage implements Stage {
     return { arrived: this.settled, settled: this.settled, failed: this.failed };
   }
 
-  /** Fetches a picture and its record and decodes the picture. */
-  private load(key: string, signal?: AbortSignal): Promise<Loaded> {
+  /** Fetches a picture and its record and decodes the picture.
+   * The desk's climb gets one before it has it shown: see views/climb/stages.ts. */
+  load(key: string, signal?: AbortSignal): Promise<Loaded> {
     const hit = this.decoded.get(key);
     if (hit) return Promise.resolve(hit);
     // A fetch already under way for this picture is shared, unless the
